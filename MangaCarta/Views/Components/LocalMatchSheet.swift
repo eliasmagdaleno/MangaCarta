@@ -125,7 +125,8 @@ private struct LocalMatchSheetContent: View {
     }
 
     private func candidateRow(_ candidate: MALEntityResolver.ScoredCandidate) -> some View {
-        let alternate = candidate.titles.first { $0 != candidate.matchedTitle }
+        let providerTitle = candidate.titles.first ?? candidate.matchedTitle
+        let matchedSpelling = candidate.matchedTitle == providerTitle ? nil : candidate.matchedTitle
         let ambiguity = candidate.isAmbiguous ? "Ambiguous" : ""
         let selected = model.selectedID == candidate.malID
         return Button {
@@ -133,9 +134,9 @@ private struct LocalMatchSheetContent: View {
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(candidate.matchedTitle).font(.headline)
-                    if let alternate {
-                        Text("Alternate spelling: \(alternate)")
+                    Text(providerTitle).font(.headline)
+                    if let matchedSpelling {
+                        Text("Matched spelling: \(matchedSpelling)")
                     }
                     Text("MAL · ID \(String(candidate.malID))")
                         .font(.caption.monospaced())
@@ -149,15 +150,16 @@ private struct LocalMatchSheetContent: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel(candidate, alternate: alternate, ambiguity: ambiguity))
+        .accessibilityLabel(accessibilityLabel(candidate, title: providerTitle,
+                                                matchedSpelling: matchedSpelling, ambiguity: ambiguity))
         .accessibilityValue(selected ? "Selected" : "Not selected")
     }
 
     private func accessibilityLabel(_ candidate: MALEntityResolver.ScoredCandidate,
-                                    alternate: String?, ambiguity: String) -> String {
-        let alternateDescription = alternate.map { ", alternate spelling \($0)" } ?? ""
+                                    title: String, matchedSpelling: String?, ambiguity: String) -> String {
+        let matchedDescription = matchedSpelling.map { ", matched spelling \($0)" } ?? ""
         let ambiguityDescription = ambiguity.isEmpty ? "" : ", \(ambiguity)"
-        return "MAL, \(candidate.matchedTitle)\(alternateDescription), " +
+        return "MAL, \(title)\(matchedDescription), " +
             "ID \(String(candidate.malID))\(ambiguityDescription)"
     }
 }
