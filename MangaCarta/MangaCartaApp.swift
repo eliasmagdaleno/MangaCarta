@@ -56,6 +56,7 @@ struct MangaCartaApp: App {
     private let malProgress: MALProgressCoordinator
     private let localMatching: LocalMatchingCoordinator
     private let malEntityResolver: MALEntityResolver
+    private let localMatchStore: LocalMatchStore
     private let analyticsUploader: AnalyticsUploader?
     private let refresh: LibraryRefreshCoordinator
     private let notifier: UpdateNotifier
@@ -215,6 +216,7 @@ struct MangaCartaApp: App {
         self.malProgress = composed.malProgress
         self.localMatching = composed.localMatching
         self.malEntityResolver = composed.malEntityResolver
+        self.localMatchStore = composed.localMatchStore
         self.analyticsUploader = composed.analyticsUploader
         self.refresh = composed.refresh
         self.notifier = composed.notifier
@@ -290,6 +292,7 @@ struct MangaCartaApp: App {
                 .environmentObject(analyticsConsent)
                 .environmentObject(analytics)
                 .environmentObject(registry)
+                .environmentObject(localMatchStore)
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)

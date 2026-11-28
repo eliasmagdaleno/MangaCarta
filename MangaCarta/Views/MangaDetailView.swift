@@ -11,6 +11,7 @@ struct MangaDetailView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var works: WorkStore
+    @EnvironmentObject private var localMatchStore: LocalMatchStore
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var engine: RecommendationEngine
     @EnvironmentObject private var analytics: AnalyticsRecorder
@@ -45,6 +46,7 @@ struct MangaDetailView: View {
     @State private var section: DetailSection = .chapters
     @State private var showingMatchSheet = false
     @State private var showingUnmatchConfirmation = false
+    @State private var unmatchError: String?
 
     init(manga: Manga, registry: SourceRegistry) {
         self.manga = manga
@@ -72,6 +74,13 @@ struct MangaDetailView: View {
     /// other Listings to offer.
     private var workID: WorkID? {
         works.workId(for: ListingKey(manga))
+    }
+
+    private var confirmedLocalMatch: LocalMatchRecord? {
+        guard let id = workID, let canonical = works.canonicalWorkID(id),
+              let record = localMatchStore.record(for: canonical) ?? localMatchStore.record(for: id),
+              record.status == .confirmed else { return nil }
+        return record
     }
 
     private var sourcePicker: SourcePickerPresentation? {
@@ -259,20 +268,25 @@ struct MangaDetailView: View {
                            onAdded: { didAddSource = true })
         }
         .sheet(isPresented: $showingMatchSheet) {
-            if let workID {
-                LocalMatchSheet(workID: workID, work: works.work(workID),
+            if let workID, let work = works.work(workID) {
+                LocalMatchSheet(workID: workID, work: work,
                                 resolver: malEntityResolver, coordinator: localMatching)
             }
         }
         .confirmationDialog("Unmatch this title?", isPresented: $showingUnmatchConfirmation,
                             titleVisibility: .visible) {
             Button("Unmatch", role: .destructive) {
-                if let workID { _ = localMatching?.unmatch(workID: workID) }
+                if let workID, let error = localMatching?.unmatch(workID: workID) { unmatchError = error }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your local chapters and read history stay on this device. This stops future progress sync for this match.")
+            Text(unmatchConfirmationMessage)
         }
+        .alert("Couldn't unmatch this title", isPresented: Binding(
+            get: { unmatchError != nil }, set: { if !$0 { unmatchError = nil } }
+        )) {
+            Button("OK", role: .cancel) { unmatchError = nil }
+        } message: { Text(unmatchError ?? "") }
         .alert("Remove \(removalTarget?.name ?? "Source") from this title?",
                isPresented: $showingRemoveConfirmation) {
             Button("It's the same title, I don't want this copy") {
@@ -339,20 +353,36 @@ struct MangaDetailView: View {
     private var localMetadataSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Metadata and sync").font(.inkDisplay(21))
-            if let malID = workID.flatMap({ works.work($0)?.externalIds.mal }) {
-                Text("Matched to MAL #\(String(malID))")
-                Text("MAL ID: \(String(malID))").font(.caption.monospaced())
-                Button("Change match…") { showingMatchSheet = true }.frame(minHeight: 44)
-                Button("Unmatch", role: .destructive) { showingUnmatchConfirmation = true }
-                    .frame(minHeight: 44)
+            if let record = confirmedLocalMatch {
+                Text("Matched to \(record.providerTitle ?? "MAL title")")
+                if let malID = record.malID { Text("MAL ID: \(String(malID))").font(.caption.monospaced()) }
+                if let aniListID = record.aniListID {
+                    Text("AniList ID: \(String(aniListID))").font(.caption.monospaced())
+                }
+                if let key = record.remoteListing,
+                   let sourceName = registry.source(id: key.sourceId)?.name {
+                    Text("Reading source: \(sourceName)")
+                }
+                Button { showingMatchSheet = true } label: {
+                    Text("Change match…").frame(minHeight: 44, alignment: .leading)
+                }
+                Button(role: .destructive) { showingUnmatchConfirmation = true } label: {
+                    Text("Unmatch").frame(minHeight: 44, alignment: .leading)
+                }
             } else {
                 Text("Not matched")
                 Text("Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.")
-                Button("Match…") { showingMatchSheet = true }.frame(minHeight: 44)
+                Button { showingMatchSheet = true } label: {
+                    Text("Match…").frame(minHeight: 44, alignment: .leading)
+                }
             }
         }
         .padding(.horizontal, Gutter.page)
         .accessibilityElement(children: .contain)
+    }
+
+    private var unmatchConfirmationMessage: String {
+        LocalMatchViewModel.unmatchConfirmationMessage(for: confirmedLocalMatch)
     }
 
     // MARK: Hero — cover plate on flat paper: title, authors, metadata stamps.
@@ -813,102 +843,6 @@ struct MangaDetailView: View {
         }
     }
 
-}
-
-private struct LocalMatchSheet: View {
-    let workID: WorkID
-    let work: Work?
-    let resolver: MALEntityResolver?
-    let coordinator: LocalMatchingCoordinator?
-    @Environment(\.dismiss) private var dismiss
-    @State private var candidates: [MALEntityResolver.ScoredCandidate] = []
-    @State private var selectedID: Int?
-    @State private var searchTitle = ""
-    @State private var status: String?
-    @State private var warning: String?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if let status { Text(status).accessibilityIdentifier("localMatchStatus") }
-                if !candidates.isEmpty {
-                    ForEach(candidates, id: \.malID) { candidate in
-                        Button {
-                            selectedID = candidate.malID
-                        } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(candidate.matchedTitle).font(.headline)
-                                Text("MAL ID: \(String(candidate.malID)) · \(candidate.isAmbiguous ? "Ambiguous" : "Candidate")")
-                                    .font(.caption.monospaced())
-                                if candidate.isAmbiguous { Text("Ambiguous") }
-                                if selectedID == candidate.malID { Image(systemName: "checkmark").foregroundStyle(Ink.seal) }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityValue(selectedID == candidate.malID ? "Selected" : "Not selected")
-                        .accessibilityLabel(
-                            "MAL, \(candidate.matchedTitle), ID \(String(candidate.malID)), " +
-                                "\(candidate.isAmbiguous ? "Ambiguous" : "candidate")")
-                    }
-                } else if status == nil {
-                    Text("Searching…")
-                }
-                TextField("Search by another title…", text: $searchTitle)
-                    .textInputAutocapitalization(.never)
-                Button("Search again") { Task { await search() } }.disabled(searchTitle.isEmpty)
-                Button("Search by another title…") { Task { await search() } }
-                    .disabled(searchTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Button("Use this match") { confirm(combine: false) }
-                    .disabled(selectedID == nil)
-            }
-            .navigationTitle("Match title")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .task { await load() }
-            .alert("Combine Works?", isPresented: Binding(get: { warning != nil }, set: { if !$0 { warning = nil } })) {
-                Button("Combine") { confirm(combine: true) }
-                Button("Cancel", role: .cancel) { warning = nil }
-            } message: { Text(warning ?? "") }
-        }
-    }
-
-    private func load() async {
-        searchTitle = work?.knownTitles.first ?? ""
-        guard let work, let resolver else { status = "Couldn't search right now"; return }
-        do {
-            candidates = try await resolver.candidates(for: work)
-            status = candidates.isEmpty ? "No confident match. No change was made." : nil
-        } catch { status = "Couldn't search right now" }
-    }
-
-    private func search() async {
-        guard let work, let resolver else { status = "Couldn't search right now"; return }
-        var narrowed = work
-        narrowed.knownTitles = [searchTitle]
-        selectedID = nil
-        do {
-            candidates = try await resolver.candidates(for: narrowed)
-            status = candidates.isEmpty ? "No confident match. No change was made." : nil
-        } catch { candidates = []; status = "Couldn't search right now" }
-    }
-
-    private func confirm(combine: Bool) {
-        guard let selectedID, let coordinator else { return }
-        let result = coordinator.confirm(localWorkID: workID, ids: ExternalIDs(mal: selectedID, anilist: nil),
-                                         evidence: [LocalMatchEvidence(titleSpelling: work?.displayTitle ?? "",
-                                                                       candidateID: String(selectedID))],
-                                         combine: combine)
-        switch result {
-        case .confirmed:
-            status = combine ? "Already matched; combined with your existing title." : "Match confirmed."
-            dismiss()
-        case .combineRequired(_, let message): warning = message
-        case .failed(let message): status = message
-        }
-    }
 }
 
 private extension ResumeAction {

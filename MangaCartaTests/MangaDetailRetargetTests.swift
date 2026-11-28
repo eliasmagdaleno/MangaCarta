@@ -69,6 +69,36 @@ final class MangaDetailRetargetTests: XCTestCase {
         XCTAssertEqual(vm.activeListing, ListingKey(sourceId: "mangadex", mangaId: "op"))
     }
 
+    func testConfirmedLocalWorkStillOpensOnLocalWhenRankingPrefersRemoteListing() {
+        let local = Manga(id: "local", sourceId: LocalSource.sourceID, title: "Local title",
+                          description: "", status: "completed", year: nil, coverURL: nil, malId: 42)
+        let remote = Manga(id: "remote", sourceId: "weebcentral", title: "Remote title",
+                           description: "", status: "ongoing", year: nil, coverURL: nil, malId: 42)
+        let registry = SourceRegistry(sources: [LocalSource(), RetargetStubSource(id: "weebcentral",
+                                                                                   chapterNumbers: ["1"])],
+                                      defaults: defaults)
+        let directory = makeTestDirectory("LocalDetailDefault")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let works = WorkStore(directory: directory)
+        let workID = works.mint(from: local)
+        _ = works.linkListing(remote, to: workID)
+        _ = works.confirmExternalIds(ExternalIDs(mal: 42, anilist: nil), on: workID)
+        LocalMatchStore(directory: directory).save(LocalMatchRecord(localWorkID: workID, status: .confirmed,
+                                                                    malID: 42, providerTitle: "Provider title",
+                                                                    remoteListing: ListingKey(remote)))
+        let counts = ListingCountCache(directory: directory)
+        counts.record(12, for: ListingKey(remote))
+        let fulfillment = FulfillmentCoordinator(works: works, registry: registry, counts: counts,
+                                                 preferences: SourcePreferenceStore(defaults: defaults,
+                                                                                   works: works))
+        XCTAssertEqual(fulfillment.chosenListing(for: workID), ListingKey(remote),
+                       "the fixture makes ranking prefer the remote copy")
+
+        let detail = MangaDetailViewModel(manga: local)
+        XCTAssertEqual(detail.activeListing, ListingKey(local),
+                       "opening the confirmed local Work keeps Local as the initial Listing")
+    }
+
     func testReaderMangaStartsAsTheOpenedListing() {
         let vm = MangaDetailViewModel(manga: mangaDexListing,
                                       source: registry().source(id: "mangadex"))

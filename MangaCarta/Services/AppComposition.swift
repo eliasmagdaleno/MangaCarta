@@ -55,6 +55,9 @@ private struct LocalMatchingCoordinatorEnvironmentKey: EnvironmentKey {
 private struct MALEntityResolverEnvironmentKey: EnvironmentKey {
     static let defaultValue: MALEntityResolver? = nil
 }
+private struct LocalMatchStoreEnvironmentKey: EnvironmentKey {
+    static let defaultValue: LocalMatchStore? = nil
+}
 
 extension EnvironmentValues {
     var extensionComposition: AppComposition.ExtensionComposition? {
@@ -100,6 +103,10 @@ extension EnvironmentValues {
         get { self[MALEntityResolverEnvironmentKey.self] }
         set { self[MALEntityResolverEnvironmentKey.self] = newValue }
     }
+    var localMatchStore: LocalMatchStore? {
+        get { self[LocalMatchStoreEnvironmentKey.self] }
+        set { self[LocalMatchStoreEnvironmentKey.self] = newValue }
+    }
 
 }
 
@@ -123,6 +130,7 @@ struct AppComposition {
     let queue: MetadataUpgradeQueue
     let localMatching: LocalMatchingCoordinator
     let malEntityResolver: MALEntityResolver
+    let localMatchStore: LocalMatchStore
     let updates: UpdateStateStore
     let refresh: LibraryRefreshCoordinator
     let notifier: UpdateNotifier
@@ -511,7 +519,9 @@ struct AppComposition {
             sourceAvailable: { [resolvedRegistry] sourceID in
                 resolvedRegistry.source(id: sourceID) != nil
             },
-            metadataChanged: { [weak malProgress] id in malProgress?.workMetadataChanged(id) },
+            // confirm() itself notifies MALProgressCoordinator after writing the record.
+            // No other component subscribes to this callback today.
+            metadataChanged: { _ in },
             requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })
 
         let vocab = TagVocabularyStore(fetch: { try await limiter.run { try await anilist.tagVocabulary() } })
@@ -595,6 +605,7 @@ struct AppComposition {
         self.queue = upgrades
         self.localMatching = localMatching
         self.malEntityResolver = resolvedMALResolver
+        self.localMatchStore = localMatches
         self.updates = updateState
         self.refresh = refreshCoordinator
         self.notifier = updateNotifier

@@ -1,7 +1,8 @@
 import Foundation
+import Combine
 
 @MainActor
-final class LocalMatchStore {
+final class LocalMatchStore: ObservableObject {
     private let directory: URL
     private(set) var records: [WorkID: LocalMatchRecord] = [:]
     private var fileURL: URL { directory.appendingPathComponent("local-matches.json") }
@@ -16,6 +17,7 @@ final class LocalMatchStore {
     func record(for workID: WorkID) -> LocalMatchRecord? { records[workID] }
 
     func save(_ record: LocalMatchRecord) {
+        objectWillChange.send()
         records[record.localWorkID] = record
         persist()
     }
@@ -26,7 +28,11 @@ final class LocalMatchStore {
                               evidence: previous?.evidence ?? []))
     }
 
-    func remove(workID: WorkID) { records[workID] = nil; persist() }
+    func remove(workID: WorkID) {
+        objectWillChange.send()
+        records[workID] = nil
+        persist()
+    }
 
     private func persist() {
         do {

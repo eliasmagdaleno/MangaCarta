@@ -52,6 +52,32 @@ final class AppCompositionTests: XCTestCase {
         XCTAssertNil(makeComposition().analyticsUploader)
     }
 
+    func testComposedLocalMatcherRejectsUnavailableSourceAndRequestsQueue() {
+        let resolver = MALEntityResolver(store: EntityResolutionStore(defaults: defaults),
+                                         search: { _ in [] }, bridgeSearch: { _ in [] })
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: defaults)
+        let composition = AppComposition(defaults: defaults, directory: directory,
+                                         malResolver: resolver, registry: registry)
+        let local = Manga(id: "local-item", sourceId: LocalSource.sourceID, title: "Local title",
+                          description: "", status: "completed", year: nil, coverURL: nil,
+                          malId: nil, altTitles: nil, contentRating: nil)
+        let workID = composition.works.mint(from: local)
+        let remote = Manga(id: "retired", sourceId: "disabled.source", title: "Remote",
+                           description: "", status: "ongoing", year: nil, coverURL: nil,
+                           malId: 88, altTitles: nil, contentRating: nil)
+        XCTAssertEqual(composition.localMatching.confirm(localWorkID: workID,
+                         ids: ExternalIDs(mal: 88, anilist: nil), remoteListing: remote),
+                       .failed("That reading source is unavailable. Try again later."))
+        XCTAssertNil(composition.localMatchStore.record(for: workID))
+
+        XCTAssertEqual(composition.localMatching.confirm(localWorkID: workID,
+                         ids: ExternalIDs(mal: 89, anilist: nil), providerTitle: "Confirmed title"),
+                       .confirmed(workID))
+        XCTAssertNotNil(composition.queue.loopTask,
+                        "the composed matcher should wake its app-owned metadata queue")
+        composition.queue.stop()
+    }
+
     func testNoAnalyticsHostBuildsNoCoOccurrence() {
         let composition = makeComposition()
         XCTAssertFalse(composition.coOccurrenceEnabled)
