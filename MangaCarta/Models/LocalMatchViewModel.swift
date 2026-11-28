@@ -12,6 +12,7 @@ final class LocalMatchViewModel: ObservableObject {
     @Published private(set) var selectedID: Int?
     @Published private(set) var combineWarning: String?
     @Published private(set) var completionMessage: String?
+    @Published private(set) var confirmation: LocalMatchingCoordinator.Confirmation?
     @Published var searchText: String
 
     private let workID: WorkID
@@ -72,8 +73,10 @@ final class LocalMatchViewModel: ObservableObject {
               let candidate = candidates.first(where: { $0.malID == selectedID }) else { return }
         let evidence = [LocalMatchEvidence(titleSpelling: candidate.matchedTitle,
                                            candidateID: String(candidate.malID), score: candidate.score)]
-        switch confirmMatch(workID, ExternalIDs(mal: candidate.malID, anilist: nil),
-                            candidate.matchedTitle, evidence, combine) {
+        let result = confirmMatch(workID, ExternalIDs(mal: candidate.malID, anilist: nil),
+                                  candidate.matchedTitle, evidence, combine)
+        confirmation = result
+        switch result {
         case .confirmed:
             completionMessage = combine
                 ? "Already matched; combined with your existing title."

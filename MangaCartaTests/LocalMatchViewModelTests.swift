@@ -92,6 +92,7 @@ final class LocalMatchViewModelTests: XCTestCase {
         model.combineSelection()
         XCTAssertEqual(combineFlags, [false, true])
         XCTAssertEqual(model.completionMessage, "Already matched; combined with your existing title.")
+        XCTAssertEqual(model.confirmation, .confirmed(id))
     }
 
     func testMergedMatchUnmatchCopyExplainsCombinedWorksStayTogether() {
@@ -103,6 +104,17 @@ final class LocalMatchViewModelTests: XCTestCase {
             .contains("This does not separate the combined Works."))
         XCTAssertFalse(LocalMatchViewModel.unmatchConfirmationMessage(for: nil)
             .contains("combined Works"))
+    }
+
+    func testConfirmationFailureIsRetainedWithoutClaimingSuccess() async {
+        let model = LocalMatchViewModel(workID: id, work: fixtureWork,
+            evidence: LocalTitleEvidence(items: []), searchCandidates: { _ in [self.candidate()] },
+            confirm: { _, _, _, _, _ in .failed("Couldn’t save this match. Try again.") })
+        await model.load()
+        model.select(73)
+        model.confirmSelection()
+        XCTAssertEqual(model.confirmation, .failed("Couldn’t save this match. Try again."))
+        XCTAssertEqual(model.completionMessage, "Couldn’t save this match. Try again.")
     }
 
     private func item(_ series: String, title: String?) -> LocalItemRecord {
