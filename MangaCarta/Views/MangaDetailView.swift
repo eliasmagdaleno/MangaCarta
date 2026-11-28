@@ -28,6 +28,8 @@ struct MangaDetailView: View {
     @Environment(\.malDetailFetch) private var malDetailFetch
     @Environment(\.entityResolutionStore) private var entityResolutionStore
     @Environment(\.listingCountCache) private var listingCountCache
+    @Environment(\.localMatchingCoordinator) private var localMatching
+    @Environment(\.malEntityResolver) private var malEntityResolver
     @ScaledMetric(relativeTo: .title) private var coverWidth: CGFloat = 132
     @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 188
     @StateObject private var malHubRails: MALHubRailsViewModel
@@ -41,6 +43,8 @@ struct MangaDetailView: View {
     @State private var removalTarget: SourceOptionPresentation?
     @State private var showingRemoveConfirmation = false
     @State private var section: DetailSection = .chapters
+    @State private var showingMatchSheet = false
+    @State private var showingUnmatchConfirmation = false
 
     init(manga: Manga, registry: SourceRegistry) {
         self.manga = manga
@@ -205,6 +209,7 @@ struct MangaDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gutter.section) {
                 hero
+                if isLocalManga { localMetadataSection }
                 actionRow
                 if !vm.tags.isEmpty { tags }
                 if !vm.description.isEmpty || vm.isLoading { description }
@@ -252,6 +257,21 @@ struct MangaDetailView: View {
                            coordinator: workSources,
                            listingCountCache: listingCountCache,
                            onAdded: { didAddSource = true })
+        }
+        .sheet(isPresented: $showingMatchSheet) {
+            if let workID {
+                LocalMatchSheet(workID: workID, work: works.work(workID),
+                                resolver: malEntityResolver, coordinator: localMatching)
+            }
+        }
+        .confirmationDialog("Unmatch this title?", isPresented: $showingUnmatchConfirmation,
+                            titleVisibility: .visible) {
+            Button("Unmatch", role: .destructive) {
+                if let workID { _ = localMatching?.unmatch(workID: workID) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your local chapters and read history stay on this device. This stops future progress sync for this match.")
         }
         .alert("Remove \(removalTarget?.name ?? "Source") from this title?",
                isPresented: $showingRemoveConfirmation) {
@@ -314,6 +334,25 @@ struct MangaDetailView: View {
         } message: {
             Text(deletionError ?? "The imported file could not be removed.")
         }
+    }
+
+    private var localMetadataSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Metadata and sync").font(.inkDisplay(21))
+            if let malID = workID.flatMap({ works.work($0)?.externalIds.mal }) {
+                Text("Matched to MAL #\(String(malID))")
+                Text("MAL ID: \(String(malID))").font(.caption.monospaced())
+                Button("Change match…") { showingMatchSheet = true }.frame(minHeight: 44)
+                Button("Unmatch", role: .destructive) { showingUnmatchConfirmation = true }
+                    .frame(minHeight: 44)
+            } else {
+                Text("Not matched")
+                Text("Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.")
+                Button("Match…") { showingMatchSheet = true }.frame(minHeight: 44)
+            }
+        }
+        .padding(.horizontal, Gutter.page)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Hero — cover plate on flat paper: title, authors, metadata stamps.
@@ -774,6 +813,102 @@ struct MangaDetailView: View {
         }
     }
 
+}
+
+private struct LocalMatchSheet: View {
+    let workID: WorkID
+    let work: Work?
+    let resolver: MALEntityResolver?
+    let coordinator: LocalMatchingCoordinator?
+    @Environment(\.dismiss) private var dismiss
+    @State private var candidates: [MALEntityResolver.ScoredCandidate] = []
+    @State private var selectedID: Int?
+    @State private var searchTitle = ""
+    @State private var status: String?
+    @State private var warning: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let status { Text(status).accessibilityIdentifier("localMatchStatus") }
+                if !candidates.isEmpty {
+                    ForEach(candidates, id: \.malID) { candidate in
+                        Button {
+                            selectedID = candidate.malID
+                        } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(candidate.matchedTitle).font(.headline)
+                                Text("MAL ID: \(String(candidate.malID)) · \(candidate.isAmbiguous ? "Ambiguous" : "Candidate")")
+                                    .font(.caption.monospaced())
+                                if candidate.isAmbiguous { Text("Ambiguous") }
+                                if selectedID == candidate.malID { Image(systemName: "checkmark").foregroundStyle(Ink.seal) }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(selectedID == candidate.malID ? "Selected" : "Not selected")
+                        .accessibilityLabel(
+                            "MAL, \(candidate.matchedTitle), ID \(String(candidate.malID)), " +
+                                "\(candidate.isAmbiguous ? "Ambiguous" : "candidate")")
+                    }
+                } else if status == nil {
+                    Text("Searching…")
+                }
+                TextField("Search by another title…", text: $searchTitle)
+                    .textInputAutocapitalization(.never)
+                Button("Search again") { Task { await search() } }.disabled(searchTitle.isEmpty)
+                Button("Search by another title…") { Task { await search() } }
+                    .disabled(searchTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Use this match") { confirm(combine: false) }
+                    .disabled(selectedID == nil)
+            }
+            .navigationTitle("Match title")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task { await load() }
+            .alert("Combine Works?", isPresented: Binding(get: { warning != nil }, set: { if !$0 { warning = nil } })) {
+                Button("Combine") { confirm(combine: true) }
+                Button("Cancel", role: .cancel) { warning = nil }
+            } message: { Text(warning ?? "") }
+        }
+    }
+
+    private func load() async {
+        searchTitle = work?.knownTitles.first ?? ""
+        guard let work, let resolver else { status = "Couldn't search right now"; return }
+        do {
+            candidates = try await resolver.candidates(for: work)
+            status = candidates.isEmpty ? "No confident match. No change was made." : nil
+        } catch { status = "Couldn't search right now" }
+    }
+
+    private func search() async {
+        guard let work, let resolver else { status = "Couldn't search right now"; return }
+        var narrowed = work
+        narrowed.knownTitles = [searchTitle]
+        selectedID = nil
+        do {
+            candidates = try await resolver.candidates(for: narrowed)
+            status = candidates.isEmpty ? "No confident match. No change was made." : nil
+        } catch { candidates = []; status = "Couldn't search right now" }
+    }
+
+    private func confirm(combine: Bool) {
+        guard let selectedID, let coordinator else { return }
+        let result = coordinator.confirm(localWorkID: workID, ids: ExternalIDs(mal: selectedID, anilist: nil),
+                                         evidence: [LocalMatchEvidence(titleSpelling: work?.displayTitle ?? "",
+                                                                       candidateID: String(selectedID))],
+                                         combine: combine)
+        switch result {
+        case .confirmed:
+            status = combine ? "Already matched; combined with your existing title." : "Match confirmed."
+            dismiss()
+        case .combineRequired(_, let message): warning = message
+        case .failed(let message): status = message
+        }
+    }
 }
 
 private extension ResumeAction {

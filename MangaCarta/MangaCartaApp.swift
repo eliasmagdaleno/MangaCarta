@@ -54,6 +54,8 @@ struct MangaCartaApp: App {
     /// app's lifetime because the drain is its own serial task, and a rebuilt coordinator
     /// would be a second one.
     private let malProgress: MALProgressCoordinator
+    private let localMatching: LocalMatchingCoordinator
+    private let malEntityResolver: MALEntityResolver
     private let analyticsUploader: AnalyticsUploader?
     private let refresh: LibraryRefreshCoordinator
     private let notifier: UpdateNotifier
@@ -211,6 +213,8 @@ struct MangaCartaApp: App {
         self.vocabularyStore = composed.vocabularyStore
         self.poolStore = composed.poolStore
         self.malProgress = composed.malProgress
+        self.localMatching = composed.localMatching
+        self.malEntityResolver = composed.malEntityResolver
         self.analyticsUploader = composed.analyticsUploader
         self.refresh = composed.refresh
         self.notifier = composed.notifier
@@ -286,6 +290,8 @@ struct MangaCartaApp: App {
                 .environmentObject(analyticsConsent)
                 .environmentObject(analytics)
                 .environmentObject(registry)
+                .environment(\.localMatchingCoordinator, localMatching)
+                .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)
