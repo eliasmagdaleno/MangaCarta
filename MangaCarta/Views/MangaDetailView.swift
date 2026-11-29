@@ -375,6 +375,7 @@ struct MangaDetailView: View {
             } else {
                 Text("Not matched")
                 Text("Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.")
+                    .foregroundStyle(Ink.primary)
                 Button { showingMatchSheet = true } label: {
                     Text("Match…").frame(minHeight: 44, alignment: .leading)
                 }

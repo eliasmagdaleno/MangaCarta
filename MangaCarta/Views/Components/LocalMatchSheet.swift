@@ -19,22 +19,9 @@ struct LocalMatchSheet: View {
                 }
             }
             .navigationTitle("Match title")
-            .toolbar {
-                if !isDone {
-                    ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                    }
-                }
-            }
         }
         .accessibilityIdentifier("localMatchSheet")
         .task { await prepare() }
-    }
-
-    private var isDone: Bool {
-        guard let model else { return false }
-        if case .done = model.state { return true }
-        return false
     }
 
     private func prepare() async {
@@ -73,6 +60,7 @@ private struct LocalMatchSheetContent: View {
             switch model.state {
             case .searching:
                 ProgressView("Searching…")
+                Button { dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
             case .results:
                 if let message = model.completionMessage {
                     Section { Text(message) }
@@ -92,6 +80,7 @@ private struct LocalMatchSheetContent: View {
                         Text("Search again").frame(minHeight: 44, alignment: .leading)
                     }
                     .disabled(model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button { dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
                 }
             case .noConfidentMatch:
                 Section {

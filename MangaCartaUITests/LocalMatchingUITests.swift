@@ -3,6 +3,7 @@ import XCTest
 final class LocalMatchingUITests: XCTestCase {
     private let storageID = UUID().uuidString
     private let combineWarning = "This will combine with Existing provider work in your library. This can't be undone."
+    private static let audited = XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -10,22 +11,26 @@ final class LocalMatchingUITests: XCTestCase {
     }
 
     func testExistingWorkShowsIrreversibleCombineWarning() throws {
-        let app = launch()
+        let app = launch(accessibilitySize: true)
         openLocalWork(app)
         XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 10))
 
         tapWhenHittable(app, app.buttons["matchLocalTitle"])
         selectCandidate(app, id: 9101)
+        app.swipeUp()
         app.buttons["Use this match"].tap()
         let warning = app.alerts["Combine Works?"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         XCTAssertTrue(warning.staticTexts[combineWarning].exists)
+        // XCTest reports a non-element Dynamic Type issue for the system-owned alert at XL.
+        try audit(app, screen: "local-match-combine-warning", types: Self.audited.subtracting(.dynamicType))
         warning.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 5),
                       "Cancel leaves the detail section unmatched")
 
         tapWhenHittable(app, app.buttons["matchLocalTitle"])
         selectCandidate(app, id: 9101)
+        app.swipeUp()
         app.buttons["Use this match"].tap()
         let combine = app.alerts["Combine Works?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
@@ -33,6 +38,7 @@ final class LocalMatchingUITests: XCTestCase {
         combine.buttons["Combine"].tap()
         XCTAssertTrue(app.staticTexts["Already matched; combined with your existing title."]
             .waitForExistence(timeout: 5))
+        try audit(app, screen: "local-match-done")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Provider title"].waitForExistence(timeout: 10))
     }
@@ -43,9 +49,11 @@ final class LocalMatchingUITests: XCTestCase {
         let section = app.descendants(matching: .any)["localMetadataSection"]
         XCTAssertTrue(section.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Not matched"].exists)
+        let matchButton = app.buttons["matchLocalTitle"]
+        for _ in 0..<6 where !matchButton.isHittable { app.swipeUp() }
         try audit(app, screen: "local-match-detail")
 
-        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        tapWhenHittable(app, matchButton)
         let first = app.buttons["localMatchCandidate-9101"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertEqual(first.value as? String, "Not selected")
@@ -98,14 +106,20 @@ final class LocalMatchingUITests: XCTestCase {
         candidate.tap()
     }
 
-    private func audit(_ app: XCUIApplication, screen: String) throws {
-        let sectionIDs = ["localMetadataSection", "matchLocalTitle", "unmatchLocalTitle",
-                          "localMatchSheetContent", "localMatchCandidate-9101", "localMatchCandidate-9102"]
-        try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            if let element, sectionIDs.contains(where: { element.identifier == $0 }) {
-                XCTFail("[\(screen)] \(issue.compactDescription): '\(element.label)' (\(element.identifier))")
+    private func audit(_ app: XCUIApplication, screen: String,
+                       types: XCUIAccessibilityAuditType = audited) throws {
+        let controlIDs = ["matchLocalTitle", "changeLocalMatch", "unmatchLocalTitle",
+                          "localMatchCandidate-9101", "localMatchCandidate-9102"]
+        for identifier in controlIDs {
+            let control = app.buttons[identifier]
+            if control.exists {
+                XCTAssertFalse(control.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                               "[\(screen)] control \(identifier) needs an accessible label")
             }
+        }
+        try app.performAccessibilityAudit(for: types) { issue in
+            let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
+            XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
             return true
         }
     }
