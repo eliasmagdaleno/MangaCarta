@@ -20,16 +20,25 @@ struct LocalMatchSheet: View {
             }
             .navigationTitle("Match title")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                if !isDone {
+                    ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                    }
                 }
             }
         }
+        .accessibilityIdentifier("localMatchSheet")
         .task { await prepare() }
     }
 
+    private var isDone: Bool {
+        guard let model else { return false }
+        if case .done = model.state { return true }
+        return false
+    }
+
     private func prepare() async {
-        guard model == nil, let resolver, let coordinator else { return }
+        guard model == nil else { return }
         var items: [LocalItemRecord] = []
         if let local = registry.source(id: LocalSource.sourceID) as? LocalSource {
             for listing in work.listings where listing.sourceId == LocalSource.sourceID {
@@ -39,10 +48,14 @@ struct LocalMatchSheet: View {
         let evidence = LocalTitleEvidence(items: items)
         let viewModel = LocalMatchViewModel(
             workID: workID, work: work, evidence: evidence,
-            searchCandidates: { candidateWork in try await resolver.candidates(for: candidateWork) },
+            searchCandidates: { candidateWork in
+                guard let resolver else { throw LocalMatchSheetError.unavailable }
+                return try await resolver.candidates(for: candidateWork)
+            },
             confirm: { id, ids, title, matchEvidence, combine in
-                coordinator.confirm(localWorkID: id, ids: ids, providerTitle: title,
-                                    evidence: matchEvidence, combine: combine)
+                guard let coordinator else { return .failed("Couldn't search right now") }
+                return coordinator.confirm(localWorkID: id, ids: ids, providerTitle: title,
+                                           evidence: matchEvidence, combine: combine)
             })
         model = viewModel
         await viewModel.load()
@@ -61,6 +74,9 @@ private struct LocalMatchSheetContent: View {
             case .searching:
                 ProgressView("Searching…")
             case .results:
+                if let message = model.completionMessage {
+                    Section { Text(message) }
+                }
                 Section("Candidates") {
                     ForEach(model.candidates, id: \.malID) { candidate in
                         candidateRow(candidate)
@@ -75,6 +91,7 @@ private struct LocalMatchSheetContent: View {
                     Button { Task { await model.searchAgain() } } label: {
                         Text("Search again").frame(minHeight: 44, alignment: .leading)
                     }
+                    .disabled(model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             case .noConfidentMatch:
                 Section {
@@ -85,6 +102,7 @@ private struct LocalMatchSheetContent: View {
                     Button { Task { await model.searchAgain() } } label: {
                         Text("Search by another title…").frame(minHeight: 44, alignment: .leading)
                     }
+                    .disabled(model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button { dismiss() } label: { Text("Done").frame(minHeight: 44, alignment: .leading) }
                 }
             case .failed(let message):
@@ -95,18 +113,20 @@ private struct LocalMatchSheetContent: View {
                     }
                     Button { dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
                 }
-            }
-
-            if let message = model.completionMessage {
+            case .done(let message):
                 Section {
                     Text(message)
                     Button { dismiss() } label: { Text("Done").frame(minHeight: 44, alignment: .leading) }
                 }
             }
         }
+        .accessibilityIdentifier("localMatchSheetContent")
         .alert("Combine Works?", isPresented: $showingCombineWarning) {
             Button("Combine") { model.combineSelection() }
-            Button("Cancel", role: .cancel) { model.cancelCombine() }
+            Button("Cancel", role: .cancel) {
+                model.cancelCombine()
+                dismiss()
+            }
         } message: {
             Text(model.combineWarning ?? "")
         }
@@ -125,7 +145,7 @@ private struct LocalMatchSheetContent: View {
     }
 
     private func candidateRow(_ candidate: MALEntityResolver.ScoredCandidate) -> some View {
-        let providerTitle = candidate.titles.first ?? candidate.matchedTitle
+        let providerTitle = model.providerTitle(for: candidate)
         let matchedSpelling = candidate.matchedTitle == providerTitle ? nil : candidate.matchedTitle
         let ambiguity = candidate.isAmbiguous ? "Ambiguous" : ""
         let selected = model.selectedID == candidate.malID
@@ -153,6 +173,7 @@ private struct LocalMatchSheetContent: View {
         .accessibilityLabel(accessibilityLabel(candidate, title: providerTitle,
                                                 matchedSpelling: matchedSpelling, ambiguity: ambiguity))
         .accessibilityValue(selected ? "Selected" : "Not selected")
+        .accessibilityIdentifier("localMatchCandidate-\(candidate.malID)")
     }
 
     private func accessibilityLabel(_ candidate: MALEntityResolver.ScoredCandidate,
@@ -163,3 +184,5 @@ private struct LocalMatchSheetContent: View {
             "ID \(String(candidate.malID))\(ambiguityDescription)"
     }
 }
+
+private enum LocalMatchSheetError: Error { case unavailable }

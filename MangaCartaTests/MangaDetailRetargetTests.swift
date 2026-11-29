@@ -69,34 +69,36 @@ final class MangaDetailRetargetTests: XCTestCase {
         XCTAssertEqual(vm.activeListing, ListingKey(sourceId: "mangadex", mangaId: "op"))
     }
 
-    func testConfirmedLocalWorkStillOpensOnLocalWhenRankingPrefersRemoteListing() {
-        let local = Manga(id: "local", sourceId: LocalSource.sourceID, title: "Local title",
-                          description: "", status: "completed", year: nil, coverURL: nil, malId: 42)
-        let remote = Manga(id: "remote", sourceId: "weebcentral", title: "Remote title",
-                           description: "", status: "ongoing", year: nil, coverURL: nil, malId: 42)
+    func testLocalMatchConfirmationDoesNotPinTheRemoteListing() {
+        let directory = makeTestDirectory("LocalDetailDefault")
+        defer { try? FileManager.default.removeItem(at: directory) }
         let registry = SourceRegistry(sources: [LocalSource(), RetargetStubSource(id: "weebcentral",
                                                                                    chapterNumbers: ["1"])],
                                       defaults: defaults)
-        let directory = makeTestDirectory("LocalDetailDefault")
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let works = WorkStore(directory: directory)
-        let workID = works.mint(from: local)
-        _ = works.linkListing(remote, to: workID)
-        _ = works.confirmExternalIds(ExternalIDs(mal: 42, anilist: nil), on: workID)
-        LocalMatchStore(directory: directory).save(LocalMatchRecord(localWorkID: workID, status: .confirmed,
-                                                                    malID: 42, providerTitle: "Provider title",
-                                                                    remoteListing: ListingKey(remote)))
-        let counts = ListingCountCache(directory: directory)
-        counts.record(12, for: ListingKey(remote))
-        let fulfillment = FulfillmentCoordinator(works: works, registry: registry, counts: counts,
-                                                 preferences: SourcePreferenceStore(defaults: defaults,
-                                                                                   works: works))
-        XCTAssertEqual(fulfillment.chosenListing(for: workID), ListingKey(remote),
-                       "the fixture makes ranking prefer the remote copy")
+        let composition = AppComposition(defaults: defaults, directory: directory, registry: registry)
+        let local = Manga(id: "local", sourceId: LocalSource.sourceID, title: "Local title",
+                          description: "", status: "completed", year: nil, coverURL: nil, malId: nil)
+        let remote = Manga(id: "remote", sourceId: "weebcentral", title: "Remote title",
+                           description: "", status: "ongoing", year: nil, coverURL: nil, malId: 42)
+        let localID = composition.works.mint(from: local)
 
-        let detail = MangaDetailViewModel(manga: local)
-        XCTAssertEqual(detail.activeListing, ListingKey(local),
-                       "opening the confirmed local Work keeps Local as the initial Listing")
+        XCTAssertEqual(composition.localMatching.confirm(localWorkID: localID,
+            ids: ExternalIDs(mal: 42, anilist: nil), remoteListing: remote,
+            providerTitle: "Provider title"), .confirmed(localID))
+        XCTAssertNil(composition.sourcePreferences.choice(for: localID))
+
+        let incumbent = composition.works.mint(from: remote)
+        let secondLocal = Manga(id: "local-2", sourceId: LocalSource.sourceID, title: "Local two",
+                                description: "", status: "completed", year: nil, coverURL: nil, malId: nil)
+        let secondLocalID = composition.works.mint(from: secondLocal)
+        XCTAssertEqual(composition.localMatching.confirm(localWorkID: secondLocalID,
+            ids: ExternalIDs(mal: 42, anilist: nil), remoteListing: remote,
+            providerTitle: "Provider title", combine: true), .confirmed(incumbent))
+        XCTAssertNil(composition.sourcePreferences.choice(for: incumbent))
+
+        composition.sourcePreferences.choose(ListingKey(remote), for: incumbent)
+        XCTAssertEqual(composition.sourcePreferences.choice(for: incumbent), ListingKey(remote),
+                       "an explicit reader pin remains observable")
     }
 
     func testReaderMangaStartsAsTheOpenedListing() {

@@ -91,6 +91,9 @@ struct MangaCartaApp: App {
         var fixtureDetailStore: MALDetailStore?
         var fixtureChoiceStore: MALSourceChoiceStore?
         var fixtureEntityStore: EntityResolutionStore?
+        var fixtureMALResolver: MALEntityResolver?
+        var fixtureLocalStore: LocalLibraryStore?
+        var fixtureAniList: AniListAPI?
         var fixtureCountDirectory: URL?
         var analyticsRegion: String?
         var fixtureDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
@@ -98,7 +101,15 @@ struct MangaCartaApp: App {
         }
         analyticsRegion = nil
 #if DEBUG
-        if LibraryMigrateUITestFixture.isRequested {
+        if LocalMatchingUITestFixture.isRequested {
+            let storage = LocalMatchingUITestFixture.storage()
+            defaults = storage.defaults
+            directory = storage.directory
+            fixtureMALResolver = storage.resolver
+            fixtureLocalStore = storage.localStore
+            fixtureAniList = storage.anilist
+            updateRegistry = LocalMatchingUITestFixture.registry(defaults: defaults, localStore: storage.localStore)
+        } else if LibraryMigrateUITestFixture.isRequested {
             let storage = LibraryMigrateUITestFixture.storage()
             defaults = storage.defaults
             directory = storage.directory
@@ -185,6 +196,8 @@ struct MangaCartaApp: App {
         let composed = AppComposition(defaults: defaults, directory: directory,
                                       malCredentials: ephemeralCredentials,
                                       malPreferences: ephemeralPreferences,
+                                      anilist: fixtureAniList,
+                                      malResolver: fixtureMALResolver,
                                       entityResolutionStore: fixtureEntityStore,
                                       malDetailStore: fixtureDetailStore,
                                       malDetailFetch: fixtureDetailFetch,
@@ -194,6 +207,9 @@ struct MangaCartaApp: App {
                                       listingCountDirectory: fixtureCountDirectory,
                                       analyticsNoticeSuppressed: analyticsNoticeSuppressed)
 #if DEBUG
+        if let fixtureLocalStore, LocalMatchingUITestFixture.isRequested {
+            LocalMatchingUITestFixture.seed(composed, localStore: fixtureLocalStore)
+        }
         if MALHubUITestFixture.state != nil {
             MALHubUITestFixture.seed(composed)
         }

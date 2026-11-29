@@ -9,13 +9,14 @@ final class LocalMatchViewModelTests: XCTestCase {
                                    listings: [ListingKey(sourceId: LocalSource.sourceID, mangaId: "local")])
 
     private func candidate(_ id: Int = 73, ambiguous: Bool = false) -> MALEntityResolver.ScoredCandidate {
-        .init(malID: id, matchedTitle: "Provider title", score: 0.97,
-              titles: ["Provider title", "Other spelling"], isAmbiguous: ambiguous)
+        .init(malID: id, matchedTitle: "Series", score: 0.97,
+              titles: ["Provider title", "Series"], isAmbiguous: ambiguous)
     }
 
     func testLocalEvidenceReachesResolverAndDecidingSpellingAndScoreAreRecorded() async {
         let evidence = LocalTitleEvidence(items: [item("Series", title: "Comic Title")])
         var recorded: [LocalMatchEvidence] = []
+        var providerTitle: String?
         let model = LocalMatchViewModel(workID: id, work: fixtureWork, evidence: evidence,
             searchCandidates: { work in
                 XCTAssertTrue(work.knownTitles.contains("Series"))
@@ -23,7 +24,8 @@ final class LocalMatchViewModelTests: XCTestCase {
                 XCTAssertEqual(work.displayTitle, "Library title")
                 return [self.candidate()]
             },
-            confirm: { _, _, _, values, _ in
+            confirm: { _, _, title, values, _ in
+                providerTitle = title
                 recorded = values
                 return .confirmed(self.id)
             })
@@ -32,7 +34,8 @@ final class LocalMatchViewModelTests: XCTestCase {
         model.select(73)
         model.confirmSelection()
 
-        XCTAssertEqual(recorded.first?.titleSpelling, "Provider title")
+        XCTAssertEqual(providerTitle, "Provider title")
+        XCTAssertEqual(recorded.first?.titleSpelling, "Series")
         XCTAssertEqual(recorded.first?.score, 0.97)
     }
 
@@ -52,6 +55,38 @@ final class LocalMatchViewModelTests: XCTestCase {
         await model.searchAgain()
         XCTAssertNil(model.selectedID)
         XCTAssertEqual(searches, 2)
+    }
+
+    func testSearchAgainUsesOnlyEditedSpellingsOnWorkCopy() async {
+        var queries: [[String]] = []
+        let model = LocalMatchViewModel(workID: id, work: fixtureWork,
+            evidence: LocalTitleEvidence(items: [item("Series", title: "Comic Title")]),
+            searchCandidates: { work in
+                queries.append(work.knownTitles)
+                return [self.candidate()]
+            }, confirm: { _, _, _, _, _ in .confirmed(self.id) })
+
+        await model.load()
+        model.searchText = "Comic Title"
+        await model.searchAgain()
+
+        XCTAssertEqual(queries[0], ["Library title", "Series", "Comic Title", "filename"])
+        XCTAssertEqual(queries[1], ["Comic Title"])
+        XCTAssertEqual(fixtureWork.knownTitles, ["Library title"])
+    }
+
+    func testSuccessfulConfirmationShowsDoneAndCannotConfirmTwice() async {
+        var confirmations = 0
+        let model = LocalMatchViewModel(workID: id, work: fixtureWork,
+            evidence: LocalTitleEvidence(items: []), searchCandidates: { _ in [self.candidate()] },
+            confirm: { _, _, _, _, _ in confirmations += 1; return .confirmed(self.id) })
+        await model.load()
+        model.select(73)
+        model.confirmSelection()
+        model.confirmSelection()
+
+        XCTAssertEqual(model.state, .done("Match confirmed."))
+        XCTAssertEqual(confirmations, 1)
     }
 
     func testNoResultAndSearchErrorDoNotConfirm() async {

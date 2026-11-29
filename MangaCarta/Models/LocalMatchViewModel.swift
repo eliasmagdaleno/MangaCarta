@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 final class LocalMatchViewModel: ObservableObject {
-    enum State: Equatable { case searching, results, noConfidentMatch, failed(String) }
+    enum State: Equatable { case searching, results, noConfidentMatch, failed(String), done(String) }
 
     typealias CandidateSearch = (Work) async throws -> [MALEntityResolver.ScoredCandidate]
     typealias Confirm = (WorkID, ExternalIDs, String, [LocalMatchEvidence], Bool) -> LocalMatchingCoordinator.Confirmation
@@ -31,16 +31,19 @@ final class LocalMatchViewModel: ObservableObject {
         self.searchText = evidence.titles.joined(separator: "\n")
     }
 
-    func load() async { await search(using: evidence.titles) }
+    func load() async { await search(using: evidence.titles, includeEvidence: true) }
 
     func searchAgain() async {
         let titles = searchText.split(whereSeparator: \.isNewline).map(String.init)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        await search(using: titles)
+        await search(using: titles, includeEvidence: false)
     }
 
     func select(_ malID: Int) { selectedID = malID }
     func cancelCombine() { combineWarning = nil }
+    func providerTitle(for candidate: MALEntityResolver.ScoredCandidate) -> String {
+        candidate.titles.first ?? candidate.matchedTitle
+    }
 
     func confirmSelection() { confirmSelection(combine: false) }
     func combineSelection() { confirmSelection(combine: true) }
@@ -51,13 +54,13 @@ final class LocalMatchViewModel: ObservableObject {
         return base + " This does not separate the combined Works."
     }
 
-    private func search(using titles: [String]) async {
+    private func search(using titles: [String], includeEvidence: Bool) async {
         selectedID = nil
         combineWarning = nil
         completionMessage = nil
         state = .searching
         var query = sourceWork
-        evidence.appending(to: &query)
+        if includeEvidence { evidence.appending(to: &query) } else { query.knownTitles = [] }
         for title in titles { query.noteTitle(title) }
         do {
             candidates = try await searchCandidates(query)
@@ -69,18 +72,21 @@ final class LocalMatchViewModel: ObservableObject {
     }
 
     private func confirmSelection(combine: Bool) {
-        guard let selectedID,
+        guard state == .results, let selectedID,
               let candidate = candidates.first(where: { $0.malID == selectedID }) else { return }
+        completionMessage = nil
         let evidence = [LocalMatchEvidence(titleSpelling: candidate.matchedTitle,
                                            candidateID: String(candidate.malID), score: candidate.score)]
         let result = confirmMatch(workID, ExternalIDs(mal: candidate.malID, anilist: nil),
-                                  candidate.matchedTitle, evidence, combine)
+                                  providerTitle(for: candidate), evidence, combine)
         confirmation = result
         switch result {
         case .confirmed:
-            completionMessage = combine
+            let message = combine
                 ? "Already matched; combined with your existing title."
                 : "Match confirmed."
+            completionMessage = message
+            state = .done(message)
         case .combineRequired(_, let warning):
             combineWarning = warning
         case .failed(let message):

@@ -278,6 +278,7 @@ struct MangaDetailView: View {
             Button("Unmatch", role: .destructive) {
                 if let workID, let error = localMatching?.unmatch(workID: workID) { unmatchError = error }
             }
+            .accessibilityIdentifier("unmatchLocalTitleConfirm")
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(unmatchConfirmationMessage)
@@ -366,19 +367,23 @@ struct MangaDetailView: View {
                 Button { showingMatchSheet = true } label: {
                     Text("Change match…").frame(minHeight: 44, alignment: .leading)
                 }
+                .accessibilityIdentifier("changeLocalMatch")
                 Button(role: .destructive) { showingUnmatchConfirmation = true } label: {
                     Text("Unmatch").frame(minHeight: 44, alignment: .leading)
                 }
+                .accessibilityIdentifier("unmatchLocalTitle")
             } else {
                 Text("Not matched")
                 Text("Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.")
                 Button { showingMatchSheet = true } label: {
                     Text("Match…").frame(minHeight: 44, alignment: .leading)
                 }
+                .accessibilityIdentifier("matchLocalTitle")
             }
         }
         .padding(.horizontal, Gutter.page)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("localMetadataSection")
     }
 
     private var unmatchConfirmationMessage: String {

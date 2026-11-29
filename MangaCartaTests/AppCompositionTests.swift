@@ -62,6 +62,7 @@ final class AppCompositionTests: XCTestCase {
                           description: "", status: "completed", year: nil, coverURL: nil,
                           malId: nil, altTitles: nil, contentRating: nil)
         let workID = composition.works.mint(from: local)
+        XCTAssertNil(composition.queue.loopTask)
         let remote = Manga(id: "retired", sourceId: "disabled.source", title: "Remote",
                            description: "", status: "ongoing", year: nil, coverURL: nil,
                            malId: 88, altTitles: nil, contentRating: nil)
@@ -69,6 +70,10 @@ final class AppCompositionTests: XCTestCase {
                          ids: ExternalIDs(mal: 88, anilist: nil), remoteListing: remote),
                        .failed("That reading source is unavailable. Try again later."))
         XCTAssertNil(composition.localMatchStore.record(for: workID))
+        XCTAssertNil(composition.queue.loopTask,
+                     "a refused match must not wake the metadata queue")
+        XCTAssertNil(composition.queue.loopTask,
+                     "the queue must be asleep immediately before a valid confirmation")
 
         XCTAssertEqual(composition.localMatching.confirm(localWorkID: workID,
                          ids: ExternalIDs(mal: 89, anilist: nil), providerTitle: "Confirmed title"),

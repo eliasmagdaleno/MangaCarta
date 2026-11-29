@@ -55,9 +55,6 @@ private struct LocalMatchingCoordinatorEnvironmentKey: EnvironmentKey {
 private struct MALEntityResolverEnvironmentKey: EnvironmentKey {
     static let defaultValue: MALEntityResolver? = nil
 }
-private struct LocalMatchStoreEnvironmentKey: EnvironmentKey {
-    static let defaultValue: LocalMatchStore? = nil
-}
 
 extension EnvironmentValues {
     var extensionComposition: AppComposition.ExtensionComposition? {
@@ -103,11 +100,6 @@ extension EnvironmentValues {
         get { self[MALEntityResolverEnvironmentKey.self] }
         set { self[MALEntityResolverEnvironmentKey.self] = newValue }
     }
-    var localMatchStore: LocalMatchStore? {
-        get { self[LocalMatchStoreEnvironmentKey.self] }
-        set { self[LocalMatchStoreEnvironmentKey.self] = newValue }
-    }
-
 }
 
 /// The app-wide stores, the upgrade queue and the recommendation engine, wired together.
