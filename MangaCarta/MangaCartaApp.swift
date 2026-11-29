@@ -54,6 +54,9 @@ struct MangaCartaApp: App {
     /// app's lifetime because the drain is its own serial task, and a rebuilt coordinator
     /// would be a second one.
     private let malProgress: MALProgressCoordinator
+    private let localMatching: LocalMatchingCoordinator
+    private let malEntityResolver: MALEntityResolver
+    private let localMatchStore: LocalMatchStore
     private let analyticsUploader: AnalyticsUploader?
     private let refresh: LibraryRefreshCoordinator
     private let notifier: UpdateNotifier
@@ -88,6 +91,9 @@ struct MangaCartaApp: App {
         var fixtureDetailStore: MALDetailStore?
         var fixtureChoiceStore: MALSourceChoiceStore?
         var fixtureEntityStore: EntityResolutionStore?
+        var fixtureMALResolver: MALEntityResolver?
+        var fixtureLocalStore: LocalLibraryStore?
+        var fixtureAniList: AniListAPI?
         var fixtureCountDirectory: URL?
         var analyticsRegion: String?
         var fixtureDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
@@ -95,7 +101,15 @@ struct MangaCartaApp: App {
         }
         analyticsRegion = nil
 #if DEBUG
-        if LibraryMigrateUITestFixture.isRequested {
+        if LocalMatchingUITestFixture.isRequested {
+            let storage = LocalMatchingUITestFixture.storage()
+            defaults = storage.defaults
+            directory = storage.directory
+            fixtureMALResolver = storage.resolver
+            fixtureLocalStore = storage.localStore
+            fixtureAniList = storage.anilist
+            updateRegistry = LocalMatchingUITestFixture.registry(defaults: defaults, localStore: storage.localStore)
+        } else if LibraryMigrateUITestFixture.isRequested {
             let storage = LibraryMigrateUITestFixture.storage()
             defaults = storage.defaults
             directory = storage.directory
@@ -182,6 +196,8 @@ struct MangaCartaApp: App {
         let composed = AppComposition(defaults: defaults, directory: directory,
                                       malCredentials: ephemeralCredentials,
                                       malPreferences: ephemeralPreferences,
+                                      anilist: fixtureAniList,
+                                      malResolver: fixtureMALResolver,
                                       entityResolutionStore: fixtureEntityStore,
                                       malDetailStore: fixtureDetailStore,
                                       malDetailFetch: fixtureDetailFetch,
@@ -191,6 +207,9 @@ struct MangaCartaApp: App {
                                       listingCountDirectory: fixtureCountDirectory,
                                       analyticsNoticeSuppressed: analyticsNoticeSuppressed)
 #if DEBUG
+        if let fixtureLocalStore, LocalMatchingUITestFixture.isRequested {
+            LocalMatchingUITestFixture.seed(composed, localStore: fixtureLocalStore)
+        }
         if MALHubUITestFixture.state != nil {
             MALHubUITestFixture.seed(composed)
         }
@@ -211,6 +230,9 @@ struct MangaCartaApp: App {
         self.vocabularyStore = composed.vocabularyStore
         self.poolStore = composed.poolStore
         self.malProgress = composed.malProgress
+        self.localMatching = composed.localMatching
+        self.malEntityResolver = composed.malEntityResolver
+        self.localMatchStore = composed.localMatchStore
         self.analyticsUploader = composed.analyticsUploader
         self.refresh = composed.refresh
         self.notifier = composed.notifier
@@ -286,6 +308,9 @@ struct MangaCartaApp: App {
                 .environmentObject(analyticsConsent)
                 .environmentObject(analytics)
                 .environmentObject(registry)
+                .environmentObject(localMatchStore)
+                .environment(\.localMatchingCoordinator, localMatching)
+                .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)

@@ -1,0 +1,79 @@
+#if DEBUG
+import Foundation
+
+enum LocalMatchingUITestFixture {
+    struct Storage {
+        let defaults: UserDefaults
+        let directory: URL
+        let localStore: LocalLibraryStore
+        let resolver: MALEntityResolver
+        let anilist: AniListAPI
+    }
+
+    static var isRequested: Bool {
+        ProcessInfo.processInfo.arguments.contains("-uitest-local-matching")
+    }
+
+    @MainActor static func storage() -> Storage {
+        let id = ProcessInfo.processInfo.environment["MANGACARTA_UI_TEST_STORAGE_ID"] ?? UUID().uuidString
+        let suite = "local-matching-ui-test.\(id)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MangaCarta-LocalMatchingUITest-\(id)", isDirectory: true)
+        try? FileManager.default.removeItem(at: directory)
+        let localStore = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
+        let resolver = MALEntityResolver(
+            store: EntityResolutionStore(defaults: defaults),
+            search: { _ in [
+                MALCandidate(malId: 9101, titles: ["Provider title", "Series"]),
+                MALCandidate(malId: 9102, titles: ["Alternate provider", "Series"])
+            ] }, bridgeSearch: { _ in [] })
+        let anilist = AniListAPI(transport: { _ in throw LocalMatchingFixtureError.unexpectedNetwork })
+        return Storage(defaults: defaults, directory: directory, localStore: localStore,
+                       resolver: resolver, anilist: anilist)
+    }
+
+    @MainActor static func registry(defaults: UserDefaults, localStore: LocalLibraryStore) -> SourceRegistry {
+        SourceRegistry(sources: [LocalSource(store: localStore), LocalMatchingFixtureSource()], defaults: defaults)
+    }
+
+    @MainActor static func seed(_ composition: AppComposition, localStore: LocalLibraryStore) {
+        let itemID = "local-matching-series-item"
+        let record = LocalItemRecord(itemId: itemID, title: "Series", sourceFilename: "series.cbz",
+            sha256: "fixture", byteSize: 1, importedAt: Date(), chapters: [],
+            comicInfo: ComicInfo(series: "Series", title: "Comic Title", number: "1", volume: nil,
+                                 summary: nil, writer: nil, genres: [], frontCoverPageIndex: nil))
+        let itemDirectory = localStore.root.appendingPathComponent(itemID, isDirectory: true)
+        try? FileManager.default.createDirectory(at: itemDirectory, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(record) {
+            try? data.write(to: itemDirectory.appendingPathComponent("item.json"), options: .atomic)
+        }
+        let local = Manga(id: LocalSeriesIdentity.seriesID(for: "Series"), sourceId: LocalSource.sourceID,
+                          title: "Series", description: "", status: "completed", year: nil, coverURL: nil,
+                          malId: nil)
+        let incumbent = Manga(id: "existing-match", sourceId: LocalMatchingFixtureSource.sourceID,
+                              title: "Existing provider work", description: "", status: "ongoing",
+                              year: nil, coverURL: nil, malId: 9101)
+        composition.library.toggle(local)
+        composition.library.toggle(incumbent)
+    }
+}
+
+private enum LocalMatchingFixtureError: Error { case unexpectedNetwork }
+
+private struct LocalMatchingFixtureSource: MangaSource {
+    static let sourceID = "local-matching-fixture"
+    let id = Self.sourceID
+    let name = "Fixture Source"
+    let publishesExternalIds = true
+
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func mangaDetail(id: String) async throws -> MangaDetail {
+        MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
+    }
+    func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func chapters(mangaId: String) async throws -> [Chapter] { [] }
+    func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+}
+#endif

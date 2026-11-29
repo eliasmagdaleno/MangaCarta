@@ -49,6 +49,13 @@ private struct ListingCountCacheEnvironmentKey: EnvironmentKey {
     static let defaultValue = ListingCountCache()
 }
 
+private struct LocalMatchingCoordinatorEnvironmentKey: EnvironmentKey {
+    static let defaultValue: LocalMatchingCoordinator? = nil
+}
+private struct MALEntityResolverEnvironmentKey: EnvironmentKey {
+    static let defaultValue: MALEntityResolver? = nil
+}
+
 extension EnvironmentValues {
     var extensionComposition: AppComposition.ExtensionComposition? {
         get { self[ExtensionCompositionEnvironmentKey.self] }
@@ -85,6 +92,14 @@ extension EnvironmentValues {
         set { self[ListingCountCacheEnvironmentKey.self] = newValue }
     }
 
+    var localMatchingCoordinator: LocalMatchingCoordinator? {
+        get { self[LocalMatchingCoordinatorEnvironmentKey.self] }
+        set { self[LocalMatchingCoordinatorEnvironmentKey.self] = newValue }
+    }
+    var malEntityResolver: MALEntityResolver? {
+        get { self[MALEntityResolverEnvironmentKey.self] }
+        set { self[MALEntityResolverEnvironmentKey.self] = newValue }
+    }
 }
 
 /// The app-wide stores, the upgrade queue and the recommendation engine, wired together.
@@ -105,6 +120,9 @@ struct AppComposition {
     let coOccurrenceEnabled: Bool
     let engine: RecommendationEngine
     let queue: MetadataUpgradeQueue
+    let localMatching: LocalMatchingCoordinator
+    let malEntityResolver: MALEntityResolver
+    let localMatchStore: LocalMatchStore
     let updates: UpdateStateStore
     let refresh: LibraryRefreshCoordinator
     let notifier: UpdateNotifier
@@ -488,6 +506,15 @@ struct AppComposition {
                                                      resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true
                                                  }
                                              })
+        let localMatching = LocalMatchingCoordinator(
+            works: wk, matches: localMatches, progress: malProgress,
+            sourceAvailable: { [resolvedRegistry] sourceID in
+                resolvedRegistry.source(id: sourceID) != nil
+            },
+            // confirm() itself notifies MALProgressCoordinator after writing the record.
+            // No other component subscribes to this callback today.
+            metadataChanged: { _ in },
+            requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })
 
         let vocab = TagVocabularyStore(fetch: { try await limiter.run { try await anilist.tagVocabulary() } })
         let pool = AniListPoolStore()
@@ -568,6 +595,9 @@ struct AppComposition {
         self.taste = ts
         self.attempts = memory
         self.queue = upgrades
+        self.localMatching = localMatching
+        self.malEntityResolver = resolvedMALResolver
+        self.localMatchStore = localMatches
         self.updates = updateState
         self.refresh = refreshCoordinator
         self.notifier = updateNotifier

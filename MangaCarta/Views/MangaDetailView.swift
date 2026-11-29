@@ -11,6 +11,7 @@ struct MangaDetailView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var works: WorkStore
+    @EnvironmentObject private var localMatchStore: LocalMatchStore
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var engine: RecommendationEngine
     @EnvironmentObject private var analytics: AnalyticsRecorder
@@ -28,6 +29,8 @@ struct MangaDetailView: View {
     @Environment(\.malDetailFetch) private var malDetailFetch
     @Environment(\.entityResolutionStore) private var entityResolutionStore
     @Environment(\.listingCountCache) private var listingCountCache
+    @Environment(\.localMatchingCoordinator) private var localMatching
+    @Environment(\.malEntityResolver) private var malEntityResolver
     @ScaledMetric(relativeTo: .title) private var coverWidth: CGFloat = 132
     @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 188
     @StateObject private var malHubRails: MALHubRailsViewModel
@@ -41,6 +44,9 @@ struct MangaDetailView: View {
     @State private var removalTarget: SourceOptionPresentation?
     @State private var showingRemoveConfirmation = false
     @State private var section: DetailSection = .chapters
+    @State private var showingMatchSheet = false
+    @State private var showingUnmatchConfirmation = false
+    @State private var unmatchError: String?
 
     init(manga: Manga, registry: SourceRegistry) {
         self.manga = manga
@@ -68,6 +74,13 @@ struct MangaDetailView: View {
     /// other Listings to offer.
     private var workID: WorkID? {
         works.workId(for: ListingKey(manga))
+    }
+
+    private var confirmedLocalMatch: LocalMatchRecord? {
+        guard let id = workID, let canonical = works.canonicalWorkID(id),
+              let record = localMatchStore.record(for: canonical) ?? localMatchStore.record(for: id),
+              record.status == .confirmed else { return nil }
+        return record
     }
 
     private var sourcePicker: SourcePickerPresentation? {
@@ -205,6 +218,7 @@ struct MangaDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gutter.section) {
                 hero
+                if isLocalManga { localMetadataSection }
                 actionRow
                 if !vm.tags.isEmpty { tags }
                 if !vm.description.isEmpty || vm.isLoading { description }
@@ -253,6 +267,27 @@ struct MangaDetailView: View {
                            listingCountCache: listingCountCache,
                            onAdded: { didAddSource = true })
         }
+        .sheet(isPresented: $showingMatchSheet) {
+            if let workID, let work = works.work(workID) {
+                LocalMatchSheet(workID: workID, work: work,
+                                resolver: malEntityResolver, coordinator: localMatching)
+            }
+        }
+        .confirmationDialog("Unmatch this title?", isPresented: $showingUnmatchConfirmation,
+                            titleVisibility: .visible) {
+            Button("Unmatch", role: .destructive) {
+                if let workID, let error = localMatching?.unmatch(workID: workID) { unmatchError = error }
+            }
+            .accessibilityIdentifier("unmatchLocalTitleConfirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(unmatchConfirmationMessage)
+        }
+        .alert("Couldn't unmatch this title", isPresented: Binding(
+            get: { unmatchError != nil }, set: { if !$0 { unmatchError = nil } }
+        )) {
+            Button("OK", role: .cancel) { unmatchError = nil }
+        } message: { Text(unmatchError ?? "") }
         .alert("Remove \(removalTarget?.name ?? "Source") from this title?",
                isPresented: $showingRemoveConfirmation) {
             Button("It's the same title, I don't want this copy") {
@@ -314,6 +349,46 @@ struct MangaDetailView: View {
         } message: {
             Text(deletionError ?? "The imported file could not be removed.")
         }
+    }
+
+    private var localMetadataSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Metadata and sync").font(.inkDisplay(21))
+            if let record = confirmedLocalMatch {
+                Text("Matched to \(record.providerTitle ?? "MAL title")")
+                if let malID = record.malID { Text("MAL ID: \(String(malID))").font(.caption.monospaced()) }
+                if let aniListID = record.aniListID {
+                    Text("AniList ID: \(String(aniListID))").font(.caption.monospaced())
+                }
+                if let key = record.remoteListing,
+                   let sourceName = registry.source(id: key.sourceId)?.name {
+                    Text("Reading source: \(sourceName)")
+                }
+                Button { showingMatchSheet = true } label: {
+                    Text("Change match…").frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("changeLocalMatch")
+                Button(role: .destructive) { showingUnmatchConfirmation = true } label: {
+                    Text("Unmatch").frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("unmatchLocalTitle")
+            } else {
+                Text("Not matched")
+                Text("Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.")
+                    .foregroundStyle(Ink.primary)
+                Button { showingMatchSheet = true } label: {
+                    Text("Match…").frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("matchLocalTitle")
+            }
+        }
+        .padding(.horizontal, Gutter.page)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("localMetadataSection")
+    }
+
+    private var unmatchConfirmationMessage: String {
+        LocalMatchViewModel.unmatchConfirmationMessage(for: confirmedLocalMatch)
     }
 
     // MARK: Hero — cover plate on flat paper: title, authors, metadata stamps.

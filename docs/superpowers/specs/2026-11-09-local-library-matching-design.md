@@ -465,3 +465,13 @@ Unmatch removes undelivered ready and deferred MAL progress rows recorded under
 The outbox coalesces ready rows by account and MAL id and preserves the first non-nil `workID`.
 Therefore, if a local row coalesces with an incumbent row already attributed to the incumbent, that
 shared row remains queued after Unmatch; its attribution cannot distinguish the local contribution.
+
+## Amendment 3 (2026-11-28)
+
+Slice 4 confirms external ids only; it does not link a remote Listing. The §6 same-MAL-id
+condition can be met: a Source can provide an authoritative MAL id, and
+`ExtensionDomainSchemas.swift:103` maps `ExtensionListing.externalIds["mal"]` into `Manga.malId`,
+which `ExtensionSource.search` returns as a converted search result. The owner decided on
+2026-11-28 to defer linking a remote Listing—by same MAL id or by explicit reader confirmation
+after seeing its title and Source—to a dedicated later slice. Until then, the existing source
+picker is how a reader opens a remote copy; never link by fuzzy title.

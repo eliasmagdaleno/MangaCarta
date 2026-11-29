@@ -1,4 +1,5 @@
 import XCTest
+import Combine
 @testable import MangaCarta
 
 @MainActor
@@ -54,7 +55,34 @@ final class LocalMatchStoreTests: XCTestCase {
         let decoded = try XCTUnwrap(LocalMatchStore(directory: directory).record(for: id))
         XCTAssertEqual(decoded.status, .confirmed)
         XCTAssertEqual(decoded.originalLocalWorkID, id)
+        XCTAssertNil(decoded.providerTitle)
         XCTAssertNil(decoded.introducedMalID)
         XCTAssertNil(decoded.introducedAniListID)
+    }
+
+    func testProviderTitleRoundTripsAndLegacyMissingValueDefaultsToNil() throws {
+        let directory = makeTestDirectory("LocalMatchProviderTitle")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let id = WorkID()
+        let record = LocalMatchRecord(localWorkID: id, status: .confirmed, malID: 123,
+                                      providerTitle: "Provider title")
+        let store = LocalMatchStore(directory: directory)
+        store.save(record)
+        XCTAssertEqual(LocalMatchStore(directory: directory).record(for: id)?.providerTitle, "Provider title")
+
+        let legacyJSON = """
+        {"localWorkID":{"raw":"\(id.raw.uuidString)"},"confirmedAt":0,"status":"confirmed","malID":123,"evidence":[]}
+        """
+        let legacy = try JSONDecoder().decode(LocalMatchRecord.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(legacy.providerTitle)
+    }
+
+    func testSavingRecordPublishesChange() {
+        let store = LocalMatchStore(directory: makeTestDirectory("LocalMatchPublishes"))
+        var published = false
+        let token = store.objectWillChange.sink { published = true }
+        store.save(LocalMatchRecord(localWorkID: WorkID(), status: .confirmed, malID: 45))
+        XCTAssertTrue(published)
+        token.cancel()
     }
 }

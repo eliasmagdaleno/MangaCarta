@@ -28,7 +28,7 @@ final class LocalMatchingCoordinator {
     }
 
     func confirm(localWorkID: WorkID, ids: ExternalIDs, remoteListing: Manga? = nil,
-                 evidence: [LocalMatchEvidence] = [], combine: Bool = false,
+                 providerTitle: String? = nil, evidence: [LocalMatchEvidence] = [], combine: Bool = false,
                  at date: Date = Date()) -> Confirmation {
         guard let localID = works.canonicalWorkID(localWorkID) else {
             return .failed("Couldn’t save this match. Try again.")
@@ -67,6 +67,7 @@ final class LocalMatchingCoordinator {
         let record = LocalMatchRecord(localWorkID: live, originalLocalWorkID: localID,
                                       confirmedAt: date, status: .confirmed,
                                       malID: ids.mal, aniListID: ids.anilist,
+                                      providerTitle: providerTitle,
                                       remoteListing: confirmedRemoteListing,
                                       introducedMalID: introducedMalID,
                                       introducedAniListID: introducedAniListID, evidence: evidence)

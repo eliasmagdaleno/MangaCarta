@@ -1,0 +1,109 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "LM4-01",
+      "description": "Ambiguous candidates are preselected after results arrive",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "            state = candidates.isEmpty ? .noConfidentMatch : .results",
+      "new": "            if let first = candidates.first { selectedID = first.malID }\n            state = candidates.isEmpty ? .noConfidentMatch : .results",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testAmbiguousCandidateIsNeverPreselectedAndSelectionClearsOnSearch"]
+    },
+    {
+      "id": "LM4-02",
+      "description": "Cancel on the combine warning confirms the combine instead of leaving it untouched",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "    func cancelCombine() { combineWarning = nil }",
+      "new": "    func cancelCombine() { combineSelection() }",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testCombineWarningCancelDoesNotWriteAndCombinePassesTrue"]
+    },
+    {
+      "id": "LM4-03",
+      "description": "Combine confirmation is sent without combine true",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "    func combineSelection() { confirmSelection(combine: true) }",
+      "new": "    func combineSelection() { confirmSelection(combine: false) }",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testCombineWarningCancelDoesNotWriteAndCombinePassesTrue"]
+    },
+    {
+      "id": "LM4-04",
+      "description": "The Combine warning is replaced rather than passed through from the coordinator",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "            combineWarning = warning",
+      "new": "            combineWarning = \"The combine warning changed.\"",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testCombineWarningCancelDoesNotWriteAndCombinePassesTrue"]
+    },
+    {
+      "id": "LM4-05",
+      "description": "Unmatch writes immediately without waiting for the reader to confirm",
+      "file": "MangaCarta/Views/MangaDetailView.swift",
+      "old": "                Button(role: .destructive) { showingUnmatchConfirmation = true } label: {\n                    Text(\"Unmatch\").frame(minHeight: 44, alignment: .leading)\n                }",
+      "new": "                Button(role: .destructive) {\n                    if let workID { _ = localMatching?.unmatch(workID: workID) }\n                } label: {\n                    Text(\"Unmatch\").frame(minHeight: 44, alignment: .leading)\n                }",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testMatchSheetIsAccessibleAndUnmatchIsExplicit"]
+    },
+    {
+      "id": "LM4-06",
+      "description": "Composed confirmation pins a linked remote Listing when requesting metadata",
+      "file": "MangaCarta/Services/AppComposition.swift",
+      "old": "            requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })",
+      "new": "            requestMetadata: { [weak upgrades] id in\n                upgrades?.request(workID: id)\n                if let listing = wk.work(id)?.listings.first(where: { $0.sourceId != LocalSource.sourceID }) {\n                    fulfillmentParts.1.choose(listing, for: id)\n                }\n            })",
+      "tests": ["MangaCartaTests/MangaDetailRetargetTests/testLocalMatchConfirmationDoesNotPinTheRemoteListing"]
+    },
+    {
+      "id": "LM4-07",
+      "description": "Unavailable Sources are accepted as available",
+      "file": "MangaCarta/Services/AppComposition.swift",
+      "old": "                resolvedRegistry.source(id: sourceID) != nil",
+      "new": "                true",
+      "tests": ["MangaCartaTests/AppCompositionTests/testComposedLocalMatcherRejectsUnavailableSourceAndRequestsQueue"]
+    },
+    {
+      "id": "LM4-08",
+      "description": "Confirmation no longer wakes the metadata upgrade queue",
+      "file": "MangaCarta/Services/AppComposition.swift",
+      "old": "            requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })",
+      "new": "            requestMetadata: { _ in })",
+      "tests": ["MangaCartaTests/AppCompositionTests/testComposedLocalMatcherRejectsUnavailableSourceAndRequestsQueue"]
+    },
+    {
+      "id": "LM4-09",
+      "description": "An empty resolver result is displayed as matchable results",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "            state = candidates.isEmpty ? .noConfidentMatch : .results",
+      "new": "            state = .results",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testNoResultAndSearchErrorDoNotConfirm"]
+    },
+    {
+      "id": "LM4-10",
+      "description": "A network error writes a match before returning the failed state",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        } catch {\n            candidates = []\n            state = .failed(\"Couldn't search right now\")",
+      "new": "        } catch {\n            candidates = []\n            _ = confirmMatch(workID, ExternalIDs(mal: 1, anilist: nil), \"Unexpected\", [], false)\n            state = .failed(\"Couldn't search right now\")",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testNoResultAndSearchErrorDoNotConfirm"]
+    },
+    {
+      "id": "LM4-11",
+      "description": "Provider title uses the local spelling that decided the match",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        candidate.titles.first ?? candidate.matchedTitle",
+      "new": "        candidate.matchedTitle",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testLocalEvidenceReachesResolverAndDecidingSpellingAndScoreAreRecorded"]
+    },
+    {
+      "id": "LM4-12",
+      "description": "Search again appends all Work evidence instead of using only editor spellings",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        await search(using: titles, includeEvidence: false)",
+      "new": "        await search(using: titles, includeEvidence: true)",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSearchAgainUsesOnlyEditedSpellingsOnWorkCopy"]
+    },
+    {
+      "id": "LM4-13",
+      "description": "Done no longer prevents confirming the same candidate again",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        guard state == .results, let selectedID,",
+      "new": "        guard let selectedID,",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSuccessfulConfirmationShowsDoneAndCannotConfirmTwice"]
+    }
+  ]
+}

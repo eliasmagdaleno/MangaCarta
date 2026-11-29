@@ -30,6 +30,7 @@ struct LocalMatchRecord: Codable, Equatable {
     var status: LocalMatchStatus
     var malID: Int?
     var aniListID: Int?
+    var providerTitle: String?
     var remoteListing: ListingKey?
     var introducedMalID: Int?
     var introducedAniListID: Int?
@@ -37,18 +38,20 @@ struct LocalMatchRecord: Codable, Equatable {
 
     init(localWorkID: WorkID, originalLocalWorkID: WorkID? = nil,
          confirmedAt: Date = Date(), status: LocalMatchStatus,
-         malID: Int? = nil, aniListID: Int? = nil, remoteListing: ListingKey? = nil,
+         malID: Int? = nil, aniListID: Int? = nil, providerTitle: String? = nil,
+         remoteListing: ListingKey? = nil,
          introducedMalID: Int? = nil, introducedAniListID: Int? = nil,
          evidence: [LocalMatchEvidence] = []) {
         self.localWorkID = localWorkID; self.originalLocalWorkID = originalLocalWorkID ?? localWorkID
         self.confirmedAt = confirmedAt; self.status = status
-        self.malID = malID; self.aniListID = aniListID; self.remoteListing = remoteListing
+        self.malID = malID; self.aniListID = aniListID; self.providerTitle = providerTitle
+        self.remoteListing = remoteListing
         self.introducedMalID = introducedMalID; self.introducedAniListID = introducedAniListID
         self.evidence = evidence
     }
 
     private enum CodingKeys: String, CodingKey {
-        case localWorkID, originalLocalWorkID, confirmedAt, status, malID, aniListID
+        case localWorkID, originalLocalWorkID, confirmedAt, status, malID, aniListID, providerTitle
         case remoteListing, introducedMalID, introducedAniListID, evidence
     }
     init(from decoder: Decoder) throws {
@@ -59,6 +62,7 @@ struct LocalMatchRecord: Codable, Equatable {
         status = try c.decodeIfPresent(LocalMatchStatus.self, forKey: .status) ?? .unmatched
         malID = try c.decodeIfPresent(Int.self, forKey: .malID)
         aniListID = try c.decodeIfPresent(Int.self, forKey: .aniListID)
+        providerTitle = try c.decodeIfPresent(String.self, forKey: .providerTitle)
         remoteListing = try c.decodeIfPresent(ListingKey.self, forKey: .remoteListing)
         introducedMalID = try c.decodeIfPresent(Int.self, forKey: .introducedMalID)
         introducedAniListID = try c.decodeIfPresent(Int.self, forKey: .introducedAniListID)
