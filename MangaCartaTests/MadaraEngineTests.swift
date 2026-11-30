@@ -74,6 +74,10 @@ private actor MadaraTransport: HostHTTPTransport {
                   <a href="https://synthetic.test/read/series/sample-two/"><img data-lazy-src="/cover-fallback.jpg" src="data:image/gif;base64,placeholder"></a>
                   <h3><a href="https://synthetic.test/read/series/sample-two/">Synthetic Sample Two</a></h3>
                 </div>
+                <div class="page-item-detail">
+                  <a href="https://synthetic.test/wrong/long-enough/path/"><img src="/ignored.jpg"></a>
+                  <h3><a href="https://synthetic.test/wrong/long-enough/path/">Outside Directory</a></h3>
+                </div>
                 """#
         case "/read/series/sample/ajax/chapters/":
             return #"<li class="wp-manga-chapter"><a href="https://synthetic.test/read/series/sample/chapter-08/">Chapter 08</a></li>"#
@@ -296,6 +300,7 @@ final class MadaraEngineTests: XCTestCase {
                                            isNSFW: false, lifecycle: lifecycle, host: host,
                                            showAdultContent: { true })
         let matches = try await secondSource.search(title: "sample", limit: 10, offset: 0)
+        XCTAssertEqual(matches.count, 2)
         XCTAssertEqual(matches.first?.id, "sample")
         XCTAssertEqual(matches.first?.title, "Synthetic Sample 'One'")
         XCTAssertEqual(matches.map { $0.coverURL?.absoluteString },
