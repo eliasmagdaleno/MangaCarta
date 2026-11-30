@@ -397,7 +397,7 @@ final class HistoryStore: ObservableObject {
     }
 
     private func isAuthoritativeLocal(_ chapterId: String, sourceId: String?) -> Bool {
-        sourceId != "local" || authoritativeLocalChapter(chapterId)
+        sourceId != LocalSource.sourceID || authoritativeLocalChapter(chapterId)
     }
 
     func delete(_ entry: ReadingEntry) {

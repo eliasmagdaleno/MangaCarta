@@ -234,6 +234,42 @@ final class MALProgressCoordinatorTests: XCTestCase {
               status: "ongoing", year: nil, coverURL: nil, malId: malId)
     }
 
+    func testLocalChapterProgressUsesExistingMapper() {
+        let works = WorkStore(directory: directory.appendingPathComponent("local-mapper-works"))
+        let local = listing("local-listing", source: LocalSource.sourceID, malId: 42)
+        let coordinator = makeCoordinator(works: works)
+        let history = HistoryStore(defaults: makeTestDefaults("local-mapper-\(UUID().uuidString)"),
+                                   works: works,
+                                   authoritativeLocalChapter: { ["local/7", "local/7.1"].contains($0) },
+                                   chapterCompleted: coordinator.chapterCompleted)
+        for (id, number) in [("local/7", "7"), ("local/7.1", "7.1"), ("local/question", "?")] {
+            history.record(manga: local, chapter: Chapter(id: id, number: number, title: nil),
+                           position: ReadingPosition(page: 0), pageCount: 1)
+        }
+        XCTAssertEqual(outbox.nextEligible(userID: 7, at: Date())?.desiredProgress, 7)
+        XCTAssertEqual(outbox.summary(userID: 7).pending, 1)
+        XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
+    }
+
+    func testUnnumberedLocalOneLeavesReadyAndDeferredOutboxesEmpty() {
+        let malIDs: [Int?] = [42, nil]
+        for malID in malIDs {
+            let suffix = malID.map { String($0) } ?? "deferred"
+            outbox = MALProgressOutbox(directory: directory.appendingPathComponent("unnumbered-\(suffix)"))
+            let works = WorkStore(directory: directory.appendingPathComponent("unnumbered-works-\(suffix)"))
+            let local = listing("local-\(suffix)", source: LocalSource.sourceID, malId: malID)
+            let coordinator = makeCoordinator(works: works)
+            let history = HistoryStore(defaults: makeTestDefaults("unnumbered-\(UUID().uuidString)"),
+                                       works: works, authoritativeLocalChapter: { _ in false },
+                                       chapterCompleted: coordinator.chapterCompleted)
+            history.record(manga: local, chapter: Chapter(id: "item/1", number: "1", title: nil),
+                           position: ReadingPosition(page: 0), pageCount: 1)
+            XCTAssertEqual(outbox.summary(userID: 7).pending, 0)
+            XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
+            XCTAssertNil(outbox.nextEligible(userID: 7, at: now))
+        }
+    }
+
     /// The upgrade queue's seam: resolution writes the MAL id onto Work A, which merges A
     /// into Work B (the incumbent already carrying it), and the queue announces only the
     /// survivor B. Progress deferred under A must still be promoted.

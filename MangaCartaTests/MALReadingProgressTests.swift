@@ -122,22 +122,6 @@ final class MALReadingProgressTests: XCTestCase {
     }
 
     @MainActor
-    func testLocalChapterProgressUsesExistingMapper() {
-        let local = Manga(id: "local-listing", sourceId: "local", title: "Local", description: "",
-                          status: "unknown", year: nil, coverURL: nil, malId: 42)
-        var progress: [Int] = []
-        let recordingStore = HistoryStore(defaults: makeDefaults(), works: makeWorkStore(),
-                                          authoritativeLocalChapter: { $0 != "local/3" },
-                                          chapterCompleted: { progress.append($0.progress) })
-        for (id, number) in [("local/1", "7"), ("local/2", "7.1"), ("local/3", "?")] {
-            recordingStore.record(manga: local, chapter: Chapter(id: id, number: number, title: nil),
-                                  position: ReadingPosition(page: 1), pageCount: 2)
-        }
-        XCTAssertEqual(progress, [7, 7])
-        XCTAssertEqual(recordingStore.entries.count, 3)
-    }
-
-    @MainActor
     func testUnnumberedLocalOneDoesNotEmitCompletion() {
         var completions = 0
         let store = HistoryStore(defaults: makeDefaults(), works: makeWorkStore(),

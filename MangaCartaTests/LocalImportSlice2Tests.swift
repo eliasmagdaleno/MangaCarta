@@ -175,6 +175,52 @@ private func localImporter(root: URL, store: LocalLibraryStore,
         .allSatisfy { !$0.authoritative })
 }
 
+@Test func nonSeriesComicInfoNumberDifferentFromFolderIndexIsUnnumbered() async throws {
+    let fixture = try LocalFixture(); defer { fixture.cleanup() }
+    let archive = fixture.root.appendingPathComponent("standalone-number.cbz")
+    try LocalTestZip.write([("001.png", LocalTestZip.png),
+                            ("ComicInfo.xml", Data("<ComicInfo><Number>7</Number></ComicInfo>".utf8))],
+                           to: archive)
+    let store = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"))
+    guard case .imported(let record) = try await store.importArchive(at: archive) else {
+        Issue.record("standalone import failed")
+        return
+    }
+    let chapter = await store.chapters(forMangaID: record.itemId).first
+    #expect(chapter?.number == "1")
+    #expect(chapter?.authoritative == false)
+}
+
+@MainActor @Test func localChapterSnapshotRefreshesAfterImportAndDelete() async throws {
+    let fixture = try LocalFixture(); defer { fixture.cleanup() }
+    let archive = try writeSeriesArchive(in: fixture.root, name: "chapter-7.cbz", series: "Snapshot", number: "7")
+    let store = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"))
+    let works = WorkStore(directory: fixture.root.appendingPathComponent("works"))
+    let suite = TestDefaults("local-chapter-snapshot-\(UUID().uuidString)")
+    defer { suite.remove() }
+    var completions = 0
+    let history = HistoryStore(defaults: suite.defaults, works: works,
+                               authoritativeLocalChapter: { store.authoritativeChapterSnapshot.contains($0) },
+                               chapterCompleted: { _ in completions += 1 })
+    guard case .imported(let record) = try await store.importArchive(at: archive) else {
+        Issue.record("chapter import failed")
+        return
+    }
+    let local = Manga(id: LocalSeriesIdentity.seriesID(for: "Snapshot"), sourceId: LocalSource.sourceID,
+                      title: "Snapshot", description: "", status: "ongoing", year: nil,
+                      coverURL: nil, malId: nil)
+    let chapter = Chapter(id: "\(record.itemId)/1", number: "7", title: nil)
+    #expect(store.authoritativeChapterSnapshot.contains(chapter.id))
+    history.record(manga: local, chapter: chapter, position: ReadingPosition(page: 0), pageCount: 1)
+    #expect(completions == 1)
+
+    try await store.delete(itemId: record.itemId)
+    #expect(!store.authoritativeChapterSnapshot.contains(chapter.id))
+    history.markUnread(manga: local, chapter: chapter)
+    history.record(manga: local, chapter: chapter, position: ReadingPosition(page: 0), pageCount: 1)
+    #expect(completions == 1)
+}
+
 @MainActor @Test func localSeriesDeleteAndReimportPreservesReadState() async throws {
     let fixture = try LocalFixture(); defer { fixture.cleanup() }
     let archive = try writeSeriesArchive(in: fixture.root, name: "read.cbz", series: "Read Me", volume: "1", number: "1")

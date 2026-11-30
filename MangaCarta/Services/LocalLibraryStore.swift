@@ -50,9 +50,29 @@ private struct PDFImportRequest {
     let title: String
 }
 
+/// A synchronous, in-memory view of authoritative local chapter ids for HistoryStore's
+/// main-actor read paths. LocalLibraryStore is the sole writer.
+final class LocalChapterNumberSnapshot: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ids = Set<String>()
+
+    func contains(_ chapterID: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return ids.contains(chapterID)
+    }
+
+    func replace(with ids: Set<String>) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.ids = ids
+    }
+}
+
 actor LocalLibraryStore {
     static let shared = LocalLibraryStore(root: LocalLibraryPaths.defaultRoot)
     let root: URL
+    nonisolated let authoritativeChapterSnapshot = LocalChapterNumberSnapshot()
     private let fm = FileManager.default
 
     init(root: URL) {
@@ -63,42 +83,18 @@ actor LocalLibraryStore {
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
     }
 
-    nonisolated static func authoritativeChapterIDs(root: URL = LocalLibraryPaths.defaultRoot) -> Set<String> {
-        let fm = FileManager.default
-        guard let urls = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return [] }
-        let records = urls.filter { $0.lastPathComponent != ".staging" }
-            .compactMap { try? Data(contentsOf: $0.appendingPathComponent("item.json")) }
-            .compactMap { try? JSONDecoder().decode(LocalItemRecord.self, from: $0) }
-        // This static snapshot is only used by synchronous history matching. The same
-        // label-building path as chapters(forMangaID:) decides collisions and suffixes.
-        let ids = records.flatMap { record -> [(String, String, String)] in
-            guard record.chapters.count == 1, let number = record.comicInfo?.number,
-                  Double(number) != nil else { return [] }
-            let mangaID = LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
+    func refreshAuthoritativeChapterSnapshot() {
+        let mangaIDs = Set(allRecords().map { record in
+            LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
                 .map(LocalSeriesIdentity.seriesID) ?? record.itemId
-            return [("\(record.itemId)/\(record.chapters[0].number)", mangaID, number)]
-        }
-        // The actor's label algorithm is mirrored here only to keep the synchronous
-        // snapshot API usable by HistoryStore; no persisted value is changed.
-        return Set(ids.compactMap { id, mangaID, number in
-            let matching = records.filter {
-                (LocalSeriesIdentity.normalizedSeries($0.comicInfo?.series).map(LocalSeriesIdentity.seriesID) ?? $0.itemId) == mangaID
-            }
-                .sorted(by: Self.seriesRecordBefore)
-            var used = Set<String>()
-            for (position, item) in matching.enumerated() {
-                let base = Self.seriesBase(item, position: position + 1)
-                for chapter in item.chapters {
-                    let candidate = item.chapters.count == 1 ? base : "\(base).\(chapter.number)"
-                    var label = candidate
-                    var suffix = 0
-                    while used.contains(label) { suffix += 1; label = "\(candidate).\(suffix)" }
-                    used.insert(label)
-                    if "\(item.itemId)/\(chapter.number)" == id && label == number { return id }
-                }
-            }
-            return nil
         })
+        let ids = mangaIDs.reduce(into: Set<String>()) { result, mangaID in
+            result.formUnion(chapters(forMangaID: mangaID).compactMap { item in
+                guard item.authoritative else { return nil }
+                return "\(item.record.itemId)/\(item.chapter.number)"
+            })
+        }
+        authoritativeChapterSnapshot.replace(with: ids)
     }
 
     /// Copies the source under a coordinated read. A file opened in place from iCloud Drive can
@@ -198,6 +194,7 @@ actor LocalLibraryStore {
             try Task.checkCancellation()
             try fm.moveItem(at: item, to: destination)
             try? fm.removeItem(at: staging)
+            refreshAuthoritativeChapterSnapshot()
             return .imported(record)
         } catch {
             try? fm.removeItem(at: staging)
@@ -259,6 +256,7 @@ actor LocalLibraryStore {
         }
         try fm.moveItem(at: request.item, to: request.destination)
         try? fm.removeItem(at: request.staging)
+        refreshAuthoritativeChapterSnapshot()
         return .imported(record)
     }
 
@@ -321,8 +319,7 @@ actor LocalLibraryStore {
         guard id.hasPrefix("series-") else {
             return records.flatMap { record in record.chapters.map { chapter in
                 let number = "\(chapter.number)"
-                let authoritative = record.chapters.count == 1 &&
-                    Double(record.comicInfo?.number ?? "") != nil && number == record.comicInfo?.number
+                let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
                 return (record, chapter, number, authoritative)
             } }
         }
@@ -341,25 +338,11 @@ actor LocalLibraryStore {
                     number = "\(candidate).\(suffix)"
                 }
                 used.insert(number)
-                let authoritative = record.chapters.count == 1 &&
-                    Double(record.comicInfo?.number ?? "") != nil && number == record.comicInfo?.number
+                let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
                 result.append((record, chapter, number, authoritative))
             }
         }
         return result
-    }
-
-    func hasAuthoritativeChapterNumber(chapterId: String) -> Bool {
-        let parts = chapterId.split(separator: "/")
-        guard parts.count == 2, let chapterNumber = Int(parts[1]),
-              let record = record(itemId: String(parts[0])), record.chapters.count == 1,
-              record.chapters[0].number == chapterNumber,
-              let comicNumber = record.comicInfo?.number, Double(comicNumber) != nil else { return false }
-        let mangaID = LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
-            .map(LocalSeriesIdentity.seriesID) ?? record.itemId
-        return chapters(forMangaID: mangaID).contains {
-            $0.record.itemId == record.itemId && $0.chapter.number == chapterNumber && $0.number == comicNumber && $0.authoritative
-        }
     }
 
     func seriesMetadata(for id: String) -> LocalItemRecord? {
@@ -383,6 +366,11 @@ actor LocalLibraryStore {
             return String(record.sourceFilename[match])
         }
         return "\(position)"
+    }
+
+    private static func isAuthoritative(record: LocalItemRecord, displayedNumber: String) -> Bool {
+        record.chapters.count == 1 &&
+            Double(record.comicInfo?.number ?? "") != nil && displayedNumber == record.comicInfo?.number
     }
 
     func pageURLs(itemId: String, chapter: Int) -> [URL] {
@@ -430,6 +418,7 @@ actor LocalLibraryStore {
         } else {
             try fm.removeItem(at: root.appendingPathComponent(itemId))
         }
+        refreshAuthoritativeChapterSnapshot()
     }
 
     private func writeCover(from source: URL, to destination: URL) throws {

@@ -22,5 +22,7 @@ enum LocalSeriesMigration {
                              coverURL: await local.coverURL(itemId: aggregate.itemId),
                              chapterNumbers: chapters.map(\.number))
         }
+        // Rebuild after the history/listing identities and labels have been rewritten.
+        await local.refreshAuthoritativeChapterSnapshot()
     }
 }
