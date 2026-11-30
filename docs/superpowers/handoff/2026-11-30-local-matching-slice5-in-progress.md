@@ -1,6 +1,6 @@
-# Handoff: local matching slice 5 — turn 1 reviewed, turn 2 (provenance seam fixes) running
+# Handoff: local matching slice 5 — turns 1–2 reviewed, turn 3 (seam doc + mutations) next
 
-Date: 2026-11-30 (~10:40). This is the one live handoff. The previous one,
+Date: 2026-11-30 (~10:45). This is the one live handoff. The previous one,
 `archive/2026-11-28-local-matching-slice4-turn4-next.md`, is superseded, and every open item in it is carried here.
 Recheck GitHub, the worktrees and the working tree before acting.
 
@@ -132,9 +132,9 @@ Merged, branches deleted (local and remote) unless noted:
   iOS 26.5 (`[updates-scrolled] Potentially inaccessible text: no element`) and passes on CI's 26.2. Filed with the
   evidence; its "next step" is in the issue.
 
-**In flight — check each before acting (state as of 2026-11-30 ~10:40):**
+**In flight — check each before acting (state as of 2026-11-30 ~10:45):**
 
-1. **Local matching slice 5 (ordinal/progress hardening): turn 1 committed and reviewed, turn 2 running. No PR yet.**
+1. **Local matching slice 5 (ordinal/progress hardening): turns 1–2 committed and reviewed, turn 3 next. No PR yet.**
    Codex `gpt-6-luna` medium worker, Orca worktree `/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/local-matching-slice5`,
    branch: check `git -C <worktree> branch --show-current` (created by `worker-start --worktree new-top-level --name
    local-matching-slice5 --base-branch main`). Copied, git-ignored `Secrets.xcconfig`. **Its own simulator:
@@ -160,11 +160,24 @@ Merged, branches deleted (local and remote) unless noted:
      (3) the closure always reads `defaultRoot`, not the composition's store; (4) `"local"` literal instead of
      `LocalSource.sourceID`; plus the worker's own three test gaps (non-series Number≠index, outbox empty ready+deferred,
      `unreadCount`). Gating logic itself reviewed and correct.
-   - **Turn 2** (dispatch `ctx_99a21d142dd3`, brief `-turn2.md`): an in-memory snapshot from the composition's store,
-     refreshed on every library change; one derivation; the tests above plus snapshot refresh. **Review it**: the
-     refresh hooks (import, delete, `rewriteLocalListing` callers) are where it can go wrong; check every path that
-     writes/removes `item.json`.
-   - **Turn 3 (to write):** (a) the **AniList write seam doc** — document, don't implement (design §4, owner decision 3):
+   - **Turn 2** (dispatch `ctx_99a21d142dd3`, commit **`4e8164a`**, brief `-turn2.md`), **reviewed by Claude
+     2026-11-30:** `LocalLibraryStore` owns a lock-guarded `LocalChapterNumberSnapshot` (O(1) reads), rebuilt by
+     `refreshAuthoritativeChapterSnapshot()` from `chapters(forMangaID:)`'s flag alone (mirror and
+     `hasAuthoritativeChapterNumber` deleted; one `isAuthoritative` helper); `AppComposition` takes the store from the
+     registry's `LocalSource` (falls back to `.shared`); `LocalSource.sourceID` used. Refresh hooks verified: CBZ import
+     (`:197`), PDF import (`:259`), `delete` (`:421`), app startup / fixture seeding (`MangaCartaApp`), and
+     `LocalSeriesMigration` after `rewriteLocalListing`. Worker: build, SwiftLint, 1,338 XCTest (6 skipped) + 443 Swift
+     Testing green. **Open from this review (turn 3):**
+     (i) **launch staleness:** the snapshot starts empty and is filled by an async `Task`; nothing republishes
+     `HistoryStore`, so rows/badges rendered before the fill treat every local chapter as unnumbered until something else
+     re-renders. Fail-closed but stale. Prefer filling it synchronously in `LocalLibraryStore.init` (one read at
+     construction), or republish `HistoryStore` when it changes; test it.
+     (ii) `testLocalChapterProgressUsesExistingMapper` records "7" and "7.1" together, which coalesce to 7 — it can't tell
+     "7.1 → 7" from "7.1 dropped". Split it so each label is asserted alone.
+     (iii) `testUnnumberedLocalOneLeavesReadyAndDeferredOutboxesEmpty` has no positive control (the same setup with
+     `authoritativeLocalChapter: { _ in true }` must queue). Add one in the same test.
+   - **Turn 3 (to write; start it with `worker-start --terminal structworker_48c3d30c-9fd8-4561-a7ec-85e4bd9316d8`):**
+     (0) review items (i)–(iii) above; (a) the **AniList write seam doc** — document, don't implement (design §4, owner decision 3):
      today `ChapterCompletion` is MAL-shaped (it carries `progress` from `MALChapterProgress.map` and `HistoryStore` emits
      it only when that mapping succeeds); the doc should say where a provider-neutral completion event would sit, that
      AniList needs its own outbox, auth and conflict policy, and that local provenance (Amendment 4) gates it the same
