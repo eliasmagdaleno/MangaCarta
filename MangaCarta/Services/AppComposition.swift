@@ -419,6 +419,9 @@ struct AppComposition {
         // The completion sink. Synchronous and network-free by contract — it writes the
         // completed chapter to the outbox and returns.
         let hist = HistoryStore(defaults: defaults, works: wk,
+                                authoritativeLocalChapter: { chapterID in
+                                    LocalLibraryStore.authoritativeChapterIDs().contains(chapterID)
+                                },
                                 chapterCompleted: { [weak malProgress, weak analytics] completion in
                                     malProgress?.chapterCompleted(completion)
                                     analytics?.chapterCompleted(completion)

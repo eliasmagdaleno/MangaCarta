@@ -134,6 +134,45 @@ private func localImporter(root: URL, store: LocalLibraryStore,
     #expect(numbers.contains("1.1"))
     #expect(numbers.contains("3.1"))
     #expect(numbers.allSatisfy { Double($0) != nil })
+    let provenance = await store.chapters(forMangaID: seriesID)
+    #expect(provenance.first(where: { $0.number == "1" })?.authoritative == true)
+    #expect(provenance.filter { $0.number == "1.1" }.allSatisfy { !$0.authoritative })
+    #expect(provenance.filter { $0.number.hasPrefix("3.") }.allSatisfy { !$0.authoritative })
+}
+
+@Test func localChapterNumberProvenanceRejectsDerivedLabels() async throws {
+    let fixture = try LocalFixture(); defer { fixture.cleanup() }
+    let authoritative = try writeSeriesArchive(in: fixture.root, name: "chapter-7.cbz", series: "Provenance", number: "7")
+    let volume = try writeSeriesArchive(in: fixture.root, name: "volume-fallback.cbz", series: "Provenance", volume: "8")
+    let digits = try writeSeriesArchive(in: fixture.root, name: "One Piece 2023.cbz", series: "Provenance")
+    let position = try writeSeriesArchive(in: fixture.root, name: "special.cbz", series: "Provenance",
+                                          files: [("special/001.png", LocalTestZip.png)])
+    let standalone = try writeSeriesArchive(in: fixture.root, name: "standalone.cbz", series: nil)
+    let standaloneNumber = fixture.root.appendingPathComponent("numbered-without-series.cbz")
+    try LocalTestZip.write([("001.png", LocalTestZip.png),
+                            ("ComicInfo.xml", Data("<ComicInfo><Number>7</Number></ComicInfo>".utf8))],
+                           to: standaloneNumber)
+    let store = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"))
+    _ = try await store.importArchive(at: authoritative)
+    _ = try await store.importArchive(at: volume)
+    _ = try await store.importArchive(at: digits)
+    _ = try await store.importArchive(at: position)
+    let standaloneResult = try await store.importArchive(at: standalone)
+    _ = try await store.importArchive(at: standaloneNumber)
+    let seriesID = LocalSeriesIdentity.seriesID(for: "provenance")
+    let chapters = await store.chapters(forMangaID: seriesID)
+    #expect(chapters.first(where: { $0.record.sourceFilename == "chapter-7.cbz" })?.authoritative == true)
+    #expect(chapters.first(where: { $0.record.sourceFilename == "volume-fallback.cbz" })?.authoritative == false)
+    #expect(chapters.first(where: { $0.record.sourceFilename == "One Piece 2023.cbz" })?.number == "2023")
+    #expect(chapters.first(where: { $0.record.sourceFilename == "One Piece 2023.cbz" })?.authoritative == false)
+    #expect(chapters.first(where: { $0.record.sourceFilename == "special.cbz" })?.authoritative != true)
+    if case .imported(let record) = standaloneResult {
+        #expect(await store.chapters(forMangaID: record.itemId).first?.authoritative == false)
+    } else {
+        Issue.record("standalone import failed")
+    }
+    #expect(await store.chapters(forMangaID: standaloneNumber.deletingPathExtension().lastPathComponent)
+        .allSatisfy { !$0.authoritative })
 }
 
 @MainActor @Test func localSeriesDeleteAndReimportPreservesReadState() async throws {

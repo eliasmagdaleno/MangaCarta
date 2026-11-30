@@ -63,6 +63,44 @@ actor LocalLibraryStore {
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
     }
 
+    nonisolated static func authoritativeChapterIDs(root: URL = LocalLibraryPaths.defaultRoot) -> Set<String> {
+        let fm = FileManager.default
+        guard let urls = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return [] }
+        let records = urls.filter { $0.lastPathComponent != ".staging" }
+            .compactMap { try? Data(contentsOf: $0.appendingPathComponent("item.json")) }
+            .compactMap { try? JSONDecoder().decode(LocalItemRecord.self, from: $0) }
+        // This static snapshot is only used by synchronous history matching. The same
+        // label-building path as chapters(forMangaID:) decides collisions and suffixes.
+        let ids = records.flatMap { record -> [(String, String, String)] in
+            guard record.chapters.count == 1, let number = record.comicInfo?.number,
+                  Double(number) != nil else { return [] }
+            let mangaID = LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
+                .map(LocalSeriesIdentity.seriesID) ?? record.itemId
+            return [("\(record.itemId)/\(record.chapters[0].number)", mangaID, number)]
+        }
+        // The actor's label algorithm is mirrored here only to keep the synchronous
+        // snapshot API usable by HistoryStore; no persisted value is changed.
+        return Set(ids.compactMap { id, mangaID, number in
+            let matching = records.filter {
+                (LocalSeriesIdentity.normalizedSeries($0.comicInfo?.series).map(LocalSeriesIdentity.seriesID) ?? $0.itemId) == mangaID
+            }
+                .sorted(by: Self.seriesRecordBefore)
+            var used = Set<String>()
+            for (position, item) in matching.enumerated() {
+                let base = Self.seriesBase(item, position: position + 1)
+                for chapter in item.chapters {
+                    let candidate = item.chapters.count == 1 ? base : "\(base).\(chapter.number)"
+                    var label = candidate
+                    var suffix = 0
+                    while used.contains(label) { suffix += 1; label = "\(candidate).\(suffix)" }
+                    used.insert(label)
+                    if "\(item.itemId)/\(chapter.number)" == id && label == number { return id }
+                }
+            }
+            return nil
+        })
+    }
+
     /// Copies the source under a coordinated read. A file opened in place from iCloud Drive can
     /// be a placeholder until then; the coordinated read is what downloads it (#294).
     private func coordinatedCopy(from source: URL, to destination: URL) throws {
@@ -276,14 +314,22 @@ actor LocalLibraryStore {
         }
     }
 
-    func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String)] {
+    // The returned provenance travels beside the label to avoid a second derivation.
+    // swiftlint:disable:next large_tuple
+    func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] {
         let records = records(forMangaID: id)
         guard id.hasPrefix("series-") else {
-            return records.flatMap { record in record.chapters.map { (record, $0, "\($0.number)") } }
+            return records.flatMap { record in record.chapters.map { chapter in
+                let number = "\(chapter.number)"
+                let authoritative = record.chapters.count == 1 &&
+                    Double(record.comicInfo?.number ?? "") != nil && number == record.comicInfo?.number
+                return (record, chapter, number, authoritative)
+            } }
         }
         let ordered = records.sorted { Self.seriesRecordBefore($0, $1) }
         var used = Set<String>()
-        var result: [(LocalItemRecord, LocalChapter, String)] = []
+        // swiftlint:disable:next large_tuple
+        var result: [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] = []
         for (position, record) in ordered.enumerated() {
             let base = Self.seriesBase(record, position: position + 1)
             for chapter in record.chapters {
@@ -295,17 +341,32 @@ actor LocalLibraryStore {
                     number = "\(candidate).\(suffix)"
                 }
                 used.insert(number)
-                result.append((record, chapter, number))
+                let authoritative = record.chapters.count == 1 &&
+                    Double(record.comicInfo?.number ?? "") != nil && number == record.comicInfo?.number
+                result.append((record, chapter, number, authoritative))
             }
         }
         return result
+    }
+
+    func hasAuthoritativeChapterNumber(chapterId: String) -> Bool {
+        let parts = chapterId.split(separator: "/")
+        guard parts.count == 2, let chapterNumber = Int(parts[1]),
+              let record = record(itemId: String(parts[0])), record.chapters.count == 1,
+              record.chapters[0].number == chapterNumber,
+              let comicNumber = record.comicInfo?.number, Double(comicNumber) != nil else { return false }
+        let mangaID = LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
+            .map(LocalSeriesIdentity.seriesID) ?? record.itemId
+        return chapters(forMangaID: mangaID).contains {
+            $0.record.itemId == record.itemId && $0.chapter.number == chapterNumber && $0.number == comicNumber && $0.authoritative
+        }
     }
 
     func seriesMetadata(for id: String) -> LocalItemRecord? {
         records(forMangaID: id).sorted { Self.seriesRecordBefore($0, $1) }.first
     }
 
-    static func seriesRecordBefore(_ lhs: LocalItemRecord, _ rhs: LocalItemRecord) -> Bool {
+    nonisolated static func seriesRecordBefore(_ lhs: LocalItemRecord, _ rhs: LocalItemRecord) -> Bool {
         let lv = Double(lhs.comicInfo?.volume ?? "") ?? .infinity
         let rv = Double(rhs.comicInfo?.volume ?? "") ?? .infinity
         if lv != rv { return lv < rv }
@@ -315,7 +376,7 @@ actor LocalLibraryStore {
         return lhs.sourceFilename.localizedStandardCompare(rhs.sourceFilename) == .orderedAscending
     }
 
-    private static func seriesBase(_ record: LocalItemRecord, position: Int) -> String {
+    nonisolated private static func seriesBase(_ record: LocalItemRecord, position: Int) -> String {
         if let number = record.comicInfo?.number, Double(number) != nil { return number }
         if let volume = record.comicInfo?.volume, Double(volume) != nil { return volume }
         if let match = record.sourceFilename.range(of: "\\d+", options: .regularExpression) {

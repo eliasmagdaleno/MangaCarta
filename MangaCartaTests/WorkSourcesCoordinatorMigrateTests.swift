@@ -124,6 +124,32 @@ final class WorkSourcesCoordinatorMigrateTests: XCTestCase {
         XCTAssertEqual(result, .migrated)
         XCTAssertTrue(history.isRead(Chapter(id: "b7", number: "7", title: nil), in: f.b))
     }
+
+    @MainActor
+    func testMatchedListingsShareNumericReadOrdinals() {
+        let f = fixture()
+        let local = manga("local-listing", source: LocalSource.sourceID, mal: nil)
+        _ = f.works.addListing(local, to: f.work, recordExternalIds: false)
+        let history = HistoryStore(defaults: defaults, works: f.works,
+                                   authoritativeLocalChapter: { $0 != "local/1" })
+        let localSeven = Chapter(id: "local/7", number: "7", title: nil)
+        let remoteSeven = Chapter(id: "a7", number: "7", title: nil)
+        history.markRead(manga: local, chapter: localSeven)
+        XCTAssertTrue(history.isRead(remoteSeven, in: f.a))
+        history.markUnread(manga: local, chapter: localSeven)
+        history.markRead(manga: f.a, chapter: remoteSeven)
+        XCTAssertTrue(history.isRead(localSeven, in: local))
+
+        let unnumbered = Chapter(id: "local/1", number: "1", title: nil)
+        let remoteOne = Chapter(id: "a1", number: "1", title: nil)
+        history.markRead(manga: local, chapter: unnumbered)
+        XCTAssertFalse(history.isRead(remoteOne, in: f.a))
+        history.markUnread(manga: local, chapter: unnumbered)
+        history.markRead(manga: f.a, chapter: remoteOne)
+        XCTAssertFalse(history.isRead(unnumbered, in: local))
+        XCTAssertTrue(history.isRead(chapterId: "a1"))
+        XCTAssertEqual(history.readMarks.count, 2, "listing-keyed state remains unchanged")
+    }
     func testMigrateMakesNoNetworkCall() async {
         let f = fixture(); let result = await f.coordinator.migrate(f.work, to: f.b, from: "a", removingOld: false)
         XCTAssertEqual(result, .migrated)

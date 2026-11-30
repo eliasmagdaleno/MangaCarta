@@ -55,7 +55,7 @@ struct LocalSource: MangaSource, VectorPageProviding {
     func chapters(mangaId: String) async throws -> [Chapter] {
         let chapters = await store.chapters(forMangaID: mangaId)
         guard !chapters.isEmpty else { throw SourceError.extractionFailed("missing local item") }
-        return chapters.map { record, chapter, number in
+        return chapters.map { record, chapter, number, _ in
             Chapter(id: "\(record.itemId)/\(chapter.number)", number: number, title: chapter.title)
         }
     }
