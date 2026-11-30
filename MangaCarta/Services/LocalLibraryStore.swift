@@ -50,7 +50,7 @@ private struct PDFImportRequest {
     let title: String
 }
 
-private struct LocalChapterProvenance {
+private struct LocalChapterProvenance: Sendable {
     let record: LocalItemRecord
     let chapter: LocalChapter
     let number: String
@@ -88,11 +88,15 @@ actor LocalLibraryStore {
         let staging = root.appendingPathComponent(".staging")
         try? fm.removeItem(at: staging)
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
-        refreshAuthoritativeChapterSnapshot()
+        authoritativeChapterSnapshot.replace(with: Self.authoritativeChapterIDs(at: root))
     }
 
     func refreshAuthoritativeChapterSnapshot() {
-        let recordsByMangaID = Dictionary(grouping: allRecords()) { record in
+        authoritativeChapterSnapshot.replace(with: Self.authoritativeChapterIDs(at: root))
+    }
+
+    nonisolated private static func authoritativeChapterIDs(at root: URL) -> Set<String> {
+        let recordsByMangaID = Dictionary(grouping: records(at: root)) { record in
             LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
                 .map(LocalSeriesIdentity.seriesID) ?? record.itemId
         }
@@ -102,7 +106,16 @@ actor LocalLibraryStore {
                 return "\(item.record.itemId)/\(item.chapter.number)"
             })
         }
-        authoritativeChapterSnapshot.replace(with: ids)
+        return ids
+    }
+
+    nonisolated private static func records(at root: URL) -> [LocalItemRecord] {
+        guard let urls = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        return urls.filter { $0.lastPathComponent != ".staging" }
+            .compactMap { try? Data(contentsOf: $0.appendingPathComponent("item.json")) }
+            .compactMap { try? JSONDecoder().decode(LocalItemRecord.self, from: $0) }
     }
 
     /// Copies the source under a coordinated read. A file opened in place from iCloud Drive can
@@ -306,10 +319,7 @@ actor LocalLibraryStore {
     }
 
     func allRecords() -> [LocalItemRecord] {
-        guard let urls = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return [] }
-        return urls.filter { $0.lastPathComponent != ".staging" }
-            .compactMap { try? Data(contentsOf: $0.appendingPathComponent("item.json")) }
-            .compactMap { try? JSONDecoder().decode(LocalItemRecord.self, from: $0) }
+        Self.records(at: root)
     }
 
     func records(forMangaID id: String) -> [LocalItemRecord] {
@@ -323,27 +333,27 @@ actor LocalLibraryStore {
     // The returned provenance travels beside the label to avoid a second derivation.
     // swiftlint:disable:next large_tuple
     func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] {
-        chapters(forMangaID: id, records: records(forMangaID: id)).map {
+        Self.chapters(forMangaID: id, records: records(forMangaID: id)).map {
             ($0.record, $0.chapter, $0.number, $0.authoritative)
         }
     }
 
     // The snapshot passes its one disk read through the same label and provenance derivation.
-    private func chapters(forMangaID id: String, records: [LocalItemRecord])
+    nonisolated private static func chapters(forMangaID id: String, records: [LocalItemRecord])
     -> [LocalChapterProvenance] {
         guard id.hasPrefix("series-") else {
             return records.flatMap { record in record.chapters.map { chapter in
                 let number = "\(chapter.number)"
-                let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
+                let authoritative = isAuthoritative(record: record, displayedNumber: number)
                 return LocalChapterProvenance(record: record, chapter: chapter,
                                               number: number, authoritative: authoritative)
             } }
         }
-        let ordered = records.sorted { Self.seriesRecordBefore($0, $1) }
+        let ordered = records.sorted { seriesRecordBefore($0, $1) }
         var used = Set<String>()
         var result: [LocalChapterProvenance] = []
         for (position, record) in ordered.enumerated() {
-            let base = Self.seriesBase(record, position: position + 1)
+            let base = seriesBase(record, position: position + 1)
             for chapter in record.chapters {
                 let candidate = record.chapters.count == 1 ? base : "\(base).\(chapter.number)"
                 var number = candidate
@@ -353,7 +363,7 @@ actor LocalLibraryStore {
                     number = "\(candidate).\(suffix)"
                 }
                 used.insert(number)
-                let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
+                let authoritative = isAuthoritative(record: record, displayedNumber: number)
                 result.append(LocalChapterProvenance(record: record, chapter: chapter,
                                                      number: number, authoritative: authoritative))
             }
@@ -384,7 +394,7 @@ actor LocalLibraryStore {
         return "\(position)"
     }
 
-    private static func isAuthoritative(record: LocalItemRecord, displayedNumber: String) -> Bool {
+    nonisolated private static func isAuthoritative(record: LocalItemRecord, displayedNumber: String) -> Bool {
         record.chapters.count == 1 &&
             Double(record.comicInfo?.number ?? "") != nil && displayedNumber == record.comicInfo?.number
     }

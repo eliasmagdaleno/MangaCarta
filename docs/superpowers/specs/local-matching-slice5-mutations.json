@@ -93,7 +93,7 @@
       "id": "L6",
       "description": "skip the construction-time snapshot fill",
       "file": "MangaCarta/Services/LocalLibraryStore.swift",
-      "old": "try? fm.createDirectory(at: staging, withIntermediateDirectories: true)\n        refreshAuthoritativeChapterSnapshot()",
+      "old": "try? fm.createDirectory(at: staging, withIntermediateDirectories: true)\n        authoritativeChapterSnapshot.replace(with: Self.authoritativeChapterIDs(at: root))",
       "new": "try? fm.createDirectory(at: staging, withIntermediateDirectories: true)",
       "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
     }

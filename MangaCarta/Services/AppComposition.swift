@@ -42,7 +42,7 @@ private struct MALDetailFetchEnvironmentKey: EnvironmentKey {
 }
 
 private struct EntityResolutionStoreEnvironmentKey: EnvironmentKey {
-    static let defaultValue = EntityResolutionStore.shared
+    static let defaultValue: EntityResolutionStore? = nil
 }
 
 private struct ListingCountCacheEnvironmentKey: EnvironmentKey {
@@ -82,8 +82,8 @@ extension EnvironmentValues {
         set { self[MALDetailFetchEnvironmentKey.self] = newValue }
     }
 
-    var entityResolutionStore: EntityResolutionStore {
-        get { self[EntityResolutionStoreEnvironmentKey.self] }
+    @MainActor var entityResolutionStore: EntityResolutionStore {
+        get { self[EntityResolutionStoreEnvironmentKey.self] ?? .shared }
         set { self[EntityResolutionStoreEnvironmentKey.self] = newValue }
     }
 
@@ -690,12 +690,12 @@ struct AppComposition {
         // The refresh spinner in Settings, through the same weak-box shape as `drain` below
         // and for the same reason: the token manager is built before the account store.
         let refreshHandle = MALRefreshHandle()
-        let tokens = MALTokenManager(client: tokenClient, store: credentials) { isRefreshing in
+        let tokens = MALTokenManager(client: tokenClient, store: credentials, refreshDidChange: { isRefreshing in
             Task { @MainActor in
                 guard let account = refreshHandle.account else { return }
                 if isRefreshing { account.refreshBegan() } else { account.refreshEnded() }
             }
-        }
+        })
 #if DEBUG
         if MALDebugTokenExport.isRequested() {
             Task { await MALDebugTokenExport.export(token: { try await tokens.accessToken() },
