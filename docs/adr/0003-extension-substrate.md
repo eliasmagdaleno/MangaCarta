@@ -872,3 +872,13 @@ answer.
 **Still no switch.** The acknowledgement is the only choice the reader makes: taking the Source
 with its reports, or not taking it. Amendment 9's reasoning for having no per-reader toggle still
 holds.
+
+## Amendment 11 — scanlation Sources are acceptable in the public engines repository (2026-11-30)
+
+The owner decided on 2026-11-30 that unlicensed scanlation sites may be published as engines or
+configurations in the public engines repository (`proxy-link/mangacarta-sources`), as MangaDex
+already is. Choosing among candidates is a matter of technical fit to the Host API, site stability and
+the site's own usage policy. It does not change Amendment 6: the app still ships no remote content
+Source and links to no repository. A report proposing a Source still says plainly when a site exists
+mainly to rehost licensed releases. Adult-only sites remain governed by ADR-0022.
+Evidence and candidates: `docs/research/2026-11-30-source-candidates.md`.
