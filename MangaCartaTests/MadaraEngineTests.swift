@@ -32,12 +32,17 @@ private actor MadaraTransport: HostHTTPTransport {
     }
 
     private(set) var calls: [Call] = []
+    private var statusOverrides: [String: (Int, [String: String])] = [:]
 
     func send(_ request: URLRequest) async throws -> HostHTTPTransportResponse {
         let url = try XCTUnwrap(request.url)
         let method = request.httpMethod ?? "GET"
         calls.append(Call(method: method, url: url.absoluteString,
                           referer: request.value(forHTTPHeaderField: "Referer")))
+        if let override = statusOverrides[url.path] {
+            return HostHTTPTransportResponse(statusCode: override.0, url: url, headers: override.1,
+                                             body: Data(), connectedPeerAddress: "93.184.216.34")
+        }
         let html: String
         if url.host == "synthetic.test" {
             let path = url.path.hasSuffix("/") ? url.path : url.path + "/"
@@ -61,8 +66,13 @@ private actor MadaraTransport: HostHTTPTransport {
         case "/read/series/", "/":
             return #"""
                 <div class="page-item-detail">
-                  <a href="https://synthetic.test/read/series/sample/"><img src="/cover.jpg"></a>
+                  <a href="https://synthetic.test/read/series/sample/"><img data-src="/cover-lazy.jpg"
+                    data-lazy-src="/cover-fallback.jpg" src="data:image/gif;base64,placeholder"></a>
                   <h3><a href="https://synthetic.test/read/series/sample/">Synthetic Sample &#039;One&#039;</a></h3>
+                </div>
+                <div class="page-item-detail">
+                  <a href="https://synthetic.test/read/series/sample-two/"><img data-lazy-src="/cover-fallback.jpg" src="data:image/gif;base64,placeholder"></a>
+                  <h3><a href="https://synthetic.test/read/series/sample-two/">Synthetic Sample Two</a></h3>
                 </div>
                 """#
         case "/read/series/sample/ajax/chapters/":
@@ -93,6 +103,10 @@ private actor MadaraTransport: HostHTTPTransport {
     }
 
     func recorded() -> [Call] { calls }
+
+    func overrideStatus(_ status: Int, headers: [String: String] = [:], forPath path: String) {
+        statusOverrides[path] = (status, headers)
+    }
 }
 
 private struct MadaraResolver: HostNameResolving {
@@ -205,6 +219,50 @@ final class MadaraEngineTests: XCTestCase {
         XCTAssertTrue(Set(first.map(\.id)).isDisjoint(with: Set(third.map(\.id))))
     }
 
+    func testPopularAndSearchTreatLaterPage404AsExhausted() async throws {
+        let firstPopular = try await source.popular(limit: 20, offset: 0)
+        XCTAssertEqual(firstPopular.count, 12)
+        await host.transport.overrideStatus(404, forPath: "/comic/page/2")
+        let nextPopular = try await source.popular(limit: 20, offset: 20)
+        XCTAssertTrue(nextPopular.isEmpty)
+
+        await host.transport.overrideStatus(404, forPath: "/page/2")
+        let firstSearch = try await source.search(title: "housewife", limit: 2, offset: 0)
+        XCTAssertEqual(firstSearch.count, 2)
+        let nextSearch = try await source.search(title: "housewife", limit: 2, offset: 4)
+        XCTAssertTrue(nextSearch.isEmpty)
+    }
+
+    func testPageOne404AndLaterPage500RemainHTTPFailures() async throws {
+        await host.transport.overrideStatus(404, forPath: "/")
+        do {
+            _ = try await source.search(title: "absent", limit: 10, offset: 0)
+            XCTFail("Page-one 404 was accepted")
+        } catch let error as ExtensionSourceError {
+            XCTAssertEqual(error, .http(status: 404))
+        }
+
+        await host.transport.overrideStatus(200, forPath: "/")
+        _ = try await source.popular(limit: 20, offset: 0)
+        await host.transport.overrideStatus(500, forPath: "/comic/page/2")
+        do {
+            _ = try await source.popular(limit: 20, offset: 20)
+            XCTFail("Page-two 500 was accepted")
+        } catch let error as ExtensionSourceError {
+            XCTAssertEqual(error, .http(status: 500))
+        }
+    }
+
+    func test429MapsToRateLimitedAndCarriesRetryDelay() async throws {
+        await host.transport.overrideStatus(429, headers: ["Retry-After": "17"], forPath: "/comic")
+        do {
+            _ = try await source.popular(limit: 10, offset: 0)
+            XCTFail("429 was accepted")
+        } catch let error as ExtensionSourceError {
+            XCTAssertEqual(error, .rateLimited(retryAfterSeconds: 17))
+        }
+    }
+
     func testAjaxChaptersIsSinglePostAndPreservesChapterOrder() async throws {
         let chapters = try await source.chapters(mangaId: "housewife-x-jk")
         XCTAssertEqual(chapters.count, 43)
@@ -240,7 +298,8 @@ final class MadaraEngineTests: XCTestCase {
         let matches = try await secondSource.search(title: "sample", limit: 10, offset: 0)
         XCTAssertEqual(matches.first?.id, "sample")
         XCTAssertEqual(matches.first?.title, "Synthetic Sample 'One'")
-        XCTAssertEqual(matches.first?.coverURL?.absoluteString, "https://synthetic.test/cover.jpg")
+        XCTAssertEqual(matches.map { $0.coverURL?.absoluteString },
+                       ["https://synthetic.test/cover-lazy.jpg", "https://synthetic.test/cover-fallback.jpg"])
         let chapters = try await secondSource.chapters(mangaId: "sample")
         XCTAssertEqual(chapters.map(\.id), ["sample/chapter-08"])
         XCTAssertEqual(chapters.first?.number, "08")
@@ -253,7 +312,9 @@ final class MadaraEngineTests: XCTestCase {
         let runtime = ExtensionRuntime(bundleScript: MadaraFixture.script, declaration: source.declaration,
                                        capabilities: capabilities)
         do {
-            _ = try await runtime.invoke(.popular, request: ["page": ["cursor": "forged", "limit": 10]])
+            _ = try await runtime.invoke(.popular,
+                                         request: ["page": ["cursor": "madara-v1|popular||1|0|deadbeef",
+                                                            "limit": 10]])
             XCTFail("Forged cursor was accepted")
         } catch let error as ExtensionInvocationError {
             XCTAssertEqual(error.code, .invalidRequest)
