@@ -1,0 +1,145 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "M01",
+      "description": "Accept paths outside the configured directory",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "if (path.indexOf(prefix) !== 0) return \"\";",
+      "new": "if (path.indexOf(prefix) < 0) return \"\";",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory"
+      ]
+    },
+    {
+      "id": "M02",
+      "description": "Skip trimming whitespace from chapter image URLs",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "var source = String(value || \"\").trim();",
+      "new": "var source = String(value || \"\");",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPagesTrimImageURLsAndResolvePagingCursor"
+      ]
+    },
+    {
+      "id": "M03",
+      "description": "Prefer data-lazy-src over data-src for covers",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "attribute(imageTag[0], \"data-src\") ||\n        attribute(imageTag[0], \"data-lazy-src\")",
+      "new": "attribute(imageTag[0], \"data-lazy-src\") ||\n        attribute(imageTag[0], \"data-src\")",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory"
+      ]
+    },
+    {
+      "id": "M04",
+      "description": "Break absolute resolution for root-relative assets",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "if (source.charAt(0) === \"/\") return base + source;",
+      "new": "if (source.charAt(0) === \"/\") return source;",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory"
+      ]
+    },
+    {
+      "id": "M05",
+      "description": "Fetch AJAX chapters with GET instead of POST",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "request(context, referer + \"ajax/chapters/\", \"POST\", referer)",
+      "new": "request(context, referer + \"ajax/chapters/\", \"GET\", referer)",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testAjaxChaptersIsSinglePostAndPreservesChapterOrder"
+      ]
+    },
+    {
+      "id": "M06",
+      "description": "Drop the same-origin chapter request Referer",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "headers: referer ? { Referer: referer } : {},",
+      "new": "headers: {},",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testAjaxChaptersIsSinglePostAndPreservesChapterOrder"
+      ]
+    },
+    {
+      "id": "M07",
+      "description": "Order popular listings by latest instead of views",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "operation === \"popular\" ? \"views\" : \"latest\"",
+      "new": "operation === \"popular\" ? \"latest\" : \"latest\"",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPopularAndLatestUseDistinctFeedOrders"
+      ]
+    },
+    {
+      "id": "M08",
+      "description": "Use listing ID instead of newest chapter ID for updates",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "return { chapterId: item.chapterId, listing:",
+      "new": "return { chapterId: item.id, listing:",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPopularAndLatestUseDistinctFeedOrders"
+      ]
+    },
+    {
+      "id": "M09",
+      "description": "Fail to advance the row offset in the paging cursor",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "var nextOffset = cursor.rowOffset + limit;",
+      "new": "var nextOffset = cursor.rowOffset;",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPopularRowsAcrossSmallLimitsHaveNoGaps"
+      ]
+    },
+    {
+      "id": "M10",
+      "description": "Ignore the row offset when slicing listing cards",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "allRows.slice(cursor.rowOffset, cursor.rowOffset + limit)",
+      "new": "allRows.slice(0, cursor.rowOffset + limit)",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPopularRowsAcrossSmallLimitsHaveNoGaps"
+      ]
+    },
+    {
+      "id": "M11",
+      "description": "Accept cursors without checking their signature",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "cursorSignature(payload) !== parts[5]",
+      "new": "false",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testForgedCursorIsRejected"
+      ]
+    },
+    {
+      "id": "M12",
+      "description": "Treat 404 on later listing pages as an HTTP error",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "response.status === 404 && cursor.sitePage > 1",
+      "new": "response.status === 404 && cursor.sitePage > 999",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testPopularAndSearchTreatLaterPage404AsExhausted"
+      ]
+    },
+    {
+      "id": "M13",
+      "description": "Corrupt decoded numeric HTML entities",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "String.fromCodePoint(Number(decimal))",
+      "new": "\"x\"",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory"
+      ]
+    },
+    {
+      "id": "M14",
+      "description": "Allow declarations without a configured directory",
+      "file": "MangaCartaTests/__Fixtures__/madara/engine.js",
+      "old": "if (!config.baseURL || !config.directory) {",
+      "new": "if (!config.baseURL) {",
+      "tests": [
+        "MangaCartaTests/MadaraEngineTests/testMissingDirectoryReturnsInvalidRequest"
+      ]
+    }
+  ]
+}
