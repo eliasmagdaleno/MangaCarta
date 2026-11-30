@@ -162,7 +162,11 @@ Merged, branches deleted (local and remote) unless noted:
 
 1. **Madara engine + LilyManga, Codex Luna worker turn 1 running.** Brief: `docs/superpowers/specs/madara-engine-worker-spec.md`
    (committed with this handoff). Dispatch `ctx_95af4e03bf78`, task `task_36286044aa49`, run `run_06aad222f094`, worker
-   terminal `structworker_16d7ddcd-514b-4efa-a3c9-d9135cd57fac`. App worktree
+   terminal `structworker_16d7ddcd-514b-4efa-a3c9-d9135cd57fac`. **Turn 1 (~13:00) reported `failed`:** engine, fixtures, index entry and
+   test written, uncommitted; offline tests fail with `ExtensionHostErrorCode.script`, SwiftLint red, no synthetic
+   config, no mutations. **Turn 2 sent** (dispatch `ctx_225552219678`, task `task_90ad5770f55f`): fix the script error,
+   lint, add the synthetic config test, full suite, sync `engine.js` + both `scriptSHA256`s, commit both repos, no push,
+   no mutations. Turn 3 should be mutations only. App worktree
    `/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/madara-engine` (branch `eliasmagdaleno/madara-engine`, fixtures in
    `MangaCartaTests/__Fixtures__/madara/`, `MadaraEngineTests.swift`, mutations JSON). Engines worktree
    `/Users/eliasmagdaleno/mangacarta-sources-madara` (branch `madara-engine` of `~/mangacarta-sources`; identity must be
