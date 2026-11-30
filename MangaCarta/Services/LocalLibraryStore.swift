@@ -50,8 +50,12 @@ private struct PDFImportRequest {
     let title: String
 }
 
-private typealias LocalChapterProvenance =
-    (record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)
+private struct LocalChapterProvenance {
+    let record: LocalItemRecord
+    let chapter: LocalChapter
+    let number: String
+    let authoritative: Bool
+}
 
 /// A synchronous, in-memory view of authoritative local chapter ids for HistoryStore's
 /// main-actor read paths. LocalLibraryStore is the sole writer.
@@ -319,7 +323,9 @@ actor LocalLibraryStore {
     // The returned provenance travels beside the label to avoid a second derivation.
     // swiftlint:disable:next large_tuple
     func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] {
-        chapters(forMangaID: id, records: records(forMangaID: id))
+        chapters(forMangaID: id, records: records(forMangaID: id)).map {
+            ($0.record, $0.chapter, $0.number, $0.authoritative)
+        }
     }
 
     // The snapshot passes its one disk read through the same label and provenance derivation.
@@ -329,13 +335,13 @@ actor LocalLibraryStore {
             return records.flatMap { record in record.chapters.map { chapter in
                 let number = "\(chapter.number)"
                 let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
-                return (record, chapter, number, authoritative)
+                return LocalChapterProvenance(record: record, chapter: chapter,
+                                              number: number, authoritative: authoritative)
             } }
         }
         let ordered = records.sorted { Self.seriesRecordBefore($0, $1) }
         var used = Set<String>()
-        // swiftlint:disable:next large_tuple
-        var result: [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] = []
+        var result: [LocalChapterProvenance] = []
         for (position, record) in ordered.enumerated() {
             let base = Self.seriesBase(record, position: position + 1)
             for chapter in record.chapters {
@@ -348,7 +354,8 @@ actor LocalLibraryStore {
                 }
                 used.insert(number)
                 let authoritative = Self.isAuthoritative(record: record, displayedNumber: number)
-                result.append((record, chapter, number, authoritative))
+                result.append(LocalChapterProvenance(record: record, chapter: chapter,
+                                                     number: number, authoritative: authoritative))
             }
         }
         return result
