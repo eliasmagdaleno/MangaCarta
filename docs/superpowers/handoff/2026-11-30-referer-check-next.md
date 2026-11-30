@@ -1,7 +1,7 @@
-# Handoff: local matching slice 5 PR open (#446); Paperback catalogue research running
+# Handoff: Paperback catalogue merged (#448); image-Referer check next; slice 5 (#446) auto-merging
 
-Date: 2026-11-30 (~11:30). This is the one live handoff. The previous one,
-`archive/2026-11-30-local-matching-slice5-in-progress.md`, is superseded, and every open item in it is carried here.
+Date: 2026-11-30 (~11:35). This is the one live handoff. The previous one,
+`archive/2026-11-30-slice5-pr-open-paperback-research.md`, is superseded, and every open item in it is carried here.
 Recheck GitHub, the worktrees and the working tree before acting.
 
 **Owner: keep a session under 250k tokens of context (2026-11-25); start the handoff around 225k (2026-11-28).**
@@ -13,7 +13,7 @@ device, TestFlight, probably iCloud sync and possibly an App Group for widgets) 
 work around it with signing or entitlement changes.
 
 **Owner decision 2026-11-30: scanlation sites are acceptable as Sources** in the public engines repository
-(ADR-0003 Amendment 11, in this handoff's PR).
+(ADR-0003 Amendment 11, merged in #447).
 
 ## State
 
@@ -137,10 +137,13 @@ Merged, branches deleted (local and remote) unless noted:
 
 - **2026-11-30:** **#444** (handoff, `172691c`), merged by Claude at the owner's word; worktree, local and remote branch
   removed (owner approved the remote delete).
+- **2026-11-30:** **#445** source research (`bd5b724`), **#447** handoff + ADR-0003 Amendment 11 (`27bc919`), **#448**
+  Paperback catalogue (`dee1004`), all merged by Claude at the owner's word; worktrees, local and remote branches removed
+  (owner approved each remote delete).
 
-**In flight — check each before acting (state as of 2026-11-30 ~11:30):**
+**In flight — check each before acting (state as of 2026-11-30 ~11:35):**
 
-1. **#446 Local matching slice 5 (chapter-number provenance): PR open, ready for the owner to merge.** Four Codex Luna
+1. **#446 Local matching slice 5 (chapter-number provenance): PR open, auto-merge enabled at the owner's word ("merge #446"); at ~11:35 it was waiting on Build & unit tests and Hermetic UI tests.** If a check failed, Auto-fix may have pushed; read the PR first. Four Codex Luna
    turns, each reviewed; Claude reverted the worker's unasked `AppComposition` warning edits (`eca65e8`), merged
    `origin/main`, and committed the four briefs. Claude's own rerun: unit 1,340 XCTest (6 skipped) + 450 Swift Testing
    green on `LM5`; mutations 12/12 killed (table in the PR). Design Amendments 4 (provenance rule) and 5 (AniList seam,
@@ -152,28 +155,32 @@ Merged, branches deleted (local and remote) unless noted:
    `docs/superpowers/specs/local-matching-slice5-worker-{spec,turn2,turn3,turn4}.md` (now committed in #446).
    Known: `AppComposition.swift:45` warns (main-actor `EntityResolutionStore.shared` in an `EnvironmentKey` default);
    it predates slice 5. Fix it on its own if wanted, checking it compiles on CI's Swift 6.0.
-2. **#445 docs: source research** (`docs/research/2026-11-30-source-candidates.md`), open, docs only. Shortlist:
-   MangaDex in more languages (the app hard-codes `"en"`: `HomeViewModel.swift:93`, `HomeView.swift:213`, the two
-   `AppComposition` declarations — verified), Kavita/Suwayomi via the OPDS feature, Dynasty Reader, Cubari, Internet
-   Archive, Flame Comics. Blocked: MANGA Plus (encrypted images), WEBTOON (Referer). Its open owner questions 1, 3, 4, 5
-   are still unanswered (question 2 is answered: scanlation OK). After merge: remove `.claude/worktrees/source-research`
-   and branch `docs/source-candidates-research` (ask before the remote delete).
-3. **Paperback catalogue research — running.** Claude worker via Orca, dispatch `ctx_6f53f1ed1aa6`, working in the main
-   checkout, brief `docs/superpowers/specs/paperback-catalog-research-brief.md` (untracked). It writes
-   `docs/research/2026-11-30-paperback-catalog.md`: every Source in Paperback's repositories bucketed A (config of an
-   existing engine or a shared theme such as Madara/MangaThemesia), B (new engine, fits today's host), C (blocked),
-   D (out of scope), with theme groups ranked and a top-5 build list. **Owner direction 2026-11-30: "do the Paperback
-   list first", then have a worker add sources.** Next: check `worker-show --dispatch ctx_6f53f1ed1aa6`, read the
-   report (spot-check claims against the cited repos; verify any "alive" claim), commit it in a docs PR, show the
-   owner the top 5, and on their pick brief a Codex Luna worker to build the first engine in
-   `proxy-link/mangacarta-sources` (memory `proxy-link-engines-repo`: push only via the SSH alias, never commit as
-   Elias). Paperback code is technique reference only; never copied.
-   - Earlier research worker `ctx_085ac495ac3d` (source candidates) is done; release it.
+2. **Sources: next is the image-Referer check** (owner: the Paperback list first, then build; 2026-11-30).
+   Both reports are on `main`: `docs/research/2026-11-30-source-candidates.md` (#445) and
+   `docs/research/2026-11-30-paperback-catalog.md` (#448, **not yet spot-checked by Claude; do that first**: sample a
+   few rows' buckets and "alive" claims against the cited repos and sites). Paperback: 88 Sources, A=30 (a theme engine
+   could serve them), B=21 (new engine, fits today's host), C=10 (5 dead, 5 blocked), D=27. Top 5: **Madara** theme
+   engine (16 SFW sites, 5 languages; start with LHTranslation or LilyManga), **MangaThemesia** (start with Thunderscans),
+   **MangaBox** (4 mirrors), **MangaKatana** (no Cloudflare), **MangaWorld** (Italian). **None is a pure configuration of
+   today's `htmlSelectorTheme`; each theme needs engine work.**
+   - **Decisive open question:** every Paperback theme sends a `Referer` on image loads; the report says the host can't.
+     (a) Check the Host API design, `ImageCache` and `ExtensionSource` for whether a Source can declare image request
+     headers. (b) Fetch one Madara site's page-image URL with and without a Referer (plain `curl`, public page, never
+     solve a challenge). If images need it and the host can't send it, a declared per-Source image-header capability
+     unlocks most of bucket A and WEBTOON. That needs an ADR-0003 amendment and a Host API version bump: decide with the
+     owner before building.
+   - Then brief a Codex Luna worker to build the first engine in `proxy-link/mangacarta-sources` (memory
+     `proxy-link-engines-repo`: push only via the SSH alias, never commit as Elias). Paperback code (GPL-3.0 Inkdex repos;
+     MIT KakarotExtension) is a technique reference only; never copy it.
+   - #445's owner questions 1 (per-language MangaDex Sources vs a language setting; which languages), 3 (image
+     transforms: the report says no), 4 (Cubari open origins) and 5 (Suwayomi as an OPDS test target) are unanswered.
+   - Research workers `ctx_085ac495ac3d` and `ctx_6f53f1ed1aa6` are done; release them.
+3. *(merged into item 2)*
 4. **Orca coordinator terminal** `term_c81c33f9-9dab-44e5-b230-37b87ceb4b7b` (main checkout), run `run_06aad222f094`;
    reusable as `--from`. Wake-up: `orca orchestration check --terminal term_c81c33f9-9dab-44e5-b230-37b87ceb4b7b --run
    run_06aad222f094 --wait --timeout-ms 3000000 --json > <file>` in the harness's background mode; it returns on the
    **first** report from any worker in the run, so re-arm it for the others.
-5. **This handoff's PR** (branch `docs/handoff-2026-11-30b`, worktree `.claude/worktrees/handoff-1130b`). Remove both
+5. **This handoff's PR** (branch `docs/handoff-2026-11-30c`, worktree `.claude/worktrees/handoff-1130c`). Remove both
    after it merges.
 
 **Owner's calls, open:** making **Worker tests** a required check; App Attest's owner steps, once enrolled (App ID
@@ -190,7 +197,7 @@ main checkout.
 
 ## Next
 
-1. **More Sources** (owner, 2026-11-30): finish the Paperback list (In flight item 3), then build the owner's pick.
+1. **More Sources** (owner, 2026-11-30): the Referer check, then the first theme engine (In flight item 2).
    MangaDex in more languages (#445's top pick) is a cheap parallel candidate once the owner answers its question 1.
    **Local matching:** merge slice 5 (#446), then the **remote-Listing link slice** the owner deferred on 2026-11-28 (design Amendment 3: link a Source Listing only on
    the same authoritative MAL id, or after the reader confirms it having seen its title and Source). Same routing: a fresh
