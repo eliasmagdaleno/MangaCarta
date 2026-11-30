@@ -50,6 +50,9 @@ private struct PDFImportRequest {
     let title: String
 }
 
+private typealias LocalChapterProvenance =
+    (record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)
+
 /// A synchronous, in-memory view of authoritative local chapter ids for HistoryStore's
 /// main-actor read paths. LocalLibraryStore is the sole writer.
 final class LocalChapterNumberSnapshot: @unchecked Sendable {
@@ -85,12 +88,12 @@ actor LocalLibraryStore {
     }
 
     func refreshAuthoritativeChapterSnapshot() {
-        let mangaIDs = Set(allRecords().map { record in
+        let recordsByMangaID = Dictionary(grouping: allRecords()) { record in
             LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
                 .map(LocalSeriesIdentity.seriesID) ?? record.itemId
-        })
-        let ids = mangaIDs.reduce(into: Set<String>()) { result, mangaID in
-            result.formUnion(chapters(forMangaID: mangaID).compactMap { item in
+        }
+        let ids = recordsByMangaID.reduce(into: Set<String>()) { result, pair in
+            result.formUnion(chapters(forMangaID: pair.key, records: pair.value).compactMap { item in
                 guard item.authoritative else { return nil }
                 return "\(item.record.itemId)/\(item.chapter.number)"
             })
@@ -316,7 +319,12 @@ actor LocalLibraryStore {
     // The returned provenance travels beside the label to avoid a second derivation.
     // swiftlint:disable:next large_tuple
     func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] {
-        let records = records(forMangaID: id)
+        chapters(forMangaID: id, records: records(forMangaID: id))
+    }
+
+    // The snapshot passes its one disk read through the same label and provenance derivation.
+    private func chapters(forMangaID id: String, records: [LocalItemRecord])
+    -> [LocalChapterProvenance] {
         guard id.hasPrefix("series-") else {
             return records.flatMap { record in record.chapters.map { chapter in
                 let number = "\(chapter.number)"
