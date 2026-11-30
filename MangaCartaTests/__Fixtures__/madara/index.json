@@ -6,7 +6,7 @@
       "id": "madara",
       "version": 1,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/madara/engine.js",
-      "scriptSHA256": "6facab86450a45d139fdbc79bf82943ce49ce1d81e0a74830a14c271e545713c",
+      "scriptSHA256": "851341b46c7ac255001153a34d8a7b604c49121b1e3a8e73bd449bbf35857006",
       "sources": [
         {
           "localId": "lilymanga",

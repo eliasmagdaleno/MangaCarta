@@ -35,30 +35,61 @@ private actor MadaraTransport: HostHTTPTransport {
 
     func send(_ request: URLRequest) async throws -> HostHTTPTransportResponse {
         let url = try XCTUnwrap(request.url)
-        calls.append(Call(method: request.httpMethod ?? "GET", url: url.absoluteString,
+        let method = request.httpMethod ?? "GET"
+        calls.append(Call(method: method, url: url.absoluteString,
                           referer: request.value(forHTTPHeaderField: "Referer")))
         let html: String
         if url.host == "synthetic.test" {
-            html = #"<div class="page-item-detail"><a href="https://synthetic.test/comics/sample/"><img src="https://synthetic.test/cover.jpg"></a><h3><a href="https://synthetic.test/comics/sample/">Synthetic Sample</a></h3></div>"#
+            let path = url.path.hasSuffix("/") ? url.path : url.path + "/"
+            guard let fixture = syntheticFixture(path: path) else {
+                return missingResponse(for: url)
+            }
+            html = fixture
         } else {
-            let file: String
-            let requestPath = url.absoluteString.split(separator: "?", maxSplits: 1).first
-            let trailingSlash = requestPath?.hasSuffix("/") == true && url.path != "/"
-            let path = url.path + (trailingSlash ? "/" : "")
-            switch path {
-            case "/" where url.query == "s=housewife&post_type=wp-manga": file = "search.html"
-            case "/comic/", "/comic/page/2/": file = "popular.html"
-            case "/comic/housewife-x-jk/": file = "detail.html"
-            case "/comic/housewife-x-jk/ajax/chapters/": file = "chapters.html"
-            case "/comic/housewife-x-jk/chapter-40-1/": file = "chapter.html"
-            default:
-                return HostHTTPTransportResponse(statusCode: 599, url: url, headers: [:], body: Data(),
-                                                 connectedPeerAddress: "93.184.216.34")
+            let path = url.path.hasSuffix("/") ? url.path : url.path + "/"
+            guard let file = lilyFixture(path: path, url: url, method: method) else {
+                return missingResponse(for: url)
             }
             html = try MadaraFixture.text(file)
         }
         return HostHTTPTransportResponse(statusCode: 200, url: url, headers: ["Content-Type": "text/html"],
                                          body: Data(html.utf8), connectedPeerAddress: "93.184.216.34")
+    }
+
+    private func syntheticFixture(path: String) -> String? {
+        switch path {
+        case "/read/series/", "/":
+            return #"""
+                <div class="page-item-detail">
+                  <a href="https://synthetic.test/read/series/sample/"><img src="/cover.jpg"></a>
+                  <h3><a href="https://synthetic.test/read/series/sample/">Synthetic Sample &#039;One&#039;</a></h3>
+                </div>
+                """#
+        case "/read/series/sample/ajax/chapters/":
+            return #"<li class="wp-manga-chapter"><a href="https://synthetic.test/read/series/sample/chapter-08/">Chapter 08</a></li>"#
+        case "/read/series/sample/chapter-08/":
+            return #"<img class="wp-manga-chapter-img" data-src="/scan/one.jpg" src="data:image/gif;base64,placeholder">"#
+        default:
+            return nil
+        }
+    }
+
+    private func lilyFixture(path: String, url: URL, method: String) -> String? {
+        if path == "/" || path == "/page/2/" { return "search.html" }
+        if path == "/comic/" && url.absoluteString.contains("m_orderby=views") { return "popular.html" }
+        if path == "/comic/" && url.absoluteString.contains("m_orderby=latest") { return "latest.html" }
+        if path == "/comic/page/2/" && url.absoluteString.contains("m_orderby=views") {
+            return "popular-page-2.html"
+        }
+        if path == "/comic/housewife-x-jk/" && method == "GET" { return "detail.html" }
+        if path == "/comic/housewife-x-jk/ajax/chapters/" && method == "POST" { return "chapters.html" }
+        if path == "/comic/housewife-x-jk/chapter-40-1/" { return "chapter.html" }
+        return nil
+    }
+
+    private func missingResponse(for url: URL) -> HostHTTPTransportResponse {
+        HostHTTPTransportResponse(statusCode: 599, url: url, headers: [:], body: Data(),
+                                  connectedPeerAddress: "93.184.216.34")
     }
 
     func recorded() -> [Call] { calls }
@@ -130,34 +161,76 @@ final class MadaraEngineTests: XCTestCase {
         XCTAssertTrue(detail.tags.contains { $0.name == "Yuri" })
     }
 
-    func testAjaxChaptersPostWithRefererAndPreserveNumberOrder() async throws {
-        let chapters = try await source.chapters(mangaId: "housewife-x-jk")
-        XCTAssertEqual(chapters.first?.number, "40.1")
-        XCTAssertEqual(chapters.dropFirst().first?.number, "40")
+    func testSearchRequestsPageTwoAndReturnsItsRows() async throws {
+        let pageOne = try await source.search(title: "housewife", limit: 2, offset: 0)
+        let pageTwo = try await source.search(title: "housewife", limit: 2, offset: 4)
+        XCTAssertEqual(pageOne.count, 2)
+        XCTAssertEqual(pageTwo.count, 2)
         let calls = await host.transport.recorded()
-        let post = try XCTUnwrap(calls.first { $0.method == "POST" })
+        XCTAssertTrue(calls.contains { $0.url.contains("/page/2/?s=housewife") })
+    }
+
+    func testPopularAndLatestUseDistinctFeedOrders() async throws {
+        let popular = try await source.popular(limit: 10, offset: 0)
+        let updates = try await source.latestUpdates(limitTitles: 10, language: "en", offset: 0)
+        XCTAssertFalse(popular.isEmpty)
+        XCTAssertFalse(updates.isEmpty)
+        XCTAssertNotEqual(popular.map(\.id), updates.map { $0.manga.id })
+        let calls = await host.transport.recorded()
+        XCTAssertTrue(calls.contains { $0.url.hasSuffix("/comic/?m_orderby=views") })
+        XCTAssertTrue(calls.contains { $0.url.hasSuffix("/comic/?m_orderby=latest") })
+        let housewifeUpdate = try XCTUnwrap(updates.first { $0.manga.id == "housewife-x-jk" })
+        XCTAssertEqual(housewifeUpdate.chapterId, "housewife-x-jk/chapter-40-1")
+        let chapters = try await source.chapters(mangaId: housewifeUpdate.manga.id)
+        XCTAssertTrue(chapters.contains { $0.id == housewifeUpdate.chapterId })
+    }
+
+    func testFixedSitePageCursorDoesNotAssumeRequestedLimit() async throws {
+        let first = try await source.popular(limit: 20, offset: 0)
+        XCTAssertEqual(first.count, 12)
+        let next = try await source.popular(limit: 20, offset: 20)
+        XCTAssertFalse(next.isEmpty)
+        let calls = await host.transport.recorded()
+        XCTAssertTrue(calls.contains { $0.url.hasSuffix("/comic/page/2/?m_orderby=views") })
+    }
+
+    func testPopularRowsAcrossSmallLimitsHaveNoGaps() async throws {
+        let first = try await source.popular(limit: 10, offset: 0)
+        let second = try await source.popular(limit: 10, offset: 10)
+        let third = try await source.popular(limit: 10, offset: 20)
+        XCTAssertEqual(first.count, 10)
+        XCTAssertEqual(second.count, 2)
+        XCTAssertFalse(third.isEmpty)
+        XCTAssertTrue(Set(first.map(\.id)).isDisjoint(with: Set(second.map(\.id))))
+        XCTAssertTrue(Set(first.map(\.id)).isDisjoint(with: Set(third.map(\.id))))
+    }
+
+    func testAjaxChaptersIsSinglePostAndPreservesChapterOrder() async throws {
+        let chapters = try await source.chapters(mangaId: "housewife-x-jk")
+        XCTAssertEqual(chapters.count, 43)
+        XCTAssertEqual(chapters.first?.number, "40.1")
+        XCTAssertEqual(chapters.last?.number, "00")
+        let calls = await host.transport.recorded()
+        XCTAssertEqual(calls.count, 1)
+        let post = try XCTUnwrap(calls.first)
+        XCTAssertEqual(post.method, "POST")
         XCTAssertTrue(post.url.hasSuffix("/comic/housewife-x-jk/ajax/chapters/"))
         XCTAssertEqual(post.referer, "https://lilymanga.net/comic/housewife-x-jk/")
     }
 
-    func testPagesTrimImageURLsAndPagingCursorRequestsNextPage() async throws {
+    func testPagesTrimImageURLsAndResolvePagingCursor() async throws {
         let pages = try await source.pageURLs(chapterId: "housewife-x-jk/chapter-40-1", preferDataSaver: false)
         XCTAssertTrue(pages.first?.absoluteString.hasPrefix("https://lilymanga.net/wp-content/uploads/WP-manga/data/") == true)
         XCTAssertFalse(pages.first?.absoluteString.hasPrefix(" ") == true)
-        _ = try await source.popular(limit: 10, offset: 0)
-        let second = try await source.popular(limit: 10, offset: 10)
-        XCTAssertFalse(second.isEmpty)
-        let calls = await host.transport.recorded()
-        XCTAssertTrue(calls.contains { $0.url.hasSuffix("/comic/page/2/") })
     }
 
-    func testSameEngineWorksWithSyntheticBaseURLAndDirectory() async throws {
+    func testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory() async throws {
         var synthetic = try XCTUnwrap(declarationJSON)
         synthetic["localId"] = "synthetic"
         synthetic["name"] = "Synthetic Madara"
         synthetic["network"] = ["httpOrigins": ["https://synthetic.test"],
-                                "assetOrigins": ["https://synthetic.test"]]
-        synthetic["configuration"] = ["baseURL": "https://synthetic.test", "directory": "comics"]
+                                "browserOrigins": [], "assetOrigins": ["https://synthetic.test"]]
+        synthetic["configuration"] = ["baseURL": "https://synthetic.test", "directory": "read/series"]
         let declaration = try makeDeclaration(synthetic, id: "77777777-7777-4777-8777-777777777777:synthetic")
         let lifecycle = SourceLifecycleRegistry()
         try lifecycle.register(declaration)
@@ -166,7 +239,46 @@ final class MadaraEngineTests: XCTestCase {
                                            showAdultContent: { true })
         let matches = try await secondSource.search(title: "sample", limit: 10, offset: 0)
         XCTAssertEqual(matches.first?.id, "sample")
-        XCTAssertEqual(matches.first?.title, "Synthetic Sample")
-        XCTAssertTrue(matches.first?.coverURL?.absoluteString.hasPrefix("https://synthetic.test/") == true)
+        XCTAssertEqual(matches.first?.title, "Synthetic Sample 'One'")
+        XCTAssertEqual(matches.first?.coverURL?.absoluteString, "https://synthetic.test/cover.jpg")
+        let chapters = try await secondSource.chapters(mangaId: "sample")
+        XCTAssertEqual(chapters.map(\.id), ["sample/chapter-08"])
+        XCTAssertEqual(chapters.first?.number, "08")
+        let pages = try await secondSource.pageURLs(chapterId: "sample/chapter-08", preferDataSaver: false)
+        XCTAssertEqual(pages.map(\.absoluteString), ["https://synthetic.test/scan/one.jpg"])
     }
+
+    func testForgedCursorIsRejected() async throws {
+        let capabilities = host.capabilities(for: source.declaration, operation: .popular, invocationID: UUID())
+        let runtime = ExtensionRuntime(bundleScript: MadaraFixture.script, declaration: source.declaration,
+                                       capabilities: capabilities)
+        do {
+            _ = try await runtime.invoke(.popular, request: ["page": ["cursor": "forged", "limit": 10]])
+            XCTFail("Forged cursor was accepted")
+        } catch let error as ExtensionInvocationError {
+            XCTAssertEqual(error.code, .invalidRequest)
+        }
+    }
+
+    func testMissingDirectoryReturnsInvalidRequest() async throws {
+        var invalid = try XCTUnwrap(declarationJSON)
+        invalid["localId"] = "missing-directory"
+        invalid["configuration"] = ["baseURL": "https://synthetic.test"]
+        invalid["network"] = ["httpOrigins": ["https://synthetic.test"],
+                               "browserOrigins": [], "assetOrigins": ["https://synthetic.test"]]
+        let declaration = try makeDeclaration(invalid, id: "77777777-7777-4777-8777-777777777777:missing-directory")
+        let lifecycle = SourceLifecycleRegistry()
+        try lifecycle.register(declaration)
+        let invalidSource = ExtensionSource(declaration: declaration, script: MadaraFixture.script,
+                                            isNSFW: false, lifecycle: lifecycle, host: host,
+                                            showAdultContent: { true })
+        do {
+            _ = try await invalidSource.search(title: "test", limit: 10, offset: 0)
+            XCTFail("Missing directory was accepted")
+        } catch {
+            let calls = await host.transport.recorded()
+            XCTAssertTrue(calls.isEmpty)
+        }
+    }
+
 }
