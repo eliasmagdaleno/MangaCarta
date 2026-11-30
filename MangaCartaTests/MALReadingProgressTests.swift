@@ -120,4 +120,18 @@ final class MALReadingProgressTests: XCTestCase {
         XCTAssertTrue(store.isRead(chapterId: "chapter-special"))
         XCTAssertTrue(completions.isEmpty)
     }
+
+    @MainActor
+    func testUnnumberedLocalOneDoesNotEmitCompletion() {
+        var completions = 0
+        let store = HistoryStore(defaults: makeDefaults(), works: makeWorkStore(),
+                                 authoritativeLocalChapter: { _ in false },
+                                 chapterCompleted: { _ in completions += 1 })
+        let local = Manga(id: "local-listing", sourceId: "local", title: "Local", description: "",
+                          status: "unknown", year: nil, coverURL: nil, malId: 42)
+        store.record(manga: local, chapter: Chapter(id: "item/1", number: "1", title: nil),
+                     position: ReadingPosition(page: 1), pageCount: 2)
+        XCTAssertEqual(completions, 0)
+        XCTAssertEqual(store.entries.count, 1)
+    }
 }

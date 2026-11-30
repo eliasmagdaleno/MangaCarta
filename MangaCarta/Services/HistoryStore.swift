@@ -127,6 +127,7 @@ final class HistoryStore: ObservableObject {
     /// app wires it in `MangaCartaApp`.
     private let works: WorkStore?
     private let chapterCompleted: ChapterCompleted
+    private let authoritativeLocalChapter: (String) -> Bool
 
     /// How long a recorded position may sit unwritten. Only `record` waits — see
     /// `saveSoon()`.
@@ -135,11 +136,13 @@ final class HistoryStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard, works: WorkStore? = nil,
          saveInterval: TimeInterval = 2,
+         authoritativeLocalChapter: @escaping (String) -> Bool = { _ in true },
          chapterCompleted: @escaping ChapterCompleted = { _ in }) {
         self.defaults = defaults
         self.works = works
         self.saveInterval = saveInterval
         self.chapterCompleted = chapterCompleted
+        self.authoritativeLocalChapter = authoritativeLocalChapter
         load()
     }
 
@@ -194,6 +197,7 @@ final class HistoryStore: ObservableObject {
         if !wasComplete,
            entries.first?.isComplete == true,
            let workID,
+           isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),
            let progress = MALChapterProgress.map(chapterNumber: chapter.number) {
             chapterCompleted(ChapterCompletion(manga: manga, chapter: chapter, workID: workID,
                                                progress: progress, completedAt: recordedAt))
@@ -219,10 +223,12 @@ final class HistoryStore: ObservableObject {
     func entry(for chapter: Chapter, in manga: Manga) -> ReadingEntry? {
         if let exact = entries.first(where: { matches($0, chapter: chapter, in: manga) }) { return exact }
         let listingIDs = listingIDs(for: manga)
-        guard !listingIDs.isEmpty, let ordinal = ChapterOrdinal.parse(chapter.number) else { return nil }
+        guard !listingIDs.isEmpty, isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),
+              let ordinal = ChapterOrdinal.parse(chapter.number) else { return nil }
         return entries.first { entry in
             listingIDs.contains(where: { $0.mangaId == entry.mangaId &&
                 (entry.sourceId == nil || $0.sourceId == entry.sourceId) }) &&
+                isAuthoritativeLocal(entry.chapterId, sourceId: entry.sourceId) &&
                 ChapterOrdinal.parse(entry.chapterNumber) == ordinal
         }
     }
@@ -255,7 +261,12 @@ final class HistoryStore: ObservableObject {
     /// derivation used by Work-wide read state and update badges (ADR-0027).
     func readOrdinals(forListings listings: [ListingKey]) -> Set<ChapterOrdinal> {
         listings.reduce(into: Set<ChapterOrdinal>()) { result, listing in
-            result.formUnion(readChapterNumbers(for: listing).compactMap(ChapterOrdinal.parse))
+            let numbers = readChapterNumbers(for: listing).filter { number in
+                let ids = entries.filter { $0.mangaId == listing.mangaId && $0.chapterNumber == number }.map(\.chapterId) +
+                    readMarks.filter { $0.mangaId == listing.mangaId && $0.chapterNumber == number }.map(\.chapterId)
+                return ids.contains { isAuthoritativeLocal($0, sourceId: listing.sourceId) }
+            }
+            result.formUnion(numbers.compactMap(ChapterOrdinal.parse))
         }
     }
 
@@ -290,7 +301,8 @@ final class HistoryStore: ObservableObject {
     func isRead(_ chapter: Chapter, in manga: Manga) -> Bool {
         if entries.contains(where: { matches($0, chapter: chapter, in: manga) && $0.isComplete }) ||
             readMarks.contains(where: { matches($0, chapter: chapter, in: manga) }) { return true }
-        guard let target = ChapterOrdinal.parse(chapter.number),
+        guard isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),
+              let target = ChapterOrdinal.parse(chapter.number),
               let workListings = workListings(for: manga) else { return false }
         let ordinals = readOrdinals(forListings: workListings)
         return ordinals.contains(target)
@@ -308,9 +320,11 @@ final class HistoryStore: ObservableObject {
     func markUnread(manga: Manga, chapter: Chapter) {
         let listingIDs = listingIDs(for: manga)
         readMarks.removeAll { matches($0, chapter: chapter, in: manga) ||
-            clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter, listingIDs: listingIDs) }
+            clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter,
+                          matchingSourceId: manga.sourceId, listingIDs: listingIDs) }
         entries.removeAll { matches($0, chapter: chapter, in: manga) ||
-            clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter, listingIDs: listingIDs) }
+            clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter,
+                          matchingSourceId: manga.sourceId, listingIDs: listingIDs) }
         save()
     }
 
@@ -338,9 +352,11 @@ final class HistoryStore: ObservableObject {
         let listingIDs = listingIDs(for: manga)
         for chapter in chapters {
             readMarks.removeAll { matches($0, chapter: chapter, in: manga) ||
-                clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter, listingIDs: listingIDs) }
+                clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter,
+                              matchingSourceId: manga.sourceId, listingIDs: listingIDs) }
             entries.removeAll { matches($0, chapter: chapter, in: manga) ||
-                clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter, listingIDs: listingIDs) }
+                clearsOrdinal($0.mangaId, sourceId: $0.sourceId, number: $0.chapterNumber, matching: chapter,
+                              matchingSourceId: manga.sourceId, listingIDs: listingIDs) }
         }
         save()
     }
@@ -362,11 +378,12 @@ final class HistoryStore: ObservableObject {
         return Set(listings).union([ListingKey(manga)])
     }
 
-    private func clearsOrdinal(_ mangaID: String, sourceId: String?, number: String, matching chapter: Chapter,
+    // swiftlint:disable:next function_parameter_count
+    private func clearsOrdinal(_ mangaID: String, sourceId: String?, number: String, matching chapter: Chapter, matchingSourceId: String?,
                                listingIDs: Set<ListingKey>) -> Bool {
         guard listingIDs.contains(where: { $0.mangaId == mangaID && (sourceId == nil || $0.sourceId == sourceId) }),
               let target = ChapterOrdinal.parse(chapter.number) else { return false }
-        return ChapterOrdinal.parse(number) == target
+        return isAuthoritativeLocal(chapter.id, sourceId: matchingSourceId) && ChapterOrdinal.parse(number) == target
     }
 
     private func matches(_ entry: ReadingEntry, chapter: Chapter, in manga: Manga) -> Bool {
@@ -377,6 +394,10 @@ final class HistoryStore: ObservableObject {
     private func matches(_ mark: ReadMark, chapter: Chapter, in manga: Manga) -> Bool {
         mark.mangaId == manga.id && mark.chapterId == chapter.id &&
             (mark.sourceId == nil || mark.sourceId == manga.sourceId)
+    }
+
+    private func isAuthoritativeLocal(_ chapterId: String, sourceId: String?) -> Bool {
+        sourceId != LocalSource.sourceID || authoritativeLocalChapter(chapterId)
     }
 
     func delete(_ entry: ReadingEntry) {

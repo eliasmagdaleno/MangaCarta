@@ -382,6 +382,7 @@ struct AppComposition {
          analyticsTransport: (any AnalyticsTransport)? = AnalyticsTransportSelection.current()) {
         let identityMigrationError = Self.runIdentityMigrations(directory: directory, defaults: defaults)
         let resolvedRegistry = registry ?? .shared
+        let localLibraryStore = (resolvedRegistry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
         let resolvedMALResolver = malResolver ?? MALEntityResolver(
             store: entityResolutionStore ?? .shared,
             source: { resolvedRegistry.externalIdResolutionSource })
@@ -419,6 +420,9 @@ struct AppComposition {
         // The completion sink. Synchronous and network-free by contract — it writes the
         // completed chapter to the outbox and returns.
         let hist = HistoryStore(defaults: defaults, works: wk,
+                                authoritativeLocalChapter: { chapterID in
+                                    localLibraryStore.authoritativeChapterSnapshot.contains(chapterID)
+                                },
                                 chapterCompleted: { [weak malProgress, weak analytics] completion in
                                     malProgress?.chapterCompleted(completion)
                                     analytics?.chapterCompleted(completion)

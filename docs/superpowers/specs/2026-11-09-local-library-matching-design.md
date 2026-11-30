@@ -475,3 +475,34 @@ which `ExtensionSource.search` returns as a converted search result. The owner d
 2026-11-28 to defer linking a remote Listing—by same MAL id or by explicit reader confirmation
 after seeing its title and Source—to a dedicated later slice. Until then, the existing source
 picker is how a reader opens a remote copy; never link by fuzzy title.
+
+## Amendment 4 (2026-11-30)
+
+Local chapter labels are not all chapter numbers. `LocalLibraryStore` labels a chapter from a folder index, ComicInfo
+`Volume`, the first digit run in the filename, or series position when no ComicInfo `Number` exists, and appends
+`.<index>` or `.<n>` suffixes inside a series. The "Errors and edge cases" line that applies exact numeric
+`ChapterOrdinal` behavior to such labels contradicts §4, which never sends a count derived from file count, volume
+number, or a fractional suffix. The owner decided on 2026-11-30: a local chapter's number is **authoritative** only
+when its record has one chapter, its ComicInfo `Number` is numeric, and the displayed label equals that `Number`.
+Any other local label is displayed unchanged but treated as unnumbered: completing it emits no chapter-completion
+event (no MAL progress, no deferred row, no analytics completion), and its read state matches by exact chapter id
+only, in both directions. No stored data changes: labels, chapter ids and Listing-keyed history stay as they are,
+and remote Sources are unaffected. This favours precision over recall (ADR-0008): a CBZ without ComicInfo `Number`
+never syncs progress or shares read state.
+
+## Amendment 5 (2026-11-30)
+
+`ChapterCompletion` currently carries `Manga`, `Chapter`, `WorkID`, integer `progress`, and
+`completedAt`. It is MAL-shaped: `HistoryStore` emits it only when `MALChapterProgress.map`
+succeeds and the chapter is authoritative under Amendment 4. `MALProgressCoordinator` consumes
+that value to queue or defer the mapped MAL progress.
+
+A provider-neutral seam should introduce `ChapterCompletionEvent`, carrying the manga, chapter,
+Work ID, and completion time without a provider-specific progress value. `HistoryStore` should
+emit it on the incomplete-to-complete transition after the authoritative-local provenance gate;
+`MALProgressCoordinator` should consume the event and map it with `MALChapterProgress`, preserving
+the current MAL queue, deferral, and coalescing behavior.
+
+AniList requires its own outbox, authentication, and conflict policy and is not built by this work.
+Amendment 4's provenance gate applies to `ChapterCompletionEvent` exactly as it does to MAL:
+completing an unnumbered local chapter emits no event for any provider.

@@ -1,0 +1,101 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "H1",
+      "description": "remove the local provenance gate from completion emission",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),\n           let progress = MALChapterProgress.map(chapterNumber: chapter.number) {",
+      "new": "let progress = MALChapterProgress.map(chapterNumber: chapter.number) {",
+      "tests": ["MangaCartaTests/MALProgressCoordinatorTests"]
+    },
+    {
+      "id": "H2",
+      "description": "let unnumbered local labels contribute read ordinals",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "return ids.contains { isAuthoritativeLocal($0, sourceId: listing.sourceId) }",
+      "new": "return ids.contains { _ in true }",
+      "tests": ["MangaCartaTests/WorkSourcesCoordinatorMigrateTests"]
+    },
+    {
+      "id": "H3",
+      "description": "remove the target chapter provenance gate from isRead",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "guard isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),\n              let target = ChapterOrdinal.parse(chapter.number),\n              let workListings = workListings(for: manga) else { return false }",
+      "new": "guard let target = ChapterOrdinal.parse(chapter.number),\n              let workListings = workListings(for: manga) else { return false }",
+      "tests": ["MangaCartaTests/WorkSourcesCoordinatorMigrateTests"]
+    },
+    {
+      "id": "H4",
+      "description": "remove the target chapter provenance gate from entry lookup",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "guard !listingIDs.isEmpty, isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),\n              let ordinal = ChapterOrdinal.parse(chapter.number) else { return nil }",
+      "new": "guard !listingIDs.isEmpty,\n              let ordinal = ChapterOrdinal.parse(chapter.number) else { return nil }",
+      "tests": ["MangaCartaTests/WorkSourcesCoordinatorMigrateTests"]
+    },
+    {
+      "id": "H5",
+      "description": "remove the target chapter provenance gate from markUnread ordinal clearing",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "return isAuthoritativeLocal(chapter.id, sourceId: matchingSourceId) && ChapterOrdinal.parse(number) == target",
+      "new": "return ChapterOrdinal.parse(number) == target",
+      "tests": ["MangaCartaTests/WorkSourcesCoordinatorMigrateTests"]
+    },
+    {
+      "id": "H6",
+      "description": "invert the local-source identity check",
+      "file": "MangaCarta/Services/HistoryStore.swift",
+      "old": "sourceId != LocalSource.sourceID || authoritativeLocalChapter(chapterId)",
+      "new": "sourceId == LocalSource.sourceID || authoritativeLocalChapter(chapterId)",
+      "tests": ["MangaCartaTests/WorkSourcesCoordinatorMigrateTests"]
+    },
+    {
+      "id": "L1",
+      "description": "invert the authoritative chapter predicate",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "record.chapters.count == 1 &&\n            Double(record.comicInfo?.number ?? \"\") != nil && displayedNumber == record.comicInfo?.number",
+      "new": "!(record.chapters.count == 1 &&\n            Double(record.comicInfo?.number ?? \"\") != nil && displayedNumber == record.comicInfo?.number)",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    },
+    {
+      "id": "L2",
+      "description": "drop the single-chapter requirement",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "record.chapters.count == 1 &&\n            Double(record.comicInfo?.number ?? \"\") != nil && displayedNumber == record.comicInfo?.number",
+      "new": "Double(record.comicInfo?.number ?? \"\") != nil && displayedNumber == record.comicInfo?.number",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    },
+    {
+      "id": "L3",
+      "description": "drop the displayed-label-equals-ComicInfo-Number requirement",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "&& displayedNumber == record.comicInfo?.number",
+      "new": "&& true",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    },
+    {
+      "id": "L4",
+      "description": "skip the snapshot refresh after CBZ import",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "try encoded.write(to: item.appendingPathComponent(\"item.json\"), options: .atomic)\n            try? fm.removeItem(at: archive)\n            try Task.checkCancellation()\n            try fm.moveItem(at: item, to: destination)\n            try? fm.removeItem(at: staging)\n            refreshAuthoritativeChapterSnapshot()",
+      "new": "try encoded.write(to: item.appendingPathComponent(\"item.json\"), options: .atomic)\n            try? fm.removeItem(at: archive)\n            try Task.checkCancellation()\n            try fm.moveItem(at: item, to: destination)\n            try? fm.removeItem(at: staging)",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    },
+    {
+      "id": "L5",
+      "description": "skip the snapshot refresh after delete",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "        refreshAuthoritativeChapterSnapshot()\n    }\n\n    private func writeCover",
+      "new": "    }\n\n    private func writeCover",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    },
+    {
+      "id": "L6",
+      "description": "skip the construction-time snapshot fill",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "try? fm.createDirectory(at: staging, withIntermediateDirectories: true)\n        authoritativeChapterSnapshot.replace(with: Self.authoritativeChapterIDs(at: root))",
+      "new": "try? fm.createDirectory(at: staging, withIntermediateDirectories: true)",
+      "tests": ["MangaCartaTests/LocalImportSlice2Tests"]
+    }
+  ]
+}
