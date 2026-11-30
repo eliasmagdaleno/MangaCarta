@@ -75,8 +75,8 @@ private actor MadaraTransport: HostHTTPTransport {
                   <h3><a href="https://synthetic.test/read/series/sample-two/">Synthetic Sample Two</a></h3>
                 </div>
                 <div class="page-item-detail">
-                  <a href="https://synthetic.test/wrong/long-enough/path/"><img src="/ignored.jpg"></a>
-                  <h3><a href="https://synthetic.test/wrong/long-enough/path/">Outside Directory</a></h3>
+                  <a href="https://synthetic.test/wrong/read/series/bad/"><img src="/ignored.jpg"></a>
+                  <h3><a href="https://synthetic.test/wrong/read/series/bad/">Outside Directory</a></h3>
                 </div>
                 """#
         case "/read/series/sample/ajax/chapters/":
