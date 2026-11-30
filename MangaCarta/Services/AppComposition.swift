@@ -383,7 +383,6 @@ struct AppComposition {
         let identityMigrationError = Self.runIdentityMigrations(directory: directory, defaults: defaults)
         let resolvedRegistry = registry ?? .shared
         let localLibraryStore = (resolvedRegistry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
-        Task { await localLibraryStore.refreshAuthoritativeChapterSnapshot() }
         let resolvedMALResolver = malResolver ?? MALEntityResolver(
             store: entityResolutionStore ?? .shared,
             source: { resolvedRegistry.externalIdResolutionSource })

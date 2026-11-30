@@ -81,6 +81,7 @@ actor LocalLibraryStore {
         let staging = root.appendingPathComponent(".staging")
         try? fm.removeItem(at: staging)
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        refreshAuthoritativeChapterSnapshot()
     }
 
     func refreshAuthoritativeChapterSnapshot() {

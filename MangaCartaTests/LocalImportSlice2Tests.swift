@@ -191,6 +191,24 @@ private func localImporter(root: URL, store: LocalLibraryStore,
     #expect(chapter?.authoritative == false)
 }
 
+@Test func multiChapterRecordNumberMatchingFirstIndexIsUnnumbered() async throws {
+    let fixture = try LocalFixture(); defer { fixture.cleanup() }
+    let archive = fixture.root.appendingPathComponent("multi-chapter-number-one.cbz")
+    try LocalTestZip.write([("a/001.png", LocalTestZip.png), ("b/001.png", LocalTestZip.png),
+                            ("ComicInfo.xml", Data("<ComicInfo><Number>1</Number></ComicInfo>".utf8))],
+                           to: archive)
+    let store = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"))
+    guard case .imported(let record) = try await store.importArchive(at: archive) else {
+        Issue.record("multi-chapter import failed")
+        return
+    }
+
+    let chapters = await store.chapters(forMangaID: record.itemId)
+    #expect(chapters.count == 2)
+    #expect(chapters.first?.number == "1")
+    #expect(chapters.allSatisfy { !$0.authoritative })
+}
+
 @MainActor @Test func localChapterSnapshotRefreshesAfterImportAndDelete() async throws {
     let fixture = try LocalFixture(); defer { fixture.cleanup() }
     let archive = try writeSeriesArchive(in: fixture.root, name: "chapter-7.cbz", series: "Snapshot", number: "7")
@@ -219,6 +237,20 @@ private func localImporter(root: URL, store: LocalLibraryStore,
     history.markUnread(manga: local, chapter: chapter)
     history.record(manga: local, chapter: chapter, position: ReadingPosition(page: 0), pageCount: 1)
     #expect(completions == 1)
+}
+
+@Test func localChapterSnapshotIsReadyAtStoreConstruction() async throws {
+    let fixture = try LocalFixture(); defer { fixture.cleanup() }
+    let archive = try writeSeriesArchive(in: fixture.root, name: "chapter-7.cbz", series: "Startup", number: "7")
+    let libraryRoot = fixture.root.appendingPathComponent("library")
+    let writer = LocalLibraryStore(root: libraryRoot)
+    guard case .imported(let record) = try await writer.importArchive(at: archive) else {
+        Issue.record("chapter import failed")
+        return
+    }
+
+    let reopened = LocalLibraryStore(root: libraryRoot)
+    #expect(reopened.authoritativeChapterSnapshot.contains("\(record.itemId)/1"))
 }
 
 @MainActor @Test func localSeriesDeleteAndReimportPreservesReadState() async throws {
@@ -588,6 +620,21 @@ struct LocalImportSlice2Tests {
     @Test func stableSeriesNumbers() async throws { try await localSeriesNumbersRemainStableAndResolveCollisions() }
     @MainActor @Test func deleteReimportPreservesReadState() async throws {
         try await localSeriesDeleteAndReimportPreservesReadState()
+    }
+    @Test func chapterNumberProvenanceRejectsDerivedLabels() async throws {
+        try await localChapterNumberProvenanceRejectsDerivedLabels()
+    }
+    @Test func nonSeriesNumberDifferentFromIndexIsUnnumbered() async throws {
+        try await nonSeriesComicInfoNumberDifferentFromFolderIndexIsUnnumbered()
+    }
+    @Test func multiChapterNumberMatchingFirstIndexIsUnnumbered() async throws {
+        try await multiChapterRecordNumberMatchingFirstIndexIsUnnumbered()
+    }
+    @MainActor @Test func snapshotRefreshesAfterImportAndDelete() async throws {
+        try await localChapterSnapshotRefreshesAfterImportAndDelete()
+    }
+    @Test func snapshotIsReadyAtConstruction() async throws {
+        try await localChapterSnapshotIsReadyAtStoreConstruction()
     }
     @MainActor @Test func migrationConvergesPreSliceState() async throws {
         try await localSeriesMigrationConvergesPreSliceItemsAndIsIdempotent()

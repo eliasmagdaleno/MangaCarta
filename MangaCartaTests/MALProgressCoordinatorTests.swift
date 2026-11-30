@@ -235,38 +235,59 @@ final class MALProgressCoordinatorTests: XCTestCase {
     }
 
     func testLocalChapterProgressUsesExistingMapper() {
-        let works = WorkStore(directory: directory.appendingPathComponent("local-mapper-works"))
-        let local = listing("local-listing", source: LocalSource.sourceID, malId: 42)
+        for (suffix, number, expectedProgress) in [("integer", "7", 7), ("fraction", "7.1", 7)] {
+            let outboxDirectory = directory.appendingPathComponent("local-mapper-\(suffix)")
+            outbox = MALProgressOutbox(directory: outboxDirectory)
+            let works = WorkStore(directory: directory.appendingPathComponent("local-mapper-works-\(suffix)"))
+            let local = listing("local-listing-\(suffix)", source: LocalSource.sourceID, malId: 42)
+            let coordinator = makeCoordinator(works: works)
+            let chapterID = "local/\(number)"
+            let history = HistoryStore(defaults: makeTestDefaults("local-mapper-\(UUID().uuidString)"),
+                                       works: works,
+                                       authoritativeLocalChapter: { $0 == chapterID },
+                                       chapterCompleted: coordinator.chapterCompleted)
+            history.record(manga: local, chapter: Chapter(id: chapterID, number: number, title: nil),
+                           position: ReadingPosition(page: 0), pageCount: 1)
+            XCTAssertEqual(outbox.nextEligible(userID: 7, at: Date())?.desiredProgress, expectedProgress)
+            XCTAssertEqual(outbox.summary(userID: 7).pending, 1)
+            XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
+        }
+
+        outbox = MALProgressOutbox(directory: directory.appendingPathComponent("local-mapper-unparseable"))
+        let works = WorkStore(directory: directory.appendingPathComponent("local-mapper-works-unparseable"))
+        let local = listing("local-listing-unparseable", source: LocalSource.sourceID, malId: 42)
         let coordinator = makeCoordinator(works: works)
         let history = HistoryStore(defaults: makeTestDefaults("local-mapper-\(UUID().uuidString)"),
-                                   works: works,
-                                   authoritativeLocalChapter: { ["local/7", "local/7.1"].contains($0) },
+                                   works: works, authoritativeLocalChapter: { _ in true },
                                    chapterCompleted: coordinator.chapterCompleted)
-        for (id, number) in [("local/7", "7"), ("local/7.1", "7.1"), ("local/question", "?")] {
-            history.record(manga: local, chapter: Chapter(id: id, number: number, title: nil),
-                           position: ReadingPosition(page: 0), pageCount: 1)
-        }
-        XCTAssertEqual(outbox.nextEligible(userID: 7, at: Date())?.desiredProgress, 7)
-        XCTAssertEqual(outbox.summary(userID: 7).pending, 1)
+        history.record(manga: local, chapter: Chapter(id: "local/question", number: "?", title: nil),
+                       position: ReadingPosition(page: 0), pageCount: 1)
+        XCTAssertEqual(outbox.summary(userID: 7).pending, 0)
         XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
+        XCTAssertNil(outbox.nextEligible(userID: 7, at: Date()))
     }
 
     func testUnnumberedLocalOneLeavesReadyAndDeferredOutboxesEmpty() {
         let malIDs: [Int?] = [42, nil]
         for malID in malIDs {
             let suffix = malID.map { String($0) } ?? "deferred"
-            outbox = MALProgressOutbox(directory: directory.appendingPathComponent("unnumbered-\(suffix)"))
-            let works = WorkStore(directory: directory.appendingPathComponent("unnumbered-works-\(suffix)"))
-            let local = listing("local-\(suffix)", source: LocalSource.sourceID, malId: malID)
-            let coordinator = makeCoordinator(works: works)
-            let history = HistoryStore(defaults: makeTestDefaults("unnumbered-\(UUID().uuidString)"),
-                                       works: works, authoritativeLocalChapter: { _ in false },
-                                       chapterCompleted: coordinator.chapterCompleted)
-            history.record(manga: local, chapter: Chapter(id: "item/1", number: "1", title: nil),
-                           position: ReadingPosition(page: 0), pageCount: 1)
-            XCTAssertEqual(outbox.summary(userID: 7).pending, 0)
-            XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
-            XCTAssertNil(outbox.nextEligible(userID: 7, at: now))
+            for authoritative in [false, true] {
+                let caseName = "\(suffix)-\(authoritative ? "authoritative" : "unnumbered")"
+                outbox = MALProgressOutbox(directory: directory.appendingPathComponent("unnumbered-\(caseName)"))
+                let works = WorkStore(directory: directory.appendingPathComponent("unnumbered-works-\(caseName)"))
+                let local = listing("local-\(caseName)", source: LocalSource.sourceID, malId: malID)
+                let coordinator = makeCoordinator(works: works)
+                let history = HistoryStore(defaults: makeTestDefaults("unnumbered-\(UUID().uuidString)"),
+                                           works: works, authoritativeLocalChapter: { _ in authoritative },
+                                           chapterCompleted: coordinator.chapterCompleted)
+                history.record(manga: local, chapter: Chapter(id: "item/1", number: "1", title: nil),
+                               position: ReadingPosition(page: 0), pageCount: 1)
+                let expectedPending = authoritative && malID != nil ? 1 : 0
+                let expectedDeferred = authoritative && malID == nil ? 1 : 0
+                XCTAssertEqual(outbox.summary(userID: 7).pending, expectedPending)
+                XCTAssertEqual(outbox.summary(userID: 7).deferred, expectedDeferred)
+                XCTAssertEqual(outbox.nextEligible(userID: 7, at: Date()) != nil, expectedPending == 1)
+            }
         }
     }
 
