@@ -1,6 +1,7 @@
 # Handoff: LilyManga (Madara engine) live — #451 merged, engines published, install-tested
 
-Date: 2026-11-30 (~19:10). This is the one live handoff. The previous one,
+Date: 2026-11-30 (~19:10); open items rechecked 2026-12-01 ~10:30 (slice-5 remote branch, stray handoff files,
+`handoff-1130d` and #452's branch/worktree were all already gone). This is the one live handoff. The previous one,
 `archive/2026-11-30-madara-engine-in-flight.md`, is superseded, and every open item in it is carried here.
 Recheck GitHub, the worktrees and the working tree before acting.
 
@@ -182,16 +183,11 @@ Merged, branches deleted (local and remote) unless noted:
    are tall webtoon strips that render as a thin column in the default paged mode.
 2. Still unanswered from #445: owner questions 1 (per-language MangaDex Sources vs a language setting; which
    languages), 3 (image transforms: the report says no), 4 (Cubari open origins), 5 (Suwayomi as an OPDS test target).
-3. **Remote branch `eliasmagdaleno/local-matching-slice5` not deleted yet: ask the owner.**
-4. **CI cap:** the Hermetic UI job's 45-minute limit left under 3 minutes of headroom on #446's rerun and seconds on
+3. **CI cap:** the Hermetic UI job's 45-minute limit left under 3 minutes of headroom on #446's rerun and seconds on
    #451's. Owner's call whether to raise it.
-5. `docs/superpowers/handoff/` in the **main checkout** may hold stray untracked files beside the live one
-   (`migrate-slice3.md`, `notification-actions.md`, `slice5-local-chapter-number-fork.md`, `updates-screen-slice2.md`);
-   check whether they are tracked and archive or delete them with the owner. Worktree `.claude/worktrees/handoff-1130d`
-   and branch `docs/handoff-2026-11-30d` (#450, merged): remove if still present.
-6. **This handoff's PR** (branch `docs/handoff-2026-11-30e`, worktree `.claude/worktrees/handoff-1130e`): remove both
-   after it merges.
-7. Orca run `run_06aad222f094` and coordinator terminal `term_c81c33f9-…` are idle; the wake-up recipe: `orca
+4. The main checkout has one untracked file, `docs/superpowers/specs/source-candidates-research-brief.md` (the brief for
+   #445's research worker, predates 2026-11-30's last sessions). Ask the owner: commit it or delete it.
+5. Orca run `run_06aad222f094` and coordinator terminal `term_c81c33f9-…` are idle; the wake-up recipe: `orca
    orchestration check --terminal <term> --run <run> --wait --timeout-ms 3000000 --json > <file>` in background mode,
    re-armed after each message.
 
