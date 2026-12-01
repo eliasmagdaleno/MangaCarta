@@ -169,15 +169,18 @@ struct ExtensionDomainValidator {
 
     private let currentYear: Int
     private let assetOrigins: Set<String>
+    private let openAssetOrigins: Bool
     private let hostAPIVersion: HostAPIVersion
 
     /// The clock is injected so the `current year + 1` wire bound remains stable in tests.
     init(currentDate: Date = Date(),
          calendar: Calendar = Calendar(identifier: .gregorian),
          assetOrigins: [String],
+         openAssetOrigins: Bool = false,
          hostAPIVersion: HostAPIVersion = HostAPIVersion(major: 1, minor: 0)) {
         currentYear = calendar.component(.year, from: currentDate)
         self.assetOrigins = Set(assetOrigins.compactMap(Self.normalizedOrigin))
+        self.openAssetOrigins = openAssetOrigins
         self.hostAPIVersion = hostAPIVersion
     }
 
@@ -548,8 +551,10 @@ struct ExtensionDomainValidator {
         guard let host = components.host, !host.isEmpty else { return .malformed }
         guard components.user == nil,
               components.password == nil,
-              let origin = Self.normalizedOrigin(raw),
-              assetOrigins.contains(where: { Self.originMatches(origin, pattern: $0) }) else {
+              let origin = Self.normalizedOrigin(raw) else {
+            return .policyInvalid
+        }
+        guard openAssetOrigins || assetOrigins.contains(where: { Self.originMatches(origin, pattern: $0) }) else {
             return .policyInvalid
         }
         return .valid(url)

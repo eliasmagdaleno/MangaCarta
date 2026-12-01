@@ -372,6 +372,16 @@ final class ExtensionSourceTests: XCTestCase {
         XCTAssertEqual(host.invocations.map(\.0), [.webURL])
     }
 
+    func testOpenAssetOriginsDoesNotOpenWebURL() async throws {
+        let source = try echoSource(webURL: "https://elsewhere.test/reader", openAssetOrigins: true)
+        do {
+            _ = try await source.webURL(forManga: "manga-1")
+            XCTFail("open asset origins must not relax browser origins")
+        } catch let error as ExtensionSourceError {
+            XCTAssertEqual(error, .invocation(.invalidResponse))
+        }
+    }
+
     // MARK: An engine that echoes its request
 
     private static let echoID = "6f1d9c2e-4b7a-4c1e-9e3d-2a8b5c7d1f00:echo"
@@ -385,6 +395,8 @@ final class ExtensionSourceTests: XCTestCase {
                             listingID: String? = nil,
                             listingNonObject: Bool = false,
                             returnsGroups: Bool = false,
+                            webURL: String? = nil,
+                            openAssetOrigins: Bool = false,
                             minimumHostAPI: String = "1.0",
                             maximumExclusiveHostAPI: String = "2.0",
                             failWith code: String? = nil,
@@ -410,6 +422,9 @@ final class ExtensionSourceTests: XCTestCase {
             if (operation === "chapters" && \(returnsGroups ? "true" : "false")) {
               return { ok: true, value: { items: [{ id: "chapter", groups: ["Alpha"] }], nextCursor: null, exhausted: true } };
             }
+            if (operation === "webURL") {
+              return { ok: true, value: { url: "\(webURL ?? "https://allowed.test/reader")" } };
+            }
             if (!request.page || typeof request.page !== "object") {
               return { ok: false, error: { code: "invalid_request", message: "nested page required" } };
             }
@@ -434,10 +449,10 @@ final class ExtensionSourceTests: XCTestCase {
           "engine": "echo",
           "adult": "none",
           "capabilities": { "search": true, "popular": true, "detail": true,
-                            "chapters": true, "pages": true\(declareListing ? ", \"listing\": true" : "") },
+                            "chapters": true, "pages": true, "webURL": true\(declareListing ? ", \"listing\": true" : "") },
           "languages": { "mode": "fixed", "values": ["en"] },
-          "network": { "httpOrigins": [], "browserOrigins": [], "assetOrigins": [] },
-          "hostAPI": { "minimum": "\(minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
+          "network": { "httpOrigins": [], "browserOrigins": ["https://allowed.test"], "assetOrigins": []\(openAssetOrigins ? ", \"openAssetOrigins\": true" : "") },
+          "hostAPI": { "minimum": "\(openAssetOrigins ? "1.4" : minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
           "configuration": {}\(declaresMAL ? ", \"externalIds\": [\"mal\"]" : "")
         }
         """, qualifiedId: Self.echoID)
