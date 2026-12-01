@@ -40,6 +40,11 @@ final class FixtureSourceHost: ExtensionSourceHosting {
     }
 }
 
+private final class LanguageBox: @unchecked Sendable {
+    var value: String?
+    init(_ value: String?) { self.value = value }
+}
+
 /// A built-in stand-in for MangaDex: registered under MangaDex's id so the ranking's
 /// default preference applies, serving a fixed chapter list so it can be counted.
 private struct BuiltInStubSource: MangaSource {
@@ -74,6 +79,38 @@ final class ExtensionSourceTests: XCTestCase {
         lifecycle = SourceLifecycleRegistry()
         host = FixtureSourceHost(site: PortFixtures.weebCentralSite)
         defaults = makeTestDefaults("ExtensionSourceTests")
+    }
+
+    func testSourceLanguageResolutionAndPersistence() throws {
+        let policy = LanguagePolicy(mode: .selectable, tags: ["en", "es"])
+        XCTAssertNil(SourceLanguageSetting.effective(policy: LanguagePolicy(mode: .fixed, tags: ["en"]), stored: "en"))
+        XCTAssertEqual(SourceLanguageSetting.effective(policy: policy, stored: "es"), "es")
+        XCTAssertEqual(SourceLanguageSetting.effective(policy: policy, stored: "fr"), "en")
+        XCTAssertEqual(SourceLanguageSetting.effective(policy: policy, stored: nil), "en")
+
+        let suite = "SourceLanguageSettingTests.\(UUID().uuidString)"
+        let isolated = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { isolated.removePersistentDomain(forName: suite) }
+        SourceLanguageSetting.set("es", for: Self.qualifiedID, defaults: isolated)
+        XCTAssertEqual(SourceLanguageSetting.stored(for: Self.qualifiedID, defaults: isolated), "es")
+        SourceLanguageSetting.set(nil, for: Self.qualifiedID, defaults: isolated)
+        XCTAssertNil(SourceLanguageSetting.stored(for: Self.qualifiedID, defaults: isolated))
+    }
+
+    func testSelectableLanguageIsAppliedAndPartitionsPopularCursorCache() async throws {
+        let source = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
+                                    storedLanguage: { "es" })
+        let first = try await source.popular(limit: 1, offset: 0)
+        XCTAssertTrue(try XCTUnwrap(first.first?.id).contains(";language=es"))
+
+        let selected = LanguageBox("es")
+        let switching = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
+                                       storedLanguage: { selected.value })
+        let spanish = try await switching.popular(limit: 1, offset: 0)
+        selected.value = "en"
+        let english = try await switching.popular(limit: 1, offset: 0)
+        XCTAssertTrue(try XCTUnwrap(spanish.first?.id).contains(";language=es"))
+        XCTAssertTrue(try XCTUnwrap(english.first?.id).contains(";language=en"))
     }
 
     /// The WeebCentral declaration under a repository-qualified id, registered, backed by
@@ -380,6 +417,9 @@ final class ExtensionSourceTests: XCTestCase {
     /// what the adapter sent without a DOM. Cursors are decimal offsets, the shape the
     /// shipped theme engine uses too, but the adapter never assumes that.
     private func echoSource(exhaustAt: Int? = nil,
+                            languageMode: String = "fixed",
+                            languageValues: String = "[\"en\"]",
+                            storedLanguage: (@Sendable () -> String?)? = nil,
                             declareListing: Bool = false,
                             declaresMAL: Bool = false,
                             listingID: String? = nil,
@@ -416,6 +456,7 @@ final class ExtensionSourceTests: XCTestCase {
             var cursor = request.page.cursor === null || request.page.cursor === undefined ? "null" : request.page.cursor;
             var id = "cursor=" + cursor + ";limit=" + request.page.limit;
             if (request.query !== undefined) { id += ";query=" + request.query; }
+            if (request.language !== undefined) { id += ";language=" + request.language; }
             var offset = cursor === "null" ? 0 : parseInt(cursor, 10);
             var exhausted = \(exhaustAt.map(String.init) ?? "null");
             var done = exhausted !== null && offset >= exhausted;
@@ -435,7 +476,7 @@ final class ExtensionSourceTests: XCTestCase {
           "adult": "none",
           "capabilities": { "search": true, "popular": true, "detail": true,
                             "chapters": true, "pages": true\(declareListing ? ", \"listing\": true" : "") },
-          "languages": { "mode": "fixed", "values": ["en"] },
+          "languages": { "mode": "\(languageMode)", "values": \(languageValues) },
           "network": { "httpOrigins": [], "browserOrigins": [], "assetOrigins": [] },
           "hostAPI": { "minimum": "\(minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
           "configuration": {}\(declaresMAL ? ", \"externalIds\": [\"mal\"]" : "")
@@ -446,7 +487,8 @@ final class ExtensionSourceTests: XCTestCase {
                                script: script,
                                isNSFW: false,
                                lifecycle: lifecycle,
-                               host: host)
+                               host: host,
+                               storedLanguage: storedLanguage)
     }
 }
 

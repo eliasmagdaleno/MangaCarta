@@ -90,7 +90,7 @@ final class HomeViewModel: ObservableObject {
             async let popularTask: [Manga] = source.homeFeedCapabilities.contains(.popular)
                 ? source.popular(limit: 20, offset: 0) : []
             async let updatesTask: [MangaUpdate] = source.homeFeedCapabilities.contains(.latestUpdates)
-                ? source.latestUpdates(limitTitles: 20, language: "en") : []
+                ? source.latestUpdates(limitTitles: 20) : []
             async let newTitlesTask: [Manga] = source.homeFeedCapabilities.contains(.newTitles)
                 ? source.newTitles(limit: 20, offset: 0) : []
 
@@ -128,12 +128,12 @@ final class HomeViewModel: ObservableObject {
         }
     }
 
-    func reloadLatestUpdates(limit: Int = 20, lang: String = "en") {
+    func reloadLatestUpdates(limit: Int = 20) {
         guard let source else { return }
         let expectedID = source.id
         Task {
             do {
-                let items = try await source.latestUpdates(limitTitles: limit, language: lang)
+                let items = try await source.latestUpdates(limitTitles: limit)
                 guard self.source?.id == expectedID else { return }
                 self.latestUpdates = items
             } catch is CancellationError {

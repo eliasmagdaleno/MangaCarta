@@ -55,7 +55,7 @@ final class AdultListingFilterTests: XCTestCase {
         let popular = try await source.popular(limit: 20, offset: 0).map(\.id)
         let newTitles = try await source.newTitles(limit: 20, offset: 0).map(\.id)
         let tag = try await source.mangaByTag(tag: "t", limit: 20, offset: 0).map(\.id)
-        let latest = try await source.latestUpdates(limitTitles: 20, language: "en", offset: 0).map(\.manga.id)
+        let latest = try await source.latestUpdates(limitTitles: 20, offset: 0).map(\.manga.id)
         XCTAssertEqual(search, expected)
         XCTAssertEqual(popular, expected)
         XCTAssertEqual(newTitles, expected)

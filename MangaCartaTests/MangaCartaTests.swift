@@ -861,7 +861,7 @@ final class MangaCartaTests: XCTestCase {
         func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { stubManga }
         func popular(limit: Int, offset: Int) async throws -> [Manga] { stubManga }
         func newTitles(limit: Int, offset: Int) async throws -> [Manga] { stubManga }
-        func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate] { [] }
+        func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] { [] }
         func mangaDetail(id: String) async throws -> MangaDetail { detail }
         func chapters(mangaId: String) async throws -> [Chapter] { stubChapters }
         func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
@@ -1231,7 +1231,7 @@ final class MangaCartaTests: XCTestCase {
     /// offset-bearing signature.
     func testMinimalSourceLatestUpdatesStillUnsupportedWithOffset() async {
         do {
-            _ = try await MinimalSource().latestUpdates(limitTitles: 10, language: "en", offset: 24)
+            _ = try await MinimalSource().latestUpdates(limitTitles: 10, offset: 24)
             XCTFail("expected .unsupported")
         } catch let error as SourceError {
             guard case .unsupported(let capability) = error else {
@@ -1252,7 +1252,7 @@ final class MangaCartaTests: XCTestCase {
             let box: OffsetBox
             func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
             func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
-            func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate] {
+            func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] {
                 box.seen.append(offset)
                 return []
             }
@@ -1265,8 +1265,8 @@ final class MangaCartaTests: XCTestCase {
 
         let box = OffsetBox()
         let source: any MangaSource = OffsetRecordingSource(box: box)
-        _ = try await source.latestUpdates(limitTitles: 20, language: "en")
-        _ = try await source.latestUpdates(limitTitles: 20, language: "en", offset: 48)
+        _ = try await source.latestUpdates(limitTitles: 20)
+        _ = try await source.latestUpdates(limitTitles: 20, offset: 48)
         XCTAssertEqual(box.seen, [0, 48])
     }
 
@@ -1424,7 +1424,7 @@ final class MangaCartaTests: XCTestCase {
 
         func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
         func newTitles(limit: Int, offset: Int) async throws -> [Manga] { [] }
-        func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate] { [] }
+        func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] { [] }
         func mangaDetail(id: String) async throws -> MangaDetail {
             MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
         }

@@ -236,7 +236,7 @@ final class MangaDexEngineTests: XCTestCase {
             to: "latest-manga-shuffled.json")
         let source = try makeSource()
 
-        let updates = try await source.latestUpdates(limitTitles: 20, language: "en", offset: 0)
+        let updates = try await source.latestUpdates(limitTitles: 20, offset: 0)
 
         XCTAssertEqual(updates.map(\.manga.id), ["m-a", "m-b"])
         XCTAssertEqual(updates.map(\.chapterId), ["c-1", "c-3"])
@@ -251,8 +251,8 @@ final class MangaDexEngineTests: XCTestCase {
         await host.transport.route("\(api)/manga?includes[]=cover_art&ids[]=m-b&limit=1", to: "latest-manga-b.json")
         let source = try makeSource()
 
-        let first = try await source.latestUpdates(limitTitles: 1, language: "en", offset: 0)
-        let second = try await source.latestUpdates(limitTitles: 1, language: "en", offset: 1)
+        let first = try await source.latestUpdates(limitTitles: 1, offset: 0)
+        let second = try await source.latestUpdates(limitTitles: 1, offset: 1)
 
         XCTAssertEqual(first.map(\.manga.id), ["m-a"])
         XCTAssertEqual(second.map(\.manga.id), ["m-b"])

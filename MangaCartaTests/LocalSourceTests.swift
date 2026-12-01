@@ -7,7 +7,7 @@ struct LocalSourceTests {
         let source = LocalSource()
         await #expect(throws: SourceError.self) { try await source.popular(limit: 1, offset: 0) }
         await #expect(throws: SourceError.self) { try await source.newTitles(limit: 1, offset: 0) }
-        await #expect(throws: SourceError.self) { try await source.latestUpdates(limitTitles: 1, language: "en", offset: 0) }
+        await #expect(throws: SourceError.self) { try await source.latestUpdates(limitTitles: 1, offset: 0) }
     }
 
     @Test func deletedItemFailsAsMissing() async {

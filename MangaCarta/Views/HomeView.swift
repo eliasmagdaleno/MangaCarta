@@ -210,7 +210,7 @@ private struct HomeScreen: View {
                                 pageSize: 48,
                                 pagedFetch: { limit, offset in
                                     try await source
-                                        .latestUpdates(limitTitles: limit, language: "en", offset: offset)
+                                        .latestUpdates(limitTitles: limit, offset: offset)
                                         .map { $0.manga }
                                 })
                     }

@@ -190,7 +190,7 @@ final class MadaraEngineTests: XCTestCase {
 
     func testPopularAndLatestUseDistinctFeedOrders() async throws {
         let popular = try await source.popular(limit: 10, offset: 0)
-        let updates = try await source.latestUpdates(limitTitles: 10, language: "en", offset: 0)
+        let updates = try await source.latestUpdates(limitTitles: 10, offset: 0)
         XCTAssertFalse(popular.isEmpty)
         XCTAssertFalse(updates.isEmpty)
         XCTAssertNotEqual(popular.map(\.id), updates.map { $0.manga.id })
