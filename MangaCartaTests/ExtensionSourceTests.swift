@@ -95,6 +95,22 @@ final class ExtensionSourceTests: XCTestCase {
         XCTAssertEqual(SourceLanguageSetting.stored(for: Self.qualifiedID, defaults: isolated), "es")
         SourceLanguageSetting.set(nil, for: Self.qualifiedID, defaults: isolated)
         XCTAssertNil(SourceLanguageSetting.stored(for: Self.qualifiedID, defaults: isolated))
+        let name = SourceLanguageSetting.displayName(for: "es-419", locale: Locale(identifier: "en_US"))
+        XCTAssertFalse(name.isEmpty)
+        XCTAssertNotEqual(name, "es-419")
+        let unknown = SourceLanguageSetting.displayName(for: "zz", locale: Locale(identifier: "en_US"))
+        XCTAssertFalse(unknown.isEmpty)
+        XCTAssertTrue(SourceLanguageSetting.pickerVisible(for: policy))
+        XCTAssertTrue(SourceLanguageSetting.pickerVisible(for: LanguagePolicy(mode: .mixed, tags: ["en", "es"])))
+        XCTAssertFalse(SourceLanguageSetting.pickerVisible(for: LanguagePolicy(mode: .fixed, tags: ["en", "es"])))
+        XCTAssertFalse(SourceLanguageSetting.pickerVisible(for: LanguagePolicy(mode: .selectable, tags: ["en"])))
+        XCTAssertEqual(MangaDetailViewModel.emptyChaptersText(
+            policy: policy, storedLanguage: "es"),
+                       "No chapters in \(SourceLanguageSetting.displayName(for: "es")).")
+        XCTAssertEqual(MangaDetailViewModel.emptyChaptersText(
+            policy: LanguagePolicy(mode: .fixed, tags: ["en"]), storedLanguage: nil), "No chapters yet.")
+        XCTAssertNil(MangaDetailViewModel.emptyChaptersText(source: nil, isLoading: false, hasChapters: true))
+        XCTAssertNil(MangaDetailViewModel.emptyChaptersText(source: nil, isLoading: true, hasChapters: false))
     }
 
     func testSelectableLanguageIsAppliedAndPartitionsPopularCursorCache() async throws {

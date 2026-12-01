@@ -63,6 +63,12 @@ final class ListingCountCache {
         save()
     }
 
+    func invalidate(sourceId: String) {
+        loadIfNeeded()
+        entries = entries.filter { $0.key.sourceId != sourceId }
+        save()
+    }
+
     // MARK: - Persistence
 
     /// Saved synchronously, unlike the debounced writes in `WorkStore` and

@@ -31,12 +31,15 @@ final class RepositorySettingsViewModel: ObservableObject {
     @Published var availableSources: [UUID: [RepositoryListing.Entry]] = [:]
 
     let composition: AppComposition.ExtensionComposition
+    private let listingCounts: ListingCountCache
     private let defaults: UserDefaults
     private var ageAnswer: CheckedContinuation<Bool, Never>?
 
     init(composition: AppComposition.ExtensionComposition,
+         listingCounts: ListingCountCache = ListingCountCache(),
          defaults: UserDefaults = .standard) {
         self.composition = composition
+        self.listingCounts = listingCounts
         self.defaults = defaults
         composition.adultAcknowledgement.present = { [weak self] acknowledgement in
             guard let self else { return false }
@@ -49,6 +52,23 @@ final class RepositorySettingsViewModel: ObservableObject {
                 self.ageAnswer = continuation
             }
         }
+    }
+
+    func setLanguage(_ tag: String, for source: SourceDeclaration) {
+        Self.applyLanguageChange(tag, qualifiedID: source.qualifiedId.rawValue,
+                                 defaults: defaults, listingCounts: listingCounts)
+    }
+
+    static func applyLanguageChange(_ tag: String, qualifiedID: String,
+                                    defaults: UserDefaults, listingCounts: ListingCountCache) {
+        SourceLanguageSetting.set(tag, for: qualifiedID, defaults: defaults)
+        listingCounts.invalidate(sourceId: qualifiedID)
+    }
+
+    func effectiveLanguage(for source: SourceDeclaration) -> String? {
+        SourceLanguageSetting.effective(policy: source.languages,
+                                        stored: SourceLanguageSetting.stored(for: source.qualifiedId.rawValue,
+                                                                            defaults: defaults))
     }
 
     static let declaredAgeKey = "settings.declaredAgeOver18"

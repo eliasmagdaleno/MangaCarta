@@ -19,4 +19,12 @@ enum SourceLanguageSetting {
         if let stored, policy.tags.contains(stored) { return stored }
         return policy.tags.first
     }
+
+    static func displayName(for tag: String, locale: Locale = .current) -> String {
+        locale.localizedString(forIdentifier: tag) ?? tag
+    }
+
+    static func pickerVisible(for policy: LanguagePolicy) -> Bool {
+        (policy.mode == .selectable || policy.mode == .mixed) && policy.tags.count > 1
+    }
 }

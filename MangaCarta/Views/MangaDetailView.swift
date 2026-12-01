@@ -768,7 +768,9 @@ struct MangaDetailView: View {
                 }
                 .padding(.horizontal, Gutter.page)
             } else if vm.chapters.isEmpty {
-                Text(vm.isLoading ? "Loading chapters…" : "No chapters yet.")
+                Text(vm.isLoading ? "Loading chapters…" : (MangaDetailViewModel.emptyChaptersText(
+                    source: registry.source(id: vm.activeListing.sourceId), isLoading: false,
+                    hasChapters: false) ?? "No chapters yet."))
                     .font(.footnote)
                     .foregroundStyle(Ink.tertiary)
                     .padding(.horizontal, Gutter.page)
