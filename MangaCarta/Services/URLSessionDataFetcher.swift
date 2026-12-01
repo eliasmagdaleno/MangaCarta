@@ -78,7 +78,7 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
     private var session: URLSession?
     private var pending: [Int: Pending] = [:]
     private let redirectHandler: @Sendable (URLRequest) -> URLRequest?
-    private let maxResponseBytes: Int?
+    let maxResponseBytes: Int?
 
     init(configuration: URLSessionConfiguration,
          redirectHandler: @escaping @Sendable (URLRequest) -> URLRequest?,

@@ -166,10 +166,7 @@ final class ImageCache: @unchecked Sendable {
         self.decode = decoder
         self.reporter = reporter
         self.uptime = uptime
-        let guardedFetcher = sessionFetcher ?? URLSessionDataFetcher(
-            configuration: Self.sessionConfiguration(),
-            redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler,
-            maxResponseBytes: Self.maximumImageBytes)
+        let guardedFetcher = sessionFetcher ?? Self.makeSessionFetcher()
         if let fetcher {
             // The raw-bytes test seam carries no response headers, so nothing it returns is a hit.
             self.fetch = { ImageFetchOutcome(data: try await fetcher($0), cacheHit: false) }
@@ -270,6 +267,13 @@ final class ImageCache: @unchecked Sendable {
                 return nil
             }
         }
+    }
+
+    /// The production transport: cookieless, redirects refused, byte-capped while streaming.
+    static func makeSessionFetcher() -> URLSessionDataFetcher {
+        URLSessionDataFetcher(configuration: sessionConfiguration(),
+                              redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler,
+                              maxResponseBytes: maximumImageBytes)
     }
 
     /// Inspects image metadata without decoding pixels; malformed or oversized images fail closed.

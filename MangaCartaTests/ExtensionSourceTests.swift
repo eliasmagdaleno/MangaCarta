@@ -382,6 +382,22 @@ final class ExtensionSourceTests: XCTestCase {
         }
     }
 
+    /// The declaration's flag must reach the adapter's validator: a page on an undeclared
+    /// HTTPS origin is accepted with it and refused without it (ADR-0003 Amendment 13).
+    func testOpenAssetOriginsFlagReachesPageValidation() async throws {
+        let open = try echoSource(openAssetOrigins: true)
+        let urls = try await open.pageURLs(chapterId: "chapter", preferDataSaver: false)
+        XCTAssertEqual(urls.map(\.absoluteString), ["https://undeclared-images.test/1.png"])
+    }
+
+    func testWithoutOpenAssetOriginsAnUndeclaredPageOriginIsRefused() async throws {
+        let closed = try echoSource()
+        do {
+            _ = try await closed.pageURLs(chapterId: "chapter", preferDataSaver: false)
+            XCTFail("without the flag an undeclared page origin must be refused")
+        } catch is ExtensionSourceError {}
+    }
+
     // MARK: An engine that echoes its request
 
     private static let echoID = "6f1d9c2e-4b7a-4c1e-9e3d-2a8b5c7d1f00:echo"
@@ -424,6 +440,9 @@ final class ExtensionSourceTests: XCTestCase {
             }
             if (operation === "webURL") {
               return { ok: true, value: { url: "\(webURL ?? "https://allowed.test/reader")" } };
+            }
+            if (operation === "pages") {
+              return { ok: true, value: { items: [{ url: "https://undeclared-images.test/1.png" }] } };
             }
             if (!request.page || typeof request.page !== "object") {
               return { ok: false, error: { code: "invalid_request", message: "nested page required" } };
