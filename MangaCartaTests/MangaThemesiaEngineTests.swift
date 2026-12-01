@@ -294,9 +294,13 @@ final class MangaThemesiaEngineTests: XCTestCase {
         let lifecycle = SourceLifecycleRegistry(); try lifecycle.register(declaration)
         let second = ExtensionSource(declaration: declaration, script: MangaThemesiaFixture.script, isNSFW: false,
                                      lifecycle: lifecycle, host: host, showAdultContent: { true })
-        await host.transport.setBody(
-            #"<script>ts_reader.run({"noimagehtml":"missing ) placeholder","sources":[{"images":["https:\/\/synthetic.test\/scan\/(page).webp"]}]});</script>"#,
-            forPath: "/foo-paren/")
+        let html = #"""
+            <script>ts_reader.run({
+              "noimagehtml":"missing ) placeholder",
+              "sources":[{"images":["https:\/\/synthetic.test\/scan\/(page).webp"]}]
+            });</script>
+            """#
+        await host.transport.setBody(html, forPath: "/foo-paren/")
         let pages = try await second.pageURLs(chapterId: "foo-paren", preferDataSaver: false)
         XCTAssertEqual(pages.map(\.absoluteString), ["https://synthetic.test/scan/(page).webp"])
     }
