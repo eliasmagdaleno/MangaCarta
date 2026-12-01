@@ -882,3 +882,28 @@ the site's own usage policy. It does not change Amendment 6: the app still ships
 Source and links to no repository. A report proposing a Source still says plainly when a site exists
 mainly to rehost licensed releases. Adult-only sites remain governed by ADR-0022.
 Evidence and candidates: `docs/research/2026-11-30-source-candidates.md`.
+
+## Amendment 12 — the reader picks one language per Source (2026-12-01)
+
+The owner decided on 2026-12-01 that MangaDex is read in other languages through **one Source with a
+language setting**, not one Source per language. Generally:
+
+- A `selectable` or `mixed` Source that declares more than one language gets a language picker on
+  its row in Settings. The choices are the declaration's `languages.values`, in declared order; the
+  app holds no list of its own.
+- The reader picks **one** language (owner, 2026-12-01). An ordered fallback list was declined: it
+  shows one chapter number twice and is not a backward-compatible change to Host API §8.
+- The default is the declaration's **first** language (owner, 2026-12-01), not the device's. Nothing
+  changes for a reader who never opens the picker.
+- The choice is stored per Source under its qualified id and survives uninstall, like pins and
+  history. If an update drops the chosen language, the host sends the first declared one and keeps
+  the stored choice for when the language returns.
+- `ExtensionSource` reads the choice on every invocation and passes it to every catalogue operation
+  (Host API Amendment 8). No caller passes a language; `MangaSource.latestUpdates` no longer takes one.
+
+**Consequences.** The Listing is the same in every language, so Works need no migration, and read
+state carries across a language switch by ordinal as ADR-0027 already decides. Refresh and Updates
+fetch through the same Source and follow the setting. A language change clears that Source's cached
+chapter counts. Ranking (ADR-0004) is unchanged, so an English Source with more chapters can outrank
+MangaDex in Spanish for a Work with both; the per-Work pin overrides it.
+Design: `docs/superpowers/specs/2026-12-01-source-language-setting-design.md`.
