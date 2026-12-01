@@ -403,7 +403,7 @@ private struct RepositorySettingsSection: View {
                     ForEach(repositories.sources(in: repository.id), id: \.qualifiedId) { source in
                         HStack {
                             VStack(alignment: .leading) {
-                                Text(source.localId)
+                                Text(source.displayName)
                                 Text(source.state.rawValue).font(.caption).foregroundStyle(Ink.secondary)
                             }
                             Spacer()

@@ -20,6 +20,7 @@ final class ReadingModeStore: ObservableObject {
 
     static let defaultKey = "readingMode"
     static let workModesKey = "reader.workModes"
+    static let hintedWorksKey = "reader.sourceHintedWorks"
 
     private let defaults: UserDefaults
     private let works: WorkStore
@@ -27,6 +28,16 @@ final class ReadingModeStore: ObservableObject {
     /// Work id (uuidString) → that Work's own mode. Keys may be merged-away ids until the
     /// next write re-keys them.
     @Published private var modes: [String: ReadingMode] = [:]
+
+    /// A Source's `detail.readingMode` for a Listing whose Work does not exist yet
+    /// (ADR-0026 Amendment 1). Viewing a detail page never mints a Work, so the hint waits
+    /// here — in memory, like `WorkStore`'s pending tags — until the first read mints one.
+    @Published private var stagedHints: [ListingKey: ReadingMode] = [:]
+
+    /// Work ids a Source hint has already been offered to. A hint seeds a Work **once**:
+    /// without this, a reader who set a hinted Work back to "Default" would see the hint
+    /// return the next time the detail page loaded.
+    private var hintedWorks: Set<String> = []
 
     /// The mode every Work without its own follows. Keeps the key the reader's old
     /// `@AppStorage` used, so an update changes nobody's mode.
@@ -43,6 +54,7 @@ final class ReadingModeStore: ObservableObject {
            let raw = try? JSONDecoder().decode([String: String].self, from: data) {
             modes = raw.compactMapValues(ReadingMode.init(rawValue:))
         }
+        hintedWorks = Set(defaults.stringArray(forKey: Self.hintedWorksKey) ?? [])
     }
 
     // MARK: - Reads (pure)
@@ -58,6 +70,15 @@ final class ReadingModeStore: ObservableObject {
 
     func effectiveMode(for workID: WorkID?) -> ReadingMode {
         workID.flatMap(mode(for:)) ?? defaultMode
+    }
+
+    /// As `effectiveMode(for:)`, plus a staged Source hint for `listing` when the Work has
+    /// no mode of its own and has never been offered a hint. This is what lets the first
+    /// chapter of an unminted title open in the hinted mode rather than in the default.
+    func effectiveMode(for workID: WorkID?, listing: ListingKey) -> ReadingMode {
+        if let own = workID.flatMap(mode(for:)) { return own }
+        if let hint = stagedHints[listing], workID.map(wasHinted) != true { return hint }
+        return defaultMode
     }
 
     // MARK: - Writes
@@ -81,6 +102,43 @@ final class ReadingModeStore: ObservableObject {
         guard self.mode(for: workID) == nil else { return false }
         set(mode, for: workID)
         return true
+    }
+
+    // MARK: - Source hints (ADR-0026 Amendment 1)
+
+    /// Records a Source's hint for `listing`. Seeds the Work's own mode now when the Work
+    /// exists, else stages the hint for `commitStagedHint(for:)`. Like ComicInfo seeding,
+    /// it never replaces a mode of the Work's own; unlike it, it is offered only once per
+    /// Work, because a detail page loads far more often than a file is imported.
+    func noteSourceHint(_ mode: ReadingMode?, for listing: ListingKey) {
+        guard let mode else { return }
+        if let workID = works.workId(for: listing) {
+            stagedHints[listing] = nil
+            offer(mode, to: workID)
+        } else {
+            stagedHints[listing] = mode
+        }
+    }
+
+    /// Seeds the Work from a staged hint once the Work exists, and consumes the hint.
+    /// Does nothing while the Work is still unminted.
+    func commitStagedHint(for listing: ListingKey) {
+        guard stagedHints[listing] != nil, let workID = works.workId(for: listing),
+              let mode = stagedHints.removeValue(forKey: listing) else { return }
+        offer(mode, to: workID)
+    }
+
+    private func offer(_ mode: ReadingMode, to workID: WorkID) {
+        guard let target = resolvedKey(workID.raw.uuidString), !wasHinted(workID) else { return }
+        hintedWorks.insert(target)
+        defaults.set(hintedWorks.sorted(), forKey: Self.hintedWorksKey)
+        seed(mode, for: workID)
+    }
+
+    /// Whether a hint was ever offered to this Work, or to a Work merged into it.
+    private func wasHinted(_ workID: WorkID) -> Bool {
+        guard let target = resolvedKey(workID.raw.uuidString) else { return false }
+        return hintedWorks.contains(target) || hintedWorks.contains { resolvedKey($0) == target }
     }
 
     // MARK: - Merge resolution

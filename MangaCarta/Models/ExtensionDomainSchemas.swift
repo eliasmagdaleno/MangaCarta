@@ -127,13 +127,16 @@ struct ExtensionDetail: Equatable {
     let authors: [String]
     let tags: [ExtensionTag]
     let contentRating: String?
+    /// The Source's hint for how this title reads (Host API 1.5, ADR-0003 Amendment 12).
+    let readingMode: ReadingMode?
 
     func toMangaDetail() -> MangaDetail {
         MangaDetail(
             description: description,
             authors: authors,
             tags: tags.map { Tag(id: $0.id, name: $0.name, group: $0.group) },
-            contentRating: contentRating
+            contentRating: contentRating,
+            readingMode: readingMode
         )
     }
 }
@@ -268,6 +271,17 @@ struct ExtensionDomainValidator {
         var tags: [ExtensionTag] = []
         var warnings: [ExtensionValidationWarning] = []
 
+        // A hint, so a bad one costs only itself: dropped with a warning, never the detail
+        // (ADR-0003 Amendment 12). Same treatment as an invalid `externalIds.mal`.
+        var readingMode: ReadingMode?
+        if let raw = object["readingMode"] {
+            if let name = raw as? String, let mode = Self.readingModes[name] {
+                readingMode = mode
+            } else {
+                warnings.append(warning(.invalidField, nil, "detail.readingMode"))
+            }
+        }
+
         for (index, rawTag) in rawTags.enumerated() {
             let path = "tags[\(index)]"
             do {
@@ -287,10 +301,19 @@ struct ExtensionDomainValidator {
             value: ExtensionDetail(description: description,
                                    authors: authors,
                                    tags: tags,
-                                   contentRating: contentRating),
+                                   contentRating: contentRating,
+                                   readingMode: readingMode),
             warnings: warnings
         )
     }
+
+    /// The wire vocabulary for `detail.readingMode`. Spelled out rather than borrowed from
+    /// `ReadingMode.rawValue`, so renaming a Swift case can never change the Host API.
+    static let readingModes: [String: ReadingMode] = [
+        "rightToLeft": .rightToLeft,
+        "leftToRight": .leftToRight,
+        "vertical": .vertical
+    ]
 
     func validateChapters(_ value: Any) throws -> ExtensionValidatedResult<[ExtensionChapter]> {
         try validateJSON(value)

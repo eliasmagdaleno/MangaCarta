@@ -11,6 +11,7 @@ struct MangaDetailView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var works: WorkStore
+    @EnvironmentObject private var readingModes: ReadingModeStore
     @EnvironmentObject private var localMatchStore: LocalMatchStore
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var engine: RecommendationEngine
@@ -303,6 +304,11 @@ struct MangaDetailView: View {
             Button("Cancel", role: .cancel) { removalTarget = nil }
         } message: {
             Text("It's the same title: keeps what you read on it. It's a different title: what you read on it no longer counts here.")
+        }
+        .onChange(of: vm.readingModeHint) { _, hint in
+            // Never mints, like the tags above: a hint for an unread title is staged until
+            // the first read (ADR-0026 Amendment 1). Keyed by the Listing that answered.
+            readingModes.noteSourceHint(hint, for: vm.activeListing)
         }
         .onChange(of: vm.detailTags) { _, tags in
             // Ungated: every source has tags, and this is what makes non-MangaDex

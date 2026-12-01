@@ -77,6 +77,19 @@ struct InstalledSourceRecord: Codable, Equatable, Sendable {
     var localAdultElevation: AdultClassification?
     let installedAt: Date
     var updatedAt: Date
+
+    /// What Settings calls this Source: the declaration's `name`, which is display text,
+    /// never identity. `localId` is identity and only the fallback for a declaration with
+    /// no usable name — a record past validation always has one, but this reads the raw
+    /// JSON as stored, so it does not assume it.
+    var displayName: String {
+        if case .object(let fields) = declaration,
+           case .string(let name)? = fields["name"] {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { return trimmed }
+        }
+        return localId
+    }
 }
 
 /// Identifies an installed bundle: bundle ids are unique only within a repository.

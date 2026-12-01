@@ -138,12 +138,15 @@ struct ReaderView: View {
     /// The open title's Work. Opening a chapter mints it, so `nil` is not expected; when it
     /// happens the menu edits the default instead (ADR-0026).
     private var workID: WorkID? {
-        works.workId(for: ListingKey(sourceId: manga.sourceId, mangaId: manga.id))
+        works.workId(for: listingKey)
     }
 
-    /// The mode in force: the Work's own, else the default. Every existing read of `mode`
-    /// (layout, `.onChange(of: mode)`, page order) keeps working against it.
-    private var mode: ReadingMode { readingModes.effectiveMode(for: workID) }
+    private var listingKey: ListingKey { ListingKey(sourceId: manga.sourceId, mangaId: manga.id) }
+
+    /// The mode in force: the Work's own, else a Source's staged hint for a title not yet
+    /// minted, else the default. Every existing read of `mode` (layout,
+    /// `.onChange(of: mode)`, page order) keeps working against it.
+    private var mode: ReadingMode { readingModes.effectiveMode(for: workID, listing: listingKey) }
 
     /// The menu's selection: `nil` is "Default".
     private var modeSelection: Binding<ReadingMode?> {
@@ -254,8 +257,12 @@ struct ReaderView: View {
         .toolbar(.hidden, for: .tabBar)
         .task {
             analytics.readerOpened(mode)
+            readingModes.commitStagedHint(for: listingKey)
             await vm.begin()
         }
+        // The first page turn mints the Work (`HistoryStore.record`); a Source's staged
+        // hint becomes the Work's own mode then, so it survives the reader closing.
+        .onChange(of: workID) { _, _ in readingModes.commitStagedHint(for: listingKey) }
         .onChange(of: vm.lastCompletedRequest) { _, _ in didCompleteLoad() }
         // Entering a paged mode adopts the vertical reader's live position. `currentPage` is
         // otherwise assigned only in `didCompleteLoad`, so webtoon strip 5 → paged used to
