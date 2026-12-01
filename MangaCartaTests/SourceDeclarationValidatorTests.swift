@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 4))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 4))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -694,7 +694,8 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(supported, [HostAPIVersion(major: 1, minor: 0),
                                    HostAPIVersion(major: 1, minor: 1),
                                    HostAPIVersion(major: 1, minor: 2),
-                                   HostAPIVersion(major: 1, minor: 3)])
+                                   HostAPIVersion(major: 1, minor: 3),
+                                   HostAPIVersion(major: 1, minor: 4)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {

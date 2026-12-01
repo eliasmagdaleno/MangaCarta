@@ -882,3 +882,25 @@ the site's own usage policy. It does not change Amendment 6: the app still ships
 Source and links to no repository. A report proposing a Source still says plainly when a site exists
 mainly to rehost licensed releases. Adult-only sites remain governed by ADR-0022.
 Evidence and candidates: `docs/research/2026-11-30-source-candidates.md`.
+
+## Amendment 12 — a Source may say how a title reads: `detail.readingMode`, Host API 1.4 (2026-12-01)
+
+LilyManga (Madara, live 2026-11-30) serves tall webtoon strips. In the default paged mode each
+strip shrinks to a thin column, and nothing a Source could return said otherwise: the declaration
+and the wire schemas carried no format or reading direction. The owner chose a **per-title** hint
+on 2026-12-01 over a site-wide declaration field, a host heuristic over tags, and measuring page
+shape. One site can mix manga and manhwa, and Madara pages already state each title's type, so the
+engine is the party that knows.
+
+- **The Detail result gains an optional `readingMode`**: `"rightToLeft"`, `"leftToRight"` or
+  `"vertical"` (a long strip). The vocabulary is the host's own and is spelled out in the validator,
+  not borrowed from a Swift enum's raw values.
+- **It is a hint, so a bad one costs only itself.** An unknown value or a non-string is dropped with
+  an `invalidField` warning at `detail.readingMode`, and the rest of the detail stands, as with an
+  invalid `externalIds.mal`.
+- **Host API 1.4** is the additive minor that adds it. Older hosts ignore the key, so an engine may
+  send it without raising its declared minimum. Only an engine that must have it honoured needs
+  `"minimum": "1.4"`.
+- **What the host does with it** is ADR-0026's to decide; see its Amendment 1. In short, it seeds
+  the Work's own mode once, the way a local import's ComicInfo `Manga` does, and never overrides
+  one the reader chose.

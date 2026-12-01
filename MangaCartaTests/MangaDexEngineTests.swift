@@ -159,7 +159,7 @@ final class MangaDexEngineTests: XCTestCase {
         XCTAssertEqual(declaration.network.imageLoadReports,
                        ImageLoadReportPolicy(endpoint: URL(string: "https://api.mangadex.network/report")!,
                                              origins: ["https://*.mangadex.network"]))
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 4))
     }
 
     func testSearchMapsListingsWithCoverMalIdAndQualifiedSourceId() async throws {

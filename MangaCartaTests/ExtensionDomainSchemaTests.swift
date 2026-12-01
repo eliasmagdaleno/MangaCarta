@@ -221,6 +221,31 @@ final class ExtensionDomainSchemaTests: XCTestCase {
         XCTAssertEqual(adapted.tags, [Tag(id: nil, name: "Action", group: nil)])
     }
 
+    // ADR-0003 Amendment 12: `readingMode` is a hint. Valid values map to the reader's
+    // modes; a bad one is dropped with a warning and the detail survives.
+    func testDetailReadingModeHintMapsTheWireVocabulary() throws {
+        let expected: [String: ReadingMode] = ["rightToLeft": .rightToLeft,
+                                               "leftToRight": .leftToRight,
+                                               "vertical": .vertical]
+        for (wire, mode) in expected {
+            let result = try validator.validateDetail(["readingMode": wire])
+            XCTAssertEqual(result.value.readingMode, mode, wire)
+            XCTAssertEqual(result.value.toMangaDetail().readingMode, mode, wire)
+            XCTAssertTrue(result.warnings.isEmpty, wire)
+        }
+        XCTAssertNil(try validator.validateDetail([:]).value.readingMode)
+    }
+
+    func testDetailDropsAnInvalidReadingModeWithAWarningAndKeepsTheRest() throws {
+        for bad: Any in ["webtoon", "Vertical", 3, ["vertical"]] {
+            let result = try validator.validateDetail(["description": "Kept", "readingMode": bad])
+            XCTAssertNil(result.value.readingMode)
+            XCTAssertEqual(result.value.description, "Kept")
+            XCTAssertEqual(result.warnings.map(\.fieldPath), ["detail.readingMode"])
+            XCTAssertEqual(result.warnings.map(\.code), [.invalidField])
+        }
+    }
+
     func testDetailRejectsNonObjectAndInvalidNonTagFields() {
         assertInvalidResponse {
             _ = try validator.validateDetail(["an", "array"])

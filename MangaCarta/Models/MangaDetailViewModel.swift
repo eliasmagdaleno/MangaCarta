@@ -39,6 +39,8 @@ final class MangaDetailViewModel: ObservableObject {
     @Published var tags: [String] = []
     @Published var detailTags: [Tag] = []
     @Published var contentRating: String? = nil
+    /// The active Listing's Source hint for how this title reads (ADR-0003 Amendment 12).
+    @Published var readingModeHint: ReadingMode? = nil
     @Published var chapters: [Chapter] = []
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
@@ -101,6 +103,7 @@ final class MangaDetailViewModel: ObservableObject {
             self.detailTags = detail.tags
             self.tags = detail.tags.map(\.name)
             self.contentRating = detail.contentRating
+            self.readingModeHint = detail.readingMode
 
             let chapters = try await source.chapters(mangaId: listing.mangaId)
             guard generation == loadGeneration, activeListing == listing else { return }

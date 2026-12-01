@@ -249,3 +249,82 @@ struct ReadingModeSeedingTests {
         #expect(h.modes.mode(for: id) == .vertical)
     }
 }
+
+/// A Source's `detail.readingMode` (ADR-0003 Amendment 12, ADR-0026 Amendment 1).
+@Suite("Reading mode: Source hints")
+@MainActor
+struct ReadingModeSourceHintTests {
+    private func key(_ id: String) -> ListingKey { ListingKey(sourceId: "src", mangaId: id) }
+
+    @Test func aHintSeedsAnExistingWorkWithNoModeOfItsOwn() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        let a = h.mint("a")
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        #expect(h.store.mode(for: a) == .vertical)
+        #expect(h.reopened().mode(for: a) == .vertical)
+    }
+
+    @Test func aHintNeverOverridesTheReadersOwnMode() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        let a = h.mint("a")
+        h.store.set(.leftToRight, for: a)
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        #expect(h.store.mode(for: a) == .leftToRight)
+    }
+
+    @Test func aHintSeedsOnlyOnceSoDefaultStaysChosen() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        let a = h.mint("a")
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        h.store.clear(for: a)                                   // the reader picks "Default"
+        h.store.noteSourceHint(.vertical, for: key("a"))        // the detail page loads again
+        #expect(h.store.mode(for: a) == nil)
+        h.reopened().noteSourceHint(.vertical, for: key("a"))   // and after a relaunch
+        #expect(h.reopened().mode(for: a) == nil)
+    }
+
+    @Test func aHintForAnUnmintedTitleIsStagedAndCommittedOnMint() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        // Before the first read the reader already opens in the hinted mode...
+        #expect(h.store.effectiveMode(for: nil, listing: key("a")) == .vertical)
+        #expect(h.store.effectiveMode(for: nil, listing: key("b")) == .rightToLeft)
+        h.store.commitStagedHint(for: key("a"))                 // no Work yet: nothing to seed
+        #expect(h.store.effectiveMode(for: nil, listing: key("a")) == .vertical)
+        // ...and the first page turn's mint makes it the Work's own.
+        let a = h.mint("a")
+        h.store.commitStagedHint(for: key("a"))
+        #expect(h.store.mode(for: a) == .vertical)
+        #expect(h.reopened().mode(for: a) == .vertical)
+    }
+
+    @Test func aStagedHintDoesNotOverrideAModeSetAfterMint() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        let a = h.mint("a")
+        h.store.set(.leftToRight, for: a)
+        #expect(h.store.effectiveMode(for: a, listing: key("a")) == .leftToRight)
+        h.store.commitStagedHint(for: key("a"))
+        #expect(h.store.mode(for: a) == .leftToRight)
+    }
+
+    @Test func aMissingHintChangesNothing() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        let a = h.mint("a")
+        h.store.noteSourceHint(nil, for: key("a"))
+        #expect(h.store.mode(for: a) == nil)
+        // and leaves the Work free to take a real hint later
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        #expect(h.store.mode(for: a) == .vertical)
+    }
+
+    @Test func aMergedAwayHintedWorkCountsAsHinted() {
+        let h = StoreHarness("ReadingModeHint"); defer { h.remove() }
+        let loser = h.mint("a"), winner = h.mint("b")
+        h.store.noteSourceHint(.vertical, for: key("a"))
+        h.store.clear(for: loser)
+        #expect(h.works.merge(loser, into: winner))
+        h.store.noteSourceHint(.vertical, for: key("b"))
+        #expect(h.store.mode(for: winner) == nil)
+    }
+}

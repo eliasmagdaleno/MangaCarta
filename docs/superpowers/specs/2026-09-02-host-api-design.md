@@ -208,6 +208,12 @@ empty string. Each tag requires a nonempty `name`; invalid tags are dropped with
 `group` remain optional because HTML Sources may not have stable values. Adult evidence is handled
 as for Listings. A non-object detail result rejects the operation.
 
+> **Host API 1.4 (2026-12-01, ADR-0003 Amendment 12):** Detail may carry an optional
+> `"readingMode"`, one of `"rightToLeft"`, `"leftToRight"` or `"vertical"` (a long strip). It is a
+> hint about how the title reads. Any other value or type is dropped with an `invalidField` warning
+> at `detail.readingMode` and does not reject the detail. The host seeds the Work's reading mode
+> from it once (ADR-0026 Amendment 1).
+
 ### 2.4 Chapter
 
 ```json
