@@ -907,18 +907,18 @@ engine is the party that knows.
   the Work's own mode once, the way a local import's ComicInfo `Manga` does, and never overrides
   one the reader chose.
 
-## Amendment 13 — a Source may load images from undeclared origins (proposed 2026-12-01)
+## Amendment 13 — a Source may load images from undeclared origins (2026-12-01)
 
-**Status: proposed.** The owner approved open origins for Cubari on 2026-12-01 (#445, question 4).
-Which shape they take is still the owner's choice. This text records option B of the design,
-which is the recommendation, and is rewritten to the chosen option before anything merges.
+The owner approved open origins for Cubari on 2026-12-01 (#445, question 4) and, the same day,
+chose option B of the design below over a fixed host list, per-series prompts, and
+response-provenance rules.
 Design and evidence: `docs/superpowers/specs/2026-12-01-cubari-open-asset-origins-design.md`.
 
 **Context.** Cubari serves series whose page images live on whatever host the scanlator chose. In
 five real series, pages came from 14 distinct origins. A declaration cannot list them in advance,
 and the Host API's rule (§10) is that every page and cover must match a declared asset origin.
 
-**Decision (proposed).** A declaration may set `network.openAssetOrigins: true` (Host API 1.4).
+**Decision.** A declaration may set `network.openAssetOrigins: true` (Host API 1.4).
 Then a page or cover URL is accepted without matching `assetOrigins`, provided it passes every
 other §10 check. Nothing else opens:
 
@@ -944,3 +944,6 @@ same rule as this one); opening `httpOrigins` (not needed, and a different bound
 
 **Consequence.** For a Source with this flag, the reader's IP and the pages they open reach hosts
 nobody vetted. That cost is why the flag is disclosed rather than silent.
+
+**Host API version.** This lands after Amendment 12, so `HostAPISupport.v1` now advertises
+both 1.4 and 1.5, as Amendment 12 provided for.
