@@ -124,6 +124,28 @@ final class ExtensionSourceTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(english.first?.id).contains(";language=en"))
     }
 
+    func testSelectableLanguageIsSentOnChaptersAndLatestUpdates() async throws {
+        let source = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
+                                    storedLanguage: { "es" }, requireLanguage: "es")
+        let chapters = try await source.chapters(mangaId: "series")
+        let updates = try await source.latestUpdates(limitTitles: 5, offset: 0)
+        XCTAssertTrue(chapters.isEmpty)
+        XCTAssertTrue(updates.isEmpty)
+    }
+
+    /// A cursor recorded in one language is never replayed in another: after a switch, a
+    /// later page walks forward from the first page again instead of reusing the old cursor.
+    func testLanguageSwitchDoesNotReuseAnotherLanguagesCursor() async throws {
+        let selected = LanguageBox("es")
+        let source = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
+                                    storedLanguage: { selected.value })
+        _ = try await source.popular(limit: 1, offset: 0)
+        selected.value = "en"
+        let english = try await source.popular(limit: 1, offset: 1)
+        XCTAssertEqual(english.first?.id, "cursor=1;limit=1;language=en")
+        XCTAssertEqual(host.invocations.count, 3, "the English page re-walked from offset 0")
+    }
+
     /// The WeebCentral declaration under a repository-qualified id, registered, backed by
     /// the shipped theme engine — exactly what the registrar builds after an install.
     private func weebCentral() throws -> ExtensionSource {
@@ -431,6 +453,7 @@ final class ExtensionSourceTests: XCTestCase {
                             languageMode: String = "fixed",
                             languageValues: String = "[\"en\"]",
                             storedLanguage: (@Sendable () -> String?)? = nil,
+                            requireLanguage: String? = nil,
                             declareListing: Bool = false,
                             declaresMAL: Bool = false,
                             listingID: String? = nil,
@@ -449,10 +472,23 @@ final class ExtensionSourceTests: XCTestCase {
         let failure = code.map {
             "return { ok: false, error: { code: \"\($0)\", message: \"\(message)\"\(detailSuffix) } };"
         } ?? ""
+        // With `requireLanguage`, chapters and latestUpdates answer an empty page only when the
+        // host passed exactly that language, and fail otherwise.
+        let languageGate = requireLanguage.map { tag in
+            """
+            if (operation === "chapters" || operation === "latestUpdates") {
+              if (request.language !== "\(tag)") {
+                return { ok: false, error: { code: "invalid_request", message: "language" } };
+              }
+              return { ok: true, value: { items: [], nextCursor: null, exhausted: true } };
+            }
+            """
+        } ?? ""
         let script = """
         registerEngine("echo", {
           invoke: function (operation, request, context) {
             \(failure)
+            \(languageGate)
             if (operation === "listing") {
               return request.listingId === "missing"
                 ? { ok: true, value: null }
@@ -486,7 +522,7 @@ final class ExtensionSourceTests: XCTestCase {
           "engine": "echo",
           "adult": "none",
           "capabilities": { "search": true, "popular": true, "detail": true,
-                            "chapters": true, "pages": true\(declareListing ? ", \"listing\": true" : "") },
+                            "chapters": true, "pages": true\(declareListing ? ", \"listing\": true" : "")\(requireLanguage != nil ? ", \"latestUpdates\": true" : "") },
           "languages": { "mode": "\(languageMode)", "values": \(languageValues) },
           "network": { "httpOrigins": [], "browserOrigins": [], "assetOrigins": [] },
           "hostAPI": { "minimum": "\(minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
