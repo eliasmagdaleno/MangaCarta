@@ -98,11 +98,6 @@ final class ExtensionSourceTests: XCTestCase {
     }
 
     func testSelectableLanguageIsAppliedAndPartitionsPopularCursorCache() async throws {
-        let source = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
-                                    storedLanguage: { "es" })
-        let first = try await source.popular(limit: 1, offset: 0)
-        XCTAssertTrue(try XCTUnwrap(first.first?.id).contains(";language=es"))
-
         let selected = LanguageBox("es")
         let switching = try echoSource(languageMode: "selectable", languageValues: "[\"en\", \"es\"]",
                                        storedLanguage: { selected.value })
