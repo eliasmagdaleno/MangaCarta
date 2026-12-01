@@ -200,15 +200,17 @@ final class MangaThemesiaEngineTests: XCTestCase {
         XCTAssertFalse(updates.contains { $0.chapterId == "the-postman-walking-through-the-apocalypse" })
         let html = #"""
             <div id="manga-posts">
-              <div class="bs styletere"><a href="https://en-thunderscans.com/comics/only-locked/" title="Only Locked">
-                <div class="chapter-list"><a href="https://en-thunderscans.com/paid-2/"><i class="fa-coins"></i>Chapter 2</a>
-                  <a href="https://en-thunderscans.com/all-chapters/">All Chapters</a></div>
-              </a></div>
-              <div class="bs styletere"><a href="https://en-thunderscans.com/comics/mixed/" title="Mixed"><img src="/latest-cover.jpg">
-                <div class="chapter-list"><a href="https://en-thunderscans.com/paid-3/"><i class="fa-coins"></i>Chapter 3</a>
-                  <a href="https://en-thunderscans.com/free-2/">Chapter 2</a>
-                  <a href="https://en-thunderscans.com/comics/mixed/">All Chapters</a></div>
-              </a></div>
+            <div class="bs styletere">
+              <a href="https://en-thunderscans.com/comics/only-locked/" title="Only Locked"></a>
+              <div class="chapter-list"><a href="https://en-thunderscans.com/paid-2/"><i class="fa-coins"></i>Chapter 2</a>
+                <a href="https://en-thunderscans.com/all-chapters/">All Chapters</a></div>
+            </div>
+            <div class="bs styletere">
+              <a href="https://en-thunderscans.com/comics/mixed/" title="Mixed"><img src="/latest-cover.jpg"></a>
+              <div class="chapter-list"><a href="https://en-thunderscans.com/paid-3/"><i class="fa-coins"></i>Chapter 3</a>
+                <a href="https://en-thunderscans.com/free-2/">Chapter 2</a>
+                <a href="https://en-thunderscans.com/comics/mixed/">All Chapters</a></div>
+            </div>
             </div>
             """#
         await host.transport.setBody(html, forPath: "/")
