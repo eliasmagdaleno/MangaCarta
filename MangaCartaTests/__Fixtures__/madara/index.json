@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "madara",
-      "version": 1,
+      "version": 2,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/madara/engine.js",
-      "scriptSHA256": "1061f8ffbc477c3d864fe384fb8b3a9566c6f8887b30d1d7bb954c987d455e1f",
+      "scriptSHA256": "0d2fe51b73c1c82ade0b198762c0430c7dc62d3c2f5b3cc3047514cb7159d255",
       "sources": [
         {
           "localId": "lilymanga",
@@ -53,7 +53,8 @@
           },
           "configuration": {
             "baseURL": "https://lilymanga.net",
-            "directory": "comic"
+            "directory": "comic",
+            "readingMode": "vertical"
           }
         }
       ]
