@@ -297,12 +297,18 @@ final class MangaThemesiaEngineTests: XCTestCase {
         let html = #"""
             <script>ts_reader.run({
               "noimagehtml":"missing ) placeholder",
-              "sources":[{"images":["https:\/\/synthetic.test\/scan\/(page).webp"]}]
+              "sources":[{"images":[
+                "https:\/\/synthetic.test\/scan\/(page).webp",
+                "https:\/\/synthetic.test\/scan\/two.webp"
+              ]}]
             });</script>
             """#
         await host.transport.setBody(html, forPath: "/foo-paren/")
         let pages = try await second.pageURLs(chapterId: "foo-paren", preferDataSaver: false)
-        XCTAssertEqual(pages.map(\.absoluteString), ["https://synthetic.test/scan/(page).webp"])
+        XCTAssertEqual(pages.map(\.absoluteString), [
+            "https://synthetic.test/scan/(page).webp",
+            "https://synthetic.test/scan/two.webp"
+        ])
     }
 
     func testLockedChapterPagesFail() async throws {
