@@ -41,7 +41,8 @@ final class InstalledSourceDisplayTests: XCTestCase {
     func testMonogramIsTheNamesFirstLetterNotTheQualifiedIds() {
         let source = record(declaration: .object(["name": .string("LilyManga")]))
         XCTAssertTrue(source.qualifiedId.rawValue.hasPrefix("d"), "precondition: the id starts with a hex digit")
-        XCTAssertEqual(SourceLogoView.monogram(for: source.displayName), "L")
+        let logo = SourceLogoView(sourceID: source.qualifiedId.rawValue, name: source.displayName)
+        XCTAssertEqual(logo.monogram, "L")
     }
 
     func testMonogramUppercasesAndSkipsLeadingPunctuation() {

@@ -30,6 +30,9 @@ struct SourceLogoView: View {
         return String(first).uppercased()
     }
 
+    /// This logo's monogram letter, drawn when no bundled logo exists.
+    var monogram: String { Self.monogram(for: name) }
+
     var body: some View {
         Group {
             if let image = UIImage(named: "SourceLogo-\(sourceID)") {
@@ -42,7 +45,7 @@ struct SourceLogoView: View {
                     .fill(Ink.sealSoft)
                     .frame(width: size, height: size)
                     .overlay(
-                        Text(Self.monogram(for: name))
+                        Text(monogram)
                             .font(.inkDisplay(size * 0.62))
                             .foregroundStyle(Ink.seal)
                     )
