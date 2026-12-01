@@ -127,7 +127,7 @@ struct ExtensionDetail: Equatable {
     let authors: [String]
     let tags: [ExtensionTag]
     let contentRating: String?
-    /// The Source's hint for how this title reads (Host API 1.4, ADR-0003 Amendment 12).
+    /// The Source's hint for how this title reads (Host API 1.5, ADR-0003 Amendment 12).
     let readingMode: ReadingMode?
 
     func toMangaDetail() -> MangaDetail {
