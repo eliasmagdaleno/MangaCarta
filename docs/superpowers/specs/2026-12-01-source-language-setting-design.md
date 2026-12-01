@@ -1,7 +1,6 @@
 # Source language setting (2026-12-01)
 
-**Status:** Draft. Two product questions (§7) are open with the owner; everything else is settled
-here.
+**Status:** Accepted 2026-12-01. The owner answered both questions in §7.
 **Decision it implements:** the owner's answer to question 1 of #445's research
 (`docs/research/2026-11-30-source-candidates.md`, shortlist item 1): MangaDex reads other languages
 through **one MangaDex Source with a language setting**, not one Source per language.
@@ -67,7 +66,7 @@ The declared list for MangaDex is the languages with a meaningful catalogue ther
 ## 4. Effective language
 
 1. The stored choice, **if it is still in the declaration**.
-2. Otherwise the default (§7 Q2).
+2. Otherwise the declaration's first language (§7 Q2).
 
 A Source update that drops the chosen language falls back to the default rather than sending an
 undeclared tag (§8: "the host never passes a language outside the declaration"); the stored choice is
@@ -130,18 +129,17 @@ ADR-0004, so it gets no amendment; it is noted in Amendment 12's consequences.
 ("No chapters in Spanish") instead of showing a bare empty list, since discovery filtering (§5) does
 not cover titles already saved.
 
-## 7. Open product questions (owner)
+## 7. Product questions (answered by the owner, 2026-12-01)
 
 **Q1 — one language, or an ordered list with fallback?** §8 passes one value. A list ("Spanish, then
 English") suits bilingual readers but means a chapter list with the same ordinal twice, a reader
-choice per row, and a §8 change that is not backward-compatible. *Recommendation: one language now;
-a list later if asked for.*
+choice per row, and a §8 change that is not backward-compatible. **Answer: one language.**
 
 **Q2 — the default.** Either the declaration's first language (English for MangaDex) for everyone,
 or the device's preferred language when the Source declares it. The second helps a Spanish-phone
 reader who never opens Settings, and switches existing readers with non-English phones to a
-language they did not pick on first launch after the update. *Recommendation: the first declared
-language; the picker is one tap away and nothing changes under anyone.*
+language they did not pick on first launch after the update. **Answer: the first declared
+language.** Nothing changes for a reader who never opens the picker.
 
 ## 8. Slices
 
