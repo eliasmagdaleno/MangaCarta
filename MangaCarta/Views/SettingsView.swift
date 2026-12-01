@@ -400,7 +400,7 @@ private struct RepositorySettingsSection: View {
                     ForEach(repositories.sources(in: repository.id), id: \.qualifiedId) { source in
                         HStack {
                             VStack(alignment: .leading) {
-                                Text(source.localId)
+                                Text(source.displayName)
                                 Text(source.state.rawValue).font(.caption).foregroundStyle(Ink.secondary)
                             }
                             Spacer()
@@ -504,7 +504,7 @@ private struct RepositorySettingsSection: View {
             Button("Not now", role: .cancel) { model.answerMigration(false) }
         } message: {
             if let pending = model.pendingMigration {
-                Text("Move previous \(pending.record.localId) library, reading history and source choices "
+                Text("Move previous \(pending.record.displayName) library, reading history and source choices "
                      + "to the Source installed from \(pending.repositoryName). Nothing is removed if you decline.")
             }
         }
