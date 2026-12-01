@@ -883,7 +883,7 @@ Source and links to no repository. A report proposing a Source still says plainl
 mainly to rehost licensed releases. Adult-only sites remain governed by ADR-0022.
 Evidence and candidates: `docs/research/2026-11-30-source-candidates.md`.
 
-## Amendment 12 — the reader picks one language per Source (2026-12-01)
+## Amendment 14 — the reader picks one language per Source (2026-12-01)
 
 The owner decided on 2026-12-01 that MangaDex is read in other languages through **one Source with a
 language setting**, not one Source per language. Generally:

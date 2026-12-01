@@ -4,7 +4,7 @@
 **Decision it implements:** the owner's answer to question 1 of #445's research
 (`docs/research/2026-11-30-source-candidates.md`, shortlist item 1): MangaDex reads other languages
 through **one MangaDex Source with a language setting**, not one Source per language.
-**Records:** ADR-0003 Amendment 12 (the decision) and Host API design Amendment 8 (the wire change).
+**Records:** ADR-0003 Amendment 14 (the decision) and Host API design Amendment 8 (the wire change).
 
 ## 1. What is wrong today
 
@@ -123,7 +123,7 @@ in English is wrong in Spanish, so a language change **invalidates that Source's
 Ranking then compares the Spanish count against other Sources as it compares any two Listings; an
 English Source with more chapters can outrank Spanish MangaDex for a Work with two Listings. The
 per-Work pin is the reader's override, as for any routing they disagree with. This is not a change to
-ADR-0004, so it gets no amendment; it is noted in Amendment 12's consequences.
+ADR-0004, so it gets no amendment; it is noted in Amendment 14's consequences.
 
 **Empty list.** When the chosen language has no chapters for a title, the detail page says so
 ("No chapters in Spanish") instead of showing a bare empty list, since discovery filtering (§5) does
@@ -152,7 +152,7 @@ language.** Nothing changes for a reader who never opens the picker.
 3. **Engine (branch in `proxy-link/mangacarta-sources`, unpublished):** tag mapping;
    `availableTranslatedLanguage[]` on listing ops; declaration `selectable` with the language list;
    bundle v4. Published only on the owner's word.
-4. **Docs:** ADR-0003 Amendment 12, Host API Amendment 8, `CLAUDE.md` current state.
+4. **Docs:** ADR-0003 Amendment 14, Host API Amendment 8, `CLAUDE.md` current state.
 
 Testing beyond unit tests and mutations (live MangaDex in another language on device) is the owner's
 testing pass, per the standing "features first, testing last".

@@ -852,5 +852,5 @@ An engine may use it to leave out titles with nothing in that language (MangaDex
 
 This is additive and needs no version bump. An engine that does not read the field is unaffected,
 and an engine that reads it gets no field from an older host and falls back to its unfiltered
-behaviour. Which language the host passes, and where the reader picks it, is ADR-0003 Amendment 12;
+behaviour. Which language the host passes, and where the reader picks it, is ADR-0003 Amendment 14;
 the design is `2026-12-01-source-language-setting-design.md`.
