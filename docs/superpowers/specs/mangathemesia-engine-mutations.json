@@ -103,17 +103,6 @@
       ]
     },
     {
-      "id": "M11",
-      "description": "Drop redundant escaped-slash normalization after JSON.parse",
-      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
-      "old": "String(url).replace(/\\\\\\//g, \"/\")",
-      "new": "String(url)",
-      "tests": [
-        "MangaCartaTests/MangaThemesiaEngineTests/testPagesComeFromReaderScriptWithinAssetOrigin"
-      ],
-      "equivalent": "JSON.parse already converts JSON escaped slash sequences into ordinary slash characters before this replacement runs."
-    },
-    {
       "id": "M12",
       "description": "Drop engine-side declared asset-origin enforcement",
       "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
@@ -151,6 +140,26 @@
       "new": "\"x\"",
       "tests": [
         "MangaCartaTests/MangaThemesiaEngineTests/testSameEngineSupportsSyntheticSite"
+      ]
+    },
+    {
+      "id": "M16",
+      "description": "Reader JSON extraction stops at the first closing parenthesis",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "var character = html.charAt(index);\n      if (inString)",
+      "new": "var character = html.charAt(index);\n      if (character === \")\") { end = index; break; }\n      if (inString)",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testReaderScriptScannerHandlesParenthesesInStrings"
+      ]
+    },
+    {
+      "id": "M17",
+      "description": "Latest update omits its card cover image",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "coverURL: cover ? absoluteURL(config.base, cover) : \"\" } });",
+      "new": "coverURL: \"\" } });",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestChapterIdsAreNewestUnlockedChapters"
       ]
     }
   ]

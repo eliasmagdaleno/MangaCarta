@@ -204,7 +204,7 @@ final class MangaThemesiaEngineTests: XCTestCase {
                 <div class="chapter-list"><a href="https://en-thunderscans.com/paid-2/"><i class="fa-coins"></i>Chapter 2</a>
                   <a href="https://en-thunderscans.com/all-chapters/">All Chapters</a></div>
               </a></div>
-              <div class="bs styletere"><a href="https://en-thunderscans.com/comics/mixed/" title="Mixed">
+              <div class="bs styletere"><a href="https://en-thunderscans.com/comics/mixed/" title="Mixed"><img src="/latest-cover.jpg">
                 <div class="chapter-list"><a href="https://en-thunderscans.com/paid-3/"><i class="fa-coins"></i>Chapter 3</a>
                   <a href="https://en-thunderscans.com/free-2/">Chapter 2</a>
                   <a href="https://en-thunderscans.com/comics/mixed/">All Chapters</a></div>
@@ -215,6 +215,7 @@ final class MangaThemesiaEngineTests: XCTestCase {
         let synthetic = try await source.latestUpdates(limitTitles: 10, language: "en", offset: 0)
         XCTAssertEqual(synthetic.map(\.chapterId), ["free-2"])
         XCTAssertEqual(synthetic.first?.manga.id, "mixed")
+        XCTAssertEqual(synthetic.first?.manga.coverURL?.absoluteString, "https://en-thunderscans.com/latest-cover.jpg")
     }
 
     func testLatestUpdatesPagesWithinHomeAndThenEnds() async throws {
@@ -282,6 +283,22 @@ final class MangaThemesiaEngineTests: XCTestCase {
         XCTAssertEqual(pages.count, 17)
         XCTAssertTrue(pages.allSatisfy { $0.scheme == "https" && $0.host == "en-thunderscans.com" })
         XCTAssertTrue(pages.first?.absoluteString.contains("\\/") == false)
+    }
+
+    func testReaderScriptScannerHandlesParenthesesInStrings() async throws {
+        var synthetic = try XCTUnwrap(declarationJSON)
+        synthetic["localId"] = "synthetic"; synthetic["name"] = "Synthetic MangaThemesia"
+        synthetic["network"] = ["httpOrigins": ["https://synthetic.test"], "browserOrigins": [], "assetOrigins": ["https://synthetic.test"]]
+        synthetic["configuration"] = ["baseURL": "https://synthetic.test", "directory": "read/series"]
+        let declaration = try makeDeclaration(synthetic, id: "77777777-7777-4777-8777-777777777777:synthetic")
+        let lifecycle = SourceLifecycleRegistry(); try lifecycle.register(declaration)
+        let second = ExtensionSource(declaration: declaration, script: MangaThemesiaFixture.script, isNSFW: false,
+                                     lifecycle: lifecycle, host: host, showAdultContent: { true })
+        await host.transport.setBody(
+            #"<script>ts_reader.run({"noimagehtml":"missing ) placeholder","sources":[{"images":["https:\/\/synthetic.test\/scan\/(page).webp"]}]});</script>"#,
+            forPath: "/foo-paren/")
+        let pages = try await second.pageURLs(chapterId: "foo-paren", preferDataSaver: false)
+        XCTAssertEqual(pages.map(\.absoluteString), ["https://synthetic.test/scan/(page).webp"])
     }
 
     func testLockedChapterPagesFail() async throws {
