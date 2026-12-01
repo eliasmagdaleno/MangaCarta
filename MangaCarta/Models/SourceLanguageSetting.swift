@@ -10,8 +10,11 @@ enum SourceLanguageSetting {
 
     static func set(_ tag: String?, for qualifiedId: String, defaults: UserDefaults = .standard) {
         let key = keyPrefix + qualifiedId
-        if let tag { defaults.set(tag, forKey: key) }
-        else { defaults.removeObject(forKey: key) }
+        if let tag {
+            defaults.set(tag, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     static func effective(policy: LanguagePolicy, stored: String?) -> String? {

@@ -55,6 +55,8 @@ final class RepositorySettingsViewModel: ObservableObject {
     }
 
     func setLanguage(_ tag: String, for source: SourceDeclaration) {
+        // The picker reads the choice back from UserDefaults, which SwiftUI does not observe.
+        objectWillChange.send()
         Self.applyLanguageChange(tag, qualifiedID: source.qualifiedId.rawValue,
                                  defaults: defaults, listingCounts: listingCounts)
     }
