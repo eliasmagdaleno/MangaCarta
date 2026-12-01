@@ -574,7 +574,8 @@ final class ImageCacheNetworkTests {
     @Test("Image pixel metadata rejects a declared area above 100 megapixels")
     func imagePixelAreaLimit() {
         #expect(ImageCache.withinPixelLimit(png))
-        var oversizedPNG = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")!
+        let encodedPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        var oversizedPNG = Data(base64Encoded: encodedPNG)!
         // PNG IHDR width and height are four-byte big-endian integers at offsets 16 and 20.
         oversizedPNG[16...19] = Data([0, 0, 0x27, 0x11])
         oversizedPNG[20...23] = Data([0, 0, 0x27, 0x11])

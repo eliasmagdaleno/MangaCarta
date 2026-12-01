@@ -451,7 +451,8 @@ final class ExtensionSourceTests: XCTestCase {
           "capabilities": { "search": true, "popular": true, "detail": true,
                             "chapters": true, "pages": true, "webURL": true\(declareListing ? ", \"listing\": true" : "") },
           "languages": { "mode": "fixed", "values": ["en"] },
-          "network": { "httpOrigins": [], "browserOrigins": ["https://allowed.test"], "assetOrigins": []\(openAssetOrigins ? ", \"openAssetOrigins\": true" : "") },
+          "network": { "httpOrigins": [], "browserOrigins": ["https://allowed.test"],
+                       "assetOrigins": []\(openAssetOrigins ? ", \"openAssetOrigins\": true" : "") },
           "hostAPI": { "minimum": "\(openAssetOrigins ? "1.4" : minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
           "configuration": {}\(declaresMAL ? ", \"externalIds\": [\"mal\"]" : "")
         }

@@ -478,7 +478,8 @@ private struct RepositorySettingsSection: View {
                              set: { if $0 == nil { model.answerAgeGate(false) } })) { item in
             VStack(spacing: 16) {
                 let title = item.asksForAge ? "Confirm your age"
-                    : (item.acknowledgement.classification != .none ? "Adult Source" : "Image-load reports")
+                    : (item.acknowledgement.classification != .none ? "Adult Source"
+                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins" : "Image-load reports"))
                 Text(title).font(.title2.weight(.semibold))
                 Text(RepositorySettingsViewModel.ageConfirmationCopy(for: item.acknowledgement,
                                                                      asksForAge: item.asksForAge))

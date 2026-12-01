@@ -47,14 +47,17 @@ struct AdultInstallAcknowledgement: Equatable, Sendable {
     let repositoryName: String
     let classification: AdultClassification
     let sendsImageLoadReports: Bool
+    let loadsFromOpenOrigins: Bool
     let isUpdate: Bool
 
     init(sourceName: String, repositoryName: String, classification: AdultClassification,
-         sendsImageLoadReports: Bool = false, isUpdate: Bool = false) {
+         sendsImageLoadReports: Bool = false, loadsFromOpenOrigins: Bool = false,
+         isUpdate: Bool = false) {
         self.sourceName = sourceName
         self.repositoryName = repositoryName
         self.classification = classification
         self.sendsImageLoadReports = sendsImageLoadReports
+        self.loadsFromOpenOrigins = loadsFromOpenOrigins
         self.isUpdate = isUpdate
     }
 }
@@ -119,6 +122,7 @@ enum ExtensionInstallError: Error, Equatable {
     case scriptDigestMismatch(expected: String, actual: String)
     case adultAcknowledgementDeclined(localId: String)
     case imageLoadReportsDeclined(localId: String)
+    case openAssetOriginsDeclined(localId: String)
     case noUpdateAvailable(bundleId: String)
     /// `validateUpdate` refused; the installed Source is intact.
     case updateRefused(localId: String, SourceDeclarationError)
@@ -160,6 +164,8 @@ enum ExtensionInstallError: Error, Equatable {
         case .adultAcknowledgementDeclined:
             return "The install was cancelled. Nothing was added."
         case .imageLoadReportsDeclined:
+            return "The Source was not installed or updated."
+        case .openAssetOriginsDeclined:
             return "The Source was not installed or updated."
         case .noUpdateAvailable(let bundleId):
             return "There is no update for '\(bundleId)'."
@@ -373,16 +379,15 @@ final class ExtensionInstaller {
         let declaration = try validated(entry.rawDeclaration, localId: localId, as: qualifiedId)
 
         // §7.1: the acknowledgement comes before anything is persisted or registered.
-        if declaration.adult != .none || declaration.network.imageLoadReports != nil {
+        if declaration.adult != .none || declaration.network.imageLoadReports != nil
+            || declaration.network.openAssetOrigins {
             let acknowledgement = AdultInstallAcknowledgement(sourceName: declaration.name,
                                                               repositoryName: repository.name,
                                                               classification: declaration.adult,
-                                                              sendsImageLoadReports: declaration.network.imageLoadReports != nil)
+                                                              sendsImageLoadReports: declaration.network.imageLoadReports != nil,
+                                                              loadsFromOpenOrigins: declaration.network.openAssetOrigins)
             guard await acknowledgeAdult(acknowledgement) else {
-                if declaration.adult != .none {
-                    throw ExtensionInstallError.adultAcknowledgementDeclined(localId: localId)
-                }
-                throw ExtensionInstallError.imageLoadReportsDeclined(localId: localId)
+                throw Self.acknowledgementDeclined(localId: localId, declaration: declaration)
             }
         }
 
@@ -439,6 +444,21 @@ final class ExtensionInstaller {
         return record
     }
 
+    private static func acknowledgementDeclined(localId: String,
+                                                declaration: SourceDeclaration) -> ExtensionInstallError {
+        if declaration.adult != .none { return .adultAcknowledgementDeclined(localId: localId) }
+        if declaration.network.openAssetOrigins { return .openAssetOriginsDeclined(localId: localId) }
+        return .imageLoadReportsDeclined(localId: localId)
+    }
+
+    private static func needsPolicyAcknowledgement(for record: InstalledSourceRecord,
+                                                   to new: SourceDeclaration) -> Bool {
+        let oldNetwork = record.declaration.objectValue?["network"]?.objectValue ?? [:]
+        let addedReports = oldNetwork["imageLoadReports"] == nil && new.network.imageLoadReports != nil
+        let addedOpenOrigins = oldNetwork["openAssetOrigins"] != .bool(true) && new.network.openAssetOrigins
+        return addedReports || addedOpenOrigins
+    }
+
     private func notifyInstall(_ declaration: SourceDeclaration, reconnecting: Bool) {
         guard !reconnecting else { return }
         installed?(declaration.adult)
@@ -492,15 +512,16 @@ final class ExtensionInstaller {
         // Step 2: nothing is touched until every installed Source has passed.
         let staged = try stagedUpdates(from: listing, bundleId: bundleId, repositoryID: repositoryID)
 
-        for item in staged where registry.declaration(for: item.record.qualifiedId)?.network.imageLoadReports == nil
-            && item.declaration.network.imageLoadReports != nil {
+        for item in staged where Self.needsPolicyAcknowledgement(for: item.record, to: item.declaration) {
             let acknowledgement = AdultInstallAcknowledgement(sourceName: item.declaration.name,
                                                               repositoryName: try activeRepository(repositoryID).name,
                                                               classification: item.declaration.adult,
-                                                              sendsImageLoadReports: true,
+                                                              sendsImageLoadReports: item.declaration.network.imageLoadReports != nil,
+                                                              loadsFromOpenOrigins: item.declaration.network.openAssetOrigins,
                                                               isUpdate: true)
             guard await acknowledgeAdult(acknowledgement) else {
-                throw ExtensionInstallError.imageLoadReportsDeclined(localId: item.record.localId)
+                throw Self.acknowledgementDeclined(localId: item.record.localId,
+                                                   declaration: item.declaration)
             }
         }
 

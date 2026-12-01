@@ -209,4 +209,15 @@ final class RepositorySettingsViewModelTests: XCTestCase {
                                                    classification: .none)
         XCTAssertFalse(RepositorySettingsViewModel.ageConfirmationCopy(for: without).contains("page-loading statistics"))
     }
+
+    func testOpenAssetOriginsCopyUsesDesignDisclosure() {
+        let acknowledgement = AdultInstallAcknowledgement(sourceName: "Reader's Choice",
+                                                            repositoryName: "Community Index",
+                                                            classification: .none,
+                                                            loadsFromOpenOrigins: true)
+        let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: acknowledgement)
+        XCTAssertEqual(copy, RepositorySettingsViewModel.openAssetOriginsCopy)
+        XCTAssertTrue(copy.contains("Those sites see your IP address and which pages you open."))
+        XCTAssertTrue(copy.contains("MangaCarta checks each address but cannot vet the sites."))
+    }
 }
