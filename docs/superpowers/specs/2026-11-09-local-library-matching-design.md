@@ -506,3 +506,33 @@ the current MAL queue, deferral, and coalescing behavior.
 AniList requires its own outbox, authentication, and conflict policy and is not built by this work.
 Amendment 4's provenance gate applies to `ChapterCompletionEvent` exactly as it does to MAL:
 completing an unnumbered local chapter emits no event for any provider.
+
+## Amendment 6 (2026-12-01)
+
+This revises Amendment 3, owner decision 2 and §6 for the remote-Listing slice. The owner decided all four points on
+2026-12-01.
+
+1. **Where the reader chooses.** The Match sheet gains a **Reading source** step after the reader picks a MAL
+   candidate and before anything is written. It searches every visible, non-Local, installed Source with the chosen
+   candidate's titles (`SourceTitleSearch`). A result is offered only when its `malId` equals the chosen MAL id
+   (labelled "Same MyAnimeList entry") or when it has no `malId`. It is linked only after the reader taps it, having
+   seen its title and Source name. A result whose `malId` differs is not shown, and no row is ever pre-selected.
+   **Skip** confirms the ids only, as slice 4 does. The ids and the chosen Listing go to
+   `LocalMatchingCoordinator.confirm(…, remoteListing:)` in one call. A Source that times out or fails is reported for
+   that Source and does not block Skip. With no installed non-Local Source, the step says so and offers Skip only (§6's
+   installation hint).
+2. **Opening the linked copy.** Owner decision 2 and Amendment 3 said the existing source picker offers the remote
+   Listing. It does not: `MangaDetailView` shows the picker only for non-Local titles, and the per-title Sources design
+   keeps the plain stamp on Local titles on purpose. So **Metadata and sync** shows **Read on <Source>** when the
+   confirmed record has a `remoteListing` that the Work still holds and whose Source is registered. It opens that
+   Listing's detail page. The local page still defaults to Local, and its stamp is unchanged.
+3. **A copy owned by another Work.** If a result's Listing already belongs to a different library Work, the row stays
+   visible but disabled, labelled "Already in your library as <title>". This covers the Work that does not hold the
+   chosen MAL id, which `canConfirmExternalIds` would refuse. When that Work does hold the chosen MAL id, the existing
+   Combine path already makes it the survivor, and its copy is shown as already linked instead.
+4. **Change match.** Confirming again over a confirmed record used to overwrite it. With the same MAL id, the
+   introduced ids became nil, so a later Unmatch left them on the Work. With a different MAL id, `ExternalIDs.absorb` is
+   first-wins, so the Work kept the old id while the record named the new one. `confirm` now unmatches an existing
+   confirmed record (Amendment 2's rules, including removing its remote Listing and undelivered progress) before it
+   writes the new one. The unmatch happens only after every refusal check has passed (Combine required, unavailable
+   Source, failed preflight), so a refused Change match changes nothing.
