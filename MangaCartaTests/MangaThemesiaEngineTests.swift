@@ -212,7 +212,12 @@ final class MangaThemesiaEngineTests: XCTestCase {
             </div>
             """#
         await host.transport.setBody(html, forPath: "/")
-        let synthetic = try await source.latestUpdates(limitTitles: 10, language: "en", offset: 0)
+        let lifecycle = SourceLifecycleRegistry()
+        try lifecycle.register(source.declaration)
+        let freshSource = ExtensionSource(declaration: source.declaration, script: MangaThemesiaFixture.script,
+                                          isNSFW: false, lifecycle: lifecycle, host: host,
+                                          showAdultContent: { true })
+        let synthetic = try await freshSource.latestUpdates(limitTitles: 10, language: "en", offset: 0)
         XCTAssertEqual(synthetic.map(\.chapterId), ["free-2"])
         XCTAssertEqual(synthetic.first?.manga.id, "mixed")
         XCTAssertEqual(synthetic.first?.manga.coverURL?.absoluteString, "https://en-thunderscans.com/latest-cover.jpg")
@@ -249,6 +254,10 @@ final class MangaThemesiaEngineTests: XCTestCase {
         await host.transport.setBody(try MangaThemesiaFixture.text("popular-empty.html"), forPath: "/comics/")
         let last = try await source.popular(limit: 5, offset: 10)
         XCTAssertTrue(last.isEmpty)
+        let callsBeforeExhaustedRequest = await host.transport.recorded().count
+        _ = try await source.popular(limit: 5, offset: 15)
+        let callsAfterExhaustedRequest = await host.transport.recorded().count
+        XCTAssertEqual(callsAfterExhaustedRequest, callsBeforeExhaustedRequest)
     }
 
     func testSearchLaterPage404EndsFeed() async throws {
