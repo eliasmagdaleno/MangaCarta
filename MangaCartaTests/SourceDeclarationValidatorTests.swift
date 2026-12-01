@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 4))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 4))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -775,6 +775,16 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         declaration["network"] = network
         declaration["hostAPI"] = ["minimum": "1.0", "maximumExclusive": "1.4"]
         XCTAssertEqual(try rejected(declaration),
+                       .featureRequiresHostAPIVersion(feature: "network.openAssetOrigins",
+                                                      minimum: HostAPIVersion(major: 1, minor: 4),
+                                                      selected: HostAPIVersion(major: 1, minor: 3)))
+
+        // The key is 1.4 vocabulary: an explicit `false` still needs 1.4.
+        var explicitOff = declaration
+        var offNetwork = network
+        offNetwork["openAssetOrigins"] = false
+        explicitOff["network"] = offNetwork
+        XCTAssertEqual(try rejected(explicitOff),
                        .featureRequiresHostAPIVersion(feature: "network.openAssetOrigins",
                                                       minimum: HostAPIVersion(major: 1, minor: 4),
                                                       selected: HostAPIVersion(major: 1, minor: 3)))

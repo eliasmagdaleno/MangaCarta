@@ -230,6 +230,10 @@ The app builds and the core reading loop is implemented.
   reports on install and on the update that adds them, and the privacy label declares them.
   The published MangaDex engine (bundle v3, Host API 1.3 minimum) declares them since 2026-10-05
   (#341); delivery to a live endpoint is not yet verified.
+- **Open asset origins** (ADR-0003 Amendment 13, Host API 1.4): a Source declaring
+  `network.openAssetOrigins` may return page and cover URLs on any public HTTPS origin; every other
+  §10 check still applies, and it is disclosed at install. Every image load is cookieless, capped
+  at 32 MiB while streaming and 100 megapixels before decode.
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

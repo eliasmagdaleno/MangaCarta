@@ -18,7 +18,7 @@ final class RepositorySettingsViewModel: ObservableObject {
     /// `adultOnly` Source — a reader who has already confirmed their age still sees which
     /// Source is adult-classed and who says so (format design §7.1) — and for a Source that
     /// declares image-load reports, on install or on the update that adds them (ADR-0003
-    /// Amendment 10), or loads from open asset origins (Amendment 12). It asks the age question
+    /// Amendment 10), or loads from open asset origins (Amendment 13). It asks the age question
     /// only for an adult Source on a device with no
     /// confirmation yet.
     struct PendingAcknowledgement: Identifiable, Equatable {

@@ -1,7 +1,7 @@
 # Cubari Source and open asset origins — design
 
 **Status:** the owner chose option B on 2026-12-01.
-**Decision record:** ADR-0003 Amendment 12. **Issue:** #445, question 4.
+**Decision record:** ADR-0003 Amendment 13. **Issue:** #445, question 4.
 
 ## 1. What Cubari is, verified
 

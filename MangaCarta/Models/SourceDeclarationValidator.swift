@@ -463,12 +463,14 @@ enum SourceDeclarationValidator {
         } else {
             openAssetOrigins = false
         }
+        // The key itself is 1.4 vocabulary, so even an explicit `false` needs 1.4.
+        if dictionary["openAssetOrigins"] != nil,
+           selectedHostAPIVersion < HostAPIVersion(major: 1, minor: 4) {
+            throw SourceDeclarationError.featureRequiresHostAPIVersion(
+                feature: "network.openAssetOrigins", minimum: HostAPIVersion(major: 1, minor: 4),
+                selected: selectedHostAPIVersion)
+        }
         if openAssetOrigins {
-            guard selectedHostAPIVersion >= HostAPIVersion(major: 1, minor: 4) else {
-                throw SourceDeclarationError.featureRequiresHostAPIVersion(
-                    feature: "network.openAssetOrigins", minimum: HostAPIVersion(major: 1, minor: 4),
-                    selected: selectedHostAPIVersion)
-            }
             if dictionary["imageLoadReports"] != nil {
                 throw SourceDeclarationError.openAssetOriginsWithImageLoadReports
             }
