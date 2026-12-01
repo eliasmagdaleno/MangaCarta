@@ -17,6 +17,153 @@ private final class LocalMatchDelivery: MALProgressDelivering, @unchecked Sendab
 }
 
 final class LocalMatchingCoordinatorTests: XCTestCase {
+    @MainActor func testChangeMatchToSameIdKeepsIntroducedIdsForUnmatch() {
+        let dir = makeTestDirectory("LocalMatchChangeSameID")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let store = LocalMatchStore(directory: dir)
+        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        let ids = ExternalIDs(mal: 501, anilist: nil)
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ids), .confirmed(local))
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ids), .confirmed(local))
+        XCTAssertEqual(store.record(for: local)?.introducedMalID, 501)
+        XCTAssertNil(coordinator.unmatch(workID: local))
+        XCTAssertNil(works.work(local)?.externalIds.mal)
+    }
+
+    @MainActor func testChangeMatchToDifferentIdReplacesTheId() {
+        let dir = makeTestDirectory("LocalMatchChangeDifferentID")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let store = LocalMatchStore(directory: dir)
+        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 502, anilist: nil)), .confirmed(local))
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 503, anilist: nil)), .confirmed(local))
+        XCTAssertEqual(works.work(local)?.externalIds.mal, 503)
+        XCTAssertEqual(store.record(for: local)?.introducedMalID, 503)
+        XCTAssertNil(coordinator.unmatch(workID: local))
+        XCTAssertNil(works.work(local)?.externalIds.mal)
+    }
+
+    @MainActor func testChangeMatchRemovesPreviousRemoteListing() {
+        let dir = makeTestDirectory("LocalMatchChangeListing")
+        let works = WorkStore(directory: dir)
+        let localListing = manga("local", source: LocalSource.sourceID)
+        let local = works.mint(from: localListing)
+        let first = manga("first", source: "remote")
+        let second = manga("second", source: "remote")
+        let coordinator = LocalMatchingCoordinator(works: works, matches: LocalMatchStore(directory: dir),
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 504, anilist: nil),
+                                           remoteListing: first), .confirmed(local))
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 505, anilist: nil),
+                                           remoteListing: second), .confirmed(local))
+        XCTAssertFalse(works.work(local)?.listings.contains(ListingKey(first)) ?? true)
+        XCTAssertTrue(works.work(local)?.removedListings.contains(where: { $0.key == ListingKey(first) && $0.keepsReadState }) ?? false)
+        XCTAssertTrue(works.work(local)?.listings.contains(ListingKey(localListing)) ?? false)
+    }
+
+    @MainActor func testListingOwnershipDistinguishesLocalAndOtherOwners() {
+        let dir = makeTestDirectory("LocalMatchListingOwnership")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let incumbent = works.mint(from: manga("incumbent", source: "remote", mal: 506))
+        let other = works.mint(from: manga("other", source: "other"))
+        let coordinator = LocalMatchingCoordinator(works: works, matches: LocalMatchStore(directory: dir),
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        let ids = ExternalIDs(mal: 506, anilist: nil)
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids,
+                                                    candidate: manga("fresh", source: "fresh")), .linkable)
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids,
+            candidate: manga("local", source: LocalSource.sourceID)), .alreadyLinked)
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids,
+            candidate: manga("incumbent", source: "remote", mal: 506)), .alreadyLinked)
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids,
+            candidate: manga("other", source: "other")),
+            .ownedByOtherWork(title: works.work(other)?.displayTitle ?? ""))
+        XCTAssertNotNil(works.work(incumbent))
+    }
+
+    @MainActor func testConfirmAcceptsLinkableListing() {
+        let dir = makeTestDirectory("LocalMatchLinkableListing")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let remote = manga("remote", source: "remote")
+        let coordinator = LocalMatchingCoordinator(works: works, matches: LocalMatchStore(directory: dir),
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        let ids = ExternalIDs(mal: 507, anilist: nil)
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids, candidate: remote), .linkable)
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ids, remoteListing: remote), .confirmed(local))
+    }
+
+    @MainActor func testRefusedChangeMatchChangesNothing() throws {
+        let dir = makeTestDirectory("LocalMatchRefusedChange")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let incumbent = works.mint(from: manga("incumbent", source: "incumbent", mal: 509))
+        let outbox = MALProgressOutbox(directory: dir)
+        try outbox.defer(userID: 7, workID: local, desiredProgress: 4, completedAt: Date())
+        let store = LocalMatchStore(directory: dir)
+        let initial = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: outbox, works: works), metadataChanged: { _ in })
+        XCTAssertEqual(initial.confirm(localWorkID: local, ids: ExternalIDs(mal: 508, anilist: nil)), .confirmed(local))
+
+        let oldRecord = store.record(for: local)
+        let oldLocal = works.work(local)
+        let oldIncumbent = works.work(incumbent)
+        let oldOutboxSummary = outbox.summary(userID: 7)
+        let combineCoordinator = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: outbox, works: works), metadataChanged: { _ in })
+        guard case .combineRequired = combineCoordinator.confirm(localWorkID: local,
+            ids: ExternalIDs(mal: 509, anilist: nil)) else { return XCTFail("expected combine refusal") }
+        XCTAssertEqual(store.record(for: local), oldRecord)
+        XCTAssertEqual(works.work(local)?.externalIds, oldLocal?.externalIds)
+        XCTAssertEqual(works.work(local)?.listings, oldLocal?.listings)
+        XCTAssertEqual(works.work(local)?.removedListings, oldLocal?.removedListings)
+        XCTAssertEqual(works.work(incumbent)?.externalIds, oldIncumbent?.externalIds)
+        XCTAssertEqual(works.work(incumbent)?.listings, oldIncumbent?.listings)
+        XCTAssertEqual(works.work(incumbent)?.removedListings, oldIncumbent?.removedListings)
+        XCTAssertEqual(outbox.summary(userID: 7), oldOutboxSummary)
+
+        let unavailable = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: outbox, works: works), sourceAvailable: { _ in false },
+            metadataChanged: { _ in })
+        guard case .failed = unavailable.confirm(localWorkID: local,
+            ids: ExternalIDs(mal: 510, anilist: nil), remoteListing: manga("remote", source: "disabled")) else {
+            return XCTFail("expected unavailable-source refusal")
+        }
+        XCTAssertEqual(store.record(for: local), oldRecord)
+        XCTAssertEqual(works.work(local)?.externalIds, oldLocal?.externalIds)
+        XCTAssertEqual(works.work(local)?.listings, oldLocal?.listings)
+        XCTAssertEqual(works.work(local)?.removedListings, oldLocal?.removedListings)
+        XCTAssertEqual(works.work(incumbent)?.externalIds, oldIncumbent?.externalIds)
+        XCTAssertEqual(works.work(incumbent)?.listings, oldIncumbent?.listings)
+        XCTAssertEqual(works.work(incumbent)?.removedListings, oldIncumbent?.removedListings)
+        XCTAssertEqual(outbox.summary(userID: 7), oldOutboxSummary)
+    }
+
+    @MainActor func testChangeMatchDropsOldUndeliveredProgress() throws {
+        let dir = makeTestDirectory("LocalMatchChangeProgress")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let outbox = MALProgressOutbox(directory: dir)
+        let store = LocalMatchStore(directory: dir)
+        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: outbox, works: works), metadataChanged: { _ in })
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 511, anilist: nil)), .confirmed(local))
+        try outbox.enqueue(userID: 7, mangaID: 511, desiredProgress: 4, completedAt: Date(), workID: local)
+        let delivered = try XCTUnwrap(outbox.nextEligible(userID: 7, at: .distantFuture))
+        try outbox.markDelivered(delivered)
+        try outbox.defer(userID: 7, workID: local, desiredProgress: 5, completedAt: Date())
+        try outbox.enqueue(userID: 7, mangaID: 512, desiredProgress: 1, completedAt: Date(), workID: local)
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 512, anilist: nil)), .confirmed(local))
+        XCTAssertEqual(outbox.summary(userID: 7).pending, 0)
+        XCTAssertEqual(outbox.summary(userID: 7).deferred, 0)
+        XCTAssertNil(outbox.nextEligible(userID: 7, at: .distantFuture))
+    }
+
     func testLocalEvidenceUsesTitlesNotChapterNumbers() {
         let item = LocalItemRecord(itemId: "x", title: "ignored", sourceFilename: "Series_12.cbz",
                                    sha256: "", byteSize: 1, importedAt: Date(), chapters: [],
