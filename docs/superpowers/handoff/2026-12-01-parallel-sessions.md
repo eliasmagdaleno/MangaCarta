@@ -32,6 +32,31 @@ Recheck GitHub, `list_sessions {"linked": true}` and the worktrees before acting
 - **#454** (CI cap 60 min, plus #445's research brief committed) and **#455** (an installed Source's declared name in
   Settings, and its monogram from the name). Remote branches not deleted yet: ask the owner.
 
+## Update 2026-12-01 ~15:35 (supersedes the "In flight" details below where they differ)
+
+- **Coordinator:** session `coordinator-1201` (`local_6dfd73a1-c05e-4d5c-8a5b-2f4fd63654f2`) now coordinates. It
+  subscribes to each session with `notify_when_idle`. Talk to it first.
+- **Disk filled (~12:00)** and stalled every worker. Claude cleared DerivedData and deleted the `DisplayFixes`
+  simulator (owner approved), leaving ~8 GB free. **Run at most two building sessions at once.** Most of the 414 GB
+  used is outside Xcode; the owner may free space.
+- **The usage limit stopped every session ~13:00; it reset ~15:30.**
+- Remote branches for #454, #455 and #457 deleted (owner approved).
+- **#456 webtoon hint:** all checks green, reviewed by the coordinator; awaiting the owner's merge, then the Madara
+  engine publish. Its first Hermetic UI run hit #442 (second CI occurrence, now a pattern: fix it) and a flaky
+  `testMigrateRemoveDropsOldSource`.
+- **#458 MangaThemesia/Thunderscans:** open, conflict with `main` resolved; all checks pass except one known-flaky UI
+  test; 16/16 mutations killed. The engine is unpublished (engines repo branch `mangathemesia-engine`). It sends no
+  `detail.readingMode` unless #456 merges first.
+- **Language:** `language-build` (`local_f6cec30a…`) is the only active language session; the old
+  `source-language-setting` is retired, so don't drive it. Engine slice `dd1bfd1` and renumber `3b5717f` are
+  committed; the Settings picker slice is with a worker.
+- **Cubari:** `cubari-build` (`local_d8188471…`). Three host commits; left are the Amendment 13 renumber, review
+  fixes, the full test run and the PR.
+- **Slice 6:** turn 1 is reviewed but **untested** at `5847f9e` on local branch `eliasmagdaleno/lm6-turn1`; turn 2's
+  brief is `7d3ed5d`. `lm-slice6-build` left a card for a fresh session.
+- **Retired sessions:** `local-matching-slice6`, `cubari-open-origins` and `source-language-setting`. Don't archive
+  them until their replacements' PRs merge, because archiving deletes the shared worktrees.
+
 ## In flight: check each session's latest report before acting
 
 Each session runs in its own worktree under `.claude/worktrees/`. Their handoff notes are in the shared notes folder
