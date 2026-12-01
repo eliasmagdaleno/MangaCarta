@@ -14,9 +14,24 @@ import UIKit
 
 /// A source's logo mark. Looks up "SourceLogo-<id>" in the asset catalog and
 /// falls back to a seal-tinted serif monogram for sources without a bundled logo.
+///
+/// The monogram comes from the Source's **name**, never its id. An installed Source's id
+/// is repository-qualified (`<repository uuid>:<localId>`), so its first letter is a hex
+/// digit of a UUID — LilyManga's chip showed a "D".
 struct SourceLogoView: View {
     let sourceID: String
+    let name: String
     var size: CGFloat = 16
+
+    /// The monogram letter for a Source called `name`: its first letter or digit,
+    /// uppercased; empty when the name has none, leaving a plain seal tile.
+    static func monogram(for name: String) -> String {
+        guard let first = name.first(where: { $0.isLetter || $0.isNumber }) else { return "" }
+        return String(first).uppercased()
+    }
+
+    /// This logo's monogram letter, drawn when no bundled logo exists.
+    var monogram: String { Self.monogram(for: name) }
 
     var body: some View {
         Group {
@@ -30,7 +45,7 @@ struct SourceLogoView: View {
                     .fill(Ink.sealSoft)
                     .frame(width: size, height: size)
                     .overlay(
-                        Text(sourceID.prefix(1).uppercased())
+                        Text(monogram)
                             .font(.inkDisplay(size * 0.62))
                             .foregroundStyle(Ink.seal)
                     )
@@ -68,7 +83,7 @@ struct SourceChipBar: View {
             onSelect(source.id)
         } label: {
             HStack(spacing: 6) {
-                SourceLogoView(sourceID: source.id, size: 16)
+                SourceLogoView(sourceID: source.id, name: source.name, size: 16)
                     .grayscale(active ? 0 : 1)
                     .opacity(active ? 1 : 0.7)
                 Text(source.name.uppercased())
@@ -107,7 +122,7 @@ struct SourceStamp: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            SourceLogoView(sourceID: sourceID, size: 13)
+            SourceLogoView(sourceID: sourceID, name: name, size: 13)
             Text(name.uppercased())
                 .font(.inkMono(10, weight: .semibold))
                 .tracking(0.5)
@@ -204,7 +219,7 @@ struct SourcePickerStamp: View {
 
     private var stamp: some View {
         HStack(spacing: 5) {
-            SourceLogoView(sourceID: current?.key.sourceId ?? "", size: 13)
+            SourceLogoView(sourceID: current?.key.sourceId ?? "", name: current?.name ?? "", size: 13)
             Text((current?.name ?? "").uppercased())
                 .font(.inkMono(10, weight: .semibold))
                 .tracking(0.5)
