@@ -239,8 +239,10 @@ jobs:
     name: Hermetic UI tests
     runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-15' || 'ubuntu-latest' }}
     needs: changes
-    # Same reasoning as unit-tests: green runs take 8–14 min, one outlier 27.
-    timeout-minutes: 45
+    # Same reasoning as unit-tests. Green runs took 8–14 min until 2026-09; by
+    # 2026-11-30 a slow runner needed 42 min 20 s (#446) and #451 passed with
+    # seconds to spare, so the cap is 60.
+    timeout-minutes: 60
     steps:
       - name: Check out the code
         if: needs.changes.outputs.code == 'true'
