@@ -83,4 +83,17 @@ final class ListingCountCacheTests: XCTestCase {
 
         XCTAssertNil(cache.count(for: listing))
     }
+
+    func testInvalidatingSourceRemovesOnlyItsCountsAndPersists() {
+        let other = ListingKey(sourceId: "other-source", mangaId: "one-piece")
+        let cache = ListingCountCache(directory: directory)
+        cache.record(12, for: listing)
+        cache.record(34, for: other)
+
+        cache.invalidate(sourceId: listing.sourceId)
+
+        XCTAssertNil(cache.count(for: listing))
+        XCTAssertEqual(ListingCountCache(directory: directory).count(for: other), 34)
+        XCTAssertNil(ListingCountCache(directory: directory).count(for: listing))
+    }
 }

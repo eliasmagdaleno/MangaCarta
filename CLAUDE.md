@@ -230,6 +230,12 @@ The app builds and the core reading loop is implemented.
   reports on install and on the update that adds them, and the privacy label declares them.
   The published MangaDex engine (bundle v3, Host API 1.3 minimum) declares them since 2026-10-05
   (#341); delivery to a live endpoint is not yet verified.
+- **Source language** (ADR-0003 Amendment 14, Host API Amendment 8): a `selectable`/`mixed` Source
+  reads in one language the reader picks on its row in Settings, defaulting to the first declared.
+  `SourceLanguageSetting` stores it per qualified id; `ExtensionSource` passes the effective language
+  on `chapters`, `latestUpdates` and the four listing ops, and keys its paging cache by it. A change
+  invalidates that Source's `ListingCountCache` entries. The MangaDex engine fixture (bundle v4) maps
+  host tags to MangaDex codes (`es-419` → `es-la`, otherwise lower-cased).
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

@@ -134,7 +134,7 @@ final class MangaDexEngineTests: XCTestCase {
         try PortFixtures.declaration(MangaDexFixtures.declarationJSON, qualifiedId: Self.qualifiedID)
     }
 
-    private func makeSource() throws -> ExtensionSource {
+    private func makeSource(language: String? = nil) throws -> ExtensionSource {
         let declaration = try declaration()
         try lifecycle.register(declaration)
         return ExtensionSource(declaration: declaration,
@@ -144,7 +144,8 @@ final class MangaDexEngineTests: XCTestCase {
                                host: host,
                                // These tests check the engine's mapping, not the adult filter,
                                // so they must not depend on the device's setting.
-                               showAdultContent: { true })
+                               showAdultContent: { true },
+                               storedLanguage: { language })
     }
 
     /// Host API 1.3 is the floor because image-load reports need it: MangaDex@Home asks
@@ -160,11 +161,13 @@ final class MangaDexEngineTests: XCTestCase {
                        ImageLoadReportPolicy(endpoint: URL(string: "https://api.mangadex.network/report")!,
                                              origins: ["https://*.mangadex.network"]))
         XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(declaration.languages.mode, .selectable)
+        XCTAssertEqual(declaration.languages.tags.first, "en")
     }
 
     func testSearchMapsListingsWithCoverMalIdAndQualifiedSourceId() async throws {
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?title=Yotsuba&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?title=Yotsuba&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             to: "search-yotsuba.json")
         let source = try makeSource()
 
@@ -181,10 +184,10 @@ final class MangaDexEngineTests: XCTestCase {
 
     func testPopularAndNewTitlesUseTheCompiledSourcesOrdering() async throws {
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?order[rating]=desc&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?order[rating]=desc&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             to: "popular.json")
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?order[createdAt]=desc&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?order[createdAt]=desc&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             to: "new-titles.json")
         let source = try makeSource()
 
@@ -198,7 +201,7 @@ final class MangaDexEngineTests: XCTestCase {
     // Review Focus 4
     func testNoEnglishTitleFallsBackAndASlugMalIdIsDroppedNotFatal() async throws {
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?title=Yotsuba&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?title=Yotsuba&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             to: "manga-no-english.json")
         let source = try makeSource()
 
@@ -211,7 +214,7 @@ final class MangaDexEngineTests: XCTestCase {
     // Review Focus 3
     func testA429SurfacesAsRateLimited() async throws {
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?title=Yotsuba&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?title=Yotsuba&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             status: 429, headers: ["Retry-After": "7"], file: nil)
         let source = try makeSource()
 
@@ -236,7 +239,7 @@ final class MangaDexEngineTests: XCTestCase {
             to: "latest-manga-shuffled.json")
         let source = try makeSource()
 
-        let updates = try await source.latestUpdates(limitTitles: 20, language: "en", offset: 0)
+        let updates = try await source.latestUpdates(limitTitles: 20, offset: 0)
 
         XCTAssertEqual(updates.map(\.manga.id), ["m-a", "m-b"])
         XCTAssertEqual(updates.map(\.chapterId), ["c-1", "c-3"])
@@ -251,8 +254,8 @@ final class MangaDexEngineTests: XCTestCase {
         await host.transport.route("\(api)/manga?includes[]=cover_art&ids[]=m-b&limit=1", to: "latest-manga-b.json")
         let source = try makeSource()
 
-        let first = try await source.latestUpdates(limitTitles: 1, language: "en", offset: 0)
-        let second = try await source.latestUpdates(limitTitles: 1, language: "en", offset: 1)
+        let first = try await source.latestUpdates(limitTitles: 1, offset: 0)
+        let second = try await source.latestUpdates(limitTitles: 1, offset: 1)
 
         XCTAssertEqual(first.map(\.manga.id), ["m-a"])
         XCTAssertEqual(second.map(\.manga.id), ["m-b"])
@@ -262,7 +265,8 @@ final class MangaDexEngineTests: XCTestCase {
         let romanceTagId = "423e2eae-a7a2-4a8b-ac03-a8351462d71d"
         await host.transport.route("\(MangaDexFixtures.api)/manga/tag", to: "tags.json")
         await host.transport.route(
-            "\(MangaDexFixtures.api)/manga?includedTags[]=\(romanceTagId)&order[rating]=desc&includes[]=cover_art&limit=5&offset=0",
+            "\(MangaDexFixtures.api)/manga?includedTags[]=\(romanceTagId)&order[rating]=desc&" +
+                "availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
             to: "tag-romance.json")
         let source = try makeSource()
 
@@ -283,7 +287,7 @@ final class MangaDexEngineTests: XCTestCase {
     func testChaptersPageThroughEveryPageCreditGroupsAndCollapseDuplicateNumbers() async throws {
         let api = MangaDexFixtures.api
         for (offset, file) in [(0, "chapters-p0.json"), (100, "chapters-p1.json")] {
-            let path = "\(api)/chapter?manga=m-1&translatedLanguage[]=en"
+        let path = "\(api)/chapter?manga=m-1&translatedLanguage[]=en"
             await host.transport.route(
                 "\(path)&order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=\(offset)",
                 to: file)
@@ -405,5 +409,89 @@ final class MangaDexEngineTests: XCTestCase {
         let data = try Data(contentsOf: MangaDexFixtures.directory.appendingPathComponent("engine.js"))
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         XCTAssertEqual(MangaDexFixtures.bundle["scriptSHA256"] as? String, digest)
+    }
+
+    func testSelectedSpanish419FiltersDiscoveryAndChapterRequestsWithoutFilteringBatchLookup() async throws {
+        let api = MangaDexFixtures.api
+        await host.transport.route(
+            "\(api)/chapter?includes[]=manga&translatedLanguage[]=es-la&order[readableAt]=desc&limit=40&offset=0",
+            to: "latest-chapters-dupes.json")
+        await host.transport.route(
+            "\(api)/manga?includes[]=cover_art&ids[]=m-a&ids[]=m-b&limit=2",
+            to: "latest-manga-shuffled.json")
+        await host.transport.route(
+            "\(api)/chapter?manga=m-1&translatedLanguage[]=es-la&order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=0",
+            to: "chapters-p0.json")
+        await host.transport.route(
+            "\(api)/chapter?manga=m-1&translatedLanguage[]=es-la&order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=100",
+            to: "chapters-p1.json")
+        await host.transport.route(
+            "\(api)/manga?title=Yotsuba&availableTranslatedLanguage[]=es-la&includes[]=cover_art&limit=5&offset=0",
+            to: "search-yotsuba.json")
+        await host.transport.route(
+            "\(api)/manga?order[rating]=desc&availableTranslatedLanguage[]=es-la&includes[]=cover_art&limit=5&offset=0",
+            to: "popular.json")
+        await host.transport.route(
+            "\(api)/manga?order[createdAt]=desc&availableTranslatedLanguage[]=es-la&includes[]=cover_art&limit=5&offset=0",
+            to: "new-titles.json")
+        await host.transport.route("\(api)/manga/tag", to: "tags.json")
+        let romance = "423e2eae-a7a2-4a8b-ac03-a8351462d71d"
+        await host.transport.route(
+            "\(api)/manga?includedTags[]=\(romance)&order[rating]=desc&" +
+                "availableTranslatedLanguage[]=es-la&includes[]=cover_art&limit=5&offset=0",
+            to: "tag-romance.json")
+        let source = try makeSource(language: "es-419")
+
+        _ = try await source.chapters(mangaId: "m-1")
+        _ = try await source.latestUpdates(limitTitles: 20, offset: 0)
+        _ = try await source.popular(limit: 5, offset: 0)
+        _ = try await source.newTitles(limit: 5, offset: 0)
+        _ = try await source.search(title: "Yotsuba", limit: 5, offset: 0)
+        _ = try await source.mangaByTag(tag: "Romance", limit: 5, offset: 0)
+
+        let urls = await host.transport.requestedURLs()
+        XCTAssertEqual(urls.filter { $0.contains("translatedLanguage%5B%5D=es-la") }.count, 3)
+        XCTAssertEqual(urls.filter { $0.contains("availableTranslatedLanguage%5B%5D=es-la") }.count, 4)
+        let batchLookup = try XCTUnwrap(urls.first { $0.contains("ids%5B%5D=m-a") })
+        XCTAssertFalse(batchLookup.contains("availableTranslatedLanguage"))
+    }
+
+    func testSelectedBrazilianPortugueseUsesLowercaseMangaDexCode() async throws {
+        await host.transport.route(
+            "\(MangaDexFixtures.api)/chapter?manga=m-1&translatedLanguage[]=pt-br&" +
+                "order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=0",
+            to: "chapters-p0.json")
+        await host.transport.route(
+            "\(MangaDexFixtures.api)/chapter?manga=m-1&translatedLanguage[]=pt-br&" +
+                "order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=100",
+            to: "chapters-p1.json")
+        let source = try makeSource(language: "pt-BR")
+
+        _ = try await source.chapters(mangaId: "m-1")
+
+        let urls = await host.transport.requestedURLs()
+        XCTAssertTrue(urls.contains { $0.contains("translatedLanguage%5B%5D=pt-br") })
+    }
+
+    func testUnselectedLanguageDefaultsToFirstDeclarationForDiscoveryAndChapters() async throws {
+        await host.transport.route(
+            "\(MangaDexFixtures.api)/manga?order[rating]=desc&availableTranslatedLanguage[]=en&includes[]=cover_art&limit=5&offset=0",
+            to: "popular.json")
+        await host.transport.route(
+            "\(MangaDexFixtures.api)/chapter?manga=m-1&translatedLanguage[]=en&" +
+                "order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=0",
+            to: "chapters-p0.json")
+        await host.transport.route(
+            "\(MangaDexFixtures.api)/chapter?manga=m-1&translatedLanguage[]=en&" +
+                "order[chapter]=asc&includes[]=scanlation_group&limit=100&offset=100",
+            to: "chapters-p1.json")
+        let source = try makeSource()
+
+        _ = try await source.popular(limit: 5, offset: 0)
+        _ = try await source.chapters(mangaId: "m-1")
+
+        let urls = await host.transport.requestedURLs()
+        XCTAssertTrue(urls.contains { $0.contains("availableTranslatedLanguage%5B%5D=en") })
+        XCTAssertTrue(urls.contains { $0.contains("translatedLanguage%5B%5D=en") })
     }
 }

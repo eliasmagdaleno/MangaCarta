@@ -844,3 +844,19 @@ does not have and a MangaDex outage reached the reader as the same error, and bo
 This is additive and needs no version bump. `details` was already an optional object, and a host
 that predates this amendment ignores it. An engine that sends no status loses nothing it had.
 The published MangaDex engine sends `details.status` from bundle version 2.
+
+## Amendment 8 — a non-`fixed` Source receives the language on its discovery operations too (2026-12-01)
+
+**Decision:** for a `selectable` or `mixed` Source, the host passes the reader's language as the
+optional request field `language` on `popular`, `newTitles`, `search` and `tagBrowse`, as §8 already
+has it do for `chapters` and `latestUpdates`. The value obeys §8 unchanged: one tag, always one the
+declaration lists. A `fixed` Source receives no `language` on any operation. `detail`, `listing`,
+`pages` and `webURL` address one Listing or one chapter and take no language.
+
+An engine may use it to leave out titles with nothing in that language (MangaDex:
+`availableTranslatedLanguage[]`); it must not substitute another language.
+
+This is additive and needs no version bump. An engine that does not read the field is unaffected,
+and an engine that reads it gets no field from an older host and falls back to its unfiltered
+behaviour. Which language the host passes, and where the reader picks it, is ADR-0003 Amendment 14;
+the design is `2026-12-01-source-language-setting-design.md`.
