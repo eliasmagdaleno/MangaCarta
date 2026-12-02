@@ -72,6 +72,23 @@ final class MangaDetailViewModel: ObservableObject {
         loadGeneration += 1
     }
 
+    static func emptyChaptersText(source: MangaSource?, isLoading: Bool, hasChapters: Bool,
+                                  storedLanguage: String? = nil) -> String? {
+        guard !isLoading, !hasChapters else { return nil }
+        guard let extensionSource = source as? ExtensionSource else { return "No chapters yet." }
+        return emptyChaptersText(policy: extensionSource.declaration.languages,
+                                 storedLanguage: storedLanguage ?? SourceLanguageSetting.stored(
+                                    for: extensionSource.declaration.qualifiedId.rawValue))
+    }
+
+    static func emptyChaptersText(policy: LanguagePolicy, storedLanguage: String?) -> String {
+        guard policy.mode != .fixed,
+              let language = SourceLanguageSetting.effective(policy: policy, stored: storedLanguage) else {
+            return "No chapters yet."
+        }
+        return "No chapters in \(SourceLanguageSetting.displayName(for: language))."
+    }
+
     func load() {
         Task {
             await loadAsync()

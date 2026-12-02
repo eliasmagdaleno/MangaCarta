@@ -156,6 +156,10 @@ final class ExtensionSource: MangaSource {
     let declaresAdultTitles: Bool
     /// Read at call time, so flipping the switch takes effect on the next fetch.
     private let showAdultContent: @Sendable () -> Bool
+    private let storedLanguage: @Sendable () -> String?
+    private var effectiveLanguage: String? {
+        SourceLanguageSetting.effective(policy: declaration.languages, stored: storedLanguage())
+    }
 
     private let lifecycle: SourceLifecycleRegistry
     private let host: any ExtensionSourceHosting
@@ -168,12 +172,14 @@ final class ExtensionSource: MangaSource {
          lifecycle: SourceLifecycleRegistry,
          host: any ExtensionSourceHosting,
          declaresAdultTitles: Bool = false,
-         showAdultContent: @escaping @Sendable () -> Bool = AdultContentSetting.current) {
+         showAdultContent: @escaping @Sendable () -> Bool = AdultContentSetting.current,
+         storedLanguage: (@Sendable () -> String?)? = nil) {
         self.declaration = declaration
         self.script = script
         self.isNSFW = isNSFW
         self.declaresAdultTitles = declaresAdultTitles
         self.showAdultContent = showAdultContent
+        self.storedLanguage = storedLanguage ?? { SourceLanguageSetting.stored(for: declaration.qualifiedId.rawValue) }
         self.lifecycle = lifecycle
         self.host = host
         validator = ExtensionDomainValidator(assetOrigins: declaration.network.assetOrigins,
@@ -271,10 +277,10 @@ final class ExtensionSource: MangaSource {
                            fields: ["tag": tag])
     }
 
-    func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate] {
+    func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] {
         var fields: [String: Any] = [:]
-        if let language = languageArgument(language) { fields["language"] = language }
-        let page = try await paged(.latestUpdates, key: "latestUpdates:\(language)",
+        if let effectiveLanguage { fields["language"] = effectiveLanguage }
+        let page = try await paged(.latestUpdates, key: languageCacheKey("latestUpdates"),
                                    limit: limitTitles, offset: offset, fields: fields) { value in
             let page = try self.validator.validateUpdatePage(value)
             return (page.items, page.nextCursor, page.exhausted)
@@ -287,8 +293,8 @@ final class ExtensionSource: MangaSource {
                           limit: Int,
                           offset: Int,
                           fields: [String: Any]) async throws -> [Manga] {
-        let page = try await paged(operation, key: key, limit: limit, offset: offset,
-                                   fields: fields) { value in
+        let page = try await paged(operation, key: languageCacheKey(key), limit: limit, offset: offset,
+                                   fields: catalogueFields(fields)) { value in
             let page = try self.validator.validateListingPage(value)
             return (page.items, page.nextCursor, page.exhausted)
         }
@@ -308,7 +314,8 @@ final class ExtensionSource: MangaSource {
     func unfilteredForResolution() -> ExtensionSource {
         ExtensionSource(declaration: declaration, script: script, isNSFW: isNSFW,
                         lifecycle: lifecycle, host: host,
-                        declaresAdultTitles: declaresAdultTitles, showAdultContent: { true })
+                        declaresAdultTitles: declaresAdultTitles, showAdultContent: { true },
+                        storedLanguage: storedLanguage)
     }
 
     // MARK: - Detail, chapters, pages
@@ -330,7 +337,9 @@ final class ExtensionSource: MangaSource {
     }
 
     func chapters(mangaId: String) async throws -> [Chapter] {
-        let value = try await invoke(.chapters, request: ["listingId": mangaId])
+        var request: [String: Any] = ["listingId": mangaId]
+        if let effectiveLanguage { request["language"] = effectiveLanguage }
+        let value = try await invoke(.chapters, request: request)
         return try validated { try validator.validateChapters(value).value.map { $0.toChapter() } }
     }
 
@@ -388,10 +397,14 @@ final class ExtensionSource: MangaSource {
 
     /// The language the host may pass, per the design's "Language contract": nothing for
     /// a `fixed` Source, and never a value the declaration does not list.
-    private func languageArgument(_ language: String) -> String? {
-        guard declaration.languages.mode != .fixed,
-              declaration.languages.tags.contains(language) else { return nil }
-        return language
+    private func languageCacheKey(_ key: String) -> String {
+        key + "|lang:" + (effectiveLanguage ?? "-")
+    }
+
+    private func catalogueFields(_ fields: [String: Any]) -> [String: Any] {
+        var result = fields
+        if let effectiveLanguage { result["language"] = effectiveLanguage }
+        return result
     }
 
     // MARK: - Paging

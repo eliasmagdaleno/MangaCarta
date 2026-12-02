@@ -48,7 +48,7 @@ protocol MangaSource {
     /// returned manga: MangaDex pages recent chapters and then dedupes them to unique
     /// manga, so a page can return far fewer than `limitTitles` items without being the
     /// end of the feed. Callers must not treat a short page as exhaustion.
-    func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate]
+    func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate]
     /// Enriched metadata for a single manga.
     func mangaDetail(id: String) async throws -> MangaDetail
     /// Fetch a listing by source id when the source supports id-based lookup.
@@ -147,14 +147,14 @@ extension MangaSource {
         throw SourceError.unsupported("newTitles")
     }
 
-    func latestUpdates(limitTitles: Int, language: String, offset: Int) async throws -> [MangaUpdate] {
+    func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] {
         throw SourceError.unsupported("latestUpdates")
     }
 
     /// First page of the latest-updates feed. Convenience for the many callers that only
     /// ever want the top of the feed (Home rails, tests).
-    func latestUpdates(limitTitles: Int, language: String) async throws -> [MangaUpdate] {
-        try await latestUpdates(limitTitles: limitTitles, language: language, offset: 0)
+    func latestUpdates(limitTitles: Int) async throws -> [MangaUpdate] {
+        try await latestUpdates(limitTitles: limitTitles, offset: 0)
     }
 
     var imagePrefetchConcurrency: Int { 5 }

@@ -28,6 +28,21 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         XCTAssertEqual(model.errorMessage, "Enter a valid HTTPS repository URL.")
     }
 
+    func testLanguageChangePersistsChoiceAndInvalidatesOnlyThatSourcesCounts() {
+        let counts = ListingCountCache(directory: directory.appendingPathComponent("language-counts"))
+        let changed = ListingKey(sourceId: "repo:manga", mangaId: "one")
+        let retained = ListingKey(sourceId: "repo:other", mangaId: "one")
+        counts.record(8, for: changed)
+        counts.record(11, for: retained)
+
+        RepositorySettingsViewModel.applyLanguageChange("es", qualifiedID: changed.sourceId,
+                                                         defaults: defaults, listingCounts: counts)
+
+        XCTAssertEqual(SourceLanguageSetting.stored(for: changed.sourceId, defaults: defaults), "es")
+        XCTAssertNil(counts.count(for: changed))
+        XCTAssertEqual(counts.count(for: retained), 11)
+    }
+
     /// A URL pasted with a stray space or newline is the same URL; rejecting it showed an
     /// error the reader could not see behind the keyboard.
     func testAddTrimsSurroundingWhitespaceFromAPastedURL() async throws {

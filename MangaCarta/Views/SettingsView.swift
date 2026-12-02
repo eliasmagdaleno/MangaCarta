@@ -21,6 +21,7 @@ struct SettingsView: View {
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var readingModes: ReadingModeStore
     @Environment(\.extensionComposition) private var extensionComposition
+    @Environment(\.listingCountCache) private var listingCountCache
     @Environment(\.extensionStorageError) private var extensionStorageError
     @Environment(\.openURL) private var openURL
     @State private var showingCollectionsSheet = false
@@ -229,7 +230,8 @@ struct SettingsView: View {
                     }
 
                     if let extensionComposition {
-                        RepositorySettingsSection(composition: extensionComposition)
+                        RepositorySettingsSection(composition: extensionComposition,
+                                                  listingCounts: listingCountCache)
                     } else if let extensionStorageError {
                         Text(extensionStorageError)
                             .font(.footnote)
@@ -365,8 +367,9 @@ private struct RepositorySettingsSection: View {
     /// Add's result and any error render below the field, so a keyboard left up hides them.
     @FocusState private var urlFieldFocused: Bool
 
-    init(composition: AppComposition.ExtensionComposition) {
-        _model = StateObject(wrappedValue: RepositorySettingsViewModel(composition: composition))
+    init(composition: AppComposition.ExtensionComposition, listingCounts: ListingCountCache) {
+        _model = StateObject(wrappedValue: RepositorySettingsViewModel(composition: composition,
+                                                                       listingCounts: listingCounts))
         _repositories = ObservedObject(wrappedValue: composition.repositories)
     }
 
@@ -407,6 +410,19 @@ private struct RepositorySettingsSection: View {
                             if source.state == .uninstalled {
                                 Button("Install") { model.install(localId: source.localId, from: repository.id) }
                             } else {
+                                if let declaration = model.composition.installer.registry.declaration(for: source.qualifiedId),
+                                   SourceLanguageSetting.pickerVisible(for: declaration.languages),
+                                   let effective = model.effectiveLanguage(for: declaration) {
+                                    Picker("Language", selection: Binding(
+                                        get: { model.effectiveLanguage(for: declaration) ?? effective },
+                                        set: { model.setLanguage($0, for: declaration) })) {
+                                        ForEach(declaration.languages.tags, id: \.self) { tag in
+                                            Text(SourceLanguageSetting.displayName(for: tag)).tag(tag)
+                                        }
+                                    }
+                                    .accessibilityLabel("Language")
+                                    .accessibilityIdentifier("repositorySettings.language.\(source.localId)")
+                                }
                                 if model.canReconnect(source) {
                                     Button("Reconnect prior data") { model.offerMigration(for: source) }
                                 }

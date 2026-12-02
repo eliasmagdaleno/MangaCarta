@@ -234,6 +234,12 @@ The app builds and the core reading loop is implemented.
   `network.openAssetOrigins` may return page and cover URLs on any public HTTPS origin; every other
   §10 check still applies, and it is disclosed at install. Every image load is cookieless, capped
   at 32 MiB while streaming and 100 megapixels before decode.
+- **Source language** (ADR-0003 Amendment 14, Host API Amendment 8): a `selectable`/`mixed` Source
+  reads in one language the reader picks on its row in Settings, defaulting to the first declared.
+  `SourceLanguageSetting` stores it per qualified id; `ExtensionSource` passes the effective language
+  on `chapters`, `latestUpdates` and the four listing ops, and keys its paging cache by it. A change
+  invalidates that Source's `ListingCountCache` entries. The MangaDex engine fixture (bundle v4) maps
+  host tags to MangaDex codes (`es-419` → `es-la`, otherwise lower-cased).
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

@@ -1,0 +1,166 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "M01",
+      "description": "Popular feed uses update order",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "\"&order=popular\"",
+      "new": "\"&order=update\"",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testPopularAndLatestUseDistinctFeeds"
+      ]
+    },
+    {
+      "id": "M02",
+      "description": "Latest feed requests the non-updates directory feed",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "if (operation === \"latestUpdates\") return config.base + \"/\";",
+      "new": "if (operation === \"latestUpdates\") return config.base + directoryPath(config) + \"?order=update\";",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testPopularAndLatestUseDistinctFeeds",
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestUpdatesPagesWithinHomeAndThenEnds"
+      ]
+    },
+    {
+      "id": "M03",
+      "description": "Latest update carries the series id as chapter id",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "chapterId: chapter, listing:",
+      "new": "chapterId: id, listing:",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestChapterIdsAreNewestUnlockedChapters"
+      ]
+    },
+    {
+      "id": "M04",
+      "description": "Latest update accepts locked coin chapters",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "if (/fa-coins/.test(anchor[2])) continue;",
+      "new": "if (false) continue;",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestChapterIdsAreNewestUnlockedChapters"
+      ]
+    },
+    {
+      "id": "M05",
+      "description": "Latest update treats All Chapters as a chapter",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "if (/all\\s+chapters/i.test(cleanText(anchor[2]))) continue;",
+      "new": "if (false) continue;",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestChapterIdsAreNewestUnlockedChapters"
+      ]
+    },
+    {
+      "id": "M06",
+      "description": "Chapter parser keeps rows without a free href",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "if (!id) continue;",
+      "new": "if (!id) id = attribute(link[1], \"data-id\");",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testChaptersOmitLockedRowsAndKeepOrderAndNumbers"
+      ]
+    },
+    {
+      "id": "M07",
+      "description": "Pagination cursor does not advance row offset",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "var nextPage = cursor.sitePage, nextOffset = cursor.rowOffset + limit;",
+      "new": "var nextPage = cursor.sitePage, nextOffset = cursor.rowOffset;",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testPopularRowsAcrossSmallLimitsHaveNoGaps"
+      ]
+    },
+    {
+      "id": "M08",
+      "description": "An empty later popular page is treated as non-exhausted",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "allRows.length === 0 ||",
+      "new": "false ||",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testPopularEmptyLaterPageEndsFeed"
+      ]
+    },
+    {
+      "id": "M09",
+      "description": "Search later-page 404 remains an HTTP failure",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "response.status === 404 && operation === \"search\" && cursor.sitePage > 1",
+      "new": "response.status === 404 && operation === \"search\" && cursor.sitePage > 999",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testSearchLaterPage404EndsFeed"
+      ]
+    },
+    {
+      "id": "M10",
+      "description": "Chapter IDs allow paths beneath the configured directory",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "if (!id || id.indexOf(\"/\") >= 0 || id.indexOf(\"\\\\\") >= 0) throw { code: \"invalid_request\", message: \"Invalid root chapter id\" };",
+      "new": "if (!id || id.indexOf(\"\\\\\") >= 0) throw { code: \"invalid_request\", message: \"Invalid root chapter id\" };",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testChapterIDsMustBeSingleRootSegments"
+      ]
+    },
+    {
+      "id": "M12",
+      "description": "Drop engine-side declared asset-origin enforcement",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "!origin || !allowed.some(function (item) { return origin[0].toLowerCase() === String(item).toLowerCase(); })",
+      "new": "!origin",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testPageRejectsOffOriginImages"
+      ]
+    },
+    {
+      "id": "M13",
+      "description": "Map every title to safe content rating",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "names.indexOf(\"adult\") >= 0 ? \"erotica\" :",
+      "new": "false ? \"erotica\" :",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testDetailContentRatingFollowsGenres"
+      ]
+    },
+    {
+      "id": "M14",
+      "description": "Accept cursors without checking signature",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "signature(payload) !== parts[5]",
+      "new": "false",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testForgedCursorIsRejected"
+      ]
+    },
+    {
+      "id": "M15",
+      "description": "Break numeric HTML entity decoding",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "String.fromCodePoint(Number(decimal))",
+      "new": "\"x\"",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testSameEngineSupportsSyntheticSite"
+      ]
+    },
+    {
+      "id": "M16",
+      "description": "Reader JSON extraction stops at the first closing parenthesis",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "var character = html.charAt(index);\n      if (inString)",
+      "new": "var character = html.charAt(index);\n      if (character === \")\") { end = index; break; }\n      if (inString)",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testReaderScriptScannerHandlesParenthesesInStrings"
+      ]
+    },
+    {
+      "id": "M17",
+      "description": "Latest update omits its card cover image",
+      "file": "MangaCartaTests/__Fixtures__/mangathemesia/engine.js",
+      "old": "coverURL: cover ? absoluteURL(config.base, cover) : \"\" } });",
+      "new": "coverURL: \"\" } });",
+      "tests": [
+        "MangaCartaTests/MangaThemesiaEngineTests/testLatestChapterIdsAreNewestUnlockedChapters"
+      ]
+    }
+  ]
+}

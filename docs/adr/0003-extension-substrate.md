@@ -947,3 +947,28 @@ nobody vetted. That cost is why the flag is disclosed rather than silent.
 
 **Host API version.** This lands after Amendment 12, so `HostAPISupport.v1` now advertises
 both 1.4 and 1.5, as Amendment 12 provided for.
+
+## Amendment 14 — the reader picks one language per Source (2026-12-01)
+
+The owner decided on 2026-12-01 that MangaDex is read in other languages through **one Source with a
+language setting**, not one Source per language. Generally:
+
+- A `selectable` or `mixed` Source that declares more than one language gets a language picker on
+  its row in Settings. The choices are the declaration's `languages.values`, in declared order; the
+  app holds no list of its own.
+- The reader picks **one** language (owner, 2026-12-01). An ordered fallback list was declined: it
+  shows one chapter number twice and is not a backward-compatible change to Host API §8.
+- The default is the declaration's **first** language (owner, 2026-12-01), not the device's. Nothing
+  changes for a reader who never opens the picker.
+- The choice is stored per Source under its qualified id and survives uninstall, like pins and
+  history. If an update drops the chosen language, the host sends the first declared one and keeps
+  the stored choice for when the language returns.
+- `ExtensionSource` reads the choice on every invocation and passes it to every catalogue operation
+  (Host API Amendment 8). No caller passes a language; `MangaSource.latestUpdates` no longer takes one.
+
+**Consequences.** The Listing is the same in every language, so Works need no migration, and read
+state carries across a language switch by ordinal as ADR-0027 already decides. Refresh and Updates
+fetch through the same Source and follow the setting. A language change clears that Source's cached
+chapter counts. Ranking (ADR-0004) is unchanged, so an English Source with more chapters can outrank
+MangaDex in Spanish for a Work with both; the per-Work pin overrides it.
+Design: `docs/superpowers/specs/2026-12-01-source-language-setting-design.md`.
