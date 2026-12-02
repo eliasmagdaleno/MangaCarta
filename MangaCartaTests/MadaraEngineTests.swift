@@ -177,6 +177,7 @@ final class MadaraEngineTests: XCTestCase {
         let detail = try await source.mangaDetail(id: "housewife-x-jk")
         XCTAssertFalse(detail.description.isEmpty)
         XCTAssertTrue(detail.tags.contains { $0.name == "Yuri" })
+        XCTAssertEqual(detail.readingMode, .vertical)   // bundle v2, Host API 1.5
     }
 
     func testSearchRequestsPageTwoAndReturnsItsRows() async throws {
