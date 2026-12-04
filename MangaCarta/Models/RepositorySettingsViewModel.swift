@@ -18,7 +18,8 @@ final class RepositorySettingsViewModel: ObservableObject {
     /// `adultOnly` Source — a reader who has already confirmed their age still sees which
     /// Source is adult-classed and who says so (format design §7.1) — and for a Source that
     /// declares image-load reports, on install or on the update that adds them (ADR-0003
-    /// Amendment 10). It asks the age question only for an adult Source on a device with no
+    /// Amendment 10), or loads from open asset origins (Amendment 13). It asks the age question
+    /// only for an adult Source on a device with no
     /// confirmation yet.
     struct PendingAcknowledgement: Identifiable, Equatable {
         let acknowledgement: AdultInstallAcknowledgement
@@ -86,6 +87,9 @@ final class RepositorySettingsViewModel: ObservableObject {
     static let imageLoadReportsCopy = "{source} may have MangaCarta send page-loading statistics to the "
         + "operator that serves its images: each image's address, whether it loaded, whether it "
         + "came from their cache, its size and load time. No cookies or identifiers are sent."
+    static let openAssetOriginsCopy = "This Source loads images from any website a series points to. "
+        + "Those sites see your IP address and which pages you open. MangaCarta checks each address "
+        + "but cannot vet the sites."
 
     static func shouldShowAdultSourcesToggle(isConfirmed: Bool, hasRegisteredAdultSource: Bool) -> Bool {
         isConfirmed && hasRegisteredAdultSource
@@ -113,6 +117,9 @@ final class RepositorySettingsViewModel: ObservableObject {
         if acknowledgement.sendsImageLoadReports {
             sentences.append(imageLoadReportsCopy.replacingOccurrences(of: "{source}",
                                                                          with: acknowledgement.sourceName))
+        }
+        if acknowledgement.loadsFromOpenOrigins {
+            sentences.append(openAssetOriginsCopy)
         }
         if acknowledgement.classification != .none {
             let question = ageQuestionCopy.replacingOccurrences(

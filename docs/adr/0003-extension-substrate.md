@@ -907,6 +907,47 @@ engine is the party that knows.
   the Work's own mode once, the way a local import's ComicInfo `Manga` does, and never overrides
   one the reader chose.
 
+## Amendment 13 — a Source may load images from undeclared origins (2026-12-01)
+
+The owner approved open origins for Cubari on 2026-12-01 (#445, question 4) and, the same day,
+chose option B of the design below over a fixed host list, per-series prompts, and
+response-provenance rules.
+Design and evidence: `docs/superpowers/specs/2026-12-01-cubari-open-asset-origins-design.md`.
+
+**Context.** Cubari serves series whose page images live on whatever host the scanlator chose. In
+five real series, pages came from 14 distinct origins. A declaration cannot list them in advance,
+and the Host API's rule (§10) is that every page and cover must match a declared asset origin.
+
+**Decision.** A declaration may set `network.openAssetOrigins: true` (Host API 1.4).
+Then a page or cover URL is accepted without matching `assetOrigins`, provided it passes every
+other §10 check. Nothing else opens:
+
+- `httpOrigins` and `browserOrigins` stay declared and exact. The engine still reads responses
+  only from origins it declared.
+- Every asset load keeps the §10.2 transport: HTTPS only, DNS-checked against private addresses,
+  proxies bypassed, connected peer public, **redirects refused, not rechecked**.
+- The flag is not wildcard syntax. `https://*` stays invalid, so no origin matcher can read a
+  pattern as "everything".
+- It excludes `network.imageLoadReports`. Amendment 9 allows reports only on origins a Source
+  already loads by declaration, and "every origin" would turn them into a log of every host.
+- It requires the install acknowledgement, and an update that adds it asks again, as
+  Amendment 10 does for reports.
+- It names no site. Any Source may declare it, and every reader who installs one is told.
+
+**Alongside it**, every image load becomes cookieless and gains a byte cap and a pixel cap. A
+declared CDN was trusted not to track or to send an oversized image. An arbitrary host is not.
+
+**Alternatives rejected:** a fixed host list (covers albums and about half of gists); per-series
+origin prompts (the reader cannot judge a hostname, and background loads cannot prompt);
+"origins named in the response" (the host cannot tell where the engine got a URL, so it is the
+same rule as this one); opening `httpOrigins` (not needed, and a different boundary).
+
+**Consequence.** For a Source with this flag, the reader's IP and the pages they open reach hosts
+nobody vetted. That cost is why the flag is disclosed rather than silent.
+
+**Host API version.** This lands after Amendment 12, so `HostAPISupport.v1` now advertises
+both 1.4 and 1.5, as Amendment 12 provided for.
+
 ## Amendment 14 — the reader picks one language per Source (2026-12-01)
 
 The owner decided on 2026-12-01 that MangaDex is read in other languages through **one Source with a

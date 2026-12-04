@@ -32,6 +32,13 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
                                    @unchecked Sendable {
     /// Redirects are refused; the policy layer already requires HTTPS for every hop.
     static let httpsOnlyRedirectHandler: @Sendable (URLRequest) -> URLRequest? = { _ in nil }
+    static func exceedsByteLimit(currentBytes: Int, incomingBytes: Int, limit: Int) -> Bool {
+        incomingBytes > limit - currentBytes
+    }
+
+    static func expectedLengthExceedsByteLimit(_ expectedLength: Int64, limit: Int) -> Bool {
+        expectedLength > Int64(limit)
+    }
     private final class CancellationState: @unchecked Sendable {
         private let lock = NSLock()
         private var task: URLSessionDataTask?
@@ -57,6 +64,7 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
     private struct Pending {
         var data = Data()
         var response: URLResponse?
+        var error: Error?
         var peerAddress: String?
         var resourceFetchType: URLSessionResourceFetchType?
         var continuation: CheckedContinuation<URLSessionFetchResult, Error>
@@ -70,11 +78,14 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
     private var session: URLSession?
     private var pending: [Int: Pending] = [:]
     private let redirectHandler: @Sendable (URLRequest) -> URLRequest?
+    let maxResponseBytes: Int?
 
     init(configuration: URLSessionConfiguration,
-         redirectHandler: @escaping @Sendable (URLRequest) -> URLRequest?) {
+         redirectHandler: @escaping @Sendable (URLRequest) -> URLRequest?,
+         maxResponseBytes: Int? = nil) {
         self.configuration = configuration
         self.redirectHandler = redirectHandler
+        self.maxResponseBytes = maxResponseBytes
     }
 
     func fetch(_ request: URLRequest) async throws -> URLSessionFetchResult {
@@ -100,13 +111,36 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
                     didReceive data: Data) {
-        lock.lock(); pending[dataTask.taskIdentifier]?.data.append(data); lock.unlock()
+        lock.lock()
+        if var state = pending[dataTask.taskIdentifier] {
+            if let maxResponseBytes,
+               Self.exceedsByteLimit(currentBytes: state.data.count,
+                                     incomingBytes: data.count, limit: maxResponseBytes) {
+                state.error = URLError(.dataLengthExceedsMaximum)
+                pending[dataTask.taskIdentifier] = state
+                lock.unlock()
+                dataTask.cancel()
+                return
+            }
+            state.data.append(data)
+            pending[dataTask.taskIdentifier] = state
+        }
+        lock.unlock()
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
                     didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        lock.lock(); pending[dataTask.taskIdentifier]?.response = response; lock.unlock()
+        lock.lock()
+        if let maxResponseBytes,
+           Self.expectedLengthExceedsByteLimit(response.expectedContentLength, limit: maxResponseBytes) {
+            pending[dataTask.taskIdentifier]?.error = URLError(.dataLengthExceedsMaximum)
+            lock.unlock()
+            completionHandler(.cancel)
+            return
+        }
+        pending[dataTask.taskIdentifier]?.response = response
+        lock.unlock()
         completionHandler(.allow)
     }
 
@@ -141,7 +175,9 @@ final class URLSessionDataFetcher: NSObject, URLSessionDataFetching, URLSessionD
         }
         lock.unlock()
         invalidateSessionIfIdle()
-        if let error {
+        if let responseError = state.error {
+            state.continuation.resume(throwing: responseError)
+        } else if let error {
             state.continuation.resume(throwing: error)
         } else if let response = state.response {
             state.continuation.resume(returning: URLSessionFetchResult(

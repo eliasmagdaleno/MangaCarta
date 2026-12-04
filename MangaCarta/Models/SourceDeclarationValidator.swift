@@ -54,6 +54,7 @@ enum SourceDeclarationError: Error, Equatable, Sendable {
     case invalidLanguageTag(String)
     case emptyLanguageValues
     case emptyImageLoadReportOrigins
+    case openAssetOriginsWithImageLoadReports
     case duplicateLanguageTag(String)
     case invalidOrigin(path: String, value: String, reason: String)
     case duplicateOrigin(path: String, value: String)
@@ -137,6 +138,8 @@ extension SourceDeclarationError {
         case .emptyImageLoadReportOrigins:
             return "network.imageLoadReports.origins must list at least one image origin; "
                 + "omit imageLoadReports entirely to send no reports."
+        case .openAssetOriginsWithImageLoadReports:
+            return "network.openAssetOrigins cannot be combined with network.imageLoadReports."
         case .emptyLanguageValues:
             return "languages.values must list at least one language; the host never "
                 + "passes a language outside the declaration."
@@ -441,7 +444,7 @@ enum SourceDeclarationValidator {
         let dictionary = try object(root, "network", at: "")
         try rejectUnknownKeys(in: dictionary,
                               allowed: ["httpOrigins", "browserOrigins", "assetOrigins",
-                                        "imageLoadReports"],
+                                        "imageLoadReports", "openAssetOrigins"],
                               at: "network")
         let assetOrigins = try origins(dictionary, "assetOrigins", allowWildcards: true)
         if selectedHostAPIVersion < HostAPIVersion(major: 1, minor: 2),
@@ -451,6 +454,27 @@ enum SourceDeclarationValidator {
                 minimum: HostAPIVersion(major: 1, minor: 2), selected: selectedHostAPIVersion)
         }
         let httpOrigins = try origins(dictionary, "httpOrigins")
+        let openAssetOrigins: Bool
+        if let value = dictionary["openAssetOrigins"] {
+            guard case .bool(let enabled) = value else {
+                throw SourceDeclarationError.wrongType(path: "network.openAssetOrigins", expected: "boolean")
+            }
+            openAssetOrigins = enabled
+        } else {
+            openAssetOrigins = false
+        }
+        // The key itself is 1.4 vocabulary, so even an explicit `false` needs 1.4.
+        if dictionary["openAssetOrigins"] != nil,
+           selectedHostAPIVersion < HostAPIVersion(major: 1, minor: 4) {
+            throw SourceDeclarationError.featureRequiresHostAPIVersion(
+                feature: "network.openAssetOrigins", minimum: HostAPIVersion(major: 1, minor: 4),
+                selected: selectedHostAPIVersion)
+        }
+        if openAssetOrigins {
+            if dictionary["imageLoadReports"] != nil {
+                throw SourceDeclarationError.openAssetOriginsWithImageLoadReports
+            }
+        }
         var reports: ImageLoadReportPolicy?
         if dictionary["imageLoadReports"] != nil {
             if selectedHostAPIVersion < HostAPIVersion(major: 1, minor: 3) {
@@ -464,6 +488,7 @@ enum SourceDeclarationValidator {
         return NetworkPolicy(httpOrigins: httpOrigins,
                              browserOrigins: try origins(dictionary, "browserOrigins"),
                              assetOrigins: assetOrigins,
+                             openAssetOrigins: openAssetOrigins,
                              imageLoadReports: reports)
     }
 

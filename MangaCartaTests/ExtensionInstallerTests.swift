@@ -383,6 +383,7 @@ final class ExtensionInstallerTests: XCTestCase {
                              engine: String = "madara",
                              adult: String = "none",
                              imageLoadReports: Bool = false,
+                             openAssetOrigins: Bool = false,
                              configuration: JSONValue = .object(["baseURL": .string("https://example.test")]),
                              capabilities: [String: Bool] = ["search": true, "popular": true, "detail": true,
                                                              "chapters": true, "pages": true],
@@ -397,6 +398,10 @@ final class ExtensionInstallerTests: XCTestCase {
                 "origins": .array([.string("https://*.mangadex.network")])
             ])
         }
+        if openAssetOrigins {
+            network["assetOrigins"] = .array([.string("https://example.test")])
+            network["openAssetOrigins"] = .bool(true)
+        }
         return .object([
             "localId": .string(localId),
             "name": .string(name),
@@ -406,7 +411,10 @@ final class ExtensionInstallerTests: XCTestCase {
             "capabilities": .object(capabilities.mapValues { .bool($0) }),
             "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
             "network": .object(network),
-            "hostAPI": .object(["minimum": .string(imageLoadReports ? "1.3" : hostAPI.0), "maximumExclusive": .string(hostAPI.1)])
+            "hostAPI": .object([
+                "minimum": .string(openAssetOrigins ? "1.4" : (imageLoadReports ? "1.3" : hostAPI.0)),
+                "maximumExclusive": .string(hostAPI.1)
+            ])
         ])
     }
 
@@ -1045,6 +1053,54 @@ final class ExtensionInstallerTests: XCTestCase {
         XCTAssertNil(installer.store.bundle("engine", in: repository.id))
         XCTAssertNil(registry.state(for: ExtensionInstaller.qualifiedID(repositoryID: repository.id,
                                                                         localId: "reports")))
+    }
+
+    func testOpenAssetOriginsInstallRequiresAcknowledgementAndDeclinePersistsNothing() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "open", openAssetOrigins: true)])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let qualifiedId = ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: "open")
+        acknowledgementAnswer = false
+
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "open", from: repository.id)) { error in
+            XCTAssertEqual(error as? ExtensionInstallError, .openAssetOriginsDeclined(localId: "open"))
+        }
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertTrue(acknowledgements[0].loadsFromOpenOrigins)
+        XCTAssertNil(installer.store.source(qualifiedId))
+        XCTAssertNil(installer.store.bundle("engine", in: repository.id))
+        XCTAssertNil(registry.state(for: qualifiedId))
+    }
+
+    func testOpenAssetOriginsUpdateOffToOnRequiresAcknowledgementAndDeclineKeepsVersion() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        let (repositoryID, qualifiedId) = try await addAndInstallSite1(installer)
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", openAssetOrigins: true))
+        _ = try await installer.refresh(repositoryID)
+        acknowledgementAnswer = false
+
+        await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repositoryID)) { error in
+            XCTAssertEqual(error as? ExtensionInstallError, .openAssetOriginsDeclined(localId: "site-1"))
+        }
+        XCTAssertTrue(acknowledgements.first?.loadsFromOpenOrigins == true)
+        XCTAssertTrue(acknowledgements.first?.isUpdate == true)
+        XCTAssertEqual(installer.store.bundle("engine", in: repositoryID)?.version, 1)
+        XCTAssertFalse(registry.declaration(for: qualifiedId)?.network.openAssetOrigins ?? true)
+    }
+
+    func testOpenAssetOriginsUpdateOnToOnDoesNotAskAgain() async throws {
+        let installer = makeInstaller()
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", openAssetOrigins: true)])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        _ = try await installer.install(localId: "site-1", from: repository.id)
+        acknowledgements.removeAll()
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", name: "Updated",
+                                                               openAssetOrigins: true))
+        _ = try await installer.refresh(repository.id)
+        try await installer.updateBundle("engine", in: repository.id)
+        XCTAssertTrue(acknowledgements.isEmpty)
     }
 
     func testAGeneralSourceWithoutReportsInstallsWithoutAcknowledgement() async throws {

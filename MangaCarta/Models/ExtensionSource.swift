@@ -183,6 +183,7 @@ final class ExtensionSource: MangaSource {
         self.lifecycle = lifecycle
         self.host = host
         validator = ExtensionDomainValidator(assetOrigins: declaration.network.assetOrigins,
+                                              openAssetOrigins: declaration.network.openAssetOrigins,
                                               hostAPIVersion: declaration.selectedHostAPIVersion)
     }
 

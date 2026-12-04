@@ -185,7 +185,7 @@ final class MangaThemesiaEngineTests: XCTestCase {
 
     func testPopularAndLatestUseDistinctFeeds() async throws {
         let popular = try await source.popular(limit: 10, offset: 0)
-        let latest = try await source.latestUpdates(limitTitles: 10, language: "en", offset: 0)
+        let latest = try await source.latestUpdates(limitTitles: 10, offset: 0)
         XCTAssertFalse(popular.isEmpty)
         XCTAssertFalse(latest.isEmpty)
         XCTAssertNotEqual(popular.first?.id, latest.first?.manga.id)
@@ -195,7 +195,7 @@ final class MangaThemesiaEngineTests: XCTestCase {
     }
 
     func testLatestChapterIdsAreNewestUnlockedChapters() async throws {
-        let updates = try await source.latestUpdates(limitTitles: 20, language: "en", offset: 0)
+        let updates = try await source.latestUpdates(limitTitles: 20, offset: 0)
         XCTAssertTrue(updates.allSatisfy { !$0.chapterId.isEmpty && !$0.chapterId.hasPrefix("comics/") })
         XCTAssertFalse(updates.contains { $0.chapterId == "the-postman-walking-through-the-apocalypse" })
         let html = #"""
@@ -219,16 +219,16 @@ final class MangaThemesiaEngineTests: XCTestCase {
         let freshSource = ExtensionSource(declaration: source.declaration, script: MangaThemesiaFixture.script,
                                           isNSFW: false, lifecycle: lifecycle, host: host,
                                           showAdultContent: { true })
-        let synthetic = try await freshSource.latestUpdates(limitTitles: 10, language: "en", offset: 0)
+        let synthetic = try await freshSource.latestUpdates(limitTitles: 10, offset: 0)
         XCTAssertEqual(synthetic.map(\.chapterId), ["free-2"])
         XCTAssertEqual(synthetic.first?.manga.id, "mixed")
         XCTAssertEqual(synthetic.first?.manga.coverURL?.absoluteString, "https://en-thunderscans.com/latest-cover.jpg")
     }
 
     func testLatestUpdatesPagesWithinHomeAndThenEnds() async throws {
-        let first = try await source.latestUpdates(limitTitles: 2, language: "en", offset: 0)
+        let first = try await source.latestUpdates(limitTitles: 2, offset: 0)
         XCTAssertEqual(first.count, 2)
-        _ = try await source.latestUpdates(limitTitles: 2, language: "en", offset: 2)
+        _ = try await source.latestUpdates(limitTitles: 2, offset: 2)
         let calls = await host.transport.recorded()
         XCTAssertTrue(calls.allSatisfy { !$0.url.contains("/page/") })
         XCTAssertTrue(calls.allSatisfy { $0.url == "https://en-thunderscans.com/" })

@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -694,7 +694,9 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(supported, [HostAPIVersion(major: 1, minor: 0),
                                    HostAPIVersion(major: 1, minor: 1),
                                    HostAPIVersion(major: 1, minor: 2),
-                                   HostAPIVersion(major: 1, minor: 3)])
+                                   HostAPIVersion(major: 1, minor: 3),
+                                   HostAPIVersion(major: 1, minor: 4),
+                                   HostAPIVersion(major: 1, minor: 5)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {
@@ -765,6 +767,53 @@ final class SourceDeclarationValidatorTests: XCTestCase {
 
     func testImageLoadReportsAreAbsentUnlessDeclared() throws {
         XCTAssertNil(try accepted(baseDeclaration()).network.imageLoadReports)
+    }
+
+    func testOpenAssetOriginsRequireHostAPI14AndAreBoolean() throws {
+        var declaration = baseDeclaration()
+        var network = try XCTUnwrap(declaration["network"] as? [String: Any])
+        network["openAssetOrigins"] = true
+        declaration["network"] = network
+        declaration["hostAPI"] = ["minimum": "1.0", "maximumExclusive": "1.4"]
+        XCTAssertEqual(try rejected(declaration),
+                       .featureRequiresHostAPIVersion(feature: "network.openAssetOrigins",
+                                                      minimum: HostAPIVersion(major: 1, minor: 4),
+                                                      selected: HostAPIVersion(major: 1, minor: 3)))
+
+        // The key is 1.4 vocabulary: an explicit `false` still needs 1.4.
+        var explicitOff = declaration
+        var offNetwork = network
+        offNetwork["openAssetOrigins"] = false
+        explicitOff["network"] = offNetwork
+        XCTAssertEqual(try rejected(explicitOff),
+                       .featureRequiresHostAPIVersion(feature: "network.openAssetOrigins",
+                                                      minimum: HostAPIVersion(major: 1, minor: 4),
+                                                      selected: HostAPIVersion(major: 1, minor: 3)))
+
+        declaration["hostAPI"] = ["minimum": "1.4", "maximumExclusive": "2.0"]
+        XCTAssertTrue(try accepted(declaration).network.openAssetOrigins)
+
+        network["openAssetOrigins"] = "true"
+        declaration["network"] = network
+        XCTAssertEqual(try rejected(declaration),
+                       .wrongType(path: "network.openAssetOrigins", expected: "boolean"))
+    }
+
+    func testOpenAssetOriginsCannotCombineWithReportsOrWildcard() throws {
+        var declaration = try reportingDeclaration([
+            "endpoint": "https://api.mangadex.network/report",
+            "origins": ["https://*.mangadex.network"]
+        ])
+        var network = try XCTUnwrap(declaration["network"] as? [String: Any])
+        network["openAssetOrigins"] = true
+        declaration["network"] = network
+        declaration["hostAPI"] = ["minimum": "1.4", "maximumExclusive": "2.0"]
+        XCTAssertEqual(try rejected(declaration), .openAssetOriginsWithImageLoadReports)
+
+        network.removeValue(forKey: "imageLoadReports")
+        network["assetOrigins"] = ["https://*"]
+        declaration["network"] = network
+        XCTAssertNotNil(try rejected(declaration))
     }
 
     func testImageLoadReportsParseEndpointAndOrigins() throws {

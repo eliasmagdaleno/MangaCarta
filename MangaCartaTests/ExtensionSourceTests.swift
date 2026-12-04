@@ -442,6 +442,32 @@ final class ExtensionSourceTests: XCTestCase {
         XCTAssertEqual(host.invocations.map(\.0), [.webURL])
     }
 
+    func testOpenAssetOriginsDoesNotOpenWebURL() async throws {
+        let source = try echoSource(webURL: "https://elsewhere.test/reader", openAssetOrigins: true)
+        do {
+            _ = try await source.webURL(forManga: "manga-1")
+            XCTFail("open asset origins must not relax browser origins")
+        } catch let error as ExtensionSourceError {
+            XCTAssertEqual(error, .invocation(.invalidResponse))
+        }
+    }
+
+    /// The declaration's flag must reach the adapter's validator: a page on an undeclared
+    /// HTTPS origin is accepted with it and refused without it (ADR-0003 Amendment 13).
+    func testOpenAssetOriginsFlagReachesPageValidation() async throws {
+        let open = try echoSource(openAssetOrigins: true)
+        let urls = try await open.pageURLs(chapterId: "chapter", preferDataSaver: false)
+        XCTAssertEqual(urls.map(\.absoluteString), ["https://undeclared-images.test/1.png"])
+    }
+
+    func testWithoutOpenAssetOriginsAnUndeclaredPageOriginIsRefused() async throws {
+        let closed = try echoSource()
+        do {
+            _ = try await closed.pageURLs(chapterId: "chapter", preferDataSaver: false)
+            XCTFail("without the flag an undeclared page origin must be refused")
+        } catch is ExtensionSourceError {}
+    }
+
     // MARK: An engine that echoes its request
 
     private static let echoID = "6f1d9c2e-4b7a-4c1e-9e3d-2a8b5c7d1f00:echo"
@@ -459,6 +485,8 @@ final class ExtensionSourceTests: XCTestCase {
                             listingID: String? = nil,
                             listingNonObject: Bool = false,
                             returnsGroups: Bool = false,
+                            webURL: String? = nil,
+                            openAssetOrigins: Bool = false,
                             minimumHostAPI: String = "1.0",
                             maximumExclusiveHostAPI: String = "2.0",
                             failWith code: String? = nil,
@@ -497,6 +525,12 @@ final class ExtensionSourceTests: XCTestCase {
             if (operation === "chapters" && \(returnsGroups ? "true" : "false")) {
               return { ok: true, value: { items: [{ id: "chapter", groups: ["Alpha"] }], nextCursor: null, exhausted: true } };
             }
+            if (operation === "webURL") {
+              return { ok: true, value: { url: "\(webURL ?? "https://allowed.test/reader")" } };
+            }
+            if (operation === "pages") {
+              return { ok: true, value: { items: [{ url: "https://undeclared-images.test/1.png" }] } };
+            }
             if (!request.page || typeof request.page !== "object") {
               return { ok: false, error: { code: "invalid_request", message: "nested page required" } };
             }
@@ -522,10 +556,11 @@ final class ExtensionSourceTests: XCTestCase {
           "engine": "echo",
           "adult": "none",
           "capabilities": { "search": true, "popular": true, "detail": true,
-                            "chapters": true, "pages": true\(declareListing ? ", \"listing\": true" : "")\(requireLanguage != nil ? ", \"latestUpdates\": true" : "") },
+                            "chapters": true, "pages": true, "webURL": true\(declareListing ? ", \"listing\": true" : "")\(requireLanguage != nil ? ", \"latestUpdates\": true" : "") },
           "languages": { "mode": "\(languageMode)", "values": \(languageValues) },
-          "network": { "httpOrigins": [], "browserOrigins": [], "assetOrigins": [] },
-          "hostAPI": { "minimum": "\(minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
+          "network": { "httpOrigins": [], "browserOrigins": ["https://allowed.test"],
+                       "assetOrigins": []\(openAssetOrigins ? ", \"openAssetOrigins\": true" : "") },
+          "hostAPI": { "minimum": "\(openAssetOrigins ? "1.4" : minimumHostAPI)", "maximumExclusive": "\(maximumExclusiveHostAPI)" },
           "configuration": {}\(declaresMAL ? ", \"externalIds\": [\"mal\"]" : "")
         }
         """, qualifiedId: Self.echoID)

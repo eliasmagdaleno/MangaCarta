@@ -123,6 +123,8 @@ struct NetworkPolicy: Equatable, Sendable {
     let httpOrigins: [String]
     let browserOrigins: [String]
     let assetOrigins: [String]
+    /// Allows page and cover assets from undeclared HTTPS origins (Host API 1.4).
+    let openAssetOrigins: Bool
     /// `nil` means the Source sends no image-load reports (ADR-0003 Amendment 9).
     let imageLoadReports: ImageLoadReportPolicy?
 }

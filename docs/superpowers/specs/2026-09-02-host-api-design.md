@@ -468,6 +468,9 @@ removal slice 4)
 Leftmost-label wildcards in `network.assetOrigins` are an additive opt-in feature introduced by
 Host API 1.2; declarations selecting an older version must not use them. (added 2026-09-24, #230)
 
+`network.openAssetOrigins` is an additive opt-in feature introduced by Host API 1.4. See
+ADR-0003 Amendment 13. (added 2026-12-01)
+
 Host API 1.2 is the additive release that introduces both leftmost-label asset-origin wildcards
 and the chapter `groups` result field. A Source using either feature should declare
 `hostAPI.minimum` as `1.2`; a host selecting an older version rejects the wildcard declaration or
@@ -525,6 +528,9 @@ declared browser origin and is revalidated immediately before opening. Malformed
 URLs drop that field with a warning; policy-invalid URLs and all invalid page or browser URLs reject
 the operation. This distinction keeps cosmetic damage recoverable without silently weakening the
 reader or navigation boundary.
+
+> **Amendment (2026-12-01).** A Source may declare `network.openAssetOrigins` under Host API 1.4;
+> see ADR-0003 Amendment 13.
 
 An asset origin may use exactly one wildcard in the leftmost label, for example
 `https://*.mangadex.network`. It matches exactly one additional host label (`a.mangadex.network`),

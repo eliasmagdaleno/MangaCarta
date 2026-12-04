@@ -566,6 +566,38 @@ final class ImageCacheNetworkTests {
         #expect(configuration.connectionProxyDictionary?.isEmpty == true)
         #expect(configuration.urlCache == nil)
         #expect(configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(configuration.httpShouldSetCookies == false)
+        #expect(configuration.httpCookieAcceptPolicy == .never)
+        #expect(configuration.httpCookieStorage == nil)
+    }
+
+    @Test("Image pixel metadata rejects a declared area above 100 megapixels")
+    func imagePixelAreaLimit() {
+        #expect(ImageCache.withinPixelLimit(png))
+        let encodedPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        var oversizedPNG = Data(base64Encoded: encodedPNG)!
+        // PNG IHDR width and height are four-byte big-endian integers at offsets 16 and 20.
+        oversizedPNG[16...19] = Data([0, 0, 0x27, 0x11])
+        oversizedPNG[20...23] = Data([0, 0, 0x27, 0x11])
+        #expect(!ImageCache.withinPixelLimit(oversizedPNG))
+    }
+
+    @Test("ImageCache's production fetcher carries the byte cap")
+    func productionFetcherIsByteCapped() {
+        #expect(ImageCache.makeSessionFetcher().maxResponseBytes == ImageCache.maximumImageBytes)
+    }
+
+    @Test("Image byte cap rejects oversized headers and streamed chunks")
+    func imageByteLimit() {
+        #expect(URLSessionDataFetcher.expectedLengthExceedsByteLimit(
+            Int64(ImageCache.maximumImageBytes) + 1, limit: ImageCache.maximumImageBytes))
+        #expect(!URLSessionDataFetcher.expectedLengthExceedsByteLimit(-1, limit: ImageCache.maximumImageBytes))
+        #expect(URLSessionDataFetcher.exceedsByteLimit(currentBytes: ImageCache.maximumImageBytes - 4,
+                                                       incomingBytes: 5,
+                                                       limit: ImageCache.maximumImageBytes))
+        #expect(!URLSessionDataFetcher.exceedsByteLimit(currentBytes: ImageCache.maximumImageBytes - 4,
+                                                        incomingBytes: 4,
+                                                        limit: ImageCache.maximumImageBytes))
     }
 
     @Test("A private or missing connected peer never reaches image decoding")
@@ -584,6 +616,30 @@ final class ImageCacheNetworkTests {
             let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
             #expect(await disk.has(ImageCache.key(for: url)) == false)
         }
+    }
+
+    @Test("A network image over the pixel cap is never decoded or cached")
+    func oversizedNetworkImageIsRefusedBeforeDecode() async {
+        var oversized = png
+        // PNG IHDR width and height are big-endian at offsets 16 and 20: 10001 x 10001.
+        oversized[16...19] = Data([0, 0, 0x27, 0x11])
+        oversized[20...23] = Data([0, 0, 0x27, 0x11])
+        let directory = makeDirectory()
+        let decoder = ImageDecodeProbe()
+        let cache = ImageCache(
+            directory: directory,
+            resolver: FixedHostResolver(addresses: ["93.184.216.34"]),
+            sessionFetcher: ImageFetchProbe(result: URLSessionFetchResult(
+                data: oversized,
+                response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                connectedPeerAddress: "93.184.216.34",
+                resourceFetchType: .networkLoad)),
+            decoder: { decoder.decode($0) })
+
+        #expect(await cache.loadImage(for: url) == nil)
+        #expect(decoder.count == 0)
+        let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
+        #expect(await disk.has(ImageCache.key(for: url)) == false)
     }
 
     @Test("A URLSession cache response is refused despite a public peer")

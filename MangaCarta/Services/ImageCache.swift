@@ -19,6 +19,7 @@ import Foundation
 import UIKit
 import CryptoKit
 import os
+import ImageIO
 
 /// Signals the image fetcher hit a rate-limit response worth backing off on.
 enum ImageFetchError: Error {
@@ -118,6 +119,8 @@ actor ImageDiskCache {
 final class ImageCache: @unchecked Sendable {
     static let shared = ImageCache()
     private static let log = Logger(subsystem: "Elias-Magdaleno.Manga-Reader", category: "ImageCache")
+    static let maximumImageBytes = 32 * 1024 * 1024
+    static let maximumImagePixels: UInt64 = 100_000_000
 
     private let memory = NSCache<NSURL, UIImage>()
     private let disk: ImageDiskCache
@@ -163,9 +166,7 @@ final class ImageCache: @unchecked Sendable {
         self.decode = decoder
         self.reporter = reporter
         self.uptime = uptime
-        let guardedFetcher = sessionFetcher ?? URLSessionDataFetcher(
-            configuration: Self.sessionConfiguration(),
-            redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler)
+        let guardedFetcher = sessionFetcher ?? Self.makeSessionFetcher()
         if let fetcher {
             // The raw-bytes test seam carries no response headers, so nothing it returns is a hit.
             self.fetch = { ImageFetchOutcome(data: try await fetcher($0), cacheHit: false) }
@@ -199,6 +200,9 @@ final class ImageCache: @unchecked Sendable {
         configuration.connectionProxyDictionary = [:]
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpCookieStorage = nil
         return configuration
     }
 
@@ -224,12 +228,13 @@ final class ImageCache: @unchecked Sendable {
     func loadImage(for url: URL, reportTarget: ImageLoadReportTarget? = nil) async -> UIImage? {
         if let img = memory.object(forKey: url as NSURL) { return img }
         if url.isFileURL {
-            guard let data = try? Data(contentsOf: url), let img = decode(data) else { return nil }
+            guard let data = try? Data(contentsOf: url), Self.withinPixelLimit(data),
+                  let img = decode(data) else { return nil }
             memory.setObject(img, forKey: url as NSURL, cost: data.count)
             return img
         }
         let key = Self.key(for: url)
-        if let data = await disk.data(for: key), let img = decode(data) {
+        if let data = await disk.data(for: key), Self.withinPixelLimit(data), let img = decode(data) {
             memory.setObject(img, forKey: url as NSURL, cost: data.count)
             return img
         }
@@ -247,7 +252,7 @@ final class ImageCache: @unchecked Sendable {
                 let outcome = try await fetch(url)
                 // Reported before decoding: `success` is the retrieval, not the image.
                 report(url, to: reportTarget, outcome: outcome, started: started)
-                guard let img = decode(outcome.data) else { return nil }
+                guard Self.withinPixelLimit(outcome.data), let img = decode(outcome.data) else { return nil }
                 memory.setObject(img, forKey: url as NSURL, cost: outcome.data.count)
                 await disk.store(outcome.data, for: key)
                 return img
@@ -262,6 +267,24 @@ final class ImageCache: @unchecked Sendable {
                 return nil
             }
         }
+    }
+
+    /// The production transport: cookieless, redirects refused, byte-capped while streaming.
+    static func makeSessionFetcher() -> URLSessionDataFetcher {
+        URLSessionDataFetcher(configuration: sessionConfiguration(),
+                              redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler,
+                              maxResponseBytes: maximumImageBytes)
+    }
+
+    /// Inspects image metadata without decoding pixels; malformed or oversized images fail closed.
+    static func withinPixelLimit(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+              let height = properties[kCGImagePropertyPixelHeight] as? NSNumber else { return false }
+        let w = width.uint64Value
+        let h = height.uint64Value
+        return w > 0 && h > 0 && w <= maximumImagePixels / h
     }
 
     /// `outcome` is the retrieval's result, or `nil` when the attempt failed.

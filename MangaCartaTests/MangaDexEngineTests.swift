@@ -160,7 +160,8 @@ final class MangaDexEngineTests: XCTestCase {
         XCTAssertEqual(declaration.network.imageLoadReports,
                        ImageLoadReportPolicy(endpoint: URL(string: "https://api.mangadex.network/report")!,
                                              origins: ["https://*.mangadex.network"]))
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        // The host selects its highest supported minor; 1.3 is the floor this engine needs.
+        XCTAssertGreaterThanOrEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
         XCTAssertEqual(declaration.languages.mode, .selectable)
         XCTAssertEqual(declaration.languages.tags.first, "en")
     }
