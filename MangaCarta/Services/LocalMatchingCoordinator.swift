@@ -39,23 +39,24 @@ final class LocalMatchingCoordinator {
         guard let localID = works.canonicalWorkID(localWorkID) else {
             return .failed("Couldn’t save this match. Try again.")
         }
-        let previousRecord = (matches.record(for: localWorkID) ?? matches.record(for: localID))
-            .flatMap { $0.status == .confirmed ? $0 : nil }
+        let previousRecord = confirmedRecord(for: localWorkID, canonicalID: localID)
         if let listing = remoteListing, !sourceAvailable(listing.sourceId) {
             return .failed("That reading source is unavailable. Try again later.")
         }
-        if let incumbent = works.workId(externalId: ids), incumbent != localID, !combine {
+        guard let preflight = preflight(ids, on: localID, linking: remoteListing, undoing: previousRecord),
+              preflight.canConfirm else {
+            return .failed("Couldn’t link that reading source. Try again.")
+        }
+        let incumbent = preflight.survivorID
+        if incumbent != localID, !combine {
             let title = works.work(incumbent)?.displayTitle ?? "this title"
             return .combineRequired(incumbent: incumbent,
                                     warning: "This will combine with \(title) in your library. This can't be undone.")
         }
-        guard works.canConfirmExternalIds(ids, on: localID, linking: remoteListing) else {
-            return .failed("Couldn’t link that reading source. Try again.")
-        }
-
-        let survivorBeforeWrite = works.workId(externalId: ids) ?? localID
-        let introducedIDs = projectedIntroducedIDs(ids, previousRecord: previousRecord,
-                                                    localID: localID, survivorID: survivorBeforeWrite)
+        let survivorIDs = incumbent == localID ? preflight.local.externalIds : works.work(incumbent)?.externalIds
+        let introducedIDs = ExternalIDs(
+            mal: preflight.local.externalIds.mal == nil && survivorIDs?.mal == nil ? ids.mal : nil,
+            anilist: preflight.local.externalIds.anilist == nil && survivorIDs?.anilist == nil ? ids.anilist : nil)
         if let previousRecord {
             removeConfirmedMatch(previousRecord, from: localID)
         }
@@ -71,13 +72,16 @@ final class LocalMatchingCoordinator {
                 preconditionFailure("preflighted local match Listing link became invalid")
             }
         }
-        let record = LocalMatchRecord(localWorkID: live, originalLocalWorkID: localID,
+        let record = LocalMatchRecord(localWorkID: live, originalLocalWorkID: previousRecord?.originalLocalWorkID ?? localID,
                                       confirmedAt: date, status: .confirmed,
                                       malID: ids.mal, aniListID: ids.anilist,
                                       providerTitle: providerTitle,
                                       remoteListing: confirmedRemoteListing,
                                       introducedMalID: introducedIDs.mal,
                                       introducedAniListID: introducedIDs.anilist, evidence: evidence)
+        if let previousRecord, previousRecord.localWorkID != live {
+            matches.remove(workID: previousRecord.localWorkID)
+        }
         matches.save(record)
         metadataChanged(live)
         requestMetadata(live)
@@ -87,11 +91,19 @@ final class LocalMatchingCoordinator {
 
     func listingOwnership(localWorkID: WorkID, ids: ExternalIDs, candidate: Manga) -> ListingOwnership {
         guard let localID = works.canonicalWorkID(localWorkID) else { return .ownedByOtherWork(title: "") }
-        let incumbentID = works.workId(externalId: ids).flatMap { works.canonicalWorkID($0) }
-        let survivorID = incumbentID ?? localID
-        guard let ownerID = works.workId(for: ListingKey(candidate)) else { return .linkable }
+        let previousRecord = confirmedRecord(for: localWorkID, canonicalID: localID)
+        guard let preflight = preflight(ids, on: localID, linking: candidate, undoing: previousRecord) else {
+            return .ownedByOtherWork(title: "")
+        }
+        if let blocker = preflight.blockingWorkID {
+            return .ownedByOtherWork(title: works.work(blocker)?.displayTitle ?? "")
+        }
+        let key = ListingKey(candidate)
+        let ownerID = works.workId(for: key)
+        if ownerID == localID, !preflight.local.listings.contains(key) { return .linkable }
+        guard let ownerID else { return .linkable }
         let canonicalOwner = works.canonicalWorkID(ownerID)
-        if canonicalOwner == localID || canonicalOwner == survivorID { return .alreadyLinked }
+        if canonicalOwner == localID || canonicalOwner == preflight.survivorID { return .alreadyLinked }
         return .ownedByOtherWork(title: works.work(ownerID)?.displayTitle ?? "")
     }
 
@@ -116,19 +128,15 @@ final class LocalMatchingCoordinator {
         progress.unmatch(workID: record.originalLocalWorkID)
     }
 
-    private func projectedIntroducedIDs(_ ids: ExternalIDs, previousRecord: LocalMatchRecord?,
-                                        localID: WorkID, survivorID: WorkID) -> ExternalIDs {
-        let localIDs = works.work(localID)?.externalIds
-        var survivorIDs = works.work(survivorID)?.externalIds
-        if survivorID == localID, previousRecord?.introducedMalID == survivorIDs?.mal {
-            survivorIDs?.mal = nil
-        }
-        if survivorID == localID, previousRecord?.introducedAniListID == survivorIDs?.anilist {
-            survivorIDs?.anilist = nil
-        }
-        let localMal = previousRecord?.introducedMalID == localIDs?.mal ? nil : localIDs?.mal
-        let localAniList = previousRecord?.introducedAniListID == localIDs?.anilist ? nil : localIDs?.anilist
-        return ExternalIDs(mal: localMal == nil && survivorIDs?.mal == nil ? ids.mal : nil,
-                           anilist: localAniList == nil && survivorIDs?.anilist == nil ? ids.anilist : nil)
+    private func confirmedRecord(for workID: WorkID, canonicalID: WorkID) -> LocalMatchRecord? {
+        (matches.record(for: workID) ?? matches.record(for: canonicalID))
+            .flatMap { $0.status == .confirmed ? $0 : nil }
+    }
+
+    private func preflight(_ ids: ExternalIDs, on localID: WorkID, linking listing: Manga?,
+                           undoing record: LocalMatchRecord?) -> WorkStore.ConfirmationPreflight? {
+        works.confirmationPreflight(ids, on: localID, linking: listing,
+            removingIDs: ExternalIDs(mal: record?.introducedMalID, anilist: record?.introducedAniListID),
+            removingListing: record?.remoteListing)
     }
 }

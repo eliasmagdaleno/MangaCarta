@@ -1,0 +1,141 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "C1",
+      "description": "accept an unavailable reading source before undoing the existing match",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "if let listing = remoteListing, !sourceAvailable(listing.sourceId) {",
+      "new": "if let listing = remoteListing, false && !sourceAvailable(listing.sourceId) {",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests"]
+    },
+    {
+      "id": "C2",
+      "description": "refuse a linkable confirmation despite a successful projected preflight",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "preflight.canConfirm else {",
+      "new": "false && preflight.canConfirm else {",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testConfirmAcceptsLinkableListing"]
+    },
+    {
+      "id": "C3",
+      "description": "retain the old remote Listing when changing or removing a match",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "if let remote = record.remoteListing, remote.sourceId != LocalSource.sourceID,",
+      "new": "if let remote = record.remoteListing, false && remote.sourceId != LocalSource.sourceID,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests"]
+    },
+    {
+      "id": "C4",
+      "description": "drop read-state attribution for a removed remote Listing",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "works.removeListing(remote, from: live, keepingReadState: true)",
+      "new": "works.removeListing(remote, from: live, keepingReadState: false)",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchRemovesPreviousRemoteListing"]
+    },
+    {
+      "id": "C5",
+      "description": "remove all confirmed MAL ids instead of only introduced ids",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "ExternalIDs(mal: record.introducedMalID,",
+      "new": "ExternalIDs(mal: record.malID,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testUnmatchPreservesIncumbentExternalIDAndProgress"]
+    },
+    {
+      "id": "C6",
+      "description": "remove incumbent progress instead of the original local Work's progress",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "progress.unmatch(workID: record.originalLocalWorkID)",
+      "new": "progress.unmatch(workID: live)",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReconfirmAfterCombinePreservesOriginalProgressAttributionAcrossReload"]
+    },
+    {
+      "id": "C7",
+      "description": "record a preexisting remote Listing as introduced by this confirmation",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "case .alreadyLinked:\n                break",
+      "new": "case .alreadyLinked:\n                confirmedRemoteListing = ListingKey(listing)",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReconfirmAndUnmatchKeepPredatingLocalIdentityAndListing"]
+    },
+    {
+      "id": "W1",
+      "description": "accept provider ids owned by two different Works",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "Set(owners).count > 1 ? owners.last : nil",
+      "new": "Set(owners).count > 2 ? owners.last : nil",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchWithSplitExternalOwnersRefusesWithoutUndo"]
+    },
+    {
+      "id": "W2",
+      "description": "judge merge refusals before projecting removal of the old remote Listing",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "if let key = removingListing, key.sourceId != LocalSource.sourceID,",
+      "new": "if let key = removingListing, false && key.sourceId != LocalSource.sourceID,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchPreflightProjectsRemovalOfPreviousListing"]
+    },
+    {
+      "id": "W3",
+      "description": "leave stale external-ID indexes behind when removing match-introduced ids",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "externalIdIndex = externalIdIndex.filter { $0.value != resolved }\n        reindexExternalIds(of: resolved)",
+      "new": "reindexExternalIds(of: resolved)",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchToIncumbentReplacesIntroducedIDsAndIndexes"]
+    },
+    {
+      "id": "C8",
+      "description": "combine with an incumbent without obtaining explicit consent",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "if incumbent != localID, !combine {",
+      "new": "if incumbent != localID, false && !combine {",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchFindsIncumbentAfterRemovingOldIdentity"]
+    },
+    {
+      "id": "C9",
+      "description": "lose original local progress attribution when reconfirming after Combine",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "originalLocalWorkID: previousRecord?.originalLocalWorkID ?? localID,",
+      "new": "originalLocalWorkID: localID,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReconfirmAfterCombinePreservesOriginalProgressAttributionAcrossReload"]
+    },
+    {
+      "id": "C10",
+      "description": "ignore the merge refusal when presenting an incumbent Listing as selectable",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "if let blocker = preflight.blockingWorkID {",
+      "new": "if let blocker = preflight.blockingWorkID, false {",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testListingOwnershipDisablesIncumbentWhenMergeIsRefused"]
+    },
+    {
+      "id": "W4",
+      "description": "count an old match-introduced MAL id as predating its reconfirmation",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "if let mal = removingIDs.mal, local.externalIds.mal == mal { local.externalIds.mal = nil }",
+      "new": "if let mal = removingIDs.mal, false && local.externalIds.mal == mal { local.externalIds.mal = nil }",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchToSameIdKeepsIntroducedIdsForUnmatch"]
+    },
+    {
+      "id": "W5",
+      "description": "count an old match-introduced AniList id as predating its reconfirmation",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "if let anilist = removingIDs.anilist, local.externalIds.anilist == anilist { local.externalIds.anilist = nil }",
+      "new": "if let anilist = removingIDs.anilist, false && local.externalIds.anilist == anilist { local.externalIds.anilist = nil }",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testSameRemoteListingReconfirmationRestoresLinkAndUnmatchProvenance"]
+    },
+    {
+      "id": "C11",
+      "description": "retain an obsolete alias-keyed match record after Change match combines Works",
+      "file": "MangaCarta/Services/LocalMatchingCoordinator.swift",
+      "old": "matches.remove(workID: previousRecord.localWorkID)",
+      "new": "_ = previousRecord.localWorkID",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testChangingMatchIntoIncumbentUnmatchesLatestRecordThroughOriginalAlias"]
+    },
+    {
+      "id": "W6",
+      "description": "clear unrelated Works' external-ID indexes while removing one match",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "externalIdIndex = externalIdIndex.filter { $0.value != resolved }\n        reindexExternalIds(of: resolved)",
+      "new": "externalIdIndex = [:]\n        reindexExternalIds(of: resolved)",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testUnmatchPreservesUnrelatedIndexesAndIDsDifferentFromRecordedRemoval"]
+    }
+  ]
+}

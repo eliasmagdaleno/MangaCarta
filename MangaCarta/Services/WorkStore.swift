@@ -363,21 +363,46 @@ final class WorkStore: ObservableObject {
     /// must leave both Works untouched.
     func canConfirmExternalIds(_ ids: ExternalIDs, on id: WorkID,
                                linking listing: Manga? = nil) -> Bool {
+        confirmationPreflight(ids, on: id, linking: listing)?.canConfirm ?? false
+    }
+
+    struct ConfirmationPreflight {
+        let local: Work
+        let survivorID: WorkID
+        let blockingWorkID: WorkID?
+        var canConfirm: Bool { blockingWorkID == nil }
+    }
+
+    /// Projects the existing match's undo without mutating Works, indexes or aliases.
+    /// The coordinator uses this same result for its Combine decision and Listing rows.
+    func confirmationPreflight(_ ids: ExternalIDs, on id: WorkID, linking listing: Manga? = nil,
+                               removingIDs: ExternalIDs = ExternalIDs(mal: nil, anilist: nil),
+                               removingListing: ListingKey? = nil) -> ConfirmationPreflight? {
         loadIfNeeded()
-        guard let localID = resolve(id), let local = works[localID] else { return false }
-        let owners = Set(Self.indexKeys(for: ids).compactMap { externalIdIndex[$0].flatMap(resolve) }
-            .filter { $0 != localID })
-        guard owners.count <= 1 else { return false }
+        guard let localID = resolve(id), var local = works[localID] else { return nil }
+        if let mal = removingIDs.mal, local.externalIds.mal == mal { local.externalIds.mal = nil }
+        if let anilist = removingIDs.anilist, local.externalIds.anilist == anilist { local.externalIds.anilist = nil }
+        if let key = removingListing, key.sourceId != LocalSource.sourceID,
+           local.listings.contains(key), local.listings.count > 1 {
+            local.listings.removeAll { $0 == key }
+            local.removedListings.removeAll { $0.key == key }
+            local.removedListings.append(RemovedListing(key: key, keepsReadState: true))
+        }
+        let owners = Self.indexKeys(for: ids).compactMap { externalIdIndex[$0].flatMap(resolve) }
+            .filter { $0 != localID }
         let survivorID = owners.first ?? localID
+        var blockingWorkID = Set(owners).count > 1 ? owners.last : nil
         if survivorID != localID {
-            guard let survivor = works[survivorID], Self.canMerge(local, into: survivor) else { return false }
+            if let survivor = works[survivorID], !Self.canMerge(local, into: survivor) {
+                blockingWorkID = survivorID
+            }
         }
         if let listing,
            let owner = listingIndex[ListingKey(listing)].flatMap(resolve),
            owner != survivorID && owner != localID {
-            return false
+            blockingWorkID = owner
         }
-        return true
+        return ConfirmationPreflight(local: local, survivorID: survivorID, blockingWorkID: blockingWorkID)
     }
 
     /// Removes provider IDs from the canonical Work while retaining its identity and
@@ -388,6 +413,7 @@ final class WorkStore: ObservableObject {
         if let malID = ids.mal, value.externalIds.mal == malID { value.externalIds.mal = nil }
         if let aniListID = ids.anilist, value.externalIds.anilist == aniListID { value.externalIds.anilist = nil }
         works[resolved] = value
+        externalIdIndex = externalIdIndex.filter { $0.value != resolved }
         reindexExternalIds(of: resolved)
         markDirty()
     }
