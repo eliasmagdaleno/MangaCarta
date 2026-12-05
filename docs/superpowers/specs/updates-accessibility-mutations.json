@@ -1,0 +1,26 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "U1",
+      "description": "Restore spinner-only accessible loading frame and hidden placeholders",
+      "file": "MangaCarta/Views/UpdatesView.swift",
+      "old": "            case .loading?, nil:\n                // The single loading element covers the visible placeholders too. Hiding\n                // those rows left their text outside any accessible frame while fetching.\n                VStack(alignment: .leading, spacing: 4) {\n                    ForEach(group.ordinals, id: \\.self) { ordinal in\n                        ordinalRow(ordinal, detail: nil)\n                    }\n                    HStack(spacing: 8) {\n                        ProgressView()\n                        Text(\"Loading chapters\")\n                            .font(.footnote)\n                            .foregroundStyle(Ink.secondary)\n                    }\n                }\n                .accessibilityElement(children: .ignore)\n                .accessibilityLabel(\"Loading \\(newText) for \\(summary.displayManga.title)\")\n                .accessibilityIdentifier(\"updatesChaptersLoading\")\n            }",
+      "new": "            case .loading?, nil:\n                ForEach(group.ordinals, id: \\.self) { ordinal in\n                    ordinalRow(ordinal, detail: nil)\n                }\n                .accessibilityHidden(true)\n                HStack(spacing: 8) {\n                    ProgressView()\n                    Text(\"Loading chapters\")\n                        .font(.footnote)\n                        .foregroundStyle(Ink.secondary)\n                }\n                .accessibilityElement(children: .ignore)\n                .accessibilityLabel(\"Loading \\(newText) for \\(summary.displayManga.title)\")\n                .accessibilityIdentifier(\"updatesChaptersLoading\")\n            }",
+      "tests": [
+        "MangaCartaUITests/AccessibilityAuditUITests/testUpdatesLoadingChaptersAreAccessible"
+      ]
+    },
+    {
+      "id": "U2",
+      "description": "Recombine geometry-changing Dynamic Type with element detection",
+      "file": "MangaCartaUITests/AccessibilityAuditUITests.swift",
+      "old": "        try audit(app, screen: \"updates-scrolled\", types: Self.audited.subtracting(.dynamicType))\n        try audit(app, screen: \"updates-scrolled-dynamic-type\", types: .dynamicType)",
+      "new": "        try audit(app, screen: \"updates-scrolled\")",
+      "tests": [
+        "MangaCartaUITests/AccessibilityAuditUITests/testUpdatesLoadingChaptersAreAccessible",
+        "MangaCartaUITests/AccessibilityAuditUITests/testUpdatesScreenPassesTheAccessibilityAudit"
+      ]
+    }
+  ]
+}
