@@ -14,8 +14,11 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutate.py")
+sys.path.insert(0, os.path.dirname(SCRIPT))
+import mutate
 
 LIB = """export function clamp(x, lo, hi) {
   return Math.min(Math.max(x, lo), hi);
@@ -174,6 +177,92 @@ class MutateTests(unittest.TestCase):
         p = self.run_script(path)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("runner must be one of", p.stderr)
+
+
+class SwiftRunnerResultTests(unittest.TestCase):
+    """Exercise xcresult classification without Xcode or a simulator."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bundle = os.path.join(self.tmp.name, "result.xcresult")
+        os.mkdir(self.bundle)
+        self.runner = mutate.SwiftRunner(self.tmp.name, type("Args", (), {
+            "destination": "test-destination", "device": "unused", "scheme": "MangaCarta",
+            "derived_data": None, "build_timeout": 1, "test_timeout": 1,
+        })(), self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @staticmethod
+    def tree(*suites):
+        return {"testNodes": [{"name": "App", "nodeType": "Test Plan", "children": [
+            {"name": "MangaCartaTests", "nodeType": "Unit test bundle", "children": list(suites)}]}]}
+
+    @staticmethod
+    def suite(name, *cases):
+        return {"name": name, "nodeType": "Test Suite", "children": [
+            {"name": name + "Case", "nodeType": "Test Case", "nodeIdentifier": name + "Case",
+             "result": result} for result in cases]}
+
+    def run_tree(self, tree, exit_code=0):
+        proc = type("Process", (), {"returncode": 0, "stdout": json.dumps(tree)})()
+        with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (exit_code, 0.0)]), \
+             mock.patch.object(mutate.os.path, "exists", return_value=True), \
+             mock.patch.object(mutate.subprocess, "run", return_value=proc):
+            return self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+
+    def test_system_failures_tree_is_error(self):
+        tree = self.tree(self.suite("System Failures", "Failed"))
+        outcome = self.run_tree(tree, exit_code=65)
+        self.assertEqual(outcome.status, mutate.ERROR)
+        self.assertIn("infrastructure", outcome.detail)
+
+    def test_real_assertion_failure_is_killed(self):
+        outcome = self.run_tree(self.tree(self.suite("ExampleTests", "Failed")), exit_code=65)
+        self.assertEqual(outcome.status, mutate.KILLED)
+        self.assertEqual(outcome.failed, ["ExampleTestsCase"])
+
+    def test_swift_testing_display_name_keeps_selector(self):
+        case = {"name": "Readable display name", "nodeType": "Test Case",
+                "nodeIdentifier": "ExampleTests/testReadableDisplayName()", "result": "Failed"}
+        outcome = self.run_tree(self.tree({"name": "ExampleTests", "nodeType": "Test Suite",
+                                           "children": [case]}), exit_code=65)
+        self.assertEqual(outcome.status, mutate.KILLED)
+        self.assertEqual(outcome.failed, ["ExampleTests/testReadableDisplayName()"])
+
+    def test_green_selected_tests_survive(self):
+        outcome = self.run_tree(self.tree(self.suite("ExampleTests", "Passed")))
+        self.assertEqual(outcome.status, mutate.SURVIVED)
+
+    def test_zero_matched_tests_is_error(self):
+        outcome = self.run_tree(self.tree())
+        self.assertEqual(outcome.status, mutate.ERROR)
+        self.assertIn("no test matched", outcome.detail)
+
+    def test_unreadable_result_is_error(self):
+        proc = type("Process", (), {"returncode": 1, "stdout": ""})()
+        with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (65, 0.0)]), \
+             mock.patch.object(mutate.os.path, "exists", return_value=True), \
+             mock.patch.object(mutate.subprocess, "run", return_value=proc):
+            outcome = self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+        self.assertEqual(outcome.status, mutate.ERROR)
+        self.assertIn("no readable .xcresult", outcome.detail)
+
+    def test_malformed_result_json_is_error(self):
+        proc = type("Process", (), {"returncode": 0, "stdout": "not json"})()
+        with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (65, 0.0)]), \
+             mock.patch.object(mutate.os.path, "exists", return_value=True), \
+             mock.patch.object(mutate.subprocess, "run", return_value=proc):
+            outcome = self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+        self.assertEqual(outcome.status, mutate.ERROR)
+        self.assertIn("no readable .xcresult", outcome.detail)
+
+    def test_mixed_assertion_and_infrastructure_failure_is_error(self):
+        tree = self.tree(self.suite("ExampleTests", "Failed"), self.suite("System Failures", "Failed"))
+        outcome = self.run_tree(tree, exit_code=65)
+        self.assertEqual(outcome.status, mutate.ERROR)
+        self.assertIn("infrastructure", outcome.detail)
 
 
 if __name__ == "__main__":
