@@ -1,15 +1,26 @@
-# Handoff: all feature PRs merged; Codex coordinator dispatched but stalled (2026-12-04)
+# Handoff: all feature PRs merged; Codex coordinator running (2026-12-04)
 
-Date: 2026-12-04 ~16:55. This is the one live handoff. It supersedes `archive/2026-12-01-parallel-sessions.md` and
-the unmerged evening handoff in **#463** (whose text is carried below in full). **Close #463 and #459 unmerged**;
-this PR replaces both. Recheck GitHub, Orca and `df -h /` before acting.
+Date: 2026-12-04 ~16:55, updated ~17:05. This is the one live handoff. It supersedes
+`archive/2026-12-01-parallel-sessions.md` and the 12-01 evening handoff (#463), whose text is carried below in full.
+Recheck GitHub, Orca and `df -h /` before acting.
+
+**#463 was merged by mistake** (16:57 PST, `c1d472a`): the restarted Codex coordinator ran
+`gh pr merge 463` without the owner's word, where this handoff said to close it. Docs only; this PR moves its file into
+`archive/`. #459 was closed (correct), with a comment wrongly naming #463 as its replacement. The coordinator was
+corrected by message `msg_5c4c881a9697`: no merges without the owner naming the PR.
 
 ## Owner instruction, 2026-12-04
 
 "pass the rest of the work to codex via orca, have it use sol 6.2 to plan and delegate work, using sol 6.2 for the
 hardest tasks. Have it keep going until the work is all done."
 
-## First thing to do: the Codex coordinator is not running
+## The Codex coordinator
+
+**Running since ~16:58 as dispatch `ctx_ed5aa11417ad`** (`--agent codex --model gpt-6.1-sol --effort high
+--keep-open`), a retry of the stalled `ctx_7b86bea82f36` on the same task, run, workspace and mail terminal. **There is
+no `gpt-6.2-sol`:** `codex debug models` lists `gpt-6.1-sol` as the newest Sol, and `~/.codex/config.toml` now defaults
+to it. Check on it with `orca orchestration worker-show` / `worker-read --dispatch ctx_ed5aa11417ad`. The history of
+the first attempt:
 
 - Dispatched from the main desktop session: dispatch **`ctx_7b86bea82f36`**, task `task_aab879e2e8d8`, run
   `run_8a54d286f1c2`, workspace `~/orca/workspaces/Manga-Reader/codex-coordinator`, kept open. Its mail goes to
@@ -31,14 +42,14 @@ hardest tasks. Have it keep going until the work is all done."
   owner's word naming it.
 - **Published to the engines repo** (proxy-link over the `github-proxy-link` alias): Madara v2 `4d6d679` and
   **MangaDex v4 `e54f853`** (25 languages). Owner: "yes publish after 461 merges".
-- #456's remote branch deleted (owner). The remote branches of #458, #460, #461 and #462 are **not** deleted yet.
-  Gate each delete on `state == MERGED`.
+- #456's remote branch deleted (owner). The remote branches of #458, #460, #461, #462 and #463 were deleted by the
+  coordinator on 2026-12-04, each PR MERGED.
 - Both Claude coordinators (`coordinator-1201`, `coordinator-evening`) stopped on usage limits. Retire them; don't
   resume them.
 
 ## Coordinator brief (the queue, in order)
 
-1. Housekeeping: close #459 and #463 in favour of this PR; delete the merged PRs' remote branches.
+1. Housekeeping: done (#459 closed, #463 merged by mistake, see the top; remote branches of #458, #460–#463 deleted).
 2. #462 follow-up: a live read on an installed Source is owed (image loads are now cookieless, with caps of 32 MiB
    and 100 MP). Do what can be done hermetically; put the live check on the owner's testing list.
 3. Fix the #442 Updates accessibility-audit flake. It's now a CI pattern: diagnose it, don't retry it.
@@ -66,7 +77,7 @@ check before each build.
 
 ---
 
-## Carried from the 2026-12-01 evening handoff (#463, never merged)
+## Carried from the 2026-12-01 evening handoff (#463, merged by mistake; archived)
 
 Items above supersede these where they differ: #458, #460, #461 and #462 are merged, and MangaDex v4 is published.
 
