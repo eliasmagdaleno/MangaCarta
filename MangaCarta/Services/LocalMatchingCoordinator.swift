@@ -98,10 +98,7 @@ final class LocalMatchingCoordinator {
         if let blocker = preflight.blockingWorkID {
             return .ownedByOtherWork(title: works.work(blocker)?.displayTitle ?? "")
         }
-        let key = ListingKey(candidate)
-        let ownerID = works.workId(for: key)
-        if ownerID == localID, !preflight.local.listings.contains(key) { return .linkable }
-        guard let ownerID else { return .linkable }
+        guard let ownerID = works.workId(for: ListingKey(candidate)) else { return .linkable }
         let canonicalOwner = works.canonicalWorkID(ownerID)
         if canonicalOwner == localID || canonicalOwner == preflight.survivorID { return .alreadyLinked }
         return .ownedByOtherWork(title: works.work(ownerID)?.displayTitle ?? "")

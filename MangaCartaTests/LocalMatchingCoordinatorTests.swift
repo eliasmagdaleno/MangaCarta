@@ -100,6 +100,7 @@ final class LocalMatchingCoordinatorTests: XCTestCase {
             progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
         let ids = ExternalIDs(mal: 606, anilist: 706)
         XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ids, remoteListing: remote), .confirmed(local))
+        XCTAssertEqual(coordinator.listingOwnership(localWorkID: local, ids: ids, candidate: remote), .alreadyLinked)
         XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ids, remoteListing: remote), .confirmed(local))
         XCTAssertEqual(store.record(for: local)?.remoteListing, ListingKey(remote))
         XCTAssertEqual(store.record(for: local)?.introducedAniListID, 706)
