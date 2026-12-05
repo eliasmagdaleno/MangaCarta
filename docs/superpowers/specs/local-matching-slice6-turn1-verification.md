@@ -1,5 +1,8 @@
 # Local matching slice 6, turn 1 verification
 
+Review follow-up: [retained incumbent identity probes](local-matching-slice6-retained-identity-probes.md)
+record a remaining owner approval gate beyond the passing cases documented below.
+
 Branch: `eliasmagdaleno/lm6-verify`, based on `db21b44` (`origin/main` at dispatch).
 Only requested commits `5ecd82b` and `5847f9e` were cherry-picked, becoming `35d035b`
 and `bba331b`; corrections are in `9066027` and `5c8cd4c`. Nothing was pushed.
