@@ -43,6 +43,16 @@
         "MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState",
         "MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride"
       ]
+    },
+    {
+      "id": "R5",
+      "description": "refuse an old match-introduced MAL id change by checking identity before projected undo",
+      "file": "MangaCarta/Services/WorkStore.swift",
+      "old": "let hasRetainedMALConflict = ids.mal != nil && local.externalIds.mal != nil && ids.mal != local.externalIds.mal",
+      "new": "let hasRetainedMALConflict = ids.mal != nil && works[localID]?.externalIds.mal != nil && ids.mal != works[localID]?.externalIds.mal",
+      "tests": [
+        "MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchToIncumbentReplacesIntroducedIDsAndIndexes"
+      ]
     }
   ]
 }

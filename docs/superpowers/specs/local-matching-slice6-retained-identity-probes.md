@@ -1,5 +1,7 @@
 # Slice 6 turn 1: retained incumbent identity probes
 
+Resolution: [Amendment 7 correction and proof](local-matching-slice6-retained-id-verification.md). The investigation below is the historical red baseline before the owner decision.
+
 Review follow-up against `91e2dc5` on `eliasmagdaleno/lm6-verify`, 2026-12-04.
 **Both focused probes reproduce a persisted identity mismatch. Turn 1 still has an
 owner product gate.** No production code or design decision was changed.
