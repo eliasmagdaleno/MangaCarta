@@ -117,14 +117,42 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 10))
         let chapter = app.buttons.matching(identifier: "updatesChapterLink").firstMatch
         XCTAssertTrue(chapter.waitForExistence(timeout: 10), "positive control: chapter rows loaded")
+        // Audit both terminal fixture states; loading has its own held-request audit.
+        XCTAssertTrue(app.buttons["updatesChaptersRetry"].waitForExistence(timeout: 10),
+                      "positive control: the second Work finished loading")
         XCTAssertTrue(app.buttons["Actions for Fixture Update Title"].exists)
         // Without the Dynamic Type check at first: it flags "Yesterday" when that heading sits
         // just above the tab bar, and not when the same heading is scrolled to mid-screen
-        // (checked 2026-11-26). "Today", the same component, passes. The scrolled audit
-        // below runs every check over the second section.
+        // (checked 2026-11-26). "Today", the same component, passes. The scrolled audits
+        // below together run every check over the second section.
         try audit(app, screen: "updates", types: Self.audited.subtracting(.dynamicType))
         app.swipeUp()
-        try audit(app, screen: "updates-scrolled")
+        // Dynamic Type changes the scroll geometry during the audit (#442: 100% before,
+        // 75% at the finding). Run it separately so element detection compares the same
+        // layout's pixels and accessibility frames. No additional audit type is excluded.
+        try audit(app, screen: "updates-scrolled", types: Self.audited.subtracting(.dynamicType))
+        try audit(app, screen: "updates-scrolled-dynamic-type", types: .dynamicType)
+    }
+
+    /// A slow Source keeps visible placeholders on screen. They belong to the same
+    /// accessible loading element as the progress row, rather than becoming hidden text.
+    func testUpdatesLoadingChaptersAreAccessible() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-updates-state", "updates-screen", "-uitest-hold-update-chapters"]
+        app.launch()
+        app.tabBars.buttons["Library"].tap()
+        let entry = app.buttons["libraryUpdatesEntry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "updatesChapterLink").firstMatch.waitForExistence(timeout: 10))
+        let loading = app.descendants(matching: .any).matching(identifier: "updatesChaptersLoading").firstMatch
+        XCTAssertTrue(loading.waitForExistence(timeout: 10))
+        app.swipeUp()
+        XCTAssertTrue(loading.isHittable)
+        XCTAssertEqual(loading.label, "Loading 1 new chapter for Second Fixture Title")
+        XCTAssertGreaterThan(loading.frame.height, 44,
+                             "The loading element covers the placeholder as well as the progress row")
+        try audit(app, screen: "updates-loading", types: .elementDetection)
     }
 
     /// Fails once per finding, naming the screen and element, and attaches the screen so a
@@ -137,8 +165,16 @@ final class AccessibilityAuditUITests: XCTestCase {
         add(shot)
         try app.performAccessibilityAudit(for: types) { issue in
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
-            XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
-            return true
+            let diagnostics = XCTAttachment(string: """
+                Audit type: \(issue.auditType.rawValue)
+                \(issue.detailedDescription)
+                \(app.debugDescription)
+                """)
+            diagnostics.name = "a11y-\(screen)-finding"
+            diagnostics.lifetime = .keepAlways
+            self.add(diagnostics)
+            XCTFail("[\(screen)] \(issue.compactDescription): \(element). \(issue.detailedDescription)")
+            return false
         }
     }
 }

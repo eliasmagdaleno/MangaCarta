@@ -460,15 +460,18 @@ private struct UpdatesWorkGroup: View {
                         .frame(minHeight: 44)
                 }
             case .loading?, nil:
-                ForEach(group.ordinals, id: \.self) { ordinal in
-                    ordinalRow(ordinal, detail: nil)
-                }
-                .accessibilityHidden(true)
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Loading chapters")
-                        .font(.footnote)
-                        .foregroundStyle(Ink.secondary)
+                // The single loading element covers the visible placeholders too. Hiding
+                // those rows left their text outside any accessible frame while fetching.
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(group.ordinals, id: \.self) { ordinal in
+                        ordinalRow(ordinal, detail: nil)
+                    }
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Loading chapters")
+                            .font(.footnote)
+                            .foregroundStyle(Ink.secondary)
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Loading \(newText) for \(summary.displayManga.title)")

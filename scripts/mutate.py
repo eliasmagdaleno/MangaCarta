@@ -184,9 +184,12 @@ class SwiftRunner:
         log("    test-without-building %.0fs" % secs)
         if code is None:
             return Outcome(ERROR, "tests timed out (log: %s)" % logf)
-        cases = self._cases(bundle)
-        if cases is None:
+        parsed = self._cases(bundle)
+        if parsed is None:
             return Outcome(ERROR, "no readable .xcresult, xcodebuild exit %d (log: %s)" % (code, logf))
+        cases, infrastructure_failure = parsed
+        if infrastructure_failure:
+            return Outcome(ERROR, "Xcode reported a test runner infrastructure failure (log: %s)" % logf)
         failed = [n for n, r in cases if r == "Failed"]
         if failed:
             return Outcome(KILLED, failed=failed)
@@ -197,7 +200,7 @@ class SwiftRunner:
         return Outcome(SURVIVED)
 
     @staticmethod
-    def _cases(bundle: str) -> Optional[List[Tuple[str, str]]]:
+    def _cases(bundle: str) -> Optional[Tuple[List[Tuple[str, str]], bool]]:
         if not os.path.exists(bundle):
             return None
         proc = subprocess.run(["xcrun", "xcresulttool", "get", "test-results", "tests",
@@ -205,20 +208,30 @@ class SwiftRunner:
         if proc.returncode != 0:
             return None
         cases = []  # type: List[Tuple[str, str]]
+        infrastructure_failure = False
 
-        def walk(nodes, trail):
+        def walk(nodes, trail, in_system_failures=False):
+            nonlocal infrastructure_failure
             for node in nodes or []:
                 kind, name = node.get("nodeType"), node.get("name", "?")
+                child_in_system_failures = in_system_failures or (
+                    kind == "Test Suite" and name == "System Failures")
+                if kind == "Test Suite" and name == "System Failures":
+                    infrastructure_failure = True
                 if kind == "Test Case":
                     # Swift Testing names are display strings; nodeIdentifier is the selector.
-                    ident = node.get("nodeIdentifier") or "/".join(trail + [name])
-                    cases.append((ident, node.get("result", "")))
+                    if not child_in_system_failures:
+                        ident = node.get("nodeIdentifier") or "/".join(trail + [name])
+                        cases.append((ident, node.get("result", "")))
                 else:
                     keep = kind in ("Unit test bundle", "UI test bundle", "Test Suite")
-                    walk(node.get("children"), trail + [name] if keep else trail)
+                    walk(node.get("children"), trail + [name] if keep else trail, child_in_system_failures)
 
-        walk(json.loads(proc.stdout).get("testNodes"), [])
-        return cases
+        try:
+            walk(json.loads(proc.stdout).get("testNodes"), [])
+        except (AttributeError, json.JSONDecodeError, TypeError):
+            return None
+        return cases, infrastructure_failure
 
 
 class WorkerRunner:
