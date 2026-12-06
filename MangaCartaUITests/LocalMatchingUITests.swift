@@ -104,6 +104,7 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Reading source: Fixture Source"].waitForExistence(timeout: 10))
 
         tapWhenHittable(app, app.buttons["unmatchLocalTitle"])
         let confirmation = app.buttons.matching(identifier: "unmatchLocalTitleConfirm").firstMatch

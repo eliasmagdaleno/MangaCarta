@@ -64,6 +64,14 @@
       "old": "    func combineSelection() { confirmMatchSelection(remoteListing: pendingRemoteListing, combine: true) }",
       "new": "    func combineSelection() { confirmMatchSelection(remoteListing: selectedListing, combine: true) }",
       "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSkipThenCombineKeepsRemoteListingNil"]
+    },
+    {
+      "id": "S9",
+      "description": "drop the selected Listing in sheet-to-coordinator wiring",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "old": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: remoteListing,",
+      "new": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: nil,",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testReadingSourceSelectsSameMALCopyExplicitly"]
     }
   ]
 }

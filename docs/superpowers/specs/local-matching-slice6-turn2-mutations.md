@@ -12,5 +12,6 @@ The configuration is `local-matching-slice6-turn2-mutations.json`. Static matchi
 | S6 | The view model accepts direct selection of a disabled Listing | `testOwnershipRowsStayVisibleDisabledWithSpecificReasons`: attempts to select owned, linked, and retained-conflict rows leave selection nil and make no confirmation. |
 | S7 | A late search completion repopulates rows after Skip or candidate change | `testSkipDuringPendingSearchIgnoresLateCompletion`: the continuation completes after Skip and source rows remain empty. |
 | S8 | Combine reuses a visually selected Listing after Skip | `testSkipThenCombineKeepsRemoteListingNil`: initial Skip receives nil and the approved Combine call also receives nil. |
+| S9 | The sheet drops the selected Listing before coordinator confirmation | `LocalMatchingUITests/testReadingSourceSelectsSameMALCopyExplicitly`: after explicit copy selection and confirmation, detail metadata shows `Reading source: Fixture Source`. |
 
-The new UI test verifies source-step labels, no preselection, accessibility audit, explicit selection, and the successful confirmation screen. It does not yet prove the persisted Listing link; turn 3's Read-on integration test must cover that evidence before the combined feature is presented as fully verified.
+The new UI test verifies source-step labels, no preselection, accessibility audit, explicit selection, the successful confirmation screen, and the linked Source shown in detail metadata. Turn 3's Read-on integration test still needs to cover navigation and relaunch restoration.
