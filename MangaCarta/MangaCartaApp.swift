@@ -675,7 +675,13 @@ struct FailingUpdatesUITestSource: MangaSource {
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
     func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
     func mangaDetail(id: String) async throws -> MangaDetail { throw URLError(.notConnectedToInternet) }
-    func chapters(mangaId: String) async throws -> [Chapter] { throw URLError(.notConnectedToInternet) }
+    func chapters(mangaId: String) async throws -> [Chapter] {
+        if ProcessInfo.processInfo.arguments.contains("-uitest-hold-update-chapters") {
+            // Keep this Work loading until the test ends, independent of machine speed.
+            try await Task.sleep(for: .seconds(3_600))
+        }
+        throw URLError(.notConnectedToInternet)
+    }
     func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
 }
 
