@@ -6,6 +6,7 @@
   "groups": {
     "a/b": "Group A",
     "b/c": "Group B",
+    "c": "Group C",
     "proxy": "Proxy Group"
   },
   "chapters": {
@@ -37,7 +38,7 @@
     "a/b": {
       "title": "Collision one",
       "groups": {
-        "b/c": [
+        "c": [
           "https://pages.public.example/collision-one.jpg"
         ]
       }

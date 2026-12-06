@@ -37,7 +37,8 @@ were used directly. The engine is independently implemented for the MangaCarta H
 
 ## Synthetic cases and publication gates
 
-`synthetic-series.json` supplies split groups, a leading-zero chapter key, keys containing `/`,
+`synthetic-series.json` supplies split groups, a leading-zero chapter key, chapter/group pairs
+`a/b` + `c` and `a` + `b/c` that would collide if joined with `/`,
 mixed string/`{src}` pages, two public undeclared asset origins, and a `/proxy/api/` path.
 Tests change responses in memory for malformed pages, insecure/credential-bearing assets, path escapes,
 ordinary-text search, HTTP failures, and alternate configured origins.

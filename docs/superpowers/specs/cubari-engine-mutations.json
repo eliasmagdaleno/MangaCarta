@@ -200,6 +200,16 @@
       "tests": [
         "MangaCartaTests/CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy"
       ]
+    },
+    {
+      "id": "C21",
+      "description": "opaque chapter identity joins keys with a collision-prone slash delimiter",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "return \"c1:\" + encode(JSON.stringify([value.kind, value.slug, chapterKey, groupKey]));",
+      "new": "return \"c1:\" + encode([value.kind, value.slug, chapterKey, groupKey].join(\"/\"));",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits"
+      ]
     }
   ]
 }

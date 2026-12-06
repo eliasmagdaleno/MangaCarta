@@ -330,11 +330,10 @@ final class CubariEngineTests: XCTestCase {
         let other = try await source.pageURLs(chapterId: alternate.id, preferDataSaver: true)
         XCTAssertEqual(first.map(\.absoluteString), ["https://pages.public.example/first.jpg", "https://other.public.example/second.webp"])
         XCTAssertEqual(other.map(\.absoluteString), ["https://pages.public.example/alternate.jpg"])
-        for number in ["1", "a/b", "a"] {
+        for (number, filename) in [("1", "distinct.jpg"), ("a/b", "collision-one.jpg"), ("a", "collision-two.jpg")] {
             let chapter = try XCTUnwrap(chapters.first { $0.number == number })
             let pages = try await source.pageURLs(chapterId: chapter.id, preferDataSaver: false)
-            XCTAssertEqual(pages.count, 1)
-            XCTAssertFalse(pages[0].absoluteString.contains("alternate"))
+            XCTAssertEqual(pages.map(\.absoluteString), ["https://pages.public.example/" + filename])
         }
     }
 
