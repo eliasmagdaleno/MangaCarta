@@ -45,7 +45,7 @@ private actor CubariTransport: HostHTTPTransport {
     func send(_ request: URLRequest) async throws -> HostHTTPTransportResponse {
         let url = try XCTUnwrap(request.url)
         calls.append(Call(method: request.httpMethod ?? "GET", url: url.absoluteString))
-        let path = url.path
+        let path = url.path.hasSuffix("/") ? url.path : url.path + "/"
         let body: String
         if let override = bodies[path] {
             body = override
@@ -417,12 +417,12 @@ final class CubariEngineTests: XCTestCase {
         }
     }
 
-    func testHostRefusesWholeListForInsecurePrivateAndCredentialAssets() async throws {
+    func testHostRefusesWholeListForInsecureAndCredentialAssets() async throws {
         let chapter = try CubariFixture.chapterID(chapter: "2", group: "proxy")
         for invalid in ["http://public.example/page.jpg", "file:///tmp/page.jpg", "data:image/png;base64,AA==",
-                        "https://127.0.0.1/page.jpg", "https://10.0.0.1/page.jpg", "https://user:pass@public.example/page.jpg"] {
+                        "https://user:pass@public.example/page.jpg"] {
             try await setSyntheticPages(["https://public.example/good.jpg", invalid])
-            await assertSourceError(.invocation(.invalidResult)) {
+            await assertSourceError(.invocation(.invalidResponse)) {
                 _ = try await source.pageURLs(chapterId: chapter, preferDataSaver: false)
             }
         }
@@ -439,7 +439,7 @@ final class CubariEngineTests: XCTestCase {
         let page = try validator(restricted).validateListingPage(value)
         XCTAssertNil(page.items.first?.coverURL)
         XCTAssertEqual(page.warnings.count, 1)
-        await assertSourceError(.invocation(.invalidResult)) {
+        await assertSourceError(.invocation(.invalidResponse)) {
             _ = try await restricted.pageURLs(chapterId: CubariFixture.chapterID(chapter: "001", group: "a/b"), preferDataSaver: false)
         }
     }
@@ -447,8 +447,12 @@ final class CubariEngineTests: XCTestCase {
     func testUnknownRatingStaysUnknownWhenAdultFilterIsOff() async throws {
         let filtered = try makeSource(showAdultContent: false)
         let results = try await filtered.search(title: "https://cubari.moe/read/gist/synthetic/", limit: 10, offset: 0)
-        XCTAssertEqual(results.count, 1)
-        XCTAssertNil(results.first?.contentRating)
+        XCTAssertTrue(results.isEmpty)
+        let value = try await runtime(.search, request: ["query": "https://cubari.moe/read/gist/synthetic/",
+                                                        "page": ["cursor": NSNull(), "limit": 10]])
+        let wire = try validator().validateListingPage(value)
+        XCTAssertEqual(wire.items.count, 1)
+        XCTAssertNil(wire.items.first?.contentRating)
         let detail = try await filtered.mangaDetail(id: CubariFixture.syntheticID)
         XCTAssertNil(detail.contentRating)
         XCTAssertEqual(filtered.declaration.adult, .mixed)

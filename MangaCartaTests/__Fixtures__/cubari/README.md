@@ -39,7 +39,7 @@ were used directly. The engine is independently implemented for the MangaCarta H
 
 `synthetic-series.json` supplies split groups, a leading-zero chapter key, keys containing `/`,
 mixed string/`{src}` pages, two public undeclared asset origins, and a `/proxy/api/` path.
-Tests change responses in memory for malformed pages, private/insecure assets, path escapes,
+Tests change responses in memory for malformed pages, insecure/credential-bearing assets, path escapes,
 ordinary-text search, HTTP failures, and alternate configured origins.
 
 `engine.js` is a byte-for-byte copy of the unpublished `cubari/engine.js` in
