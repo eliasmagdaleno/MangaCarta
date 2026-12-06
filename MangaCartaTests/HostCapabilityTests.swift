@@ -600,6 +600,24 @@ final class ImageCacheNetworkTests {
                                                         limit: ImageCache.maximumImageBytes))
     }
 
+    @Test("URLSession cancels a response that crosses the streamed image byte cap")
+    func realURLSessionEnforcesStreamedImageByteLimit() async throws {
+        let server = try LoopbackHTTPServer(body: Data("oversized".utf8), includeContentLength: false)
+        let port = try await server.start()
+        defer { server.stop() }
+        let fetcher = URLSessionDataFetcher(configuration: .ephemeral,
+                                            redirectHandler: { _ in nil },
+                                            maxResponseBytes: 4)
+
+        do {
+            _ = try await fetcher.fetch(URLRequest(
+                url: try #require(URL(string: "http://127.0.0.1:\(port)/image"))))
+            Issue.record("oversized streamed response unexpectedly succeeded")
+        } catch let error as URLError {
+            #expect(error.code == .dataLengthExceedsMaximum)
+        }
+    }
+
     @Test("A private or missing connected peer never reaches image decoding")
     func rejectsUntrustedPeerBeforeDecode() async {
         for peer in ["10.0.0.5", nil] as [String?] {
@@ -1453,16 +1471,21 @@ private final class LoopbackHTTPServer {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "HostCapabilityTests.loopback")
     private let respondsImmediately: Bool
+    private let body: Data
+    private let includeContentLength: Bool
     private var connections: [NWConnection] = []
     /// What the server saw, in order. Read on `queue`; printed when a fetch loses its
     /// connection, so a rare flake says whether this side accepted, read, and answered.
     private var log: [String] = []
 
-    init(respondsImmediately: Bool = true) throws {
+    init(respondsImmediately: Bool = true, body: Data = Data("ok".utf8),
+         includeContentLength: Bool = true) throws {
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
         listener = try NWListener(using: parameters)
         self.respondsImmediately = respondsImmediately
+        self.body = body
+        self.includeContentLength = includeContentLength
     }
 
     func start() async throws -> UInt16 {
@@ -1503,11 +1526,13 @@ private final class LoopbackHTTPServer {
     }
 
     private func respond(_ connection: NWConnection) {
-        let body = "ok"
-        let response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n\(body)"
+        let lengthHeader = includeContentLength ? "Content-Length: \(body.count)\r\n" : ""
+        let header = Data("HTTP/1.1 200 OK\r\n\(lengthHeader)Connection: close\r\n\r\n".utf8)
+        var response = header
+        response.append(body)
         connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, isComplete, error in
             self?.log.append("received \(data?.count ?? 0) bytes, complete \(isComplete), error \(String(describing: error))")
-            connection.send(content: Data(response.utf8), completion: .contentProcessed { error in
+            connection.send(content: response, completion: .contentProcessed { error in
                 self?.log.append("sent, error \(String(describing: error))")
                 self?.connections.removeAll { $0 === connection }
                 connection.cancel()

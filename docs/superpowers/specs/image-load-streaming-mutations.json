@@ -1,0 +1,13 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "IMG1",
+      "description": "disable streamed response byte enforcement",
+      "file": "MangaCarta/Services/URLSessionDataFetcher.swift",
+      "old": "if let maxResponseBytes,\n               Self.exceedsByteLimit(currentBytes: state.data.count,\n                                     incomingBytes: data.count, limit: maxResponseBytes) {",
+      "new": "if let maxResponseBytes = Optional<Int>.none,\n               Self.exceedsByteLimit(currentBytes: state.data.count,\n                                     incomingBytes: data.count, limit: maxResponseBytes) {",
+      "tests": ["MangaCartaTests/ImageCacheNetworkTests/realURLSessionEnforcesStreamedImageByteLimit()"]
+    }
+  ]
+}
