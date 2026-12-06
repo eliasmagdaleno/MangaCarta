@@ -170,6 +170,8 @@ final class CubariEngineTests: XCTestCase {
         XCTAssertEqual(bundle["version"] as? Int, 1)
         XCTAssertEqual(source.declaration.engine, "cubari")
         XCTAssertEqual(source.declaration.adult, .mixed)
+        XCTAssertEqual(source.declaration.languages.mode, .fixed)
+        XCTAssertEqual(source.declaration.languages.tags, ["und"])
         XCTAssertTrue(source.declaration.network.openAssetOrigins)
         XCTAssertNil(source.declaration.network.imageLoadReports)
         XCTAssertEqual(source.declaration.network.httpOrigins, ["https://cubari.moe"])
