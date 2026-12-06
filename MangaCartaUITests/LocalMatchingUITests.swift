@@ -17,6 +17,7 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9101)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
         let combine = app.alerts["Combine Works?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
         combine.buttons["Combine"].tap()
@@ -28,6 +29,7 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9102)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
         let refusal = app.staticTexts["This title already uses a different MyAnimeList entry. Its current match has been kept."]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5))
         for _ in 0..<4 where !refusal.isHittable { app.swipeDown() }
@@ -48,6 +50,7 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9101)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
         let warning = app.alerts["Combine Works?"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         XCTAssertTrue(warning.staticTexts[combineWarning].exists)
@@ -61,6 +64,7 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9101)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
         let combine = app.alerts["Combine Works?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
         XCTAssertTrue(combine.staticTexts[combineWarning].exists)
@@ -96,6 +100,7 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9102)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
@@ -108,6 +113,30 @@ final class LocalMatchingUITests: XCTestCase {
         ].exists)
         confirmation.tap()
         XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 10))
+    }
+
+    func testReadingSourceSelectsSameMALCopyExplicitly() throws {
+        let app = launch()
+        openLocalWork(app)
+        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        selectCandidate(app, id: 9102)
+        app.swipeUp()
+        app.buttons["Use this match"].tap()
+
+        let copy = app.buttons["localMatchSourceRow-local-matching-fixture-reading-copy-same-9102"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10))
+        XCTAssertTrue(copy.label.contains("Alternate provider copy"), copy.label)
+        XCTAssertTrue(copy.label.contains("Fixture Source"), copy.label)
+        XCTAssertTrue(copy.label.contains("Same MyAnimeList entry"), copy.label)
+        XCTAssertEqual(copy.value as? String, "Not selected")
+        try audit(app, screen: "local-match-reading-source")
+
+        copy.tap()
+        XCTAssertEqual(copy.value as? String, "Selected")
+        app.buttons["localMatchSourceUse"].tap()
+        XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
     }
 
     private func launch(accessibilitySize: Bool = false) -> XCUIApplication {

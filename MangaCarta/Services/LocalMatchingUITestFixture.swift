@@ -68,7 +68,18 @@ private struct LocalMatchingFixtureSource: MangaSource {
     let name = "Fixture Source"
     let publishesExternalIds = true
 
-    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] {
+        [
+            Manga(id: "reading-copy-same-9101", sourceId: id, title: "Provider title copy",
+                  description: "", status: "ongoing", year: nil, coverURL: nil, malId: 9101),
+            Manga(id: "reading-copy-same-9102", sourceId: id, title: "Alternate provider copy",
+                  description: "", status: "ongoing", year: nil, coverURL: nil, malId: 9102),
+            Manga(id: "reading-copy-idless", sourceId: id, title: "Unlinked title copy",
+                  description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil),
+            Manga(id: "reading-copy-different", sourceId: id, title: "Different MAL copy",
+                  description: "", status: "ongoing", year: nil, coverURL: nil, malId: 9999)
+        ]
+    }
     func mangaDetail(id: String) async throws -> MangaDetail {
         MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
     }
