@@ -46,7 +46,7 @@ ordinary-text search, HTTP failures, and alternate configured origins.
 `/Users/eliasmagdaleno/mangacarta-sources-cubari`; `index.json` contains only its bundle.
 No remote Source or repository is bundled or registered in the app.
 
-The declaration's **fixed `["und"]` language is provisional and awaits owner approval**.
+The owner approved the declaration's **fixed `["und"]` language** for this slice on 2026-12-06.
 Cubari gists can contain any language and the captured API carries no language metadata;
 the engine therefore omits chapter language. This makes no claim that a gist is English.
 The **production Featured list is empty and awaits owner curation**. Tests inject links
