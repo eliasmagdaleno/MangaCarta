@@ -17,68 +17,74 @@ private final class LocalMatchDelivery: MALProgressDelivering, @unchecked Sendab
 }
 
 final class LocalMatchingCoordinatorTests: XCTestCase {
-    @MainActor func testProbeChangeMatchAfterCombineToUnownedIDKeepsWorkAndRecordConsistent() throws {
-        let dir = makeTestDirectory("LocalMatchRetainedIdentityUnownedProbe")
-        let works = WorkStore(directory: dir)
-        let incumbent = works.mint(from: manga("incumbent-a", mal: 801))
-        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
-        let store = LocalMatchStore(directory: dir)
-        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
-            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
-        XCTAssertEqual(coordinator.confirm(localWorkID: local,
-            ids: ExternalIDs(mal: 801, anilist: nil), combine: true), .confirmed(incumbent))
-        XCTAssertNil(store.record(for: incumbent)?.introducedMalID)
-        XCTAssertNil(works.workId(externalId: ExternalIDs(mal: 802, anilist: nil)))
-
-        let result = coordinator.confirm(localWorkID: incumbent, ids: ExternalIDs(mal: 802, anilist: nil))
-        guard case .confirmed(let live) = result else { return XCTFail("probe did not confirm: \(result)") }
-        works.flush()
-        let restoredWorks = WorkStore(directory: dir)
-        let restoredRecord = try XCTUnwrap(LocalMatchStore(directory: dir).record(for: live))
-        let restoredWork = try XCTUnwrap(restoredWorks.work(live))
-        XCTAssertEqual(live, incumbent)
-        XCTAssertEqual(restoredWork.externalIds.mal, 801)
-        XCTAssertEqual(restoredRecord.malID, 802)
-        XCTAssertEqual(restoredRecord.status, .confirmed)
-        XCTAssertEqual(restoredWorks.canonicalWorkID(local), incumbent)
-        XCTAssertNil(restoredWorks.workId(externalId: ExternalIDs(mal: 802, anilist: nil)))
-        XCTAssertEqual(restoredWork.externalIds.mal, restoredRecord.malID,
-                       "Successful Change match must not persist Work MAL A=801 with confirmed record MAL B=802")
+    @MainActor func testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState() throws {
+        try assertRetainedIncumbentMALRefusal(candidateOwned: false)
     }
 
-    @MainActor func testProbeChangeMatchAfterCombineToOwnedIDKeepsWorkAndRecordConsistent() throws {
-        let dir = makeTestDirectory("LocalMatchRetainedIdentityOwnedProbe")
-        let works = WorkStore(directory: dir)
-        let incumbent = works.mint(from: manga("incumbent-a", mal: 803))
-        let other = works.mint(from: manga("incumbent-b", source: "other", mal: 804))
-        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
-        let store = LocalMatchStore(directory: dir)
-        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
-            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
-        XCTAssertEqual(coordinator.confirm(localWorkID: local,
-            ids: ExternalIDs(mal: 803, anilist: nil), combine: true), .confirmed(incumbent))
-        XCTAssertNil(store.record(for: incumbent)?.introducedMalID)
-        let before = store.record(for: incumbent)
-        guard case .combineRequired(let owner, _) = coordinator.confirm(localWorkID: incumbent,
-            ids: ExternalIDs(mal: 804, anilist: nil)) else { return XCTFail("probe expected existing Combine prompt") }
-        XCTAssertEqual(owner, other)
-        XCTAssertEqual(store.record(for: incumbent), before)
+    @MainActor func testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride() throws {
+        try assertRetainedIncumbentMALRefusal(candidateOwned: true)
+    }
 
-        let result = coordinator.confirm(localWorkID: incumbent, ids: ExternalIDs(mal: 804, anilist: nil), combine: true)
-        guard case .confirmed(let live) = result else { return XCTFail("probe did not confirm: \(result)") }
+    @MainActor private func assertRetainedIncumbentMALRefusal(candidateOwned: Bool) throws {
+        let dir = makeTestDirectory(candidateOwned ? "LocalMatchRetainedOwnedRefusal" : "LocalMatchRetainedUnownedRefusal")
+        let works = WorkStore(directory: dir)
+        let originalMAL = candidateOwned ? 803 : 801
+        let requestedMAL = originalMAL + 1
+        let incumbent = works.mint(from: manga("incumbent-a", mal: originalMAL))
+        let other = candidateOwned ? works.mint(from: manga("incumbent-b", source: "other", mal: requestedMAL)) : nil
+        let localListing = manga("local", source: LocalSource.sourceID)
+        let local = works.mint(from: localListing)
+        let oldRemote = manga("old-remote", source: "remote")
+        let newRemote = manga("new-remote", source: "new-remote")
+        let store = LocalMatchStore(directory: dir)
+        let outbox = MALProgressOutbox(directory: dir)
+        var notifications = 0
+        var metadataRequests = 0
+        let coordinator = LocalMatchingCoordinator(works: works, matches: store,
+            progress: progressCoordinator(outbox: outbox, works: works),
+            metadataChanged: { _ in notifications += 1 }, requestMetadata: { _ in metadataRequests += 1 })
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: originalMAL, anilist: nil),
+                                           remoteListing: oldRemote, combine: true), .confirmed(incumbent))
+        let previous = try XCTUnwrap(store.record(for: incumbent))
+        XCTAssertNil(previous.introducedMalID)
+        try outbox.enqueue(userID: 7, mangaID: originalMAL, desiredProgress: 4,
+                           completedAt: Date(timeIntervalSince1970: 1), workID: local)
+        try outbox.defer(userID: 7, workID: local, desiredProgress: 5, completedAt: Date(timeIntervalSince1970: 2))
+        try outbox.enqueue(userID: 7, mangaID: originalMAL + 1000, desiredProgress: 3,
+                           completedAt: Date(timeIntervalSince1970: 3), workID: incumbent)
+        try outbox.enqueue(userID: 8, mangaID: originalMAL, desiredProgress: 2,
+                           completedAt: Date(timeIntervalSince1970: 4), workID: local)
         works.flush()
-        let restoredWorks = WorkStore(directory: dir)
-        let restoredRecord = try XCTUnwrap(LocalMatchStore(directory: dir).record(for: live))
-        let restoredWork = try XCTUnwrap(restoredWorks.work(live))
-        XCTAssertEqual(live, incumbent)
-        XCTAssertEqual(restoredWork.externalIds.mal, 803)
-        XCTAssertEqual(restoredRecord.malID, 804)
-        XCTAssertEqual(restoredRecord.status, .confirmed)
-        XCTAssertEqual(restoredWorks.canonicalWorkID(local), incumbent)
-        XCTAssertEqual(restoredWorks.canonicalWorkID(other), other)
-        XCTAssertEqual(restoredWorks.workId(externalId: ExternalIDs(mal: 804, anilist: nil)), other)
-        XCTAssertEqual(restoredWork.externalIds.mal, restoredRecord.malID,
-                       "Approved Combine still persists Work MAL A=803 with confirmed record MAL B=804 on A's Work")
+        let before = try persistedMatchingState(at: dir)
+        let expectedSummary = outbox.summary(userID: 7)
+        let requestedIDs = ExternalIDs(mal: requestedMAL, anilist: nil)
+        let ownership = coordinator.listingOwnership(localWorkID: local, ids: requestedIDs, candidate: newRemote)
+        XCTAssertNotEqual(ownership, .linkable)
+        XCTAssertNotEqual(ownership, .alreadyLinked)
+        XCTAssertFalse(works.canConfirmExternalIds(requestedIDs, on: incumbent, linking: newRemote))
+        let refusal = "This title already uses a different MyAnimeList entry. Its current match has been kept."
+
+        for combine in [false, true] {
+            XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: requestedIDs,
+                                               remoteListing: newRemote, combine: combine), .failed(refusal))
+            works.flush()
+            XCTAssertEqual(try persistedMatchingState(at: dir), before)
+            let restoredWorks = WorkStore(directory: dir)
+            XCTAssertEqual(restoredWorks.canonicalWorkID(local), incumbent)
+            XCTAssertEqual(restoredWorks.work(incumbent)?.externalIds.mal, originalMAL)
+            XCTAssertEqual(restoredWorks.workId(externalId: ExternalIDs(mal: originalMAL, anilist: nil)), incumbent)
+            XCTAssertEqual(restoredWorks.workId(externalId: requestedIDs), other)
+            XCTAssertEqual(restoredWorks.workId(for: ListingKey(localListing)), incumbent)
+            XCTAssertEqual(restoredWorks.workId(for: ListingKey(oldRemote)), incumbent)
+            XCTAssertNil(restoredWorks.workId(for: ListingKey(newRemote)))
+            XCTAssertEqual(LocalMatchStore(directory: dir).record(for: incumbent), previous)
+            let restoredOutbox = MALProgressOutbox(directory: dir)
+            XCTAssertEqual(restoredOutbox.summary(userID: 7), expectedSummary)
+            XCTAssertEqual(restoredOutbox.summary(userID: 8).pending, 1)
+            XCTAssertEqual(restoredOutbox.nextEligible(userID: 7, at: .distantFuture)?.workID, local)
+            XCTAssertEqual(notifications, 1)
+            XCTAssertEqual(metadataRequests, 1)
+        }
     }
 
     @MainActor func testChangeMatchFindsIncumbentAfterRemovingOldIdentity() throws {

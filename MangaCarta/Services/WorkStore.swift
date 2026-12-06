@@ -370,7 +370,8 @@ final class WorkStore: ObservableObject {
         let local: Work
         let survivorID: WorkID
         let blockingWorkID: WorkID?
-        var canConfirm: Bool { blockingWorkID == nil }
+        let hasRetainedMALConflict: Bool
+        var canConfirm: Bool { blockingWorkID == nil && !hasRetainedMALConflict }
     }
 
     /// Projects the existing match's undo without mutating Works, indexes or aliases.
@@ -402,7 +403,10 @@ final class WorkStore: ObservableObject {
            owner != survivorID && owner != localID {
             blockingWorkID = owner
         }
-        return ConfirmationPreflight(local: local, survivorID: survivorID, blockingWorkID: blockingWorkID)
+        // Amendment 7 preserves a MAL identity that survives the previous match's undo.
+        let hasRetainedMALConflict = ids.mal != nil && local.externalIds.mal != nil && ids.mal != local.externalIds.mal
+        return ConfirmationPreflight(local: local, survivorID: survivorID, blockingWorkID: blockingWorkID,
+                                     hasRetainedMALConflict: hasRetainedMALConflict)
     }
 
     /// Removes provider IDs from the canonical Work while retaining its identity and

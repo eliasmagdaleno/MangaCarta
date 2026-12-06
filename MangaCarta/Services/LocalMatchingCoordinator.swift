@@ -5,6 +5,7 @@ final class LocalMatchingCoordinator {
     enum ListingOwnership: Equatable {
         case linkable
         case alreadyLinked
+        case conflictingRetainedMALID
         case ownedByOtherWork(title: String)
     }
 
@@ -43,9 +44,9 @@ final class LocalMatchingCoordinator {
         if let listing = remoteListing, !sourceAvailable(listing.sourceId) {
             return .failed("That reading source is unavailable. Try again later.")
         }
-        guard let preflight = preflight(ids, on: localID, linking: remoteListing, undoing: previousRecord),
-              preflight.canConfirm else {
-            return .failed("Couldn’t link that reading source. Try again.")
+        let projected = preflight(ids, on: localID, linking: remoteListing, undoing: previousRecord)
+        guard let preflight = projected, preflight.canConfirm else {
+            return .failed(preflightFailureMessage(projected))
         }
         let incumbent = preflight.survivorID
         if incumbent != localID, !combine {
@@ -95,6 +96,7 @@ final class LocalMatchingCoordinator {
         guard let preflight = preflight(ids, on: localID, linking: candidate, undoing: previousRecord) else {
             return .ownedByOtherWork(title: "")
         }
+        if preflight.hasRetainedMALConflict { return .conflictingRetainedMALID }
         if let blocker = preflight.blockingWorkID {
             return .ownedByOtherWork(title: works.work(blocker)?.displayTitle ?? "")
         }
@@ -113,6 +115,13 @@ final class LocalMatchingCoordinator {
         removeConfirmedMatch(record, from: live)
         matches.markUnmatched(workID: live, at: date)
         return nil
+    }
+
+    private func preflightFailureMessage(_ preflight: WorkStore.ConfirmationPreflight?) -> String {
+        if preflight?.hasRetainedMALConflict == true {
+            return "This title already uses a different MyAnimeList entry. Its current match has been kept."
+        }
+        return "Couldn’t link that reading source. Try again."
     }
 
     private func removeConfirmedMatch(_ record: LocalMatchRecord, from live: WorkID) {

@@ -10,6 +10,35 @@ final class LocalMatchingUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    func testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch() {
+        let app = launch()
+        openLocalWork(app)
+        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        selectCandidate(app, id: 9101)
+        app.swipeUp()
+        app.buttons["Use this match"].tap()
+        let combine = app.alerts["Combine Works?"]
+        XCTAssertTrue(combine.waitForExistence(timeout: 5))
+        combine.buttons["Combine"].tap()
+        XCTAssertTrue(app.staticTexts["Already matched; combined with your existing title."].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Matched to Provider title"].waitForExistence(timeout: 10))
+
+        tapWhenHittable(app, app.buttons["changeLocalMatch"])
+        selectCandidate(app, id: 9102)
+        app.swipeUp()
+        app.buttons["Use this match"].tap()
+        let refusal = app.staticTexts["This title already uses a different MyAnimeList entry. Its current match has been kept."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !refusal.isHittable { app.swipeDown() }
+        XCTAssertTrue(refusal.isHittable, "the refusal must be visible in the Match sheet")
+        XCTAssertFalse(app.alerts["Combine Works?"].exists)
+        XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
+        attach(app, name: "local-match-retained-mal-refusal")
+        tapWhenHittable(app, app.buttons["Cancel"])
+        XCTAssertTrue(app.staticTexts["Matched to Provider title"].waitForExistence(timeout: 10))
+    }
+
     func testExistingWorkShowsIrreversibleCombineWarning() throws {
         let app = launch(accessibilitySize: true)
         openLocalWork(app)

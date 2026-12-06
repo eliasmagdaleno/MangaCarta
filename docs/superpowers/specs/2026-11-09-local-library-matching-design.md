@@ -536,3 +536,18 @@ This revises Amendment 3, owner decision 2 and §6 for the remote-Listing slice.
    confirmed record (Amendment 2's rules, including removing its remote Listing and undelivered progress) before it
    writes the new one. The unmatch happens only after every refusal check has passed (Combine required, unavailable
    Source, failed preflight), so a refused Change match changes nothing.
+
+## Amendment 7 (2026-12-06)
+
+The owner decided that Change match must preserve an incumbent's pre-existing MAL identity. After projecting the
+old confirmation's undo under Amendment 2, if the Work retains MAL id A and the reader requests a different MAL id B,
+confirmation refuses before any write or Combine prompt. This applies whether B is unowned or belongs to another
+Work; approving Combine cannot override the refusal. The old match, Work, ids, Listings, aliases and progress remain
+unchanged, and no record naming B is saved. Listing ownership/preflight must agree that this candidate cannot be linked.
+The existing Match sheet error path displays the refusal; proposed wording for owner review is “This title already
+uses a different MyAnimeList entry. Its current match has been kept.”
+
+This refines Amendment 6 point 4 without weakening Amendment 2. Undo removes only ids introduced by the old
+confirmation, so those ids remain changeable. It cannot remove A when A predates confirmation. Allowing a new record
+for B in that state would contradict the Work's retained identity; replacing A would instead discard the incumbent
+identity that Amendment 2 protects. This decision concerns this MAL conflict only, not arbitrary provider-id replacement.

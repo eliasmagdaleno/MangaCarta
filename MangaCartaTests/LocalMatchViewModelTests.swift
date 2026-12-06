@@ -152,6 +152,23 @@ final class LocalMatchViewModelTests: XCTestCase {
         XCTAssertEqual(model.completionMessage, "Couldn’t save this match. Try again.")
     }
 
+    func testRetainedMALRefusalRemainsVisibleWithCandidatesAndNoCombineWarning() async {
+        let refusal = "This title already uses a different MyAnimeList entry. Its current match has been kept."
+        let model = LocalMatchViewModel(workID: id, work: fixtureWork,
+            evidence: LocalTitleEvidence(items: []), searchCandidates: { _ in [self.candidate()] },
+            confirm: { _, _, _, _, _ in .failed(refusal) })
+        await model.load()
+        model.select(73)
+        model.confirmSelection()
+
+        XCTAssertEqual(model.confirmation, .failed(refusal))
+        XCTAssertEqual(model.state, .results)
+        XCTAssertEqual(model.completionMessage, refusal)
+        XCTAssertNil(model.combineWarning)
+        XCTAssertEqual(model.selectedID, 73)
+        XCTAssertEqual(model.candidates.count, 1)
+    }
+
     private func item(_ series: String, title: String?) -> LocalItemRecord {
         LocalItemRecord(itemId: "local", title: "Local", sourceFilename: "filename.cbz", sha256: "",
                         byteSize: 1, importedAt: Date(), chapters: [],
