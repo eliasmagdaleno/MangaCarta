@@ -7,11 +7,11 @@
 [#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
 /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/RegistryInjectionTests.swift:52:52: warning: main actor-isolated static property 'injectedA' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
  23 | final class RegistryInjectionTests: XCTestCase {
- 24 | 
+ 24 |
  25 |     private static let injectedA = "injected-a"
     |                        `- note: static property declared here
  26 |     private static let injectedB = "injected-b"
- 27 | 
+ 27 |
     :
  50 |     /// is put first: a fresh registry falls back to `sources[0]` unless the persisted id is
  51 |     /// one it holds, which no real device's is.
@@ -36,7 +36,7 @@ MangaCarta.RepositorySettingsViewModel.showAdultSourcesKey:2:31: note: class pro
 1 | class RepositorySettingsViewModel {
 2 | @MainActor internal class let showAdultSourcesKey: String}
   |                               `- note: class property declared here
-3 | 
+3 |
 
 /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MALDetailStoreTests.swift:200:18: warning: weak variable 'weakViewModel' was never mutated; consider changing to 'let' constant [#VariableNeverMutated::WeakMutability]
 198 |                           status: "unknown", year: nil, coverURL: nil, malId: 2)

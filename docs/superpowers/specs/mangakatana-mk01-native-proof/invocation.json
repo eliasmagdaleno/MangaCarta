@@ -21,5 +21,6 @@
   "mutationOutcome": "1 killed, 0 survived, 0 equivalent, 0 error (of 1)",
   "restoredXcodebuildExit": 0,
   "runnerUnmodified": true,
-  "frameworkClassification": "MangaKatanaEngineTests inherits XCTestCase; all scoped cases are XCTest, no Swift Testing declarations."
+  "frameworkClassification": "MangaKatanaEngineTests inherits XCTestCase; all scoped cases are XCTest, no Swift Testing declarations.",
+  "logExcerptFormatting": "Trailing whitespace removed from baseline log excerpt; native JSON unmodified."
 }
