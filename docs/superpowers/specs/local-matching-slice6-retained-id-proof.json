@@ -1,0 +1,276 @@
+{
+  "sourceCommit": "adf6935b0976c607b76e6a2e5260b7dcd487857f",
+  "baseline": {
+    "result": "Failed",
+    "passedTests": 1,
+    "failedTests": 3,
+    "skippedTests": 0,
+    "totalTestCount": 4,
+    "runtimeWarnings": [],
+    "testFailures": [
+      {
+        "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+        "targetName": "MangaCartaTests",
+        "testIdentifier": 3,
+        "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()",
+        "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride",
+        "testName": "testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()"
+      },
+      {
+        "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+        "targetName": "MangaCartaTests",
+        "testIdentifier": 4,
+        "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()",
+        "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState",
+        "testName": "testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()"
+      },
+      {
+        "failureText": "XCTAssertTrue failed",
+        "targetName": "MangaCartaUITests",
+        "testIdentifier": 1,
+        "testIdentifierString": "LocalMatchingUITests/testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch()",
+        "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaUITests/LocalMatchingUITests/testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch",
+        "testName": "testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch()"
+      }
+    ]
+  },
+  "focused": {
+    "result": "Passed",
+    "passedTests": 46,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "totalTestCount": 46,
+    "runtimeWarnings": [],
+    "testFailures": []
+  },
+  "full": {
+    "result": "Passed",
+    "passedTests": 1877,
+    "failedTests": 0,
+    "skippedTests": 6,
+    "totalTestCount": 1883,
+    "runtimeWarnings": [],
+    "testFailures": []
+  },
+  "restored": {
+    "result": "Passed",
+    "passedTests": 48,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "totalTestCount": 48,
+    "runtimeWarnings": [],
+    "testFailures": []
+  },
+  "build": {
+    "actionTitle": "Build \"MangaCarta\"",
+    "analyzerWarningCount": 0,
+    "analyzerWarnings": [],
+    "destination": {
+      "architecture": "arm64",
+      "deviceId": "ADDAB2F8-38C7-4D44-97EA-4E98281CF691",
+      "deviceName": "iPhone 17 Pro",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    },
+    "endTime": 1796588036.33,
+    "errorCount": 0,
+    "errors": [],
+    "startTime": 1796588033.895,
+    "status": "succeeded",
+    "warningCount": 0,
+    "warnings": []
+  },
+  "frameworkCounts": {
+    "full": {
+      "XCTest": {
+        "passed": 1416,
+        "skipped": 6
+      },
+      "SwiftTesting": {
+        "definitionsPassed": 461,
+        "parameterExpandedExecutionsPassed": 492
+      }
+    },
+    "restored": {
+      "XCTest": {
+        "passed": 48,
+        "skipped": 0
+      },
+      "SwiftTesting": {
+        "definitionsPassed": 0
+      }
+    }
+  },
+  "mutations": {
+    "R1": {
+      "classification": "KILLED",
+      "summary": {
+        "result": "Failed",
+        "passedTests": 0,
+        "failedTests": 2,
+        "skippedTests": 0,
+        "totalTestCount": 2,
+        "runtimeWarnings": [],
+        "testFailures": [
+          {
+            "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 1,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride",
+            "testName": "testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()"
+          },
+          {
+            "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 2,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState",
+            "testName": "testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()"
+          }
+        ]
+      },
+      "auditedAssertion": {
+        "message": "XCTAssertEqual failed: (\"combineRequired(incumbent: MangaCarta.WorkID(raw: A5ADB662-56E1-4959-AB13-F161AE2B0AAD), warning: \"This will combine with incumbent-b in your library. This can\\'t be undone.\")\") is not equal to (\"failed(\"This title already uses a different MyAnimeList entry. Its current match has been kept.\")\")",
+        "sourceLocation": {
+          "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-verify/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+          "lineNumber": 68
+        }
+      }
+    },
+    "R2": {
+      "classification": "KILLED",
+      "summary": {
+        "result": "Failed",
+        "passedTests": 0,
+        "failedTests": 2,
+        "skippedTests": 0,
+        "totalTestCount": 2,
+        "runtimeWarnings": [],
+        "testFailures": [
+          {
+            "failureText": "XCTAssertEqual failed: (\"[796 bytes, 296 bytes, 450 bytes]\") is not equal to (\"[767 bytes, 296 bytes, 805 bytes]\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 1,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride",
+            "testName": "testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()"
+          },
+          {
+            "failureText": "XCTAssertEqual failed: (\"[554 bytes, 296 bytes, 450 bytes]\") is not equal to (\"[525 bytes, 296 bytes, 805 bytes]\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 2,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState",
+            "testName": "testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()"
+          }
+        ]
+      },
+      "auditedAssertion": {
+        "message": "XCTAssertEqual failed: (\"[796 bytes, 296 bytes, 450 bytes]\") is not equal to (\"[767 bytes, 296 bytes, 805 bytes]\")",
+        "sourceLocation": {
+          "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-verify/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+          "lineNumber": 71
+        }
+      }
+    },
+    "R3": {
+      "classification": "KILLED",
+      "summary": {
+        "result": "Failed",
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "runtimeWarnings": [],
+        "testFailures": [
+          {
+            "failureText": "XCTAssertEqual failed: (\"confirmed(MangaCarta.WorkID(raw: E1E88014-53F9-40B3-BF95-0EC7151EFE43))\") is not equal to (\"failed(\"This title already uses a different MyAnimeList entry. Its current match has been kept.\")\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 1,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride",
+            "testName": "testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()"
+          }
+        ]
+      },
+      "auditedAssertion": {
+        "message": "XCTAssertEqual failed: (\"confirmed(MangaCarta.WorkID(raw: E1E88014-53F9-40B3-BF95-0EC7151EFE43))\") is not equal to (\"failed(\"This title already uses a different MyAnimeList entry. Its current match has been kept.\")\")",
+        "sourceLocation": {
+          "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-verify/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+          "lineNumber": 68
+        }
+      }
+    },
+    "R4": {
+      "classification": "KILLED",
+      "summary": {
+        "result": "Failed",
+        "passedTests": 0,
+        "failedTests": 2,
+        "skippedTests": 0,
+        "totalTestCount": 2,
+        "runtimeWarnings": [],
+        "testFailures": [
+          {
+            "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 1,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride",
+            "testName": "testRetainedIncumbentMALRefusesOwnedCandidateEvenWithCombineOverride()"
+          },
+          {
+            "failureText": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 2,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState",
+            "testName": "testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState()"
+          }
+        ]
+      },
+      "auditedAssertion": {
+        "message": "XCTAssertNotEqual failed: (\"linkable\") is equal to (\"linkable\")",
+        "sourceLocation": {
+          "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-verify/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+          "lineNumber": 62
+        }
+      }
+    },
+    "R5": {
+      "classification": "KILLED",
+      "summary": {
+        "result": "Failed",
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "runtimeWarnings": [],
+        "testFailures": [
+          {
+            "failureText": "XCTAssertEqual failed: (\"failed(\"This title already uses a different MyAnimeList entry. Its current match has been kept.\")\") is not equal to (\"confirmed(MangaCarta.WorkID(raw: 2BA70C66-4FF3-4770-9DEE-6C68F4686D3C))\")",
+            "targetName": "MangaCartaTests",
+            "testIdentifier": 1,
+            "testIdentifierString": "LocalMatchingCoordinatorTests/testChangeMatchToIncumbentReplacesIntroducedIDsAndIndexes()",
+            "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/LocalMatchingCoordinatorTests/testChangeMatchToIncumbentReplacesIntroducedIDsAndIndexes",
+            "testName": "testChangeMatchToIncumbentReplacesIntroducedIDsAndIndexes()"
+          }
+        ]
+      },
+      "auditedAssertion": {
+        "message": "XCTAssertEqual failed: (\"failed(\"This title already uses a different MyAnimeList entry. Its current match has been kept.\")\") is not equal to (\"confirmed(MangaCarta.WorkID(raw: 2BA70C66-4FF3-4770-9DEE-6C68F4686D3C))\")",
+        "sourceLocation": {
+          "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-verify/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+          "lineNumber": 125
+        }
+      }
+    }
+  },
+  "restoredSourceSHA256": {
+    "MangaCarta/Services/LocalMatchingCoordinator.swift": "14956284713e9c1b054a39bac59537521b1ce842bc707cfb338f92282cbbdb4d",
+    "MangaCarta/Services/WorkStore.swift": "245606ba2bf43a79e718942c1bcaf468c384452dbb098a045511abff1d069245"
+  }
+}

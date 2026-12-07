@@ -22,6 +22,7 @@ struct LocalMatchSheet: View {
         }
         .accessibilityIdentifier("localMatchSheet")
         .task { await prepare() }
+        .onDisappear { model?.dismiss() }
     }
 
     private func prepare() async {
@@ -39,10 +40,19 @@ struct LocalMatchSheet: View {
                 guard let resolver else { throw LocalMatchSheetError.unavailable }
                 return try await resolver.candidates(for: candidateWork)
             },
-            confirm: { id, ids, title, matchEvidence, combine in
+            searchSources: { titles in
+                await SourceTitleSearch(registry: registry, showAdultContent: AdultContentSetting.current())
+                    .search(spellings: titles)
+            },
+            listingOwnership: { malID, manga in
+                guard let coordinator else { return .linkable }
+                return coordinator.listingOwnership(localWorkID: workID,
+                                                    ids: ExternalIDs(mal: malID, anilist: nil), candidate: manga)
+            },
+            confirm: { id, ids, title, matchEvidence, combine, remoteListing in
                 guard let coordinator else { return .failed("Couldn't search right now") }
-                return coordinator.confirm(localWorkID: id, ids: ids, providerTitle: title,
-                                           evidence: matchEvidence, combine: combine)
+                return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: remoteListing,
+                                           providerTitle: title, evidence: matchEvidence, combine: combine)
             })
         model = viewModel
         await viewModel.load()
@@ -52,15 +62,17 @@ struct LocalMatchSheet: View {
 @MainActor
 private struct LocalMatchSheetContent: View {
     @ObservedObject var model: LocalMatchViewModel
+    @EnvironmentObject private var registry: SourceRegistry
     @Environment(\.dismiss) private var dismiss
     @State private var showingCombineWarning = false
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             switch model.state {
             case .searching:
                 ProgressView("Searching…")
-                Button { dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
+                Button { model.dismiss(); dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
             case .results:
                 if let message = model.completionMessage {
                     Section { Text(message) }
@@ -71,7 +83,7 @@ private struct LocalMatchSheetContent: View {
                     }
                 }
                 Section {
-                    Button { model.confirmSelection() } label: {
+                    Button { Task { await model.confirmSelection() } } label: {
                         Text("Use this match").frame(minHeight: 44, alignment: .leading)
                     }
                     .disabled(model.selectedID == nil)
@@ -80,7 +92,21 @@ private struct LocalMatchSheetContent: View {
                         Text("Search again").frame(minHeight: 44, alignment: .leading)
                     }
                     .disabled(model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button { dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
+                    Button { model.dismiss(); dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
+                }
+            case .readingSource:
+                if let message = model.completionMessage {
+                    Section { Text(message).id("localMatchStatus").accessibilityIdentifier("localMatchStatus") }
+                }
+                Section("Reading source") {
+                    if !hasReadingSources {
+                        Text("No reading source is installed. Add one from Settings to choose a copy.")
+                    } else if model.sourceSearchPending {
+                        ProgressView("Searching reading sources…")
+                    } else if model.sourceRows.isEmpty {
+                        Text("No matching copies found.")
+                    }
+                    ForEach(model.sourceRows) { row in sourceRow(row) }
                 }
             case .noConfidentMatch:
                 Section {
@@ -110,6 +136,45 @@ private struct LocalMatchSheetContent: View {
             }
         }
         .accessibilityIdentifier("localMatchSheetContent")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if model.state == .readingSource {
+                HStack(spacing: 12) {
+                    if hasReadingSources {
+                        Button { model.useSelectedListing() } label: {
+                            Text("Use this copy")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("localMatchSourceUse")
+                        .disabled(model.selectedListing == nil)
+                    }
+                    Button { model.skipSource() } label: {
+                        Text("Skip").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("localMatchSourceSkip")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+            }
+        }
+        .toolbar {
+            if model.state == .readingSource, hasReadingSources {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.dismiss(); dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityLabel("Cancel")
+                        .accessibilityIdentifier("localMatchSourceCancel")
+                }
+            }
+        }
+        .onChange(of: model.completionMessage) { _, message in
+            if message != nil, model.state == .readingSource {
+                proxy.scrollTo("localMatchStatus", anchor: .top)
+            }
+        }
         .alert("Combine Works?", isPresented: $showingCombineWarning) {
             Button("Combine") { model.combineSelection() }
             Button("Cancel", role: .cancel) {
@@ -121,6 +186,49 @@ private struct LocalMatchSheetContent: View {
         }
         .onChange(of: model.combineWarning) { _, warning in
             showingCombineWarning = warning != nil
+        }
+        }
+    }
+
+    private var hasReadingSources: Bool {
+        !registry.visibleSources(includeAdult: AdultContentSetting.current())
+            .filter { $0.id != LocalSource.sourceID }.isEmpty
+    }
+
+    @ViewBuilder
+    private func sourceRow(_ row: LocalMatchViewModel.SourceRow) -> some View {
+        switch row {
+        case .listing(let manga, let reason, let enabled):
+            Button { model.selectListing(manga) } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(manga.title).font(.headline)
+                        Text(registry.source(id: manga.sourceId)?.name ?? manga.sourceId)
+                        if !reason.isEmpty { Text(reason) }
+                    }
+                    Spacer(minLength: 4)
+                    if model.selectedListing == manga {
+                        Image(systemName: "checkmark").foregroundStyle(Ink.seal)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel([manga.title, registry.source(id: manga.sourceId)?.name ?? manga.sourceId, reason]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityValue(model.selectedListing == manga ? "Selected" : "Not selected")
+            .accessibilityIdentifier("localMatchSourceRow-\(manga.sourceId)-\(manga.id)")
+        case .timedOut(let sourceId, let sourceName):
+            Label("\(sourceName) timed out", systemImage: "clock")
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("localMatchSourceRow-\(sourceId)-timeout")
+        case .failed(let sourceId, let sourceName):
+            Label("\(sourceName) search failed", systemImage: "exclamationmark.triangle")
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("localMatchSourceRow-\(sourceId)-failed")
         }
     }
 

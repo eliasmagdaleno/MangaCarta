@@ -1,0 +1,85 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "S1",
+      "description": "offer search results with a different MAL id",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "for manga in mangas where manga.malId == nil || manga.malId == candidate.malID {",
+      "new": "for manga in mangas {",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testReadingSourcesFilterMALAndLeaveEveryCopyUnselected"]
+    },
+    {
+      "id": "S2",
+      "description": "make an explicitly selected copy impossible to confirm",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        selectedListing = manga",
+      "new": "        selectedListing = nil",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testChosenListingSurvivesCombineWarningAndApproval"]
+    },
+    {
+      "id": "S3",
+      "description": "let the initial Skip confirmation pass a selected remote Listing",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "confirmMatchSelection(remoteListing: nil, combine: false)",
+      "new": "confirmMatchSelection(remoteListing: selectedListing, combine: false)",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSkipConfirmsIdsOnlyEvenAfterCopyWasSelected"]
+    },
+    {
+      "id": "S4",
+      "description": "drop the selected Listing when approving Combine",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "    func combineSelection() { confirmMatchSelection(remoteListing: pendingRemoteListing, combine: true) }",
+      "new": "    func combineSelection() { confirmMatchSelection(remoteListing: nil, combine: true) }",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testChosenListingSurvivesCombineWarningAndApproval"]
+    },
+    {
+      "id": "S5",
+      "description": "enable a Listing owned by another Work",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "                    case .ownedByOtherWork(let title):\n                        label = \"Already in your library as \\(title)\"\n                        enabled = false",
+      "new": "                    case .ownedByOtherWork(let title):\n                        label = \"Already in your library as \\(title)\"\n                        enabled = true",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testOwnershipRowsStayVisibleDisabledWithSpecificReasons"]
+    },
+    {
+      "id": "S6",
+      "description": "allow direct selection of disabled ownership rows",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "            return enabled && offered == manga",
+      "new": "            return offered == manga",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testOwnershipRowsStayVisibleDisabledWithSpecificReasons"]
+    },
+    {
+      "id": "S7",
+      "description": "apply late source search results after Skip or candidate change",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "        guard !dismissed, generation == sourceSearchGeneration, state == .readingSource else { return }",
+      "new": "        guard !dismissed else { return }",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSkipDuringPendingSearchIgnoresLateCompletion"]
+    },
+    {
+      "id": "S8",
+      "description": "make Combine reuse a visually selected Listing after Skip",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "old": "    func combineSelection() { confirmMatchSelection(remoteListing: pendingRemoteListing, combine: true) }",
+      "new": "    func combineSelection() { confirmMatchSelection(remoteListing: selectedListing, combine: true) }",
+      "tests": ["MangaCartaTests/LocalMatchViewModelTests/testSkipThenCombineKeepsRemoteListingNil"]
+    },
+    {
+      "id": "S9",
+      "description": "drop the selected Listing in sheet-to-coordinator wiring",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "old": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: remoteListing,",
+      "new": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: nil,",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testReadingSourceSelectsSameMALCopyExplicitly"]
+    },
+    {
+      "id": "S10",
+      "description": "leave retained MAL refusal status offscreen after confirmation",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "old": "                proxy.scrollTo(\"localMatchStatus\", anchor: .top)",
+      "new": "                // Skip automatic status scrolling",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testRetainedMALRefusalScrollsIntoViewAutomatically"]
+    }
+  ]
+}

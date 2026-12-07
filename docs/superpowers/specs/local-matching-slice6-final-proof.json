@@ -1,0 +1,1770 @@
+{
+  "finalTestedCodeHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+  "sourceSHA256": {
+    "MangaCarta/Models/LocalMatchReadingRoute.swift": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+    "MangaCarta/Views/MangaDetailView.swift": "617876fbb99834184cc83504c9c1e33a0104cd114207c9c74affa4d334d59d0c",
+    "MangaCarta/Services/LocalMatchingUITestFixture.swift": "80a127ced375157cff1fb1fcb99ebd081f7a8fe581b7d94853c4c3e23c8f8298",
+    "MangaCartaTests/LocalMatchingCoordinatorTests.swift": "d9f011821cd8825bdf714d8fbc361cb43043c4afb0eadabdea5a34d4e36f4462",
+    "MangaCartaUITests/LocalMatchingUITests.swift": "13c9f2c09635791fad53ebd730aefdd9811cb37b4a0c36b0826c03c626252352"
+  },
+  "nativeRuns": [
+    {
+      "label": "focused-fixed",
+      "sourceHead": "70b71c50529666d82ebe7b26635904d196d42196",
+      "counts": {
+        "passedTests": 63,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 63,
+        "result": "Passed"
+      },
+      "caseNodes": 63,
+      "summarySHA256": "979f0066acac81b7749319c12e1e3cbc8ab0cf73f209b03b980c2ba75a389b8e",
+      "treeSHA256": "333fb8cf1e813018256fb0b8609023be417501067168357046395f18e523207c"
+    },
+    {
+      "label": "focused-initial",
+      "sourceHead": "ced2844a6f19298285bd28fb4f3f6a6d1519a397",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 0,
+        "result": "unknown"
+      },
+      "caseNodes": 0,
+      "summarySHA256": "a291669b0fb6d8cd44038e72fc4dc2238c031254c588b25070671db70f54edd8",
+      "treeSHA256": "2c9054fafc8b3df691e03af4cd45999457aa3d8251051917ffa09a987a64df9f"
+    },
+    {
+      "label": "full-unit",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 1919,
+        "failedTests": 0,
+        "skippedTests": 6,
+        "totalTestCount": 1925,
+        "result": "Passed"
+      },
+      "caseNodes": 1925,
+      "summarySHA256": "567ef9983b24d41c2b3de75f6f2e3efd1e0fa874e58ef299ad9f9075d9799382",
+      "treeSHA256": "735b34ee23b07ecff6382a30bd3f65eacc0f8910155aa294ac63c3af01b9c65a"
+    },
+    {
+      "label": "local-matching-ui-final",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 9,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 9,
+        "result": "Passed"
+      },
+      "caseNodes": 9,
+      "summarySHA256": "d43611ceb164ff31b89b30b40f5173603375ef22a79fcb22ce8a5a5598c8e75a",
+      "treeSHA256": "cd75204f0bcfadc6c6fb8217ccc0f6473370c9e9afbd9db9adcd134fb7d0862b"
+    },
+    {
+      "label": "local-matching-ui-initial",
+      "sourceHead": "70b71c50529666d82ebe7b26635904d196d42196",
+      "counts": {
+        "passedTests": 6,
+        "failedTests": 3,
+        "skippedTests": 0,
+        "totalTestCount": 9,
+        "result": "Failed"
+      },
+      "caseNodes": 9,
+      "summarySHA256": "43b4cd9645d0272defd407bdfe3387ee2de11e8dd8bdd37821519a2d21636d1e",
+      "treeSHA256": "fb73322dea4e1c7369664ae5a5be4d1a5c886f386a2c3df3c0bd79ca8b2b225c"
+    },
+    {
+      "label": "mutation-01-baseline",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 11,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 11,
+        "result": "Passed"
+      },
+      "caseNodes": 11,
+      "summarySHA256": "ae9c03576a24128a146495f42b150fc56ad472acc70f5c4810c1b142a92e1b71",
+      "treeSHA256": "eeb57c96414c2629635a04ac271c1b88e21d8e6c61d76a1accbacdcf8ac88ed5"
+    },
+    {
+      "label": "mutation-02-S1",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "21c6fd42f3f4b2fca9a12d63c86786403956d892b5aacbc6ef850728498ba7a2",
+      "treeSHA256": "8feb27558898b2f22da1a968adab08951c3f0686e9ec2891ecf816da054e334d"
+    },
+    {
+      "label": "mutation-03-S2",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "eb220ae9d0dc0ae9444d50dd0ca9fe761da327c77cb81383015d38b87da4b777",
+      "treeSHA256": "0c4c6fbab74fdb4f1459a692a0f872123b19dd420cbb14d4ed70e91f5e6fd535"
+    },
+    {
+      "label": "mutation-04-S3",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "af77b6169944f197115ca6c8bef385698c4b89073c9b0d80e9b22805d5491406",
+      "treeSHA256": "98d9eafdb25980518cc6d70475ef5ef335a3cd3a32e67e8edd7f1212547edf4d"
+    },
+    {
+      "label": "mutation-05-S4",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "b3973698538780bc9a432f5d461aa92e44ffcc92996c48595897bbe6381b3b25",
+      "treeSHA256": "0249d8465a953e311a491b866f6988ca8b18ed3134d3758028be5e7668af89be"
+    },
+    {
+      "label": "mutation-06-S5",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "17d7dc35386107eb24904403c1367869699e3dafe440e4fd8a0584ce4f189054",
+      "treeSHA256": "48b30be1e310e753994a6fa0caf63d896a943b0b703185a626326918e5c7c6c1"
+    },
+    {
+      "label": "mutation-07-S6",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "f4c76d707ba6185a930fd1a485a67d3f912f0ec2757c7fce000693bdb387ca04",
+      "treeSHA256": "beb7bf28b2c3a9f5d9b4da50e5257e914bc7b19fc816be1720200c691440ef5d"
+    },
+    {
+      "label": "mutation-08-S7",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "b9a24d3ddc61a2e9144c03c115c35ba89c76a8def2c3bf16481192eab4164096",
+      "treeSHA256": "6de181e9679f6cbcd55cbc9f7d0a620aad947ce27251f5b350ed82614b7fe743"
+    },
+    {
+      "label": "mutation-09-S8",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "05e38495429f56b99830db8fd75de08f2828ae3367f1cbe4e32f09b53a0093ee",
+      "treeSHA256": "c21f31079381031036aa9245233a6f4c90311609d50cbe55779e4783a8379637"
+    },
+    {
+      "label": "mutation-10-S9",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "375030823709b9d7a5361fd22663bddf19fa1b47d2be4ea4570561219fed5069",
+      "treeSHA256": "ee9bb21a06052861d4209922383e90e96755e49c12314b1b0b027e0cd9cf51d7"
+    },
+    {
+      "label": "mutation-11-S10",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "5ff875d2f02ae5d7291795ea5b8d1ab0aafbdc6e0c931a799b5341ed64c1eb05",
+      "treeSHA256": "9f71428d429967458ce234b6e665b0c1c0292eaf4ce91c6dee9c42ce023f0035"
+    },
+    {
+      "label": "mutation-12-R1",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "ba9fc9a4de3c39f7d8412e276298c6fe082a8e3ec783e01380112d8e06b69f65",
+      "treeSHA256": "e85e7a425051ca54d73fb1d09c61a539799fadb944290c622ebaad153c534ad1"
+    },
+    {
+      "label": "mutation-13-R2",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "b4423550bc22260afa8341911b28f34db175b7f3c8737aace827113f5253659f",
+      "treeSHA256": "e537e93541c6dfab9d710ebe7aec4ec261f2492b12813b4c829e709a513e4e54"
+    },
+    {
+      "label": "mutation-14-R3",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "b56c7af4502f0d502c254ff83e9372c215c2ee8691d86ffc5dfb1abb3dc3fdc0",
+      "treeSHA256": "a0dde497417599372efab48e743d91c56d63a24af9e67772bea05d652857f93d"
+    },
+    {
+      "label": "mutation-15-R4",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "6d20b18cea514009f7ff17e8c09dc6cb2eec12db3843990dc18acc6aea2ccaa7",
+      "treeSHA256": "fc2b6324340d446ddf7fa732a7df24800b431506a1567a14cf6834ad1213a3ba"
+    },
+    {
+      "label": "mutation-16-R5",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "102042218416ad99409b89d7805d03cf33a0dcb668109c8a05f6147c6aefa6e4",
+      "treeSHA256": "c8288160c333eb7bbae19baa1a3f41ed5c68435a9a14344686d8715f58b1e54c"
+    },
+    {
+      "label": "mutation-17-R6",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "a7248a866c21d7dddccd2c0865147269d3953dcbf47e000373ee6b14999b50d3",
+      "treeSHA256": "667df243f101ea466f10cfbbb382ea8bafaf6b6facef077b9822b6ec2249defe"
+    },
+    {
+      "label": "mutation-18-R7",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "c9cc262432865909548cd6bf45ba1e2f0a3d05667fbddf8497deeb8e70264288",
+      "treeSHA256": "0f7cf57e8fb1f1607e0c7873435eae6db48153eac1b3b712ae3cb44797a2e958"
+    },
+    {
+      "label": "mutation-19-R8",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "553051647b2c4aa6e99edf635c7611ff3f3077ce9ba5b90cd5a72a6ee7fbb2be",
+      "treeSHA256": "f4d90c3aff26c84b509a3c2ab41364c43a00e2cb8630ee3acff0dc351ad580ad"
+    },
+    {
+      "label": "restored-focused",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 63,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 63,
+        "result": "Passed"
+      },
+      "caseNodes": 63,
+      "summarySHA256": "2413bfd8ee69a9e904f472f49115934c3d2eec38b6b41cbf1467cf0798434153",
+      "treeSHA256": "7d0422097c4b64722f91f221cc9ce98c2d5ed885a88ea0858922ebd29c2fcf60"
+    },
+    {
+      "label": "ui-normalized-retry",
+      "sourceHead": "e919f0329ab254aa81fbbbd117040981abab2a72",
+      "counts": {
+        "passedTests": 1,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 2,
+        "result": "Failed"
+      },
+      "caseNodes": 2,
+      "summarySHA256": "e57e56ebb25117a10163e4023ad4a583897f41490b698f8a64c645d928012cca",
+      "treeSHA256": "7a332295ee4671a4f28af70fa80bad9ff8a5a3b3929ff70a58bbf8ef8f977274"
+    },
+    {
+      "label": "ui-pin-final",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "counts": {
+        "passedTests": 1,
+        "failedTests": 0,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Passed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "8dc79e893ff6f99bf443798c059bfcd804eeb1d8cf5bef8ca68227ffa142f165",
+      "treeSHA256": "37ad8caee7e582c2087844cde4c5de2c6a00ced0c20a8f9121b94300577ae859"
+    },
+    {
+      "label": "ui-pin-retry",
+      "sourceHead": "8472d939c05c2322648cf06fd8ce337ef69b780b",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "summarySHA256": "178f0485a328accf858393b3e7e0eff3703979af08112f0f906549c6b872052a",
+      "treeSHA256": "b4fa14f149526f220826787d0e767b1e22091863dfd844d265baf4573db2c48a"
+    },
+    {
+      "label": "ui-route-retry",
+      "sourceHead": "8f122c48b3e5fb1fd6c0e59e3267aece6c121892",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 2,
+        "skippedTests": 0,
+        "totalTestCount": 2,
+        "result": "Failed"
+      },
+      "caseNodes": 2,
+      "summarySHA256": "7a9ad96fcd6797893da3de4881aeacbe433bf4d41d17ee0273eb3ad0d3fe34e5",
+      "treeSHA256": "bb8a456eb0603285c09ce1a48150aa2d647fad296e58edf3e286c64ffbe0cefe"
+    }
+  ],
+  "frameworkCounts": {
+    "XCTest": {
+      "Passed": 1457,
+      "Skipped": 6
+    },
+    "SwiftTesting": {
+      "Passed": 462,
+      "parameterizedDefinitions": 10,
+      "argumentExecutions": 41,
+      "executions": 493
+    }
+  },
+  "frameworkMethod": "Native Test Case definitions classified by declaring XCTestCase inheritance or Testing import/type, with native Arguments children for parameter executions.",
+  "executionLogCrossCheck": {
+    "method": "Match log test identities to the already source-classified native case identities; punctuation does not decide framework.",
+    "counts": {
+      "XCTest": {
+        "passed": 1457,
+        "skipped": 6
+      },
+      "SwiftTesting": {
+        "passed": 493
+      }
+    },
+    "unknown": [],
+    "missingPassedDefinitions": [],
+    "removedTimestampedDiagnosticLines": 3,
+    "note": "One stdout test identity was split by timestamped xcodebuild stderr; remove only those diagnostic lines to join it. Raw log is preserved unchanged."
+  },
+  "mutationKills": [
+    {
+      "id": "S1",
+      "description": "offer search results with a different MAL id",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "e25b64b06a3a0b7133bed2e23a0313c7666f5659ee15c9196b197608dae94757",
+      "nativeEvidence": "mutation-02-S1",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testReadingSourcesFilterMALAndLeaveEveryCopyUnselected()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertEqual failed: (\"3\") is not equal to (\"2\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 196
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S2",
+      "description": "make an explicitly selected copy impossible to confirm",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "9231bb3e7e309179c1039ecbd4fa44455631584b438a0b736d57f141b7cf1749",
+      "nativeEvidence": "mutation-03-S2",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testChosenListingSurvivesCombineWarningAndApproval()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertEqual failed: (\"nil\") is not equal to (\"Optional(\"This can\\'t be undone.\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 368
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"[]\") is not equal to (\"[MangaCarta.Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil), MangaCarta.Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 371
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S3",
+      "description": "let the initial Skip confirmation pass a selected remote Listing",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "ee657d2875f33d15b66542a3e57365899eaa40e2014b1b069e78d962f051e62b",
+      "nativeEvidence": "mutation-04-S3",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testSkipConfirmsIdsOnlyEvenAfterCopyWasSelected()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 389
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S4",
+      "description": "drop the selected Listing when approving Combine",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "bd1b5992d0323a5c2e05259326e6d709820ac5f9db25557ddd2c8a4347a7c022",
+      "nativeEvidence": "mutation-05-S4",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testChosenListingSurvivesCombineWarningAndApproval()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertEqual failed: (\"[MangaCarta.Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)]\") is not equal to (\"[MangaCarta.Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil), MangaCarta.Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 371
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S5",
+      "description": "enable a Listing owned by another Work",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "51459fa597d461e298d1d80c48b5326d3711e1d36c1ee007de676bb80d1d049a",
+      "nativeEvidence": "mutation-06-S5",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testOwnershipRowsStayVisibleDisabledWithSpecificReasons()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 236
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"owned\", sourceId: \"source-owned\", title: \"Title owned\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"owned\", sourceId: \"source-owned\", title: \"Title owned\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"owned\", sourceId: \"source-owned\", title: \"Title owned\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"1\") is not equal to (\"0\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 242
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S6",
+      "description": "allow direct selection of disabled ownership rows",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "094e4a4f70bf60525839e447d8c87b356060664d9a9305e8ea11cb3f58570ed4",
+      "nativeEvidence": "mutation-07-S6",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testOwnershipRowsStayVisibleDisabledWithSpecificReasons()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"owned\", sourceId: \"source-owned\", title: \"Title owned\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"linked\", sourceId: \"source-linked\", title: \"Title linked\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"retained\", sourceId: \"source-retained\", title: \"Title retained\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 239
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"1\") is not equal to (\"0\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 242
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S7",
+      "description": "apply late source search results after Skip or candidate change",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "589172ce8e1dd6366d11aeb269ecef2481af21a62029759f0dd8de0966064060",
+      "nativeEvidence": "mutation-08-S7",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testSkipDuringPendingSearchIgnoresLateCompletion()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 306
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S8",
+      "description": "make Combine reuse a visually selected Listing after Skip",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchViewModel.swift",
+      "baselineSourceSHA256": "212801da1ad90769d0c5c00346e0a33e6d76afc28184a681e7880681da375a6a",
+      "mutatedSourceSHA256": "e81134334dafa548720605d6e69c6b9e18a41f1e3d39b2d94f0c3946c1d95ad8",
+      "nativeEvidence": "mutation-09-S8",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchViewModelTests/testSkipThenCombineKeepsRemoteListingNil()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"Manga(id: \"chosen\", sourceId: \"source-chosen\", title: \"Title chosen\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: Optional(73), altTitles: nil, contentRating: nil)\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchViewModelTests.swift",
+            "lineNumber": 414
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S9",
+      "description": "drop the selected Listing in sheet-to-coordinator wiring",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "baselineSourceSHA256": "936d3884fd91bc9f9b626d24e6d5a1c597c56d77a0225ee7329d1a52c8e25039",
+      "mutatedSourceSHA256": "93c78e758736fe2cbfc9ba1b9497f7ff32661682dceb0305a95bf962ddeda2f2",
+      "nativeEvidence": "mutation-10-S9",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingUITests/testReadingSourceSelectsSameMALCopyExplicitly()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaUITests/LocalMatchingUITests.swift",
+            "lineNumber": 187
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "S10",
+      "description": "leave retained MAL refusal status offscreen after confirmation",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "baselineSourceSHA256": "936d3884fd91bc9f9b626d24e6d5a1c597c56d77a0225ee7329d1a52c8e25039",
+      "mutatedSourceSHA256": "593a73b01a094dc61d79d10c0d1451a771fe3052db0446cd96d569521feefcd0",
+      "nativeEvidence": "mutation-11-S10",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingUITests/testRetainedMALRefusalScrollsIntoViewAutomatically()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaUITests/LocalMatchingUITests.swift",
+            "lineNumber": 73
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R1",
+      "description": "allow rejected or unmatched records to authorize a reading copy",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "42a70316e0180e9bd7e025b926b0db33b99c43685a636a4e6c36b1848399f212",
+      "nativeEvidence": "mutation-12-R1",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRequiresConfirmedRecordRemoteKeyAndCurrentWork()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"LocalMatchReadingRoute(manga: MangaCarta.Manga(id: \"chosen-copy\", sourceId: \"chosen-source\", title: \"local\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil), sourceName: \"Read-on test source\")\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 88
+          }
+        },
+        {
+          "text": "XCTAssertNil failed: \"LocalMatchReadingRoute(manga: MangaCarta.Manga(id: \"chosen-copy\", sourceId: \"chosen-source\", title: \"local\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil), sourceName: \"Read-on test source\")\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 88
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R2",
+      "description": "open a removed copy named only by a stale match record",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "f83a566c82eaf540a92cacb8c73870e933e3b45c7aafbef605419e1c21c9dc47",
+      "nativeEvidence": "mutation-13-R2",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"LocalMatchReadingRoute(manga: MangaCarta.Manga(id: \"chosen-copy\", sourceId: \"chosen-source\", title: \"local-original\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil), sourceName: \"Read-on test source\")\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 68
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R3",
+      "description": "route an unavailable Source through an unrelated registered Source",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "6ffbb99de4901f2337d413395ef854015b243323975c4ecddc88ec8986a68421",
+      "nativeEvidence": "mutation-14-R3",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"LocalMatchReadingRoute(manga: MangaCarta.Manga(id: \"chosen-copy\", sourceId: \"chosen-source\", title: \"local-original\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil), sourceName: \"Read-on test source\")\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 63
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R4",
+      "description": "retain the local sourceId while opening the chosen remote mangaId",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "2a32dbe6e527beafc34688fcb24b8d346bf4b5929192b2a41f5e579f0c27054f",
+      "nativeEvidence": "mutation-15-R4",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertEqual failed: (\"ListingKey(sourceId: \"local\", mangaId: \"chosen-copy\")\") is not equal to (\"ListingKey(sourceId: \"chosen-source\", mangaId: \"chosen-copy\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 48
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"Detail unrelated-source/chosen-copy\") is not equal to (\"Detail chosen-source/chosen-copy\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 56
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"[\"unrelated-source/chosen-copy/chapter\"]\") is not equal to (\"[\"chosen-source/chosen-copy/chapter\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 57
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R5",
+      "description": "retain the local mangaId while opening the chosen remote sourceId",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "80c28eb0a2c33a597604e31bf58b228832e3eb0ad19d0bdd2678cce562bde6b4",
+      "nativeEvidence": "mutation-16-R5",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertEqual failed: (\"ListingKey(sourceId: \"chosen-source\", mangaId: \"local-original\")\") is not equal to (\"ListingKey(sourceId: \"chosen-source\", mangaId: \"chosen-copy\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 48
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"Detail chosen-source/local-original\") is not equal to (\"Detail chosen-source/chosen-copy\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 56
+          }
+        },
+        {
+          "text": "XCTAssertEqual failed: (\"[\"chosen-source/local-original/chapter\"]\") is not equal to (\"[\"chosen-source/chosen-copy/chapter\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 57
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R6",
+      "description": "let a shared Work pin redirect the original Local page",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Views/MangaDetailView.swift",
+      "baselineSourceSHA256": "617876fbb99834184cc83504c9c1e33a0104cd114207c9c74affa4d334d59d0c",
+      "mutatedSourceSHA256": "45c8eb557e1d8b482e6f07438c247232c306d88274e23a7a641b362ee45c82c0",
+      "nativeEvidence": "mutation-17-R6",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingUITests/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed - Returning keeps the original Local chapter request and default",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaUITests/LocalMatchingUITests.swift",
+            "lineNumber": 305
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R7",
+      "description": "let a shared Work pin redirect the explicit Read-on destination",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Views/MangaDetailView.swift",
+      "baselineSourceSHA256": "617876fbb99834184cc83504c9c1e33a0104cd114207c9c74affa4d334d59d0c",
+      "mutatedSourceSHA256": "1408963d5781ee01c0894eef55ccdc4643e0f91cb0bd9d4bd283934f72cb791e",
+      "nativeEvidence": "mutation-18-R7",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingUITests/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertTrue failed - The destination must fetch the chosen sourceId AND mangaId, despite any Work pin",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaUITests/LocalMatchingUITests.swift",
+            "lineNumber": 296
+          }
+        }
+      ],
+      "systemFailures": false
+    },
+    {
+      "id": "R8",
+      "description": "offer a Local Listing as the confirmed remote reading copy",
+      "result": "KILLED",
+      "sourceHead": "845c20f05bc2766d9c074548b43c00423cbf20f0",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "baselineSourceSHA256": "9f9ab923962162d3c1df0dd93767a39257b6ec9b7e5225e0e13c545d072c3e9f",
+      "mutatedSourceSHA256": "1fb5451f5529a25c3e01bc797fbc5fc8fa98edf521590d2cbac647212d657704",
+      "nativeEvidence": "mutation-19-R8",
+      "counts": {
+        "passedTests": 0,
+        "failedTests": 1,
+        "skippedTests": 0,
+        "totalTestCount": 1,
+        "result": "Failed"
+      },
+      "caseNodes": 1,
+      "tests": [
+        "LocalMatchingCoordinatorTests/testReadOnRequiresConfirmedRecordRemoteKeyAndCurrentWork()"
+      ],
+      "assertions": [
+        {
+          "text": "XCTAssertNil failed: \"LocalMatchReadingRoute(manga: MangaCarta.Manga(id: \"local\", sourceId: \"local\", title: \"local\", description: \"\", status: \"ongoing\", year: nil, coverURL: nil, malId: nil, altTitles: nil, contentRating: nil), sourceName: \"Read-on test source\")\"",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/lm6-final/MangaCartaTests/LocalMatchingCoordinatorTests.swift",
+            "lineNumber": 97
+          }
+        }
+      ],
+      "systemFailures": false
+    }
+  ],
+  "mutationCounts": {
+    "killed": 18,
+    "survived": 0,
+    "errors": 0
+  },
+  "compilerWarnings": {
+    "existingDistinct": 61,
+    "changedSwift": 0
+  },
+  "nativeEvidence": [
+    {
+      "path": "local-matching-slice6-final-evidence/native/cleanup.json.gz",
+      "sha256": "299ae7572820ddfe6366906717c53e5094fb955c34d9bbd5d3d0c369f8fd5feb"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/compiler-warnings.json.gz",
+      "sha256": "137b88350cb7f127e609dd290c4ff1a73ebf6d8679651a6e3018f7ae04b7f7c4"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/final-build.json.gz",
+      "sha256": "a72fe96319f6383bed904977785534cfbceb5178be21cd27be29fb2491c1b5b0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-fixed/provenance.json.gz",
+      "sha256": "9819c403dc34eeac4e596161ef8c2d59dbcc823c89650baa02eceb3785f25889"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-fixed/summary.json.gz",
+      "sha256": "a5ca2501d6806203ccc231baddacf6b54a114a1ad15489d1f0f80ad21ea09367"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-fixed/tests.json.gz",
+      "sha256": "ecaba38889ee26fb2bbc356c743a1958d5f9ecbaa95d0137497db9429ae28da0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-fixed-source-hashes.json.gz",
+      "sha256": "19322bd2642db87a595f0b202d5e2719cf34071777437aff82c1781ec6ec851b"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial/provenance.json.gz",
+      "sha256": "abe62afa6b7e9b0a1606104bdf6418bd342befaafbf583b0b97db87a11885075"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial/summary.json.gz",
+      "sha256": "01ae19e5201ff1b6bb4328db41cb6a0ae5fc9807297352e4c179456c3682b018"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial/tests.json.gz",
+      "sha256": "4a401a80bdd88a007f5bf9582387ae66876da17d76208e148615fa5cdb474793"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial-build-failure-summary.json.gz",
+      "sha256": "b799346ed0fc9f046afff3009700a4c15fbb734a3aeaeb0dda09119a1bba8ef0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial-build-failure-tests.json.gz",
+      "sha256": "4a401a80bdd88a007f5bf9582387ae66876da17d76208e148615fa5cdb474793"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/framework-classification.json.gz",
+      "sha256": "f83960ccd88d2c0173faadebc79a67d00b80d4c7999ed0094b2b3b6afef60430"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/log-cross-check.json.gz",
+      "sha256": "fc3a878b8758630075c6bb3435442b7868c79a2f1000fa567aa98ced403d0a80"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/provenance.json.gz",
+      "sha256": "e96dc87da7297151858e15d3d281194be169c1e5591add94d12adbf6278a1a31"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/summary.json.gz",
+      "sha256": "a78e21a599089fe25b0a5250f69e5f28d0d7055168742cba90187fd69911006b"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/tests.json.gz",
+      "sha256": "06d1fcdf1156fecd93308b26a1888421490a4b2f66d5b5e305b90e7d304850b3"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/provenance.json.gz",
+      "sha256": "8829249400705729b58c9a44139d16d36862bdafa980e89611a5e6f2f0a16f79"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/summary.json.gz",
+      "sha256": "90555c946b9e7505abba7c5ff2352617595362199e0f9699252338f99b8ae274"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch-test-details.json.gz",
+      "sha256": "0a927ded7c7c512a4d725460ef5c4669ea8c086e87b0b348d910ffb3000e2f66"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testExistingWorkShowsIrreversibleCombineWarning-test-details.json.gz",
+      "sha256": "3441143b1503bcf4ee41e62a804ec5db466c1fe94a712505c8f27fd1edc629dc"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testFinalReadingSourceScreenAtAX5-activities.json.gz",
+      "sha256": "b1ee185d629af32d727bd8c93722e2cd7965b9adf0b515656194b456b9754608"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testFinalReadingSourceScreenAtAX5-test-details.json.gz",
+      "sha256": "905dedfa66d45b6ccfecaccb620cc0f3688c5e23369a802c3500e076ae90c0a8"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testMatchSheetIsAccessibleAndUnmatchIsExplicit-test-details.json.gz",
+      "sha256": "719922256fca47c15090652eb9686fc0f73ec2e794c9bf760c6825102f2775a7"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadOnDisappearsWhenSourceIsUnregisteredAfterRelaunch-test-details.json.gz",
+      "sha256": "f19f3e725d5b5540bf53257fac399243e04bbeb197dd0d793ac22aec4500b1d2"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage-activities.json.gz",
+      "sha256": "dd1fd48d4487b313ba8fde45256af716acd302c4d6abb40ee267d62a055b0256"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage-test-details.json.gz",
+      "sha256": "0eddf54231deda06af960f0010eb6160b9d7001001fd12d36b7119523c2e195a"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadOnPersistsAcrossRelaunchAndUnmatchRemovesRow-activities.json.gz",
+      "sha256": "67996b2a1ef62907494fec459557f95dad1c0cc85cbf4fec619e0fb9f30d572d"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadOnPersistsAcrossRelaunchAndUnmatchRemovesRow-test-details.json.gz",
+      "sha256": "8c2b032b6a8c43e01b984418455cd1968a578a597103f536e7deba681a7cc5cb"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testReadingSourceSelectsSameMALCopyExplicitly-test-details.json.gz",
+      "sha256": "7a1ebf36a45ac75ea274d942217118f024105dcf7225e43646a1d3f5d3feb36c"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/testRetainedMALRefusalScrollsIntoViewAutomatically-test-details.json.gz",
+      "sha256": "4450d59d31ae9feb1d7d8e628737e7eceb4a61564c7708419271abf555883a89"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/tests.json.gz",
+      "sha256": "884a27e853f187ade6fd10c9c928cb836e3d72f0a4bd157218af12d6f4350be2"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/failure-0.json.gz",
+      "sha256": "b71781021516de93639271d447b0c46e51ddbbedb1f37eb252008e949e5f1f9d"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/failure-1.json.gz",
+      "sha256": "b930ef93f41a6ca9bd74955d3fc46675f3da1f72a5fb1feeaf92deeeec5a3525"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/failure-2.json.gz",
+      "sha256": "e852b4f3e61d2c926f342d2a55231f7dbc02b36315a8d472985ffe8c19cfe94c"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/provenance.json.gz",
+      "sha256": "ef9aaa3fb95633e76ed623284f71f3c387eccbc97fdf48c36bed367b0aee8c2a"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/summary.json.gz",
+      "sha256": "35cb9ac1ed6f0d21c680423f69c674e508cfcff716e805d7a29071b4ac1d1994"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/tests.json.gz",
+      "sha256": "54b5e3873bf293031ea23861da7a9f49255ee974595eddd8dcdb28c085dc3113"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-01-baseline/provenance.json.gz",
+      "sha256": "e34df6ede63c957d4e7edc328f3536e1c3f5ad26af7470fc0a8fe6f9e163ffa6"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-01-baseline/summary.json.gz",
+      "sha256": "45094d7c0dd0022f3be220b1748ed333bad3fdb5e50bdefde3cf530dfa1c0523"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-01-baseline/tests.json.gz",
+      "sha256": "c6197f7cdf03fce74e3e2cf7a286a4d1da51b1276d453256f0f75b00b493daca"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-02-S1/failure-0.json.gz",
+      "sha256": "c438ad96e7bf41a62b1bc2abb4c660caaa70e1a51c4a530f7a224e3137aa507c"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-02-S1/provenance.json.gz",
+      "sha256": "f50342ad1b2cc851598a1bf6d0b1c1b7e5493092382ec5421e0ae52388c8a8a6"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-02-S1/summary.json.gz",
+      "sha256": "a2e5eddf61557b90f8b19f5f8044ea25086e31c61ae24548e2871892af8c4fce"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-02-S1/tests.json.gz",
+      "sha256": "b7792c3dbb802cf7195c2f429a95d83d13c615593da2f0c8431256483cc1916c"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-03-S2/failure-0.json.gz",
+      "sha256": "88bbcf2bf14ab655075fc27c3350a39dfd23f62b924cfab243e2781df13a788e"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-03-S2/provenance.json.gz",
+      "sha256": "ed96eea8555faa30974ba2b3c2fe81135030bc4daf3165eef2e86c239044b000"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-03-S2/summary.json.gz",
+      "sha256": "3723f7ea25d1918ebb2d548104c90a60894a67ea3df6af5556e347106431a17f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-03-S2/tests.json.gz",
+      "sha256": "b8572219a67746c77139c9cdb103061f412504a39460cdbb0787566e9c149950"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-04-S3/failure-0.json.gz",
+      "sha256": "3b12684fbdbfcfd6151b581bcd5002fbff29b27f6e59376289bff5a1093f2f99"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-04-S3/provenance.json.gz",
+      "sha256": "1a4a51348b83e8ab787b7766c298be1bcc2f186c14e00fb1cf849cbd40fdb62f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-04-S3/summary.json.gz",
+      "sha256": "97e1b9e90ebf7cc6db2ba5bf7cd71aacff26d4071bd4af32585a389feff986d3"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-04-S3/tests.json.gz",
+      "sha256": "c8b5b7720e57299ce24afa49685c1b7622a8038cdb2dd41d1bbc03a7b9dca46f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-05-S4/failure-0.json.gz",
+      "sha256": "f638c2911c4378cf7ecdced7adece2425c676f3133b6623bbecf78b7bfe7bb70"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-05-S4/provenance.json.gz",
+      "sha256": "9a09f18c19363a8062c77acfefe1d4f6579944961b4b2d81095cb714ef73a10f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-05-S4/summary.json.gz",
+      "sha256": "8108d3a3b212cc136d6197bfaac58653563ef4a3f77bf538dd9ebb7e7f9300c5"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-05-S4/tests.json.gz",
+      "sha256": "238f40218e345dbbfe486d5074186eb557c26e6f8253cd2cc82cce478bf2f509"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-06-S5/failure-0.json.gz",
+      "sha256": "6698598bb20b3413b1718f524488071b62875662bf9e49488f5503cef4868c84"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-06-S5/provenance.json.gz",
+      "sha256": "a34d6cae29737c50c304d38bd05e537e58dddcc7db1ebb2f37a7cb21f2da3433"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-06-S5/summary.json.gz",
+      "sha256": "65fc55ff013124ec4be382989dd60d5cfae79ceceb90fb13315242edea0bb1a2"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-06-S5/tests.json.gz",
+      "sha256": "33ea73292164a5c94f95f28e74136696d4bb782367b3382e590ef66500931527"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-07-S6/failure-0.json.gz",
+      "sha256": "8b5dfcfe492b2e5f2640a023c5d8983cfd3bea72ada92ccc0166810aeaf45c65"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-07-S6/provenance.json.gz",
+      "sha256": "1fee6089cbf0c34999566bcb8cc3ae6bf24cfef225c8d906051a07f9ae87913e"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-07-S6/summary.json.gz",
+      "sha256": "e161820e016b56b847748614bfbf4a8baee4b4d2e80ccea19971be6909f0cda4"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-07-S6/tests.json.gz",
+      "sha256": "db644d8351e90dfc2ae3846ed85a2f9d89604140f4824a41d75bea6a2e4e8105"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-08-S7/failure-0.json.gz",
+      "sha256": "e9ce39ba82d3efce9f6cc984ffee4fdf606ca2e4c1e691b005289de54753893f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-08-S7/provenance.json.gz",
+      "sha256": "d3e40a91088f6ec17b82d6cdc2ce5eb5ade09a13ed5253bef7435ab6c359b5ce"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-08-S7/summary.json.gz",
+      "sha256": "6987ad43a9dec559d223fa95cb634ccd9580429733e2ebf5f8c6f139690ef82c"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-08-S7/tests.json.gz",
+      "sha256": "bac5b60254d5970b20d93d707a7bb171f1a812d0e0cb1ead03d56b6ff37c09b7"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-09-S8/failure-0.json.gz",
+      "sha256": "76e9691a16d20de6204d9abf73036799bf7d837483df5c05c0ab7f736f69e590"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-09-S8/provenance.json.gz",
+      "sha256": "7a1afffc74afb2953f52873451b2c79ba40d038175aeed9bfe0301ad18c339a0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-09-S8/summary.json.gz",
+      "sha256": "95b3fb1ce36b501817cecb783d898170ecb26976cf459a5ba70673257d64aab7"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-09-S8/tests.json.gz",
+      "sha256": "feaab56586be69bbe55277c794ac576b06fc1ae10b592ce5d1542c27909f742d"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-10-S9/failure-0.json.gz",
+      "sha256": "9e3727eae00df6a7dcf1d1ef639f5193559ce493dc0e6e71b15a0ea27edd5c03"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-10-S9/provenance.json.gz",
+      "sha256": "74cab74b5bff4c03121840c6fb05eb823615645696a304b30e1738355294a16f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-10-S9/summary.json.gz",
+      "sha256": "aaab8f0c522dedcf223bcbdb8c783c76af70c9184fb8a6f799bcf6e1370256ae"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-10-S9/tests.json.gz",
+      "sha256": "8a9d49d60a340d49c9d25464c40862a187ceda004109146336c9a44d29dd7ab9"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-11-S10/failure-0.json.gz",
+      "sha256": "138427a4d514b11b503dd9a445f517a69308fa9c5e2495e765ed63de11987af2"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-11-S10/provenance.json.gz",
+      "sha256": "04622139bcc6795325874809cebd1c28e5c58bdd8b562bb8ea73d375105b9c65"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-11-S10/summary.json.gz",
+      "sha256": "83218eb843cb47317b232a8f324082d0d2541afbb1d203a1091f069362a64822"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-11-S10/tests.json.gz",
+      "sha256": "b8775221fd2b666a45b096a300ffaa7fc3826197e23adcca61c507d49bc48015"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-12-R1/failure-0.json.gz",
+      "sha256": "12224e95a6674caa1d379e23a045c8e3dfa2474f2b0a94052bb3139f7648a3b7"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-12-R1/provenance.json.gz",
+      "sha256": "18d91fedb990860dd52e58b1034b8e1183868bc0174d649b12677d670f3bbe50"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-12-R1/summary.json.gz",
+      "sha256": "4aaff2adac5e5c2255ef87c715939d8ca57a580a762624170154557c0066b9d9"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-12-R1/tests.json.gz",
+      "sha256": "7edaa8aeff13f98748abd0940e8843d5f7d4eabeb2afd1dcb0b98f585eb43231"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-13-R2/failure-0.json.gz",
+      "sha256": "c6fbb52027c6617df70fe545c8c50e4695ca99352711afe6f38d675685b7b3d0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-13-R2/provenance.json.gz",
+      "sha256": "f15874af616756c74ccfd83ae423f5a75d5f20209bb84c55743dcb369d2b8266"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-13-R2/summary.json.gz",
+      "sha256": "7ad6fc2e7c424f20ab247ccfe17999fa036f836a3b72be05723e1250045ac816"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-13-R2/tests.json.gz",
+      "sha256": "9c7677ff8c1271a94f61bdfbf8233e95f752db2cca4123553b8f35737dbc8180"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-14-R3/failure-0.json.gz",
+      "sha256": "48cb0dd968e4b5e5298c841f1197ea22b8f6ecdfb1b8f9811139b9c79858111f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-14-R3/provenance.json.gz",
+      "sha256": "d394fd42ed07fa77cc1cbe6f5719a635000dca59d08a3772c3f118d478d79797"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-14-R3/summary.json.gz",
+      "sha256": "1d5ae4b563a16de0635a8dd8688faf8159091890804bbf0a29197f72fd3f8d72"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-14-R3/tests.json.gz",
+      "sha256": "d4b1465275dcdd8a91c72b6b5fa9107c6350017ef06cc42eb6d073f59bb4eee4"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-15-R4/failure-0.json.gz",
+      "sha256": "4bb7bd7e2c785b82f75af556925d97219943f8efa96fd501dbf6f5826e7ddbe1"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-15-R4/provenance.json.gz",
+      "sha256": "843eff8a775769bb4f52dc0ad5424dc9b2bbfd0f5b9555d33ebe54014a398d97"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-15-R4/summary.json.gz",
+      "sha256": "0cefee77a06fecd45c6dcbcced21ccc540ef1bee0c9ae52838c86815d5cd87b3"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-15-R4/tests.json.gz",
+      "sha256": "841ce48fb8d7f79c12e546d98daafa2a8855eeff9d2d2867dc42726584c58e45"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-16-R5/failure-0.json.gz",
+      "sha256": "08bb7c8b37e323eebffd34d913a161db8934e419f9bf24d39f76254a065a34e4"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-16-R5/provenance.json.gz",
+      "sha256": "31a14fa12881b73d1356a195501e4da34344e2df8b4200dcc08cdc238705b453"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-16-R5/summary.json.gz",
+      "sha256": "68aa5344630806daad212e9d7b0ddc68e92e2aa922a50fa9e3ae5776411cdfbe"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-16-R5/tests.json.gz",
+      "sha256": "5063bd5a57c90abcf30e0029f33c5f8137dcbdb6e09488de2fa6fdfc174289dc"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-17-R6/failure-0.json.gz",
+      "sha256": "588cdd911609074f89c78ea7f802b60999257fbddf826251fdc607916ea2edd5"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-17-R6/provenance.json.gz",
+      "sha256": "df5c8b91b7147c761a0eb3e2fc07359c2717302bfec7bf4345cb81f003a1d046"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-17-R6/summary.json.gz",
+      "sha256": "5f80a9a53491f827cfc20e528a22a254f0b6d60488d374edb6f9966e27319037"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-17-R6/tests.json.gz",
+      "sha256": "d8095fbefee549a2cab792858f109da69f2fd6928d3fee826e6a50794aeb0288"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-18-R7/failure-0.json.gz",
+      "sha256": "ac86cab26a7f7c24ac6cb201364719024a970f63d09a84e68663aad4c55c25af"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-18-R7/provenance.json.gz",
+      "sha256": "9498a0c365d548083afebeaffc923c59d73126f8759115d81f89c9998c746e92"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-18-R7/summary.json.gz",
+      "sha256": "d7aa4792dbfccbccf6c6850ff4263bd59f2ea48a8a79aeb11eaea4ee77ce8e98"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-18-R7/tests.json.gz",
+      "sha256": "32d1e07d2babf5bf5b6604d698d95b1a9cd16b8daa0e7e6ddceba64789f5496b"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-19-R8/failure-0.json.gz",
+      "sha256": "75d0c5f1ed841ae4bfe8db6de3c47868f568cafdeaf71b8586c3aa2290be1585"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-19-R8/provenance.json.gz",
+      "sha256": "284232da2cd12f815f866f458b8a25dcc63e6a1f229545403a24550ba7726370"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-19-R8/summary.json.gz",
+      "sha256": "ce538a1c2e348e1ae059ce3f376f74f67a0e70e8ceadf06fab416f6182aa2765"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-19-R8/tests.json.gz",
+      "sha256": "bd0c23a3d5f6cdc165591d72c391fea69b9584e509b867e0c50e4ae9034939bf"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/restored-focused/provenance.json.gz",
+      "sha256": "81fb5ce8b89ea41e594fb9c292de2791595a8efd08f3f5f5f67e91c4f6ab5266"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/restored-focused/summary.json.gz",
+      "sha256": "991de2a77a6b198e6bd44c5bddc6474ae16c6c67afc841f96dc0fa46a383df76"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/restored-focused/tests.json.gz",
+      "sha256": "01f55f241ebfb2ff0a25a6a2cfbe7a7a56aa92b476c7cc5512116cc3358a9c9a"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-normalized-retry/failure-0.json.gz",
+      "sha256": "067c4d0caebcd78e990f71fb224dc3927444687f5b8bf98710e47d163e2a14c3"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-normalized-retry/provenance.json.gz",
+      "sha256": "5a2c974304beff9589f895dc6f7d3635c5d7dcaac7cb553938a00bc3c51f96e7"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-normalized-retry/summary.json.gz",
+      "sha256": "abf5b4d26a2cb11122b50e24e56168c36ba5c87bd341790fe23b9bb6672b8781"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-normalized-retry/tests.json.gz",
+      "sha256": "bc41e4389ba4c81db3947c7806d73e55979fd0bb95f89e44b406942fe333e331"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-final/provenance.json.gz",
+      "sha256": "43235a828e62baebacc882751269afa0ef92b06e9d6e939687ab2230e70d9b67"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-final/summary.json.gz",
+      "sha256": "78d524d59095fe19f84abd2fb32c5fb5734977f53b1feae1efb2f84a024379c5"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-final/tests.json.gz",
+      "sha256": "afdef5fecbaed813d779f3ee2694028b56b29ff72c215d3078202d9f82c286cf"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-retry/failure-0.json.gz",
+      "sha256": "aff9cc78a923fbef800abe6fb9bc794e1c15fda7f17326094b2dcd97754a3f90"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-retry/provenance.json.gz",
+      "sha256": "2a73b1b42f17ef8ad42301970f25775beb0ebc36783243175b0a8300e4ea58c0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-retry/summary.json.gz",
+      "sha256": "33e91598dc533b9b2ae0ebc84d2da1285a766091d52b8019ef80cdb88610f003"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-retry/tests.json.gz",
+      "sha256": "403a3442c393c3caf24c00245f6afe8f9b7cb399faef5a0024cc53222726fce8"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/failure-0.json.gz",
+      "sha256": "648bc7e60fe5a9c9a6f74c713359ecdccc456f44c26f5b776aaf21117f18a499"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/failure-1.json.gz",
+      "sha256": "59fcd8913a8d533c685db971edf53da263b5e35edbaae4c6930eed5f00c8e92f"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/provenance.json.gz",
+      "sha256": "b0b9710df9a94fed1d2666fe4bb24d00ceef288b97abb463c09cca4c43601337"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/summary.json.gz",
+      "sha256": "51e6f3a59b25c5ac7cc41eeca76ca227e97ead5895908251d992d48a4b83fa9a"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/tests.json.gz",
+      "sha256": "da4af9fde6a835158b71f705ca4f13c7a5d7cede34c9bcfaddbd537ff2c3e651"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/validation-commands.json.gz",
+      "sha256": "4199fa0640601c79852d8d7f60ab1d287d8d7c0f552a925e94c95a9ab95eb733"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/visual-inspection.json.gz",
+      "sha256": "ddc17622a16c1753954345b6be855feef4205bfa679405f38651c12fa3e5d9c4"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/final-build-native.log.gz",
+      "sha256": "c0a6770e3a785815b52678916472b91f6a4696f8e1e6575289a16d8874ce83aa"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-fixed/native.log.gz",
+      "sha256": "0b9c4d7ab1c85909527bb211b3fdc8e864248dca46cd22f58ab7c36df67e42fa"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/focused-initial/native.log.gz",
+      "sha256": "5df00773ee85e783f558b62e940b51bd35b0d842d6248d1318cc7341586171c3"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/full-unit/native.log.gz",
+      "sha256": "c1c1b0059c9bf6aa28bfc2174ef5b8231e98c22e145158b30a28ded2dbc9825b"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-final/native.log.gz",
+      "sha256": "8b6cfed4a453a9950a6bb1e23f497722b0443165ff7018145c1909c96f7016ad"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/local-matching-ui-initial/native.log.gz",
+      "sha256": "cd784336a5da8421222209838f6b97c3f6e595e06c15db68b40d13d5edeae467"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-01-baseline/native.log.gz",
+      "sha256": "f294aa1e23c7f4a542258bb2ec20e3a973253c8ab3cf6589fb4a09f95394dc99"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-02-S1/native.log.gz",
+      "sha256": "ae26c77cc7c9a2abb360e2c510dcfb6e2a3932b4ceca0810cca3beb918e42dab"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-03-S2/native.log.gz",
+      "sha256": "ecf61761188002e7ff626a07c46851baef5c512a56349741223df3dfd74af9df"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-04-S3/native.log.gz",
+      "sha256": "2b6f06d684e617f2b81b9498ebecc9282ddf5596250a7eb27b73eb4d0829074d"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-05-S4/native.log.gz",
+      "sha256": "bfe2e80180b664f261c46266fc17e5fb53c8eda1c33bdd4993310ac3bada91e5"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-06-S5/native.log.gz",
+      "sha256": "b2d63b50981d926e1e364953b9e081b4905781a2873e7e4e6aa65fe4f55c06bb"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-07-S6/native.log.gz",
+      "sha256": "b075451c2989ad219fa4f1d1150fed4c527892f3aa751814d89bab78d4350190"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-08-S7/native.log.gz",
+      "sha256": "b6e9a408343f7eb078a452d67aee5a67bd18c68659a38ffddd7fd145c64da0e0"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-09-S8/native.log.gz",
+      "sha256": "7346d1de7bbc8b5d29575980adf682fa6a0b69a49a7c1a3722e87ecaf1396b9b"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-10-S9/native.log.gz",
+      "sha256": "09bb777e0e2194d5ba0c03ab680c69a784627fc099c3855b9c6bf8101ff7a5a5"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-11-S10/native.log.gz",
+      "sha256": "7daaf413777666667010ec15459e4f77fbfaf3d0299b2895bb10f0d93d4cf86e"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-12-R1/native.log.gz",
+      "sha256": "83a005f9fcd93092ea5c472805956e94b7b22ee1b45e76875d16727c36e4df80"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-13-R2/native.log.gz",
+      "sha256": "d945e24e7ed30d87227ead871dd92484e5549755a650b72fee444d39613fa2fb"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-14-R3/native.log.gz",
+      "sha256": "c00f29255e84fad6cdf91ebdba744053adc8828d3150bcbb56f14dd2b7d874d8"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-15-R4/native.log.gz",
+      "sha256": "ba974b2e05f9a347dd3b9b86d0d7e8e13d7a5b7e8407681921690bca552b8777"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-16-R5/native.log.gz",
+      "sha256": "025a004e9b3ba275b4033f0eac0af85c032178f25ab8b39add5445547b15a02e"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-17-R6/native.log.gz",
+      "sha256": "e3b64402be7a40e84d433d0353457d27000f8f88606f72092f58150ea24eedcb"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-18-R7/native.log.gz",
+      "sha256": "15ed63319b3b340a6f1fedd4bcda35c65bf2a6c6669f64d9e324b5ba606a71aa"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-19-R8/native.log.gz",
+      "sha256": "035197572f9354c4be8ab6979c991bd97578d4e8992be7eb81af4b31caede356"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/mutation-run.log.gz",
+      "sha256": "90b7c161cbc29d8ec668f27f775868f303279e5cda43c3e71ee9fe4cc7689774"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/restored-focused/native.log.gz",
+      "sha256": "a2c096ec8e2e22045da623d7ce9645a6a7c80293096f124882431703e9acc676"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-normalized-retry/native.log.gz",
+      "sha256": "6ebbdf35145ff77c7ecba7ae3b2719f763b9ab8a40068f5644b978c4e9370a9a"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-final/native.log.gz",
+      "sha256": "422e1b62e03e2759a414c8844c425d240a3361b9c09777e3700ed40780f209db"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-pin-retry/native.log.gz",
+      "sha256": "d98bb5594aae86a6227c95ff4a02dd4602e8c00d5f52c6e5910004ccd1286a81"
+    },
+    {
+      "path": "local-matching-slice6-final-evidence/native/ui-route-retry/native.log.gz",
+      "sha256": "07b3df3a581021f061c959841e731626ed83f9d4bb2f78a0fa88e3dbcd143206"
+    }
+  ],
+  "historicalLimits": "Turn 2 aggregate 1889/6, five UI passes and ten kills remain historical reports. Original native bundles/logs were removed; this proof records fresh runs only."
+}

@@ -2,10 +2,30 @@ import Foundation
 
 @MainActor
 final class LocalMatchViewModel: ObservableObject {
-    enum State: Equatable { case searching, results, noConfidentMatch, failed(String), done(String) }
+    enum State: Equatable { case searching, results, readingSource, noConfidentMatch, failed(String), done(String) }
+
+    enum SourceRow: Identifiable {
+        case listing(Manga, label: String, enabled: Bool)
+        case timedOut(sourceId: String, sourceName: String)
+        case failed(sourceId: String, sourceName: String)
+
+        var id: String {
+            switch self {
+            case .listing(let manga, _, _): return "\(manga.sourceId)-\(manga.id)"
+            case .timedOut(let sourceId, _), .failed(let sourceId, _): return "\(sourceId)-failure"
+            }
+        }
+
+        var isEnabled: Bool {
+            guard case .listing(_, _, let enabled) = self else { return false }
+            return enabled
+        }
+    }
 
     typealias CandidateSearch = (Work) async throws -> [MALEntityResolver.ScoredCandidate]
-    typealias Confirm = (WorkID, ExternalIDs, String, [LocalMatchEvidence], Bool) -> LocalMatchingCoordinator.Confirmation
+    typealias SourceSearch = ([String]) async -> [SourceTitleSearch.SourceOutcome]
+    typealias ListingOwnership = (Int, Manga) -> LocalMatchingCoordinator.ListingOwnership
+    typealias Confirm = (WorkID, ExternalIDs, String, [LocalMatchEvidence], Bool, Manga?) -> LocalMatchingCoordinator.Confirmation
 
     @Published private(set) var state: State = .searching
     @Published private(set) var candidates: [MALEntityResolver.ScoredCandidate] = []
@@ -13,20 +33,32 @@ final class LocalMatchViewModel: ObservableObject {
     @Published private(set) var combineWarning: String?
     @Published private(set) var completionMessage: String?
     @Published private(set) var confirmation: LocalMatchingCoordinator.Confirmation?
+    @Published private(set) var sourceRows: [SourceRow] = []
+    @Published private(set) var selectedListing: Manga?
+    @Published private(set) var sourceSearchPending = false
     @Published var searchText: String
 
     private let workID: WorkID
     private let sourceWork: Work
     private let evidence: LocalTitleEvidence
     private let searchCandidates: CandidateSearch
+    private let searchSources: SourceSearch
+    private let listingOwnership: ListingOwnership
     private let confirmMatch: Confirm
+    private var sourceSearchGeneration = 0
+    private var dismissed = false
+    private var confirmationPending = false
+    private var pendingRemoteListing: Manga?
 
     init(workID: WorkID, work: Work, evidence: LocalTitleEvidence,
-         searchCandidates: @escaping CandidateSearch, confirm: @escaping Confirm) {
+         searchCandidates: @escaping CandidateSearch, searchSources: @escaping SourceSearch = { _ in [] },
+         listingOwnership: @escaping ListingOwnership = { _, _ in .linkable }, confirm: @escaping Confirm) {
         self.workID = workID
         self.sourceWork = work
         self.evidence = evidence
         self.searchCandidates = searchCandidates
+        self.searchSources = searchSources
+        self.listingOwnership = listingOwnership
         self.confirmMatch = confirm
         self.searchText = evidence.titles.joined(separator: "\n")
     }
@@ -39,14 +71,58 @@ final class LocalMatchViewModel: ObservableObject {
         await search(using: titles, includeEvidence: false)
     }
 
-    func select(_ malID: Int) { selectedID = malID }
-    func cancelCombine() { combineWarning = nil }
+    func select(_ malID: Int) {
+        guard selectedID != malID else { return }
+        selectedID = malID
+        if state == .readingSource {
+            sourceSearchGeneration += 1
+            sourceSearchPending = false
+            sourceRows = []
+            selectedListing = nil
+            pendingRemoteListing = nil
+            state = .results
+        }
+    }
+    func selectListing(_ manga: Manga) {
+        guard sourceRows.contains(where: { row in
+            guard case .listing(let offered, _, let enabled) = row else { return false }
+            return enabled && offered == manga
+        }) else { return }
+        selectedListing = manga
+    }
+    func dismiss() {
+        dismissed = true
+        sourceSearchGeneration += 1
+        sourceSearchPending = false
+    }
+    func cancelCombine() { combineWarning = nil; confirmationPending = false }
     func providerTitle(for candidate: MALEntityResolver.ScoredCandidate) -> String {
         candidate.titles.first ?? candidate.matchedTitle
     }
 
-    func confirmSelection() { confirmSelection(combine: false) }
-    func combineSelection() { confirmSelection(combine: true) }
+    func confirmSelection() async {
+        guard state == .results, let selectedID,
+              let candidate = candidates.first(where: { $0.malID == selectedID }) else { return }
+        selectedListing = nil
+        pendingRemoteListing = nil
+        sourceRows = []
+        state = .readingSource
+        sourceSearchPending = true
+        sourceSearchGeneration += 1
+        let generation = sourceSearchGeneration
+        await loadSources(for: candidate, generation: generation)
+    }
+
+    func skipSource() {
+        pendingRemoteListing = nil
+        confirmMatchSelection(remoteListing: nil, combine: false)
+    }
+    func useSelectedListing() {
+        guard let selectedListing else { return }
+        pendingRemoteListing = selectedListing
+        confirmMatchSelection(remoteListing: selectedListing, combine: false)
+    }
+    func combineSelection() { confirmMatchSelection(remoteListing: pendingRemoteListing, combine: true) }
 
     static func unmatchConfirmationMessage(for record: LocalMatchRecord?) -> String {
         let base = "Your local chapters and read history stay on this device. This stops future progress sync for this match."
@@ -71,14 +147,52 @@ final class LocalMatchViewModel: ObservableObject {
         }
     }
 
-    private func confirmSelection(combine: Bool) {
-        guard state == .results, let selectedID,
+    private func loadSources(for candidate: MALEntityResolver.ScoredCandidate, generation: Int) async {
+        let outcomes = await searchSources(candidate.titles)
+        guard !dismissed, generation == sourceSearchGeneration, state == .readingSource else { return }
+        sourceSearchPending = false
+        var rows: [SourceRow] = []
+        for outcome in outcomes {
+            switch outcome.result {
+            case .found(let mangas):
+                for manga in mangas where manga.malId == nil || manga.malId == candidate.malID {
+                    let ownership = listingOwnership(candidate.malID, manga)
+                    let label: String
+                    let enabled: Bool
+                    switch ownership {
+                    case .linkable:
+                        label = manga.malId == candidate.malID ? "Same MyAnimeList entry" : ""
+                        enabled = true
+                    case .alreadyLinked:
+                        label = "Already linked"
+                        enabled = false
+                    case .ownedByOtherWork(let title):
+                        label = "Already in your library as \(title)"
+                        enabled = false
+                    case .conflictingRetainedMALID:
+                        label = "This title already uses a different MyAnimeList entry. Its current match has been kept."
+                        enabled = false
+                    }
+                    rows.append(.listing(manga, label: label, enabled: enabled))
+                }
+            case .timedOut: rows.append(.timedOut(sourceId: outcome.sourceId, sourceName: outcome.sourceName))
+            case .failed: rows.append(.failed(sourceId: outcome.sourceId, sourceName: outcome.sourceName))
+            }
+        }
+        sourceRows = rows
+    }
+
+    private func confirmMatchSelection(remoteListing: Manga?, combine: Bool) {
+        guard state == .readingSource, !confirmationPending, let selectedID,
               let candidate = candidates.first(where: { $0.malID == selectedID }) else { return }
+        confirmationPending = true
+        sourceSearchGeneration += 1
+        sourceSearchPending = false
         completionMessage = nil
         let evidence = [LocalMatchEvidence(titleSpelling: candidate.matchedTitle,
                                            candidateID: String(candidate.malID), score: candidate.score)]
         let result = confirmMatch(workID, ExternalIDs(mal: candidate.malID, anilist: nil),
-                                  providerTitle(for: candidate), evidence, combine)
+                                  providerTitle(for: candidate), evidence, combine, remoteListing)
         confirmation = result
         switch result {
         case .confirmed:
@@ -88,8 +202,10 @@ final class LocalMatchViewModel: ObservableObject {
             completionMessage = message
             state = .done(message)
         case .combineRequired(_, let warning):
+            confirmationPending = false
             combineWarning = warning
         case .failed(let message):
+            confirmationPending = false
             completionMessage = message
         }
     }
