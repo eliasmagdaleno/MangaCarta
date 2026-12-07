@@ -162,6 +162,7 @@ private struct LocalMatchSheetContent: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { model.dismiss(); dismiss() } label: {
                         Image(systemName: "xmark")
+                            .frame(width: 44, height: 44)
                     }
                         .accessibilityLabel("Cancel")
                         .accessibilityIdentifier("localMatchSourceCancel")
