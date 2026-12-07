@@ -68,13 +68,14 @@ final class ReaderViewModel: ObservableObject {
     private let source: MangaSource
     private let initialPosition: ReadingPosition
     /// Injected so tests never reach the network. Production passes the real cache.
-    private let prefetch: ([URL], Int, ImageLoadReportTarget?) -> Void
+    private let prefetch: ([URL], Int, ImageLoadReportTarget?, PageImagePolicy?) -> Void
+    let pageImagePolicy: PageImagePolicy?
     let reportTarget: ImageLoadReportTarget?
 
     init(manga: Manga, chapter: Chapter, chapters: [Chapter], initialPosition: ReadingPosition,
          source: MangaSource,
          imageCache: ImageCache,
-         prefetch: (([URL], Int, ImageLoadReportTarget?) -> Void)? = nil) {
+         prefetch: (([URL], Int, ImageLoadReportTarget?, PageImagePolicy?) -> Void)? = nil) {
         self.manga = manga
         self.currentChapter = chapter
         self.chapters = chapters
@@ -82,8 +83,9 @@ final class ReaderViewModel: ObservableObject {
         self.source = source
         let reportTarget = source.imageLoadReportTarget
         self.reportTarget = reportTarget
-        self.prefetch = prefetch ?? { urls, width, target in
-            imageCache.prefetch(urls, maxConcurrent: width, reportTarget: target)
+        self.pageImagePolicy = source.pageImagePolicy
+        self.prefetch = prefetch ?? { urls, width, target, policy in
+            imageCache.prefetch(urls, maxConcurrent: width, reportTarget: target, pagePolicy: policy)
         }
     }
 
@@ -171,7 +173,7 @@ final class ReaderViewModel: ObservableObject {
                 guard case .image(let url) = page else { return nil }
                 return url
             }
-            if !imageURLs.isEmpty { prefetch(imageURLs, source.imagePrefetchConcurrency, reportTarget) }
+            if !imageURLs.isEmpty { prefetch(imageURLs, source.imagePrefetchConcurrency, reportTarget, pageImagePolicy) }
         } catch {
             guard isCurrent() else { return }
 

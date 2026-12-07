@@ -143,3 +143,38 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(repositoryName.waitForNonExistence(timeout: 5))
     }
 }
+
+extension RepositorySettingsUITests {
+    func testRefererDisclosureNamesWebsiteAndImageHostAndDeclineLeavesSourceUninstalled() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-referer"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let field = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("https://fixture.invalid/index.json")
+        app.buttons["repositorySettings.add"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        let install = app.buttons["repositorySettings.install.referer"]
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+        install.tap()
+        XCTAssertTrue(app.staticTexts["Image Referer"].waitForExistence(timeout: 5))
+        let disclosure = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "No chapter address or cookies")).firstMatch
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        XCTAssertTrue(disclosure.label.contains("https://fixture.invalid/"))
+        XCTAssertTrue(disclosure.label.contains("https://images.fixture.invalid"))
+        XCTAssertFalse(app.buttons["repositorySettings.confirmAge"].exists)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Image Referer install disclosure"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["The Source was not installed or updated."].waitForExistence(timeout: 5))
+        XCTAssertTrue(install.exists)
+        install.tap()
+        XCTAssertTrue(app.buttons["repositorySettings.continueInstall"].waitForExistence(timeout: 5))
+        app.buttons["repositorySettings.continueInstall"].tap()
+        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+    }
+}

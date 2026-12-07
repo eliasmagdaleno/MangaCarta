@@ -134,7 +134,7 @@ final class ReaderViewModelTests: XCTestCase {
         configure(source)
         let vm = ReaderViewModel(manga: Self.manga, chapter: chapter, chapters: Self.three,
                                  initialPosition: ReadingPosition(page: 0), source: source,
-                                 imageCache: ImageCache(), prefetch: { _, _, _ in })
+                                 imageCache: ImageCache(), prefetch: { _, _, _, _ in })
         return (vm, source)
     }
 
@@ -147,7 +147,7 @@ final class ReaderViewModelTests: XCTestCase {
         // Swallow the prefetch: these tests must not touch the network or the real cache.
         let vm = ReaderViewModel(manga: Self.manga, chapter: chapter, chapters: chapters,
                                  initialPosition: initialPosition, source: source,
-                                 imageCache: ImageCache(), prefetch: { _, _, _ in })
+                                 imageCache: ImageCache(), prefetch: { _, _, _, _ in })
         return (vm, source)
     }
 
@@ -166,7 +166,7 @@ final class ReaderViewModelTests: XCTestCase {
         let vm = ReaderViewModel(manga: Self.manga, chapter: Self.chapter("1"),
                                  chapters: Self.three, initialPosition: ReadingPosition(page: 0),
                                  source: source, imageCache: ImageCache(),
-                                 prefetch: { urls, _, target in
+                                 prefetch: { urls, _, target, _ in
                                      receivedURLs = urls
                                      receivedTarget = target
                                  })
@@ -184,7 +184,7 @@ final class ReaderViewModelTests: XCTestCase {
         let vm = ReaderViewModel(manga: Self.manga, chapter: Self.chapter("1"),
                                  chapters: Self.three, initialPosition: ReadingPosition(page: 0),
                                  source: source, imageCache: ImageCache(),
-                                 prefetch: { _, _, target in receivedTarget = target })
+                                 prefetch: { _, _, target, _ in receivedTarget = target })
 
         await vm.begin()
 

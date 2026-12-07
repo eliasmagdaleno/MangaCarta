@@ -972,3 +972,48 @@ fetch through the same Source and follow the setting. A language change clears t
 chapter counts. Ranking (ADR-0004) is unchanged, so an English Source with more chapters can outrank
 MangaDex in Spanish for a Work with both; the per-Work pin overrides it.
 Design: `docs/superpowers/specs/2026-12-01-source-language-setting-design.md`.
+
+## Amendment 15 — a Source may declare a bounded page-image Referer (2026-12-07)
+
+**Accepted by the owner, 2026-12-07, decision `msg_5a7b0aea4d40`.** The owner approved the
+bounded recommendation in proposal `27c6a14`, after MangaKatana and before MangaBox. The
+[Host API design, Amendment 9](../superpowers/specs/2026-09-02-host-api-design.md#amendment-9--bounded-page-image-referer-host-api-16-2026-12-07)
+owns its exact wire, validation and version rules.
+
+A Source may declare one fixed HTTPS **origin-only Referer**, serialized with a trailing `/`,
+for its page images. The referring origin must already be an exact HTTP or browser origin of
+that Source. A separate nonempty list names exact destinations covered by its asset declaration.
+There are no per-page values, paths, queries, fragments, credentials or destination wildcards.
+`Page.headers` remains reserved. This is Host API 1.6, with an explicit minimum of at least 1.6.
+
+The capability is **pages only**. Covers remain unchanged and header-free. It cannot combine
+with open asset origins, even with an explicit destination list: open reach must never silently
+become permission to disclose a Referer. Every image redirect remains refused, including a
+same-origin redirect. Cookieless loads, the streamed 32 MiB cap, predecode 100 megapixel cap and
+public-DNS/connected-peer policy remain mandatory. Image reporting stays a separate capability,
+with its existing fixed payload and no new headers. Local/vector paths are unaffected.
+
+The reader acknowledges it **before persistence**, on install and on any normalized referring
+origin or destination change in an update. Equivalent destination reordering does not ask;
+removal does not ask. Declining any Source's change leaves the whole old bundle, scripts,
+records and registrations intact. The sheet names the canonical referring address and exact
+image hosts accessibly, alongside adult/reporting disclosures when present. There is no toggle.
+The disclosure explains that image hosts can tell which Source is being read; the Referer adds
+no chapter address or cookies. Ordinary image URLs still identify the requested images.
+
+Cache identity for opted-in remote requests includes qualified Source identity, the **complete
+normalized policy** and image URL, consistently through memory/disk/peek/render/preload/retry.
+There is no legacy URL-only fallback. Old Sources, covers and files retain their existing
+behavior; obsolete entries may age out rather than requiring a user-data migration.
+
+**Why this bound:** recorded MangaBox-family research used a site-root Referer, while the
+host could send none for images. A full URL or per-page metadata would disclose additional
+context without demonstrated need. Exact destinations make the disclosure inspectable and
+keep it separate from image reach. Source/policy cache isolation prevents the same CDN URL
+from reusing a representation obtained under another Source's authority.
+
+**Not authorized:** arbitrary headers, cookies/authentication, browser identity transfer,
+image transforms (#445 Q2), a general header framework or site-specific host behavior. The
+existing research does not prove a root-only Referer succeeds for every MangaBox mirror or
+that covers need one. If the later MangaBox slice finds the bound insufficient, return to the
+owner; it may not widen this contract. Live/device checks remain the owner's final pass.

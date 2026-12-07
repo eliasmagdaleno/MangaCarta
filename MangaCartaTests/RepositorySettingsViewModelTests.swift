@@ -236,3 +236,20 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         XCTAssertTrue(copy.contains("MangaCarta checks each address but cannot vet the sites."))
     }
 }
+
+extension RepositorySettingsViewModelTests {
+    func testRefererDisclosureNamesExactOriginAndDestinationsWithAdultContext() throws {
+        let policy = try imageRefererFixture(destinations: ["https://other.test", "https://cdn.test"]).referer
+        for classification in [AdultClassification.none, .mixed] {
+            let acknowledgement = AdultInstallAcknowledgement(sourceName: "Site", repositoryName: "Repo",
+                classification: classification, imageReferer: policy, isUpdate: true)
+            let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: acknowledgement)
+            XCTAssertTrue(copy.contains("https://site.test/"))
+            XCTAssertTrue(copy.contains("https://cdn.test"))
+            XCTAssertTrue(copy.contains("https://other.test"))
+            XCTAssertTrue(copy.contains("No chapter address or cookies"))
+            XCTAssertEqual(copy.contains("18 or over"), classification == .mixed)
+            XCTAssertFalse(copy.contains("page-loading statistics"))
+        }
+    }
+}

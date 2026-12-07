@@ -866,3 +866,53 @@ This is additive and needs no version bump. An engine that does not read the fie
 and an engine that reads it gets no field from an older host and falls back to its unfiltered
 behaviour. Which language the host passes, and where the reader picks it, is ADR-0003 Amendment 14;
 the design is `2026-12-01-source-language-setting-design.md`.
+
+## Amendment 9 — bounded page-image Referer, Host API 1.6 (2026-12-07)
+
+Owner approval: 2026-12-07, `msg_5a7b0aea4d40`; the decision and privacy trade-off are owned by
+[ADR-0003 Amendment 15](../../adr/0003-extension-substrate.md#amendment-15--a-source-may-declare-a-bounded-page-image-referer-2026-12-07).
+This adds one optional `network` declaration key to §1.2:
+
+```json
+"imageReferer": {
+  "origin": "https://site.example.test",
+  "destinations": ["https://images.example.test"]
+}
+```
+
+The key is absent for Sources sending no image Referer. If present, both selected version and
+explicit `hostAPI.minimum` must be at least **1.6**. Every older selected version rejects it;
+older hosts reject incompatible declarations rather than ignoring required behavior. Declarations
+without the key keep their prior behavior under 1.6 or their capped older range. Repository format
+and page-result format do not change. In particular **§2.5's `headers` remains absent or empty**,
+including under 1.6; one invalid page still rejects the whole operation result.
+
+`imageReferer` must be an object with exactly `origin` and `destinations`. `origin` is one
+absolute HTTPS origin, with no userinfo, query, fragment or path other than empty or `/`. It
+normalizes using declaration-origin rules (lowercase host/scheme, omit default 443 and root path),
+and must equal an exact `httpOrigins` or `browserOrigins` entry after normalization. Before URL
+parsing, reject raw whitespace/control characters, backslashes, percent escapes and other
+non-origin characters rather than accepting Foundation's repairs. Internationalized hostnames
+use ASCII spelling. Host parser bounds are 2048 UTF-8 bytes per origin and 1–32 destinations;
+these are resource tuning limits, not authority to send anywhere else.
+
+`destinations` is a nonempty array of distinct exact HTTPS origins under the same raw/URL rules.
+No wildcards; each normalized entry must be covered by `assetOrigins`, using §10's existing
+matcher. Normalize/sort the list for equality and request identity. Distinct spellings of one
+normalized destination are rejected as duplicates. The key is incompatible with
+`openAssetOrigins: true`; it does not open HTTP, browser or asset reach.
+
+The loader constructs exactly one `Referer` field, the canonical referring origin followed by
+`/`, **only for network page-image requests whose scheme/host/effective port exactly matches a
+listed destination**. Other permitted page URLs load without this field. Never infer authority
+from returned page headers, configuration, a browser, a global hostname map or active browse
+Source. Pass the qualified Source and validated immutable policy explicitly. Covers, local files,
+vector pages and report requests acquire no Referer. No credential/cookie or other author header
+is added. §10.2's public destination/peer checks, proxy/system-cache bypass, cookie exclusion,
+streamed byte and predecode pixel caps remain in force on every attempt. All image redirects
+remain refused; no Referer is forwarded to another hop.
+
+§7's advertised version set gains 1.6 only with the entire host path implemented. §4.4's redaction
+rules still apply: no request-header logging is added. §4.1's engine HTTP capability is unchanged.
+Raw declarations still persist and revalidate on launch; a downgraded host refuses an unsupported
+Source while retaining its records. There is no preference/history/Listing migration.

@@ -29,26 +29,31 @@ extension EnvironmentValues {
 struct CachedAsyncImage<Content: View>: View {
     let url: URL?
     let reportTarget: ImageLoadReportTarget?
+    let pagePolicy: PageImagePolicy?
     @ViewBuilder let content: (AsyncImagePhase) -> Content
 
     @Environment(\.imageCache) private var imageCache
     @State private var phase: AsyncImagePhase = .empty
 
-    init(url: URL?, reportTarget: ImageLoadReportTarget? = nil,
+    init(url: URL?, reportTarget: ImageLoadReportTarget? = nil, pagePolicy: PageImagePolicy? = nil,
          @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
         self.url = url
         self.reportTarget = reportTarget
+        self.pagePolicy = pagePolicy
         self.content = content
     }
 
     var body: some View {
         content(phase)
-            .task(id: url) { await load() }
+            .task(id: url.map { ImageCache.identity(for: $0, pagePolicy: pagePolicy) }) { await load() }
     }
 
     private func load() async {
+        phase = .empty
         guard let url else { return }
-        if let image = await imageCache.loadImage(for: url, reportTarget: reportTarget) {
+        let image = await imageCache.loadImage(for: url, reportTarget: reportTarget, pagePolicy: pagePolicy)
+        guard !Task.isCancelled else { return }
+        if let image {
             phase = .success(Image(uiImage: image))
         } else {
             phase = .failure(URLError(.cannotDecodeContentData))

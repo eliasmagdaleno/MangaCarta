@@ -48,16 +48,18 @@ struct AdultInstallAcknowledgement: Equatable, Sendable {
     let classification: AdultClassification
     let sendsImageLoadReports: Bool
     let loadsFromOpenOrigins: Bool
+    let imageReferer: ImageRefererPolicy?
     let isUpdate: Bool
 
     init(sourceName: String, repositoryName: String, classification: AdultClassification,
          sendsImageLoadReports: Bool = false, loadsFromOpenOrigins: Bool = false,
-         isUpdate: Bool = false) {
+         imageReferer: ImageRefererPolicy? = nil, isUpdate: Bool = false) {
         self.sourceName = sourceName
         self.repositoryName = repositoryName
         self.classification = classification
         self.sendsImageLoadReports = sendsImageLoadReports
         self.loadsFromOpenOrigins = loadsFromOpenOrigins
+        self.imageReferer = imageReferer
         self.isUpdate = isUpdate
     }
 }
@@ -121,6 +123,7 @@ enum ExtensionInstallError: Error, Equatable {
     case bundleUpdatePending(bundleId: String, installed: Int, offered: Int)
     case scriptDigestMismatch(expected: String, actual: String)
     case adultAcknowledgementDeclined(localId: String)
+    case imageRefererDeclined(localId: String)
     case imageLoadReportsDeclined(localId: String)
     case openAssetOriginsDeclined(localId: String)
     case noUpdateAvailable(bundleId: String)
@@ -163,7 +166,7 @@ enum ExtensionInstallError: Error, Equatable {
                 + "(expected SHA-256 \(expected), received \(actual))."
         case .adultAcknowledgementDeclined:
             return "The install was cancelled. Nothing was added."
-        case .imageLoadReportsDeclined:
+        case .imageRefererDeclined, .imageLoadReportsDeclined:
             return "The Source was not installed or updated."
         case .openAssetOriginsDeclined:
             return "The Source was not installed or updated."
@@ -380,12 +383,13 @@ final class ExtensionInstaller {
 
         // §7.1: the acknowledgement comes before anything is persisted or registered.
         if declaration.adult != .none || declaration.network.imageLoadReports != nil
-            || declaration.network.openAssetOrigins {
+            || declaration.network.openAssetOrigins || declaration.network.imageReferer != nil {
             let acknowledgement = AdultInstallAcknowledgement(sourceName: declaration.name,
                                                               repositoryName: repository.name,
                                                               classification: declaration.adult,
                                                               sendsImageLoadReports: declaration.network.imageLoadReports != nil,
-                                                              loadsFromOpenOrigins: declaration.network.openAssetOrigins)
+                                                              loadsFromOpenOrigins: declaration.network.openAssetOrigins,
+                                                              imageReferer: declaration.network.imageReferer)
             guard await acknowledgeAdult(acknowledgement) else {
                 throw Self.acknowledgementDeclined(localId: localId, declaration: declaration)
             }
@@ -448,6 +452,7 @@ final class ExtensionInstaller {
                                                 declaration: SourceDeclaration) -> ExtensionInstallError {
         if declaration.adult != .none { return .adultAcknowledgementDeclined(localId: localId) }
         if declaration.network.openAssetOrigins { return .openAssetOriginsDeclined(localId: localId) }
+        if declaration.network.imageReferer != nil { return .imageRefererDeclined(localId: localId) }
         return .imageLoadReportsDeclined(localId: localId)
     }
 
@@ -456,7 +461,11 @@ final class ExtensionInstaller {
         let oldNetwork = record.declaration.objectValue?["network"]?.objectValue ?? [:]
         let addedReports = oldNetwork["imageLoadReports"] == nil && new.network.imageLoadReports != nil
         let addedOpenOrigins = oldNetwork["openAssetOrigins"] != .bool(true) && new.network.openAssetOrigins
-        return addedReports || addedOpenOrigins
+        let previous = try? SourceDeclarationValidator.validate(json: record.declaration,
+                                                                 qualifiedId: record.qualifiedId).get()
+        let changedReferer = new.network.imageReferer != nil
+            && previous?.network.imageReferer != new.network.imageReferer
+        return addedReports || addedOpenOrigins || changedReferer
     }
 
     private func notifyInstall(_ declaration: SourceDeclaration, reconnecting: Bool) {
@@ -518,6 +527,7 @@ final class ExtensionInstaller {
                                                               classification: item.declaration.adult,
                                                               sendsImageLoadReports: item.declaration.network.imageLoadReports != nil,
                                                               loadsFromOpenOrigins: item.declaration.network.openAssetOrigins,
+                                                              imageReferer: item.declaration.network.imageReferer,
                                                               isUpdate: true)
             guard await acknowledgeAdult(acknowledgement) else {
                 throw Self.acknowledgementDeclined(localId: item.record.localId,

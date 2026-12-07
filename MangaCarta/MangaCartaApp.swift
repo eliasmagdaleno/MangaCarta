@@ -187,7 +187,8 @@ struct MangaCartaApp: App {
                 .appendingPathComponent("MangaCarta-RepositorySettingsUITest", isDirectory: true)
             try? FileManager.default.removeItem(at: directory)
             repositoryTransport = AppComposition.RepositorySettingsUITestTransport(
-                includesReportingSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-reports"))
+                includesReportingSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-reports"),
+                includesRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer"))
         }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {

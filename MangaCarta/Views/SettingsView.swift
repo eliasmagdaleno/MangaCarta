@@ -495,7 +495,8 @@ private struct RepositorySettingsSection: View {
             VStack(spacing: 16) {
                 let title = item.asksForAge ? "Confirm your age"
                     : (item.acknowledgement.classification != .none ? "Adult Source"
-                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins" : "Image-load reports"))
+                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins"
+                            : (item.acknowledgement.imageReferer != nil ? "Image Referer" : "Image-load reports")))
                 Text(title).font(.title2.weight(.semibold))
                 Text(RepositorySettingsViewModel.ageConfirmationCopy(for: item.acknowledgement,
                                                                      asksForAge: item.asksForAge))

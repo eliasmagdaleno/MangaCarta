@@ -769,6 +769,21 @@ final class ImageLoadReportCacheTests {
                    uptime: { uptime.next() })
     }
 
+    @Test("a Referer page load keeps reports separate and cache hits send no report")
+    func refererDoesNotChangeReports() async throws {
+        let reporter = RecordingImageLoadReporter()
+        let cache = sessionCache(xCache: "HIT from node", reporter: reporter)
+        let policy = try imageRefererFixture(source: "repo:mangadex", destinations: ["https://a1.mangadex.network"])
+        #expect(await cache.loadImage(for: url, reportTarget: target, pagePolicy: policy) != nil)
+        #expect(await cache.loadImage(for: url, reportTarget: target, pagePolicy: policy) != nil)
+        #expect(reporter.reports == [
+            .init(report: ImageLoadReport(url: url, success: true, cached: true,
+                                          bytes: png.count, durationMilliseconds: 250), target: target)
+        ])
+        #expect(await cache.loadImage(for: url) != nil) // a cover has no reporting context
+        #expect(reporter.reports.count == 1)
+    }
+
     @Test("a covered network load reports url, success, bytes, duration and the X-Cache hit")
     func coveredLoadIsReported() async {
         let reporter = RecordingImageLoadReporter()
@@ -938,6 +953,7 @@ struct ImageLoadReporterTests {
         #expect(request.url == target.endpoint)
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(request.value(forHTTPHeaderField: "Referer") == nil)
         let body = try #require(request.httpBody)
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect(Set(json.keys) == ["url", "success", "cached", "bytes", "duration"])

@@ -297,14 +297,33 @@ struct AppComposition {
             "hostAPI": .object(["minimum": .string("1.3"), "maximumExclusive": .string("2.0")])
         ])
 
+        private static let refererDeclaration = JSONValue.object([
+            "localId": .string("referer"), "name": .string("Referer Source"),
+            "engine": .string("madara"), "configuration": .object([:]), "adult": .string("none"),
+            "capabilities": .object(["search": .bool(true), "popular": .bool(true), "detail": .bool(true),
+                                      "chapters": .bool(true), "pages": .bool(true)]),
+            "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
+            "network": .object([
+                "httpOrigins": .array([.string("https://fixture.invalid")]),
+                "assetOrigins": .array([.string("https://images.fixture.invalid")]),
+                "imageReferer": .object(["origin": .string("https://fixture.invalid"),
+                                          "destinations": .array([.string("https://images.fixture.invalid")])])
+            ]),
+            "hostAPI": .object(["minimum": .string("1.6"), "maximumExclusive": .string("2.0")])
+        ])
+
         /// With `includesReportingSource`, the index also lists `reporting`. Off by default:
         /// `LiveUITestRepositoryInstall` installs every listed Source.
         var includesReportingSource = false
+        var includesRefererSource = false
 
         private var index: RepositoryIndex {
             var sources = [RepositorySourceRecord(rawJSON: Self.declaration, localID: "fixture")]
             if includesReportingSource {
                 sources.append(RepositorySourceRecord(rawJSON: Self.reportingDeclaration, localID: "reporting"))
+            }
+            if includesRefererSource {
+                sources.append(RepositorySourceRecord(rawJSON: Self.refererDeclaration, localID: "referer"))
             }
             return RepositoryIndex(format: 1, name: "Fixture Repository", bundles: [
                 RepositoryBundle(id: "fixture-engine", version: 1, scriptURL: Self.scriptURL,
