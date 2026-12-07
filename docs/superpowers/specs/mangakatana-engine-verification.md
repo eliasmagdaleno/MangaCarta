@@ -1,53 +1,37 @@
-# MangaKatana verification checkpoint
+# MangaKatana engine verification
 
-Implementation checkpoint: 2026-12-06 (native validation pending; parser review applied).
+The unpublished implementation is ready for review with one validation gap: **MK01 remains an infrastructure ERROR**, not a proved mutation kill. Its latest native failure is “Timed out while preparing execution worker”; the earlier attempt failed simulator launch preflight. No further blind retry was run before releasing the lease.
 
-- Engine worktree `/Users/eliasmagdaleno/mangacarta-sources-mangakatana`, branch `mangakatana-engine`,
-  commit `2c20c67` (initial implementation `82eb0f0`), based on fetched published
-  `e54f853d63c78bf4945f722b94ddb317ded16c6a`. Both author and committer are proxy-link
-  `<332702946+proxy-link@users.noreply.github.com>`. Never pushed.
-- Engine SHA-256 `d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7`;
-  app fixture and both candidate indexes pin the same exact bytes.
-- App implementation commit `aba99b3` on `eliasmagdaleno/mangakatana-engine`. New test file
-  now has 32 XCTest definitions and the exact four xcp project entries. No production Source registration.
-- [Acceptance brief](mangakatana-engine-worker-spec.md), [capture provenance](../../../MangaCartaTests/__Fixtures__/mangakatana/provenance.json),
-  and [25 behavioral mutations](mangakatana-engine-mutations.json) are committed.
+## Candidate and provenance
 
-## Completed without simulator use
+- App validated code head: `2340d8b01f8589ca5a0604fa99c6d55a8979cd27` (proof/report commit follows).
+- Engine: `d481f39c21ad6f3182df00b1441a63e3fb811e3c` at `/Users/eliasmagdaleno/mangacarta-sources-mangakatana`, branch `mangakatana-engine`; author and committer proxy-link `<332702946+proxy-link@users.noreply.github.com>`.
+- Script SHA-256: `d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7`. Engine/app copies and both candidate index pins match exactly.
+- Published engine baseline `524911f9d8da4fd95573b027d11be9a94bf195f8` includes Cubari. Every previous bundle/version/pin and every previous non-index file is preserved byte-for-byte; the root-index diff only appends MangaKatana.
+- [Acceptance/implementation brief](mangakatana-engine-worker-spec.md), [exact declaration](../../../MangaCartaTests/__Fixtures__/mangakatana/index.json), [raw HTML provenance](../../../MangaCartaTests/__Fixtures__/mangakatana/provenance.json), [native proof](mangakatana-engine-proof.json).
 
-| Check | Result |
+## Native results
+
+| Gate | Result |
 |---|---|
-| `node --check` | PASS |
-| Direct isolated JS probes over real captures | 35 Hot Manga entries, 20 search/latest/new rows, 235 chapters, 18 ordered reader pages |
-| Synthetic isolated JS assertions | PASS: finite popular, short-page cursor sequence, chapter identity, later-404, rating mappings, malformed/off-list arrays, inert string escapes |
-| `swiftc -frontend -parse MangaCartaTests/MangaKatanaEngineTests.swift` | PASS (syntax only) |
-| Changed-file `swiftlint lint --strict` | 0 violations |
-| `scripts/mutate.py ... --check` | All 25 exact edits valid; no execution |
-| Engine index diff | Only appended MangaKatana bundle; all prior entries/engine files preserved |
-| Engine fetch before checkpoint | Published origin/main remains e54f853 |
+| Initial focused suite | 32 XCTest passed, 0 failed/skipped |
+| Full unit target at `b454d4bef290e4b9ae4e2cd4ff66ed383853eb97` | 1,454 XCTest passed + 6 skips; 462 Swift Testing definitions / 493 executions passed; 0 failed |
+| Restored focused suite at `2340d8b01f8589ca5a0604fa99c6d55a8979cd27` | 32 XCTest passed, 0 failed/skipped |
+| Restored app build | Passed |
+| Changed-file strict SwiftLint | 0 violations |
+| New compiler warnings | 0 in the added test file; existing unrelated warnings are retained in the artifact audit |
+| Mutations | 24 named assertion kills, 0 survivors, 1 unresolved infrastructure ERROR |
 
-No xcodebuild, simulator actions, mutation execution, app/device reading or image downloads have run.
-Native test counts, mutation outcomes and compiler warnings have **not** been established.
+Framework counts come from saved native Test Case and Arguments nodes, matched to XCTestCase inheritance or declarations in `import Testing` source files; zero cases are unclassified. The aggregate full-unit summary reports 1,916 passed definitions and six skips. Parameterized Swift Testing adds 31 executions. The full gate precedes later test-only assertion strengthening and the published-index snapshot update; all changed tests and final snapshot are covered by the restored 32-test gate. The engine bytes are unchanged across those gates.
 
-Independent parser review reproduced inactive HTML-comment scripts being mistaken for active arrays.
-A new isolated Node assertion failed before the fix (`Ambiguous MangaKatana page arrays`) and passed
-after excluding HTML comments while preserving active-script raw text. Native regression
-`testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray` and MK25 guard this behavior.
-Regexp-expression decoys that resemble declarations remain unsupported and explicitly fail closed;
-the malformed-array native test covers this without introducing a general JavaScript parser.
+The [mutation table](mangakatana-engine-mutations.md) and native proof retain both attempts. The first run reported eight detections and 17 launch ERRORs; audit accepted seven explicit assertion kills and retained one caught HTTP exception. Retrying with explicitly enabled parallel testing proved 17 additional cases, including MK10 with an explicit assertion, and left MK01's worker-preparation timeout unresolved. All 18 infrastructure failures are preserved and excluded from the kill count.
 
-## Outstanding after explicit coordinator lease grant
+The repository mutation CLI was used unchanged. A retained local xcodebuild wrapper adds `-parallel-testing-enabled YES`, records the effective command and fresh available disk before each build, and refuses to build below 6 GiB. All destinations are exactly `platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5`; no UI or live suites, image downloads or page-script execution ran. Preserved failure details distinguish assertions from launch failures.
 
-1. Fetch/merge current app origin/main without rebasing or losing the test registration.
-2. Copy ignored main Secrets.xcconfig without printing/committing it; check free disk before every build.
-3. Run focused 32 XCTest tests through the real runtime/transport/validators, fix any compile/harness/engine failures,
-   then full MangaCartaTests (report XCTest and Swift Testing separately), 25 mutations with kept logs and actual
-   named failing assertions/nonzero counts, restored focused tests and build, strict lint and new-warning check.
-4. Use own derived data under this worktree; exact `iPhone 17 Pro,OS=26.5`, parallel testing YES. No UI/live suites.
-   Report below 6 GiB; stop below 4 GiB. Keep compact result summaries/assertions; remove only own raw outputs/secret.
-5. Fetch engine origin/main again, merge newly published bundles without overwriting their bytes/pins. Recheck fixture
-   copies/index preservation and both identities/hashes, commit proof, clean both worktrees, release lease and send one
-   worker_done. No push, PR, merge, publish or simulator/worktree deletion.
+## Remaining and cleanup
 
-Only departure from the input's path: `origin/main:docs/superpowers/handoff/2026-12-04-codex-coordinator.md`
-is archived; the actual live handoff is `2026-12-06-coordinator-running.md`, read for existing Referer evidence.
+MK01 needs a genuine named assertion kill on a healthy runner before claiming every mutation is proved. The candidate stays unpublished; app PR review and the owner's exact engine path/hash publication gate remain with the coordinator/main session.
+
+Compact native summaries, raw test trees, framework/source classification, mutation details and infrastructure logs are retained at `/tmp/mc-mangakatana-proof/compact`, with a compressed archive beside it. Cleanup/disk/process evidence is recorded there and in the proof JSON after removing this worker's raw validation, derived data, mutation scratch and copied Secrets.xcconfig. No simulator, worktree or other worker output was removed.
+
+Cleanup verified 18 GiB available and no xcodebuild, mutation or xctest processes. Both worktrees are clean after the proof commit; completion mail releases the exclusive lease. The archive SHA-256 is recorded in the proof JSON.
