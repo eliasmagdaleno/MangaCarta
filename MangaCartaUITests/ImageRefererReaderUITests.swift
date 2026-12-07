@@ -15,12 +15,14 @@ final class ImageRefererReaderUITests: XCTestCase {
         expectation(for: NSPredicate(format: "label == %@", "attempts=2;invalid=0;successes=0"), evaluatedWith: requests)
         waitForExpectations(timeout: 10)
         attach(app, name: "Referer-\(mode)-before-retry")
-        let page = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Page 1 of 1")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 5))
-        // The production page intentionally exposes one page accessibility element. Its
-        // failed-image placeholder centers the real RETRY Button. A tap on the chrome
-        // or a fabricated view recreation cannot produce the third transport request.
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let retry = app.buttons.matching(NSPredicate(format: "label == %@", "RETRY")).firstMatch
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        let retryLabel = retry.staticTexts["RETRY"]
+        XCTAssertTrue(retryLabel.isHittable)
+        // In the paged UIKit host the button's reported frame fills the whole page;
+        // its center falls in the gap above the label. Tap the visible button label,
+        // exercising the production action rather than the background chrome gesture.
+        retryLabel.tap()
         expectation(for: NSPredicate(format: "label == %@", "attempts=3;invalid=0;successes=1"), evaluatedWith: requests)
         waitForExpectations(timeout: 10)
         attach(app, name: "Referer-\(mode)-after-retry")
