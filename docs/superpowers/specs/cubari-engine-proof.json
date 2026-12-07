@@ -1,0 +1,289 @@
+{
+  "validation": {
+    "finalValidatedCodeHead": "13eebb624008940fa366ef1ad672c6d057b5b7e3",
+    "fullUnitHead": "8ba89594524c6fa19fdbbb348b03b447802516e7",
+    "fullUnit": {
+      "passed": 1883,
+      "failed": 0,
+      "skipped": 6
+    },
+    "restoredFocused": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0
+    },
+    "mutationKillsAudited": 21,
+    "mutationErrors": 0,
+    "mutationSurvivors": 0,
+    "changedFileStrictLint": "passed",
+    "newCubariCompilerWarnings": 0
+  },
+  "frameworkCounts": {
+    "method": "Classify saved test tree using XCTestCase classes and Testing-importing structs/free functions; no unclassified cases.",
+    "XCTest": {
+      "passed": 1422,
+      "skipped": 6,
+      "failed": 0
+    },
+    "SwiftTesting": {
+      "passedDefinitions": 461,
+      "parameterizedDefinitions": 10,
+      "passedArgumentExecutions": 41,
+      "passedExecutions": 492,
+      "failed": 0
+    },
+    "aggregatePassedDefinitions": 1883,
+    "aggregatePassedExecutions": 1914
+  },
+  "preservation": {
+    "engineHead": "524911f9d8da4fd95573b027d11be9a94bf195f8",
+    "sha256": "ad53b46ab24ad17675c1725129f4ad7808c23da4aebff796cb576b43c790a7f0",
+    "copiesAndPinsMatch": true,
+    "nonCubariFilesUnchanged": true
+  },
+  "mutationBaselines": [
+    {
+      "id": "01-baseline",
+      "baselinePassed": 14,
+      "caseNodes": 14
+    },
+    {
+      "id": "collision-01-baseline",
+      "baselinePassed": 1,
+      "caseNodes": 1
+    }
+  ],
+  "mutationKills": [
+    {
+      "id": "C1",
+      "test": [
+        "CubariEngineTests/testOrdinaryTextUnsupportedKindsAndLookalikeHostsAreEmptyExhaustedWithoutHTTP()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertTrue failed - https://cubari.moe/read/nhentai/123/"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C2",
+      "test": [
+        "CubariEngineTests/testRawAndGistLinksBecomeURLSafeBase64WithoutRequestingGitHub()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"[\"gist/L293bmVyL3JlcG8vbWFpbi9maWxlLmpzb24\"]\") is not equal to (\"[\"gist/cmF3L293bmVyL3JlcG8vbWFpbi9maWxlLmpzb24\"]\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C3",
+      "test": [
+        "CubariEngineTests/testFeaturedUsesOnlyConfigurationAndPagesWithoutGapsOrDuplicates()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"[\"gist/synthetic\", \"imgur/second\", \"catbox/third\"]\") is not equal to (\"[\"gist/synthetic\", \"imgur/second\"]\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C4",
+      "test": [
+        "CubariEngineTests/testFeaturedCursorIsExplicitAndBoundToItsFeed()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertTrue failed"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C5",
+      "test": [
+        "CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"5\") is not equal to (\"6\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C6",
+      "test": [
+        "CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTUnwrap failed: expected non-nil value of type \"Chapter\""
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C7",
+      "test": [
+        "CubariEngineTests/testProxyCannotEscapeOriginPathOrKindAllowlist()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"2\") is not equal to (\"1\") - Proxy request escaped: /proxy/api/nhentai/chapter/123/"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C8",
+      "test": [
+        "CubariEngineTests/testProxyCannotEscapeOriginPathOrKindAllowlist()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"2\") is not equal to (\"1\") - Proxy request escaped: /read/api/imgur/chapter/x/?redirect=evil"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C9",
+      "test": [
+        "CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"[\"https://other.public.example/second.webp\", \"https://pages.public.example/first.jpg\"]\") is not equal to (\"[\"https://pages.public.example/first.jpg\", \"https://other.public.example/second.webp\"]\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C10",
+      "test": [
+        "CubariEngineTests/testMalformedPageEntryRefusesWholeChapter()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "failed - Invalid response accepted"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C11",
+      "test": [
+        "CubariEngineTests/testUnknownRatingStaysUnknownWhenAdultFilterIsOff()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertTrue failed"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C12",
+      "test": [
+        "CubariEngineTests/testWebURLIsActualReaderURLAndPerformsNoRequest()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"Optional(\"https://cubari.moe/read/api/gist/cmF3L2NhdGdpcmwtdi9jdWJhcmkvZC9jYXRnaXJsLXYvbWFpbi9zZXJpZXMvTWFzYW9raSUyMFNoaW5kb3UvUnVyaURyYWdvbi9jdWJhcmkuanNvbg/\")\") is not equal to (\"Optional(\"https://cubari.moe/read/gist/cmF3L2NhdGdpcmwtdi9jdWJhcmkvZC9jYXRnaXJsLXYvbWFpbi9zZXJpZXMvTWFzYW9raSUyMFNoaW5kb3UvUnVyaURyYWdvbi9jdWJhcmkuanNvbg/\")\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C13",
+      "test": [
+        "CubariEngineTests/testCapturedDetailAndChaptersEachUseOneSeriesRequest()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"[]\") is not equal to (\"[\"Masaoki Shindou\"]\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C14",
+      "test": [
+        "CubariEngineTests/testHTTPStatusesAndRateLimitRemainFailures()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"http(status: nil)\") is not equal to (\"http(status: Optional(404))\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C15",
+      "test": [
+        "CubariEngineTests/testCapturedGistSearchStampsIdentityAndAcceptsUndeclaredCover()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"nil\") is not equal to (\"Optional(\"ruridragon.com\")\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C16",
+      "test": [
+        "CubariEngineTests/testEngineRegistersConfiguredExport()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "failed - Configured Cubari export did not run: ExtensionInvocationError(code: MangaCarta.ExtensionHostErrorCode.unsupported, message: Optional(\"the bundle registers no engine named cubari with an invoke function\"), retryAfterSeconds: nil, details: nil, invocationID: B2009AA5-47C8-4123-9E8F-0DD8E6D622EA)"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C17",
+      "test": [
+        "CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"Optional(\"0000000000000000000000000000000000000000000000000000000000000000\")\") is not equal to (\"Optional(\"ad53b46ab24ad17675c1725129f4ad7808c23da4aebff796cb576b43c790a7f0\")\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C18",
+      "test": [
+        "CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"none\") is not equal to (\"mixed\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C19",
+      "test": [
+        "CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertTrue failed"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C20",
+      "test": [
+        "CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"Optional(\"1.5\")\") is not equal to (\"Optional(\"1.4\")\")"
+      ],
+      "infrastructureFailure": false
+    },
+    {
+      "id": "C21",
+      "test": [
+        "CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        "XCTAssertEqual failed: (\"5\") is not equal to (\"6\")"
+      ],
+      "infrastructureFailure": false
+    }
+  ]
+}

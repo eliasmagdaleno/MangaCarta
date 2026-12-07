@@ -1,0 +1,215 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "C1",
+      "description": "allow an unsupported nhentai reader kind",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "var KINDS = [\"gist\",",
+      "new": "var KINDS = [\"nhentai\", \"gist\",",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testOrdinaryTextUnsupportedKindsAndLookalikeHostsAreEmptyExhaustedWithoutHTTP"
+      ]
+    },
+    {
+      "id": "C2",
+      "description": "raw URL encoding loses its host kind prefix",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "encode(host.split(\".\")[0] + path)",
+      "new": "encode(path)",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testRawAndGistLinksBecomeURLSafeBase64WithoutRequestingGitHub"
+      ]
+    },
+    {
+      "id": "C3",
+      "description": "Featured advances past a requested page boundary",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "Math.min(offset + request.page.limit, selected.length)",
+      "new": "Math.min(offset + request.page.limit + 1, selected.length)",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testFeaturedUsesOnlyConfigurationAndPagesWithoutGapsOrDuplicates"
+      ]
+    },
+    {
+      "id": "C4",
+      "description": "Featured does not mark the last page exhausted",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "var exhausted = end >= selected.length;",
+      "new": "var exhausted = end > selected.length;",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testFeaturedCursorIsExplicitAndBoundToItsFeed"
+      ]
+    },
+    {
+      "id": "C5",
+      "description": "chapter identity discards group key",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "encode(JSON.stringify([value.kind, value.slug, chapterKey, groupKey]))",
+      "new": "encode(JSON.stringify([value.kind, value.slug, chapterKey, \"a/b\"]))",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits"
+      ]
+    },
+    {
+      "id": "C6",
+      "description": "chapter numbers lose leading zeros and nonnumeric keys",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "number: chapterKey",
+      "new": "number: String(Number(chapterKey))",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits"
+      ]
+    },
+    {
+      "id": "C7",
+      "description": "proxy paths permit disallowed API kinds",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "if (!match || !series(match[1], match[2]))",
+      "new": "if (!match)",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testProxyCannotEscapeOriginPathOrKindAllowlist"
+      ]
+    },
+    {
+      "id": "C8",
+      "description": "proxy paths allow a trailing query or path suffix",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "([A-Za-z0-9_+=-]+)\\/$/.exec(path)",
+      "new": "([A-Za-z0-9_+=-]+)\\//.exec(path)",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testProxyCannotEscapeOriginPathOrKindAllowlist"
+      ]
+    },
+    {
+      "id": "C9",
+      "description": "page array order is reversed",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "items: entries.map(function (entry)",
+      "new": "items: entries.slice().reverse().map(function (entry)",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits"
+      ]
+    },
+    {
+      "id": "C10",
+      "description": "malformed page entries are replaced instead of refused",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "if (typeof url !== \"string\" || !url.trim()) problem(\"invalid_response\", \"Malformed page entry\");",
+      "new": "if (typeof url !== \"string\" || !url.trim()) return { url: \"https://public.example/replacement.jpg\" };",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testMalformedPageEntryRefusesWholeChapter"
+      ]
+    },
+    {
+      "id": "C11",
+      "description": "unknown gist rating is fabricated as safe",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "var result = { id: id(value), title: body.title };",
+      "new": "var result = { id: id(value), title: body.title, contentRating: \"safe\" };",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testUnknownRatingStaysUnknownWhenAdultFilterIsOff"
+      ]
+    },
+    {
+      "id": "C12",
+      "description": "webURL points at an API rather than the reader",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "return cfg.base + \"/read/\" + id(value) + \"/\";",
+      "new": "return cfg.base + \"/read/api/\" + id(value) + \"/\";",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testWebURLIsActualReaderURLAndPerformsNoRequest"
+      ]
+    },
+    {
+      "id": "C13",
+      "description": "detail drops the API author",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "if (text(body.author)) detail.authors.push(body.author);",
+      "new": "if (false) detail.authors.push(body.author);",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testCapturedDetailAndChaptersEachUseOneSeriesRequest"
+      ]
+    },
+    {
+      "id": "C14",
+      "description": "HTTP errors lose their status detail",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "{ status: response.status }",
+      "new": "{}",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testHTTPStatusesAndRateLimitRemainFailures"
+      ]
+    },
+    {
+      "id": "C15",
+      "description": "public off-declaration covers are discarded by the engine",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "if (cover) result.coverURL = cover;",
+      "new": "if (false) result.coverURL = cover;",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testCapturedGistSearchStampsIdentityAndAcceptsUndeclaredCover"
+      ]
+    },
+    {
+      "id": "C16",
+      "description": "configured engine export is not registered",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "registerEngine(\"cubari\", { invoke: invoke });",
+      "new": "registerEngine(\"wrongCubari\", { invoke: invoke });",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testEngineRegistersConfiguredExport"
+      ]
+    },
+    {
+      "id": "C17",
+      "description": "bundle hash pin disagrees with the exact engine bytes",
+      "file": "MangaCartaTests/__Fixtures__/cubari/index.json",
+      "old": "ad53b46ab24ad17675c1725129f4ad7808c23da4aebff796cb576b43c790a7f0",
+      "new": "0000000000000000000000000000000000000000000000000000000000000000",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy"
+      ]
+    },
+    {
+      "id": "C18",
+      "description": "source understates the approved mixed adult class",
+      "file": "MangaCartaTests/__Fixtures__/cubari/index.json",
+      "old": "\"adult\": \"mixed\"",
+      "new": "\"adult\": \"none\"",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy"
+      ]
+    },
+    {
+      "id": "C19",
+      "description": "source omits open asset origin permission",
+      "file": "MangaCartaTests/__Fixtures__/cubari/index.json",
+      "old": "\"openAssetOrigins\": true",
+      "new": "\"openAssetOrigins\": false",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy"
+      ]
+    },
+    {
+      "id": "C20",
+      "description": "source raises its required host minimum above the approved 1.4",
+      "file": "MangaCartaTests/__Fixtures__/cubari/index.json",
+      "old": "\"minimum\": \"1.4\"",
+      "new": "\"minimum\": \"1.5\"",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testIndexPinsExactEngineAndDeclaresOnlyApprovedPolicy"
+      ]
+    },
+    {
+      "id": "C21",
+      "description": "opaque chapter identity joins keys with a collision-prone slash delimiter",
+      "file": "MangaCartaTests/__Fixtures__/cubari/engine.js",
+      "old": "return \"c1:\" + encode(JSON.stringify([value.kind, value.slug, chapterKey, groupKey]));",
+      "new": "return \"c1:\" + encode([value.kind, value.slug, chapterKey, groupKey].join(\"/\"));",
+      "tests": [
+        "MangaCartaTests/CubariEngineTests/testDistinctChapterKeysAndGroupsHaveCollisionSafeIDsAndCredits"
+      ]
+    }
+  ]
+}
