@@ -50,7 +50,8 @@ enum LocalMatchingUITestFixture {
     }
 
     @MainActor static func seed(_ composition: AppComposition, localStore: LocalLibraryStore) {
-        guard !composition.defaults.bool(forKey: "localMatchingFixtureSeeded") else { return }
+        let marker = localStore.root.appendingPathComponent("fixture-seeded")
+        guard !FileManager.default.fileExists(atPath: marker.path) else { return }
         let itemID = "local-matching-series-item"
         let record = LocalItemRecord(itemId: itemID, title: "Series", sourceFilename: "series.cbz",
             sha256: "fixture", byteSize: 1, importedAt: Date(), chapters: [],
@@ -78,7 +79,7 @@ enum LocalMatchingUITestFixture {
             composition.sourcePreferences.choose(ListingKey(pinned), for: workID)
         }
         composition.works.flush()
-        composition.defaults.set(true, forKey: "localMatchingFixtureSeeded")
+        try? Data().write(to: marker, options: .atomic)
     }
 }
 
