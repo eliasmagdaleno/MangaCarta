@@ -298,6 +298,8 @@ final class LocalMatchingUITests: XCTestCase {
         assertLocalStamp(app)
         XCTAssertTrue(chapter(app, containing: "Local fixture chapter").waitForExistence(timeout: 10),
                       "Returning keeps the original Local chapter request and default")
+        attach(app, name: "turn3-returned-local-default")
+        attachHierarchy(app, name: "turn3-returned-local-default-tree")
     }
 
     private func assertLocalStamp(_ app: XCUIApplication) {

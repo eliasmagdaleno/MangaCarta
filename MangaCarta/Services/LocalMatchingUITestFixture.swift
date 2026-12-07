@@ -63,7 +63,8 @@ enum LocalMatchingUITestFixture {
         if let data = try? JSONEncoder().encode(record) {
             try? data.write(to: itemDirectory.appendingPathComponent("item.json"), options: .atomic)
         }
-        let local = Manga(id: LocalSeriesIdentity.seriesID(for: "Series"), sourceId: LocalSource.sourceID,
+        // Imports hash the normalized series, not its display capitalization.
+        let local = Manga(id: LocalSeriesIdentity.seriesID(for: "series"), sourceId: LocalSource.sourceID,
                           title: "Series", description: "", status: "completed", year: nil, coverURL: nil,
                           malId: nil)
         let incumbent = Manga(id: "existing-match", sourceId: LocalMatchingFixtureSource.sourceID,
