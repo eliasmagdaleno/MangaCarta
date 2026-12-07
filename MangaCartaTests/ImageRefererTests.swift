@@ -137,7 +137,6 @@ final class ImageRefererTests: XCTestCase {
     }
 }
 
-@MainActor
 private final class RefererReaderSource: MangaSource {
     let id = "repo:site"
     let name = "Site"
