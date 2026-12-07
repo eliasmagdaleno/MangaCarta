@@ -696,7 +696,8 @@ final class SourceDeclarationValidatorTests: XCTestCase {
                                    HostAPIVersion(major: 1, minor: 2),
                                    HostAPIVersion(major: 1, minor: 3),
                                    HostAPIVersion(major: 1, minor: 4),
-                                   HostAPIVersion(major: 1, minor: 5)])
+                                   HostAPIVersion(major: 1, minor: 5),
+                                   HostAPIVersion(major: 1, minor: 6)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {

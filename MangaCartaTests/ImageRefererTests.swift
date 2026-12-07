@@ -325,6 +325,7 @@ extension ImageRefererTests {
         let cache = cache(fetcher)
         let file = makeTestDirectory("RefererFile").appendingPathComponent("page-\(UUID().uuidString).png")
         let data = fetcher.data
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         await assertLoad(cache, url: file, policy: try imageRefererFixture())
