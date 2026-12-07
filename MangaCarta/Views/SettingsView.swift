@@ -516,6 +516,7 @@ private struct RepositorySettingsSection: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .clipped()
                 .accessibilityIdentifier("repositorySettings.acknowledgementContent")
                 if item.asksForAge {
                     Button("I am 18 or over") { model.answerAgeGate(true) }
