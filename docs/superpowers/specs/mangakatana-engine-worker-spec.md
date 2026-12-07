@@ -40,7 +40,10 @@ decoded separators, traversal, double encoding, queries, fragments and lookalike
 Only inert quoted-string arrays are parsed. Single/double quotes, escaped slashes, Unicode escapes
 and a trailing comma are accepted; holes, non-string entries, expressions, function calls, duplicate
 declarations, empty/missing arrays, count mismatches and off-list URLs reject the entire chapter.
-Comments/string decoys are ignored. No eval, dynamic JavaScript, transforms or headers are used.
+Inactive HTML-comment scripts/counts and JS comments/string decoys are ignored, preserving active
+script raw text. Regexp-expression decoys resembling array declarations are unsupported and fail
+closed as ambiguous/invalid data; this engine is not a JavaScript parser. No eval, dynamic
+JavaScript, transforms or headers are used.
 Comments/scripts are stripped before metadata parsing. Entity decoding preserves encoded title text.
 Cover precedence is `data-src`, `lazy-src`, `data-lazy-src`, `src` (real Hot Manga uses `lazy-src`).
 

@@ -442,6 +442,7 @@ final class MangaKatanaEngineTests: XCTestCase {
                        "<script>var thzq=['https://i1.mangakatana.com/one.jpg',,'https://i1.mangakatana.com/two.jpg'];</script>",
                        "<script>var thzq=['https://i1.mangakatana.com/' + evil()];</script>",
                        "<script>var thzq=decodePages('secret');</script>",
+                       #"<script>var decoy=/var thzq=["https:\/\/i1.mangakatana.com\/decoy.jpg"];/; var thzq=['https://i1.mangakatana.com/real.jpg'];</script>"#,
                        "<script>var thzq=['https://i1.mangakatana.com/one.jpg']; var thzq=['https://i1.mangakatana.com/two.jpg'];</script>",
                        "<div data-pages=\"2\"></div><script>var thzq=['https://i1.mangakatana.com/one.jpg'];</script>"]
         for body in invalid {
@@ -464,6 +465,18 @@ final class MangaKatanaEngineTests: XCTestCase {
         await host.transport.set(MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.chapter, body: html)
         let pages = try await source.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
         XCTAssertEqual(pages.map(\.absoluteString), ["https://i1.mangakatana.com/one.jpg", "https://i1.mangakatana.com/two.jpg"])
+    }
+
+    func testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray() async throws {
+        let html = #"""
+        <!-- <div data-pages="9"></div>
+        <script>var thzq=["https://i1.mangakatana.com/inactive.jpg"];</script> -->
+        <div data-pages="1"></div>
+        <script>var thzq=["https://i1.mangakatana.com/real.jpg"];</script>
+        """#
+        await host.transport.set(MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.chapter, body: html)
+        let pages = try await source.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
+        XCTAssertEqual(pages.map(\.absoluteString), ["https://i1.mangakatana.com/real.jpg"])
     }
 
     func testOffListPageOriginsAndMalformedURLsRefuseWholeChapter() async throws {
