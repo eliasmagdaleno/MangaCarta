@@ -1,0 +1,69 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "R1",
+      "description": "allow rejected or unmatched records to authorize a reading copy",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "let record, record.status == .confirmed,",
+      "new": "let record,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRequiresConfirmedRecordRemoteKeyAndCurrentWork"]
+    },
+    {
+      "id": "R2",
+      "description": "open a removed copy named only by a stale match record",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "let work, work.listings.contains(key),",
+      "new": "work != nil,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites"]
+    },
+    {
+      "id": "R3",
+      "description": "route an unavailable Source through an unrelated registered Source",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "let source = registry.source(id: key.sourceId) else { return nil }",
+      "new": "let source = registry.source(id: key.sourceId) ?? registry.sources.first else { return nil }",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites"]
+    },
+    {
+      "id": "R4",
+      "description": "retain the local sourceId while opening the chosen remote mangaId",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "manga = localManga.relisted(as: key)",
+      "new": "manga = localManga.relisted(as: ListingKey(sourceId: localManga.sourceId, mangaId: key.mangaId))",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites"]
+    },
+    {
+      "id": "R5",
+      "description": "retain the local mangaId while opening the chosen remote sourceId",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "manga = localManga.relisted(as: key)",
+      "new": "manga = localManga.relisted(as: ListingKey(sourceId: key.sourceId, mangaId: localManga.id))",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites"]
+    },
+    {
+      "id": "R6",
+      "description": "let a shared Work pin redirect the original Local page",
+      "file": "MangaCarta/Views/MangaDetailView.swift",
+      "old": "guard !isLocalManga, openingPolicy == .respectPin,",
+      "new": "guard openingPolicy == .respectPin,",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage"]
+    },
+    {
+      "id": "R7",
+      "description": "let a shared Work pin redirect the explicit Read-on destination",
+      "file": "MangaCarta/Views/MangaDetailView.swift",
+      "old": "openingPolicy: .passedListing)",
+      "new": "openingPolicy: .respectPin)",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage"]
+    },
+    {
+      "id": "R8",
+      "description": "offer a Local Listing as the confirmed remote reading copy",
+      "file": "MangaCarta/Models/LocalMatchReadingRoute.swift",
+      "old": "let key = record.remoteListing, key.sourceId != LocalSource.sourceID,",
+      "new": "let key = record.remoteListing,",
+      "tests": ["MangaCartaTests/LocalMatchingCoordinatorTests/testReadOnRequiresConfirmedRecordRemoteKeyAndCurrentWork"]
+    }
+  ]
+}

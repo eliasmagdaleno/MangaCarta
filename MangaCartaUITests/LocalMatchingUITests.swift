@@ -144,6 +144,7 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists, "Skip matches metadata without a reading copy")
 
         tapWhenHittable(app, app.buttons["unmatchLocalTitle"])
         let confirmation = app.buttons.matching(identifier: "unmatchLocalTitleConfirm").firstMatch
@@ -153,6 +154,7 @@ final class LocalMatchingUITests: XCTestCase {
         ].exists)
         confirmation.tap()
         XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists)
     }
 
     func testReadingSourceSelectsSameMALCopyExplicitly() throws {
@@ -183,11 +185,136 @@ final class LocalMatchingUITests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Reading source: Fixture Source"].waitForExistence(timeout: 10))
+        try assertReadOnOpensSelectedCopy(app)
     }
 
-    private func launch(accessibilitySize: Bool = false) -> XCUIApplication {
+    func testReadOnPersistsAcrossRelaunchAndUnmatchRemovesRow() throws {
+        var app = launch()
+        openLocalWork(app)
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists)
+        confirmReadingCopy(app)
+        app.terminate()
+        app = launch(extraArguments: ["-uitest-local-matching-reuse"])
+        openLocalWork(app)
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10),
+                      "Relaunch must load persisted confirmation without reseeding")
+        try assertReadOnOpensSelectedCopy(app)
+        tapWhenHittable(app, app.buttons["unmatchLocalTitle"])
+        let confirmation = app.buttons.matching(identifier: "unmatchLocalTitleConfirm").firstMatch
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.tap()
+        XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists)
+    }
+
+    func testReadOnDisappearsWhenSourceIsUnregisteredAfterRelaunch() {
+        var app = launch()
+        openLocalWork(app)
+        confirmReadingCopy(app)
+        XCTAssertTrue(app.buttons["localMatchReadOnSource"].waitForExistence(timeout: 10))
+        app.terminate()
+        app = launch(extraArguments: ["-uitest-local-matching-reuse", "-uitest-local-matching-source-unregistered"])
+        openLocalWork(app)
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists)
+    }
+
+    func testReadOnHonorsExactCopyWithCompetingPinAndRemovalUpdatesLocalPage() throws {
+        let app = launch(extraArguments: ["-uitest-local-matching-pin"])
+        openLocalWork(app)
+        assertLocalStamp(app)
+        confirmReadingCopy(app)
+        try assertReadOnOpensSelectedCopy(app)
+        // Read-on did not replace the stored pin: an ordinary remote opening still uses it.
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Home"].tap()
+        let ordinary = app.buttons.matching(identifier: "mangaCoverCard")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Ordinary remote opening")).firstMatch
+        XCTAssertTrue(ordinary.waitForExistence(timeout: 10))
+        ordinary.tap()
+        XCTAssertTrue(chapter(app, containing: "Chapter from local-matching-pinned for pinned-other-copy")
+            .waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["sourcePicker"].label.contains("Pinned Source"))
+        app.navigationBars.buttons.firstMatch.tap()
+        openLocalWork(app)
+        assertLocalStamp(app)
+        tapWhenHittable(app, app.buttons["localMatchReadOnSource"])
+        XCTAssertTrue(chapter(app, containing: "Chapter from local-matching-fixture for reading-copy-same-9102")
+            .waitForExistence(timeout: 10))
+        for _ in 0..<6 where !app.buttons["sourcePicker"].isHittable { app.swipeDown() }
+        app.buttons["sourcePicker"].tap()
+        app.buttons["removeSourceMenu"].tap()
+        app.buttons["removeSourceMenuItem.local-matching-fixture"].tap()
+        app.buttons["removeSourceSameTitle"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists, "A removed copy cannot be opened from the retained match record")
+        assertLocalStamp(app)
+    }
+
+    func testFinalReadingSourceScreenAtAX5() throws {
+        let app = launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openLocalWork(app)
+        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        selectCandidate(app, id: 9102)
+        tapWhenHittable(app, app.buttons["Use this match"])
+        XCTAssertTrue(app.buttons["localMatchSourceSkip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["localMatchSourceRow-local-matching-fixture-reading-copy-same-9102"].exists)
+        attach(app, name: "turn3-final-reading-source-ax5")
+        attachHierarchy(app, name: "turn3-final-reading-source-ax5-tree")
+        try audit(app, screen: "turn3-final-reading-source-ax5")
+    }
+
+    private func confirmReadingCopy(_ app: XCUIApplication) {
+        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        selectCandidate(app, id: 9102)
+        tapWhenHittable(app, app.buttons["Use this match"])
+        let copy = app.buttons["localMatchSourceRow-local-matching-fixture-reading-copy-same-9102"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10))
+        tapWhenHittable(app, copy)
+        app.buttons["localMatchSourceUse"].tap()
+        XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+    }
+
+    private func assertReadOnOpensSelectedCopy(_ app: XCUIApplication) throws {
+        let link = app.buttons["localMatchReadOnSource"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        XCTAssertEqual(link.label, "Read on Fixture Source")
+        XCTAssertGreaterThanOrEqual(link.frame.height, 44)
+        tapWhenHittable(app, link)
+        XCTAssertTrue(chapter(app, containing: "Chapter from local-matching-fixture for reading-copy-same-9102")
+            .waitForExistence(timeout: 10),
+                      "The destination must fetch the chosen sourceId AND mangaId, despite any Work pin")
+        XCTAssertTrue(app.buttons["sourcePicker"].label.contains("Fixture Source"))
+        attach(app, name: "turn3-read-on-exact-copy")
+        attachHierarchy(app, name: "turn3-read-on-exact-copy-tree")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        assertLocalStamp(app)
+        XCTAssertTrue(app.staticTexts["No chapters yet."].waitForExistence(timeout: 10), "Returning keeps the original Local default")
+    }
+
+    private func assertLocalStamp(_ app: XCUIApplication) {
+        XCTAssertTrue(app.descendants(matching: .any)["Source: Local"].exists)
+        XCTAssertFalse(app.buttons["sourcePicker"].exists, "Local has a plain stamp, never the remote source picker")
+    }
+
+    private func chapter(_ app: XCUIApplication, containing title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+    }
+
+    private func attachHierarchy(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(string: app.debugDescription)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func launch(accessibilitySize: Bool = false, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitest-local-matching"]
+        app.launchArguments = ["-uitest-local-matching"] + extraArguments
         if accessibilitySize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         }

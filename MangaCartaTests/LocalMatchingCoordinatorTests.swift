@@ -17,6 +17,86 @@ private final class LocalMatchDelivery: MALProgressDelivering, @unchecked Sendab
 }
 
 final class LocalMatchingCoordinatorTests: XCTestCase {
+    @MainActor func testReadOnRouteReloadsExactHeldCopyAndInvalidatesWithoutWrites() async throws {
+        let dir = makeTestDirectory("LocalMatchReadOnReload")
+        let defaults = makeTestDefaults("LocalMatchReadOnReload")
+        let works = WorkStore(directory: dir)
+        let local = manga("local-original", source: LocalSource.sourceID)
+        let original = works.mint(from: local)
+        let remote = manga("chosen-copy", source: "chosen-source", mal: 991)
+        let incumbent = works.mint(from: manga("incumbent", mal: 991))
+        let matches = LocalMatchStore(directory: dir)
+        let registry = SourceRegistry(sources: [ReadOnTestSource(id: "unrelated-source")], defaults: defaults)
+        registry.setInstalledSources([ReadOnTestSource(id: remote.sourceId)])
+        let coordinator = LocalMatchingCoordinator(works: works, matches: matches,
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works),
+            sourceAvailable: { registry.source(id: $0) != nil }, metadataChanged: { _ in })
+
+        XCTAssertEqual(coordinator.confirm(localWorkID: original, ids: ExternalIDs(mal: 991, anilist: nil),
+                                           remoteListing: remote, combine: true), .confirmed(incumbent))
+        works.flush()
+        let restoredWorks = WorkStore(directory: dir)
+        let restoredMatches = LocalMatchStore(directory: dir)
+        let canonical = try XCTUnwrap(restoredWorks.workId(for: ListingKey(local)))
+        XCTAssertEqual(canonical, incumbent)
+        XCTAssertEqual(restoredWorks.canonicalWorkID(original), incumbent)
+        XCTAssertEqual(restoredMatches.record(for: canonical)?.remoteListing, ListingKey(remote))
+        let stateFiles = ["works.json", "local-matches.json"].map { dir.appendingPathComponent($0) }
+        let before = try stateFiles.map { try Data(contentsOf: $0) }
+        let route = try XCTUnwrap(LocalMatchReadingRoute(localManga: local, work: restoredWorks.work(canonical),
+            record: restoredMatches.record(for: canonical), registry: registry))
+        XCTAssertEqual(ListingKey(route.manga), ListingKey(remote))
+        XCTAssertEqual(route.manga.title, local.title)
+        XCTAssertEqual(route.manga.description, local.description)
+        XCTAssertEqual(route.sourceName, "Read-on test source")
+        let model = MangaDetailViewModel(manga: route.manga)
+        model.adopt(registry: registry)
+        await model.loadAsync()
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(model.description, "Detail chosen-source/chosen-copy")
+        XCTAssertEqual(model.chapters.map(\.id), ["chosen-source/chosen-copy/chapter"])
+        restoredWorks.flush()
+        XCTAssertEqual(try stateFiles.map { try Data(contentsOf: $0) }, before,
+                       "Showing and opening a copy must not write Work or match state")
+
+        registry.setInstalledSources([])
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: restoredWorks.work(canonical),
+            record: restoredMatches.record(for: canonical), registry: registry))
+        registry.setInstalledSources([ReadOnTestSource(id: remote.sourceId)])
+        XCTAssertEqual(restoredWorks.removeListing(ListingKey(remote), from: canonical, keepingReadState: true), .removed)
+        XCTAssertNotNil(restoredMatches.record(for: canonical)?.remoteListing, "The stale record alone cannot authorize Read on")
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: restoredWorks.work(canonical),
+            record: restoredMatches.record(for: canonical), registry: registry))
+
+        XCTAssertNil(coordinator.unmatch(workID: original))
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: works.work(original),
+            record: matches.record(for: incumbent), registry: registry))
+    }
+
+    @MainActor func testReadOnRequiresConfirmedRecordRemoteKeyAndCurrentWork() {
+        let local = manga("local", source: LocalSource.sourceID)
+        let key = ListingKey(sourceId: "chosen-source", mangaId: "chosen-copy")
+        let work = Work(id: WorkID(), displayTitle: "Local title", knownTitles: [],
+                        externalIds: ExternalIDs(), listings: [ListingKey(local), key])
+        let registry = SourceRegistry(sources: [ReadOnTestSource(id: key.sourceId),
+                                               ReadOnTestSource(id: LocalSource.sourceID)],
+                                      defaults: makeTestDefaults("ReadOnGuard"))
+        var record = LocalMatchRecord(localWorkID: work.id, status: .confirmed, remoteListing: key)
+        XCTAssertNotNil(LocalMatchReadingRoute(localManga: local, work: work, record: record, registry: registry))
+        for status in [LocalMatchStatus.unmatched, .rejected] {
+            record.status = status
+            XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: work, record: record, registry: registry))
+        }
+        record.status = .confirmed
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: work, record: nil, registry: registry))
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: nil, record: record, registry: registry))
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local.relisted(as: key), work: work, record: record, registry: registry))
+        record.remoteListing = nil
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: work, record: record, registry: registry))
+        record.remoteListing = ListingKey(local)
+        XCTAssertNil(LocalMatchReadingRoute(localManga: local, work: work, record: record, registry: registry))
+    }
+
     @MainActor func testRetainedIncumbentMALRefusesUnownedCandidateWithoutChangingState() throws {
         try assertRetainedIncumbentMALRefusal(candidateOwned: false)
     }
@@ -825,4 +905,18 @@ final class LocalMatchingCoordinatorTests: XCTestCase {
         Manga(id: id, sourceId: source, title: id, description: "", status: "ongoing",
               year: nil, coverURL: nil, malId: mal)
     }
+}
+
+private struct ReadOnTestSource: MangaSource {
+    let id: String
+    let name = "Read-on test source"
+    func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func mangaDetail(id: String) async throws -> MangaDetail {
+        MangaDetail(description: "Detail \(self.id)/\(id)", authors: [], tags: [], contentRating: nil)
+    }
+    func chapters(mangaId: String) async throws -> [Chapter] {
+        [Chapter(id: "\(id)/\(mangaId)/chapter", number: "1", title: "Requested exact copy")]
+    }
+    func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
 }
