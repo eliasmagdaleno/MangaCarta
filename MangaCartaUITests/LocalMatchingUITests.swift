@@ -272,6 +272,9 @@ final class LocalMatchingUITests: XCTestCase {
         let copy = app.buttons["localMatchSourceRow-local-matching-fixture-reading-copy-same-9102"]
         XCTAssertTrue(copy.waitForExistence(timeout: 10))
         tapWhenHittable(app, copy)
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Selected"), object: copy)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed,
+                       "the tapped reading copy must become selected before Use")
         app.buttons["localMatchSourceUse"].tap()
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
