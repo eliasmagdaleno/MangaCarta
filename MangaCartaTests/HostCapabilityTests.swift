@@ -587,6 +587,26 @@ final class ImageCacheNetworkTests {
         #expect(ImageCache.makeSessionFetcher().maxResponseBytes == ImageCache.maximumImageBytes)
     }
 
+    @Test("ImageCache's production transport refuses every image redirect before forwarding headers")
+    func productionFetcherRefusesEveryRedirect() throws {
+        let fetcher = ImageCache.makeSessionFetcher()
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let original = try #require(URL(string: "https://a.mangadex.network/page.png"))
+        let task = session.dataTask(with: original) // Never resumed: delegate behavior is hermetic.
+        let response = try #require(HTTPURLResponse(url: original, statusCode: 302, httpVersion: nil, headerFields: nil))
+        for destination in ["https://a.mangadex.network/next.png", "https://other.test/next.png", "http://other.test/next.png"] {
+            var request = URLRequest(url: try #require(URL(string: destination)))
+            request.setValue("https://site.test/", forHTTPHeaderField: "Referer")
+            var callbacks = 0
+            fetcher.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request) { forwarded in
+                callbacks += 1
+                #expect(forwarded == nil)
+            }
+            #expect(callbacks == 1)
+        }
+    }
+
     @Test("Image byte cap rejects oversized headers and streamed chunks")
     func imageByteLimit() {
         #expect(URLSessionDataFetcher.expectedLengthExceedsByteLimit(

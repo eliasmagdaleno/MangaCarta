@@ -290,6 +290,56 @@
       "tests": [
         "MangaCartaUITests/RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted"
       ]
+    },
+    {
+      "id": "IR30",
+      "description": "Enable automatic image cookies",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "configuration.httpShouldSetCookies = false",
+      "new": "configuration.httpShouldSetCookies = true",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR31",
+      "description": "Remove streamed byte cap from production image transport",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "maxResponseBytes: maximumImageBytes)",
+      "new": "maxResponseBytes: nil)",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR32",
+      "description": "Allow images above predecode pixel cap",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "return w > 0 && h > 0 && w <= maximumImagePixels / h",
+      "new": "return w > 0 && h > 0",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR33",
+      "description": "Forward image redirects with request headers",
+      "file": "MangaCarta/Services/URLSessionDataFetcher.swift",
+      "old": "static let httpsOnlyRedirectHandler: @Sendable (URLRequest) -> URLRequest? = { _ in nil }",
+      "new": "static let httpsOnlyRedirectHandler: @Sendable (URLRequest) -> URLRequest? = { request in request }",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR34",
+      "description": "Add Referer to separate image-load report transport",
+      "file": "MangaCarta/Services/ImageLoadReporter.swift",
+      "old": "headers: [\"Content-Type\": \"application/json\"],",
+      "new": "headers: [\"Content-Type\": \"application/json\", \"Referer\": origin + \"/\"],",
+      "tests": [
+        "MangaCartaTests/ImageLoadReporterTests"
+      ]
     }
   ]
 }
