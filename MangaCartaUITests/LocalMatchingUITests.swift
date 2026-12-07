@@ -296,7 +296,8 @@ final class LocalMatchingUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
         assertLocalStamp(app)
-        XCTAssertTrue(app.staticTexts["No chapters yet."].waitForExistence(timeout: 10), "Returning keeps the original Local default")
+        XCTAssertTrue(chapter(app, containing: "Local fixture chapter").waitForExistence(timeout: 10),
+                      "Returning keeps the original Local chapter request and default")
     }
 
     private func assertLocalStamp(_ app: XCUIApplication) {

@@ -54,7 +54,8 @@ enum LocalMatchingUITestFixture {
         guard !FileManager.default.fileExists(atPath: marker.path) else { return }
         let itemID = "local-matching-series-item"
         let record = LocalItemRecord(itemId: itemID, title: "Series", sourceFilename: "series.cbz",
-            sha256: "fixture", byteSize: 1, importedAt: Date(), chapters: [],
+            sha256: "fixture", byteSize: 1, importedAt: Date(),
+            chapters: [LocalChapter(number: 1, title: "Local fixture chapter", pageCount: 0, pageFiles: [])],
             comicInfo: ComicInfo(series: "Series", title: "Comic Title", number: "1", volume: nil,
                                  summary: nil, writer: nil, genres: [], frontCoverPageIndex: nil))
         let itemDirectory = localStore.root.appendingPathComponent(itemID, isDirectory: true)
