@@ -245,9 +245,15 @@ final class LocalMatchingUITests: XCTestCase {
         app.buttons["sourcePicker"].tap()
         app.buttons["removeSourceMenu"].tap()
         app.buttons["removeSourceMenuItem.local-matching-fixture"].tap()
-        app.buttons["removeSourceSameTitle"].tap()
+        let removal = app.alerts["Remove Fixture Source from this title?"].buttons
+            .matching(identifier: "removeSourceSameTitle").firstMatch
+        XCTAssertTrue(removal.waitForExistence(timeout: 5))
+        removal.tap()
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                                object: app.buttons["localMatchReadOnSource"])
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
         XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists, "A removed copy cannot be opened from the retained match record")
         assertLocalStamp(app)
     }
