@@ -1,0 +1,168 @@
+Attributes: Application, 0x11284ea80, pid: 74473, label: 'MangaCarta'
+Element subtree:
+ →Application, 0x11284ea80, pid: 74473, label: 'MangaCarta'
+    Window (Main), 0x11284d400, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11284d540, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11284d680, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11284d7c0, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x11284d900, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11284da40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11284db80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11284dcc0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11284de00, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11284df40, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11284e080, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x11284e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x11284e300, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x11284e440, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                              Button, 0x11284e580, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Library'
+                            Other, 0x11284e6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x11284e800, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x11284ef80, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x11284f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x11284f200, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11284f340, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11284f480, {{0.0, 0.0}, {402.0, 170.8}}
+                                        Other, 0x11284f5c0, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x11284f700, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11284f840, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Image, 0x11284f980, {{-120.0, 731.0}, {642.0, 286.0}}, identifier: 'AdditionalDimmingOverlay'
+                                          Other, 0x11284fac0, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x11284fc00, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Other, 0x11284fd40, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x11284fe80, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x103267c00, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x103267d40, {{0.0, 116.0}, {402.0, 730.3}}
+                                        StaticText, 0x103267840, {{168.0, 252.0}, {84.0, 33.7}}, label: 'Series'
+                                        ScrollView, 0x103267e80, {{168.0, 295.7}, {218.0, 20.3}}
+                                          Other, 0x1069d0000, {{168.0, 295.7}, {163.3, 20.3}}
+                                            Other, 0x1069d0140, {{168.0, 293.8}, {69.7, 24.0}}, label: 'Source: Local'
+                                              StaticText, 0x1069d0280, {{174.0, 293.8}, {13.0, 24.0}}, label: 'L'
+                                              StaticText, 0x1069d03c0, {{192.0, 298.7}, {39.7, 14.3}}, label: 'LOCAL'
+                                            StaticText, 0x1069d0500, {{249.7, 298.7}, {55.7, 14.3}}, label: 'UNKNOWN'
+                                        Other, 0x1069d0640, {{20.0, 346.0}, {354.0, 185.0}}, identifier: 'localMetadataSection'
+                                          StaticText, 0x1069d0780, {{20.0, 346.0}, {203.7, 26.3}}, label: 'Metadata and sync'
+                                          StaticText, 0x1069d08c0, {{20.0, 382.3}, {99.0, 20.3}}, label: 'Not matched'
+                                          StaticText, 0x1069d0a00, {{20.0, 412.7}, {354.0, 64.3}}, label: 'Find this title in your services to add metadata and sync reading progress. MangaCarta will ask before linking it.'
+                                          Button, 0x1069d0b40, {{20.0, 487.0}, {61.0, 44.0}}, identifier: 'matchLocalTitle', label: 'Match…'
+                                        Button, 0x1069d0c80, {{20.0, 561.0}, {362.0, 50.0}}, label: 'In Library'
+                                          Button, 0x1069d0dc0, {{20.0, 561.0}, {362.0, 50.0}}
+                                            Image, 0x1069d0f00, {{147.3, 578.0}, {10.7, 16.3}}, identifier: 'bookmark.fill', label: 'Bookmark'
+                                            StaticText, 0x1069d1040, {{168.7, 577.0}, {67.7, 18.0}}, label: 'In Library'
+                                            Image, 0x1069d1180, {{245.7, 583.0}, {10.3, 6.0}}, identifier: 'chevron.down', label: 'Go Down'
+                                        StaticText, 0x1069d12c0, {{20.0, 641.0}, {113.3, 41.7}}, label: 'Chapters', value: 0 available
+                                          StaticText, 0x1069d1400, {{34.0, 641.0}, {99.3, 14.3}}, label: '0 AVAILABLE'
+                                          StaticText, 0x1069d1540, {{34.0, 656.3}, {99.0, 26.3}}, label: 'Chapters'
+                                        StaticText, 0x1069d1680, {{20.0, 694.7}, {362.0, 57.7}}, label: 'Chapters couldn't load. Couldn't read the page: missing local item'
+                                          Image, 0x1069d17c0, {{33.3, 715.0}, {17.0, 17.0}}, identifier: 'exclamationmark.circle', label: 'Error'
+                                          StaticText, 0x1069d1900, {{59.7, 706.7}, {291.3, 33.7}}, label: 'Chapters couldn't load. Couldn't read the page: missing local item'
+                                        Button, 0x1069d1a40, {{20.0, 775.3}, {136.7, 18.0}}, label: 'Try Chapters Again'
+                                      Other, 0x1069d1b80, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x1069d1cc0, {{396.0, 119.0}, {3.0, 629.3}}
+                                      Other, 0x1069d1e00, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x1069d1f40, {{396.0, 119.0}, {3.0, 629.3}}
+                            Other, 0x1069d2080, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x1069d21c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1069d2300, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x1069d2440, {{0.0, 0.0}, {402.0, 874.0}}
+                    TabBar, 0x1069d2580, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                      Other, 0x1069d26c0, {{21.0, 791.0}, {360.0, 62.0}}
+                        Other, 0x1069d2800, {{21.0, 791.0}, {77.0, 54.0}}
+                        Other, 0x1069d2940, {{21.0, 791.0}, {360.0, 62.0}}
+                          Button, 0x1069d2a80, {{25.0, 795.0}, {77.0, 54.0}}, identifier: 'house', label: 'Home'
+                            Image, 0x1069d2bc0, {{47.0, 801.0}, {33.3, 28.0}}, identifier: 'house.fill', label: 'home'
+                          Button, 0x1069d2d00, {{93.8, 795.0}, {77.0, 54.0}}, identifier: 'books.vertical', label: 'Library', Selected
+                            Image, 0x1069d2e40, {{115.8, 800.0}, {33.3, 29.3}}, identifier: 'books.vertical.fill', label: 'Bookshelf'
+                          Button, 0x1069d2f80, {{162.5, 795.0}, {77.0, 54.0}}, identifier: 'clock.arrow.circlepath', label: 'History'
+                            Image, 0x1069d30c0, {{187.2, 801.3}, {27.7, 27.3}}, identifier: 'clock.arrow.trianglehead.counterclockwise.rotate.90', label: 'clock.arrow.trianglehead.counterclockwise.rotate.90'
+                          Button, 0x1069d3200, {{231.2, 795.0}, {77.0, 54.0}}, identifier: 'magnifyingglass', label: 'Search'
+                            Image, 0x1069d3340, {{256.2, 801.7}, {27.7, 26.7}}, identifier: 'magnifyingglass', label: 'Search'
+                          Button, 0x1069d3480, {{300.0, 795.0}, {77.0, 54.0}}, identifier: 'gear', label: 'Settings'
+                            Image, 0x1069d35c0, {{324.0, 800.3}, {29.0, 29.0}}, identifier: 'gear', label: 'settings'
+                        Other, 0x1069d3700, {{93.8, 795.0}, {77.0, 54.0}}
+                          Other, 0x1069d3840, {{93.8, 795.0}, {77.0, 54.0}}
+                            Other, 0x1069d3980, {{93.8, 795.0}, {77.0, 54.0}}
+                            Other, 0x1069d3ac0, {{93.8, 795.0}, {77.0, 54.0}}
+                              Other, 0x1069d3c00, {{93.8, 795.0}, {77.0, 54.0}}
+                                Other, 0x1069d3d40, {{93.8, 795.0}, {77.0, 54.0}}
+                                  Other, 0x1069d3e80, {{93.8, 795.0}, {77.0, 54.0}}
+                                Other, 0x1069d8000, {{93.8, 795.0}, {77.0, 54.0}}
+                              Other, 0x1069d8140, {{93.8, 795.0}, {77.0, 54.0}}
+                  Other, 0x1069d8280, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x1069d83c0, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x1069d8500, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x1069d8640, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1069d8780, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1069d88c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x1069d8a00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1069d8b40, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x1069d8c80, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x1069d8dc0, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x1069d8f00, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x1069d9040, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x1069d9180, {{0.0, 62.0}, {402.0, 812.0}}
+                  Other, 0x1069d92c0, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'localMatchSheet'
+                    NavigationBar, 0x1069d9400, {{0.0, 78.0}, {402.0, 54.0}}, identifier: 'Match title'
+                      StaticText, 0x1069d9540, {{158.7, 89.7}, {84.7, 20.7}}, label: 'Match title'
+                      Other, 0x1069d9680, {{346.0, 82.0}, {36.0, 36.0}}, identifier: 'localMatchSourceCancel', label: 'Cancel'
+                        Other, 0x1069d97c0, {{346.0, 82.0}, {36.0, 36.0}}
+                          Button, 0x1069d9900, {{350.7, 82.0}, {26.7, 36.0}}, identifier: 'localMatchSourceCancel', label: 'Cancel'
+                    Other, 0x1069d9a40, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x1069d9b80, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x1069d9cc0, {{0.0, 62.0}, {402.0, 812.0}}
+                          Other, 0x1069d9e00, {{0.0, 62.0}, {402.0, 812.0}}
+                            CollectionView, 0x1069d9f40, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'localMatchSheetContent'
+                              Other, 0x1069da080, {{-16.0, -1492.0}, {434.0, 3482.0}}
+                              Other, 0x1069da1c0, {{0.0, 62.0}, {402.0, 812.0}}
+                              Other, 0x1069da300, {{0.0, 62.0}, {402.0, 812.0}}
+                                Other, 0x1069da440, {{0.0, 62.0}, {402.0, 124.8}}
+                                  Image, 0x1069da580, {{-120.0, -58.0}, {642.0, 240.0}}, identifier: 'AdditionalDimmingOverlay'
+                                  Other, 0x1069da6c0, {{0.0, 62.0}, {402.0, 60.0}}
+                                  Other, 0x1069da800, {{0.0, 62.0}, {402.0, 124.8}}
+                                    Other, 0x1069da940, {{0.0, 62.0}, {402.0, 124.8}}
+                                  Other, 0x1069daa80, {{0.0, 62.0}, {402.0, 124.8}}
+                                    Other, 0x1069dabc0, {{0.0, 62.0}, {402.0, 124.8}}
+                                  Other, 0x1069dad00, {{0.0, 62.0}, {402.0, 124.8}}
+                                    Other, 0x1069dae40, {{0.0, 62.0}, {402.0, 124.8}}
+                                    Other, 0x1069daf80, {{0.0, 62.0}, {402.0, 124.8}}
+                              Cell, 0x1069db0c0, {{16.0, 132.0}, {370.0, 40.3}}
+                                Other, 0x1069db200, {{16.0, 132.0}, {370.0, 40.3}}
+                                Other, 0x1069db340, {{16.0, 132.0}, {370.0, 40.3}}
+                                  Other, 0x1069db480, {{16.0, 132.0}, {370.0, 40.3}}
+                                    Other, 0x1069db5c0, {{16.0, 132.0}, {370.0, 40.3}}
+                                      StaticText, 0x1069db700, {{16.0, 132.0}, {370.0, 40.3}}, label: 'Reading source'
+                              Cell, 0x1069db840, {{16.0, 172.3}, {370.0, 99.0}}
+                                Other, 0x1069db980, {{16.0, 172.3}, {370.0, 99.0}}
+                                  Other, 0x1069dbac0, {{16.0, 172.3}, {370.0, 99.0}}
+                                Other, 0x1069dbc00, {{16.0, 172.3}, {370.0, 99.0}}
+                                  Other, 0x1069dbd40, {{16.0, 172.3}, {370.0, 99.0}}
+                                    Other, 0x1069dbe80, {{16.0, 172.3}, {370.0, 99.0}}
+                                      Button, 0x1069dc000, {{16.0, 172.3}, {370.0, 99.0}}, identifier: 'localMatchSourceRow-local-matching-fixture-reading-copy-same-9102', label: 'Alternate provider copy, Fixture Source, Same MyAnimeList entry', value: Not selected
+                                        StaticText, 0x1069dc140, {{32.0, 187.3}, {187.0, 20.3}}, label: 'Alternate provider copy'
+                                        StaticText, 0x1069dc280, {{32.0, 211.7}, {110.0, 20.3}}, label: 'Fixture Source'
+                                        StaticText, 0x1069dc3c0, {{32.0, 236.0}, {188.3, 20.3}}, label: 'Same MyAnimeList entry'
+                              Cell, 0x1069dc500, {{16.0, 271.3}, {370.0, 74.7}}
+                                Other, 0x1069dc640, {{16.0, 271.3}, {370.0, 74.7}}
+                                  Other, 0x1069dc780, {{16.0, 271.3}, {370.0, 74.7}}
+                                Other, 0x1069dc8c0, {{16.0, 271.3}, {370.0, 74.7}}
+                                  Other, 0x1069dca00, {{16.0, 271.3}, {370.0, 74.7}}
+                                    Other, 0x1069dcb40, {{16.0, 271.3}, {370.0, 74.7}}
+                                      Button, 0x1069dcc80, {{16.0, 271.3}, {370.0, 74.7}}, identifier: 'localMatchSourceRow-local-matching-fixture-reading-copy-idless', label: 'Unlinked title copy, Fixture Source', value: Not selected
+                                        StaticText, 0x1069dcdc0, {{32.0, 286.3}, {147.3, 20.3}}, label: 'Unlinked title copy'
+                                        StaticText, 0x1069dcf00, {{32.0, 310.7}, {110.0, 20.3}}, label: 'Fixture Source'
+                              Other, 0x1069dd040, {{32.0, 270.3}, {338.0, 1.0}}
+                              Other, 0x1069dd180, {{369.0, 116.0}, {30.0, 664.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                Other, 0x1069dd2c0, {{396.0, 677.3}, {3.0, 99.7}}
+                              Other, 0x1069dd400, {{369.0, 116.0}, {30.0, 664.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                Other, 0x1069dd540, {{396.0, 677.3}, {3.0, 99.7}}
+                            Button, 0x1069dd680, {{16.0, 788.0}, {179.0, 44.0}}, identifier: 'localMatchSourceUse', label: 'Use this copy', Disabled
+                            Button, 0x1069dd7c0, {{207.0, 788.0}, {179.0, 44.0}}, identifier: 'localMatchSourceSkip', label: 'Skip'
+                    Other, 0x1069dd900, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x1069dda40, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x11284ea80, pid: 74473, label: 'MangaCarta'
+Query chain:
+ →Find: Target Application 'Elias-Magdaleno.Manga-Reader'
+  Output: {
+    Application, 0x1069ddb80, pid: 74473, label: 'MangaCarta'
+  }

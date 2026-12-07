@@ -29,11 +29,11 @@ final class LocalMatchingUITests: XCTestCase {
         selectCandidate(app, id: 9102)
         app.swipeUp()
         app.buttons["Use this match"].tap()
+        attach(app, name: "local-match-retained-mal-refusal-before-scroll")
         app.buttons["localMatchSourceSkip"].tap()
         let refusal = app.staticTexts["localMatchStatus"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5))
         XCTAssertEqual(refusal.label, "This title already uses a different MyAnimeList entry. Its current match has been kept.")
-        attach(app, name: "local-match-retained-mal-refusal-before-scroll")
         let visibleRefusal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"),
                                                        object: refusal)
         XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
@@ -66,17 +66,17 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.swipeUp()
+        attach(app, name: "local-match-retained-mal-refusal-xl-before-scroll")
         app.buttons["localMatchSourceSkip"].tap()
 
         let refusal = app.staticTexts["localMatchStatus"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5))
         XCTAssertEqual(refusal.label, "This title already uses a different MyAnimeList entry. Its current match has been kept.")
-        attach(app, name: "local-match-retained-mal-refusal-before-scroll")
         let visibleRefusal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"),
                                                        object: refusal)
         XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
                        "the refusal must be visible in the Match sheet without a manual scroll")
-        attach(app, name: "local-match-retained-mal-refusal-after-scroll")
+        attach(app, name: "local-match-retained-mal-refusal-xl-after-scroll")
         XCTAssertFalse(app.alerts["Combine Works?"].exists)
         XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
     }
