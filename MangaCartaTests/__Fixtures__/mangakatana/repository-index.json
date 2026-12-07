@@ -1,0 +1,316 @@
+{
+  "format": 1,
+  "name": "MangaCarta Sources",
+  "bundles": [
+    {
+      "id": "mangadex-api",
+      "version": 4,
+      "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangadex/engine.js",
+      "scriptSHA256": "4d5f87835724d3ec7e467fef2b575da3082830f224a40aa79f59377fc09b25c5",
+      "sources": [
+        {
+          "localId": "mangadex",
+          "name": "MangaDex",
+          "engine": "mangadexApi",
+          "adult": "mixed",
+          "externalIds": ["mal"],
+          "capabilities": {
+            "search": true,
+            "popular": true,
+            "newTitles": true,
+            "latestUpdates": true,
+            "tagBrowse": true,
+            "detail": true,
+            "chapters": true,
+            "pages": true,
+            "webURL": true,
+            "listing": true
+          },
+          "languages": { "mode": "selectable", "values": ["en", "es-419", "es", "pt-BR", "fr", "id", "ru", "it", "de", "tr", "vi", "pl", "ar", "th", "uk", "zh", "zh-HK", "ko", "ja", "tl", "ms", "hu", "cs", "ro", "nl"] },
+          "network": {
+            "httpOrigins": ["https://api.mangadex.org", "https://api.mangadex.network"],
+            "browserOrigins": ["https://mangadex.org"],
+            "assetOrigins": ["https://uploads.mangadex.org", "https://*.mangadex.network"],
+            "imageLoadReports": {
+              "endpoint": "https://api.mangadex.network/report",
+              "origins": ["https://*.mangadex.network"]
+            }
+          },
+          "presentation": {
+            "feeds": {
+              "popular": { "eyebrow": "Top rated" },
+              "latestUpdates": { "eyebrow": "New chapters" },
+              "newTitles": { "eyebrow": "Just added" }
+            }
+          },
+          "hostAPI": { "minimum": "1.3", "maximumExclusive": "2.0" },
+          "configuration": {
+            "apiBaseURL": "https://api.mangadex.org",
+            "coverBaseURL": "https://uploads.mangadex.org",
+            "siteBaseURL": "https://mangadex.org"
+          }
+        }
+      ]
+    },
+    {
+      "id": "html-selector",
+      "version": 2,
+      "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/weebcentral/engine.js",
+      "scriptSHA256": "88ad0627fe079d8da1768f654883c199d433e43171d965aff0eb0cdc40363974",
+      "sources": [
+        {
+          "localId": "weebcentral",
+          "name": "WeebCentral",
+          "engine": "htmlSelectorTheme",
+          "adult": "none",
+          "capabilities": {
+            "search": true,
+            "popular": true,
+            "newTitles": true,
+            "latestUpdates": true,
+            "detail": true,
+            "chapters": true,
+            "pages": true,
+            "webURL": true
+          },
+          "languages": {
+            "mode": "fixed",
+            "values": [
+              "en"
+            ]
+          },
+          "network": {
+            "httpOrigins": [],
+            "browserOrigins": [
+              "https://weebcentral.com"
+            ],
+            "assetOrigins": [
+              "https://temp.compsci88.com",
+              "https://scans.lastation.us"
+            ]
+          },
+          "presentation": {
+            "feeds": {
+              "popular": {
+                "eyebrow": "By popularity"
+              },
+              "latestUpdates": {
+                "eyebrow": "New chapters"
+              },
+              "newTitles": {
+                "eyebrow": "Just added"
+              }
+            }
+          },
+          "hostAPI": {
+            "minimum": "1.0",
+            "maximumExclusive": "2.0"
+          },
+          "configuration": {
+            "baseURL": "https://weebcentral.com",
+            "operations": {
+              "search": {
+                "path": "/search/data",
+                "query": {
+                  "sort": "Best Match",
+                  "display_mode": "Full Display",
+                  "limit": "{limit}",
+                  "offset": "{offset}",
+                  "text": "{query}"
+                }
+              },
+              "popular": {
+                "path": "/search/data",
+                "query": {
+                  "sort": "Popularity",
+                  "display_mode": "Full Display",
+                  "limit": "{limit}",
+                  "offset": "{offset}"
+                }
+              },
+              "newTitles": {
+                "path": "/search/data",
+                "query": {
+                  "sort": "Recently Added",
+                  "display_mode": "Full Display",
+                  "limit": "{limit}",
+                  "offset": "{offset}"
+                }
+              },
+              "latestUpdates": {
+                "path": "/latest-updates/{page}"
+              },
+              "detail": {
+                "path": "/series/{listingId}"
+              },
+              "chapters": {
+                "path": "/series/{listingId}/full-chapter-list"
+              },
+              "pages": {
+                "path": "/chapters/{chapterId}/images",
+                "query": {
+                  "reading_style": "long_strip"
+                }
+              },
+              "webURL": {
+                "path": "/series/{listingId}"
+              }
+            },
+            "pagination": {
+              "listings": "offset",
+              "latestUpdates": "page",
+              "firstPage": 1,
+              "clientLimit": [
+                "latestUpdates"
+              ]
+            },
+            "selectors": {
+              "listing": {
+                "item": "article.flex.gap-4",
+                "link": "a[href*=\"/series/\"]",
+                "title": [
+                  "a.link.link-hover"
+                ],
+                "image": "img",
+                "idSegment": "series"
+              },
+              "update": {
+                "item": "article",
+                "listingLink": [
+                  "a.aspect-square",
+                  "a[href*=\"/series/\"]"
+                ],
+                "chapterLink": [
+                  "a.min-w-0",
+                  "a[href*=\"/chapters/\"]"
+                ],
+                "title": [
+                  "div.font-semibold"
+                ],
+                "image": "a img",
+                "listingIdSegment": "series",
+                "chapterIdSegment": "chapters"
+              },
+              "detail": {
+                "description": ".whitespace-pre-wrap",
+                "authorLabel": "Author",
+                "authorLink": "span a",
+                "tagLabel": "Tag",
+                "tagLink": "a",
+                "adultLabel": "Adult Content"
+              },
+              "chapter": {
+                "item": "a.flex.items-center",
+                "title": [
+                  "span.grow.flex.gap-2 span",
+                  "span.grow span",
+                  "span"
+                ],
+                "date": "time[datetime]",
+                "idSegment": "chapters"
+              },
+              "page": {
+                "image": "section.cursor-pointer img"
+              }
+            },
+            "chapterNumber": {
+              "pattern": "\\d+(\\.\\d+)?"
+            },
+            "contentRating": {
+              "adult": "erotica",
+              "default": "safe"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "madara",
+      "version": 2,
+      "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/madara/engine.js",
+      "scriptSHA256": "0d2fe51b73c1c82ade0b198762c0430c7dc62d3c2f5b3cc3047514cb7159d255",
+      "sources": [
+        {
+          "localId": "lilymanga",
+          "name": "LilyManga",
+          "engine": "madaraTheme",
+          "adult": "none",
+          "capabilities": { "search": true, "popular": true, "latestUpdates": true, "detail": true, "chapters": true, "pages": true, "webURL": true },
+          "languages": { "mode": "fixed", "values": ["en"] },
+          "network": { "httpOrigins": ["https://lilymanga.net"], "browserOrigins": [], "assetOrigins": ["https://lilymanga.net"] },
+          "presentation": { "feeds": { "popular": { "eyebrow": "Popular" }, "latestUpdates": { "eyebrow": "New chapters" } } },
+          "hostAPI": { "minimum": "1.0", "maximumExclusive": "2.0" },
+          "configuration": { "baseURL": "https://lilymanga.net", "directory": "comic", "readingMode": "vertical" }
+        }
+      ]
+    },
+    {
+      "id": "mangakatana",
+      "version": 1,
+      "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangakatana/engine.js",
+      "scriptSHA256": "4ae2a21e12db42d9981b85af993629696c429c3da1d9e1037d44704b19deb4e7",
+      "sources": [
+        {
+          "localId": "mangakatana",
+          "name": "MangaKatana",
+          "engine": "mangaKatana",
+          "adult": "mixed",
+          "capabilities": {
+            "search": true,
+            "popular": true,
+            "latestUpdates": true,
+            "newTitles": true,
+            "detail": true,
+            "chapters": true,
+            "pages": true,
+            "webURL": true
+          },
+          "languages": {
+            "mode": "fixed",
+            "values": [
+              "en"
+            ]
+          },
+          "network": {
+            "httpOrigins": [
+              "https://mangakatana.com"
+            ],
+            "browserOrigins": [
+              "https://mangakatana.com"
+            ],
+            "assetOrigins": [
+              "https://mangakatana.com",
+              "https://i1.mangakatana.com"
+            ]
+          },
+          "presentation": {
+            "feeds": {
+              "popular": {
+                "eyebrow": "Hot Manga"
+              },
+              "latestUpdates": {
+                "eyebrow": "New chapters"
+              },
+              "newTitles": {
+                "eyebrow": "New manga"
+              }
+            }
+          },
+          "hostAPI": {
+            "minimum": "1.0",
+            "maximumExclusive": "2.0"
+          },
+          "configuration": {
+            "baseURL": "https://mangakatana.com",
+            "directory": "manga",
+            "pageArray": "thzq",
+            "assetOrigins": [
+              "https://mangakatana.com",
+              "https://i1.mangakatana.com"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

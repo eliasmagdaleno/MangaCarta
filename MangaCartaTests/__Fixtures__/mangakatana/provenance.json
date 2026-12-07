@@ -1,0 +1,117 @@
+{
+  "captureMethod": "curl GET; no cookies sent, no images downloaded, no page scripts executed",
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+  "responses": [
+    {
+      "file": "home.html",
+      "url": "https://mangakatana.com/",
+      "capturedAtUTC": "2026-12-07T06:31:32.489409+00:00",
+      "sha256": "085985ff122f970137186ba57085497a887f4709d74d25496f84ab74a1e47498",
+      "bytes": 137896,
+      "transform": "none"
+    },
+    {
+      "file": "detail.html",
+      "url": "https://mangakatana.com/manga/mikadono-sanshimai-wa-angai-choroi.26380",
+      "capturedAtUTC": "2026-12-07T06:31:55.920929+00:00",
+      "sha256": "2fbd006e2a0c2ec9e676f2edbfc4236a6a49a92aa3280f7555836e92bcaa0c9f",
+      "bytes": 114846,
+      "transform": "none"
+    },
+    {
+      "file": "chapter.html",
+      "url": "https://mangakatana.com/manga/mikadono-sanshimai-wa-angai-choroi.26380/c228",
+      "capturedAtUTC": "2026-12-07T06:32:18.695315+00:00",
+      "sha256": "a06920b58ccafee4214989d74a82d37506d8eac5a56e92c23ce30a8191bc20aa",
+      "bytes": 63690,
+      "transform": "none"
+    },
+    {
+      "file": "popular.html",
+      "url": "https://mangakatana.com/manga?order=popular",
+      "capturedAtUTC": "2026-12-07T06:32:17.742591+00:00",
+      "sha256": "55777ffc084d2755719a94c8f91a0e899c6b2fc021d08cebdb2b7cce6cf01e05",
+      "bytes": 151146,
+      "transform": "none"
+    },
+    {
+      "file": "latest-page-2.html",
+      "url": "https://mangakatana.com/latest/page/2",
+      "finalURL": "https://mangakatana.com/latest/page/2",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:34:19.027110+00:00",
+      "sha256": "7d9e23d05f6496c1b7b0ea670e96605ab1c808d8211808d3e46743e44df3a5bb",
+      "bytes": 125179,
+      "transform": "none"
+    },
+    {
+      "file": "latest-end.html",
+      "url": "https://mangakatana.com/latest/page/99999",
+      "finalURL": "https://mangakatana.com/latest/page/99999",
+      "status": 404,
+      "capturedAtUTC": "2026-12-07T06:34:18.857087+00:00",
+      "sha256": "ed181c8341940f5ae98fc881845ff7cd437d32a34f5f3997c7db88c4093169ee",
+      "bytes": 62996,
+      "transform": "none"
+    },
+    {
+      "file": "new-page-2.html",
+      "url": "https://mangakatana.com/new-manga/page/2",
+      "finalURL": "https://mangakatana.com/new-manga/page/2",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:34:19.623436+00:00",
+      "sha256": "2ee6446f9a2d055c1d0daf069020816fa841b946953e44669aee6dd43f9deafb",
+      "bytes": 161647,
+      "transform": "none"
+    },
+    {
+      "file": "search-page-2.html",
+      "url": "https://mangakatana.com/page/2?search=mikadono&search_by=m_name",
+      "finalURL": "https://mangakatana.com/page/2?search=mikadono&search_by=m_name",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:34:21.223869+00:00",
+      "sha256": "de9715d8f079836f5d0ce82c65097dbdbe029afc28709e1f071ff31f4652b613",
+      "bytes": 117149,
+      "transform": "none"
+    },
+    {
+      "file": "search-empty.html",
+      "url": "https://mangakatana.com/?search=zzzzmangacartanoresult&search_by=m_name",
+      "finalURL": "https://mangakatana.com/?search=zzzzmangacartanoresult&search_by=m_name",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:34:19.806244+00:00",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "transform": "none"
+    },
+    {
+      "file": "search.html",
+      "url": "https://mangakatana.com/?search=mikadono&search_by=m_name",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:33:45.270268+00:00",
+      "sha256": "69a280421612a2788743724508e66bcd3ad206acda2edc3468b977b00faf4102",
+      "bytes": 120254,
+      "transform": "none"
+    },
+    {
+      "file": "latest.html",
+      "url": "https://mangakatana.com/latest",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:33:46.372873+00:00",
+      "sha256": "626134665de076dcc68746fb815c5ffcccab699ee31dbda397d5fcdd6eaada52",
+      "bytes": 127153,
+      "transform": "none"
+    },
+    {
+      "file": "new.html",
+      "url": "https://mangakatana.com/new-manga",
+      "status": 200,
+      "capturedAtUTC": "2026-12-07T06:33:47.586285+00:00",
+      "sha256": "5b3ef62800a08c61f1f2dfae2881ebe1427b6c47a4ba882d1999f131245cb99d",
+      "bytes": 158408,
+      "transform": "none"
+    }
+  ],
+  "engineBaseline": "e54f853d63c78bf4945f722b94ddb317ded16c6a",
+  "originApproval": "Coordinator msg_fe7e31b3a0a0, 2026-12-06: exact main-site and i1 asset origins; main-site HTTP/browser only."
+}
