@@ -1,0 +1,18 @@
+{ "runner": "swift",
+  "mutations": [
+    { "id": "H1", "description": "Refresh updates: 44-point frame back on the button, off the label",
+      "file": "MangaCarta/Views/Components/UpdatesHeader.swift",
+      "old": "            Button(action: refresh) {\n                Label(\"Refresh Updates\", systemImage: \"arrow.clockwise\")\n                    .labelStyle(.iconOnly)\n                    .frame(minWidth: 44, minHeight: 44)\n                    .contentShape(.rect)\n            }",
+      "new": "            Button(\"Refresh Updates\", systemImage: \"arrow.clockwise\", action: refresh)\n                .labelStyle(.iconOnly)\n                .frame(minWidth: 44, minHeight: 44)",
+      "tests": ["MangaCartaUITests/UpdatesUITests/testHomeRefreshUpdatesHasFullHitArea"] },
+    { "id": "H2", "description": "Try Home Again: 44-point frame back on the button, off the label",
+      "file": "MangaCarta/Views/HomeView.swift",
+      "old": "                            Button(action: vm.refresh) {\n                                Text(\"Try Home Again\")\n                                    .frame(minHeight: 44)\n                                    .contentShape(.rect)\n                            }",
+      "new": "                            Button(\"Try Home Again\", action: vm.refresh)\n                                .frame(minHeight: 44)",
+      "tests": ["MangaCartaUITests/UpdatesUITests/testHomeTryAgainHasFullHitArea"] },
+    { "id": "H3", "description": "Try Home Again: frame kept on the label, content shape removed",
+      "file": "MangaCarta/Views/HomeView.swift",
+      "old": "                                Text(\"Try Home Again\")\n                                    .frame(minHeight: 44)\n                                    .contentShape(.rect)",
+      "new": "                                Text(\"Try Home Again\")\n                                    .frame(minHeight: 44)",
+      "tests": ["MangaCartaUITests/UpdatesUITests/testHomeTryAgainHasFullHitArea"] }
+  ] }

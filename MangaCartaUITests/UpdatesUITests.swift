@@ -58,6 +58,42 @@ final class UpdatesUITests: XCTestCase {
         attach(app, name: "03-updates-refresh-complete")
     }
 
+    /// Home's "Refresh updates" control is a 44 x 44 point target, and the whole target
+    /// works: a tap near its top edge, away from the drawn glyph, still refreshes.
+    func testHomeRefreshUpdatesHasFullHitArea() throws {
+        let app = launch(state: "refresh-complete")
+        let refresh = app.buttons["updatesRefreshButton"]
+        XCTAssertTrue(refresh.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Not checked yet"].exists, "positive control: not refreshed yet")
+        XCTAssertGreaterThanOrEqual(refresh.frame.width, 44, "Refresh updates is \(refresh.frame)")
+        XCTAssertGreaterThanOrEqual(refresh.frame.height, 44, "Refresh updates is \(refresh.frame)")
+
+        refresh.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Last checked")
+        ).firstMatch.waitForExistence(timeout: 10),
+                      "a tap at the top edge of the 44-point target refreshes")
+        attach(app, name: "03b-home-refresh-hit-area")
+    }
+
+    /// Home's "Try Home Again" is a 44-point-tall target across its row, and a tap near its
+    /// top edge, above the text, retries. The fixture fails Home's first feed load only.
+    func testHomeTryAgainHasFullHitArea() throws {
+        let app = launch(state: "refresh-complete", extraArguments: ["-uitest-home-feed-fails-once"])
+        let retry = app.buttons["Try Home Again"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10), "the fixture's first Home load fails")
+        XCTAssertGreaterThanOrEqual(retry.frame.width, 44, "Try Home Again is \(retry.frame)")
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 44, "Try Home Again is \(retry.frame)")
+
+        retry.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: retry)
+        waitForExpectations(timeout: 10)
+        attach(app, name: "03c-home-try-again-hit-area")
+    }
+
     func testSettingsShowsNotificationAuthorizationRowAtAccessibilitySize() throws {
         let app = launch(state: "not-checked", accessibilitySize: true)
 
@@ -435,9 +471,10 @@ final class UpdatesUITests: XCTestCase {
         add(shot)
     }
 
-    private func launch(state: String, accessibilitySize: Bool = false) -> XCUIApplication {
+    private func launch(state: String, accessibilitySize: Bool = false,
+                        extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-updates-state", state]
+        app.launchArguments += ["-uitest-updates-state", state] + extraArguments
         if accessibilitySize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName",
                                     "UICTContentSizeCategoryAccessibilityXXXL"]

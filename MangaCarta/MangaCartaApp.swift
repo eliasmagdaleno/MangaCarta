@@ -7,6 +7,7 @@
 
 import SwiftUI
 import UserNotifications
+import os
 
 @main
 struct MangaCartaApp: App {
@@ -624,8 +625,28 @@ struct UpdatesUITestSource: MangaSource {
     let id = sourceID
     let name = "Update Fixture"
 
+    /// `-uitest-home-feed-fails-once`: Home asks for the popular feed alone, its first load
+    /// fails and every later one answers, so a test can show Home's error and then watch
+    /// "Try Home Again" clear it. Without the flag the default feeds stay, and the two this
+    /// fixture doesn't implement fail on every load.
+    private static let homeFeedFailsOnce =
+        ProcessInfo.processInfo.arguments.contains("-uitest-home-feed-fails-once")
+    private static let homeFeedAttempts = OSAllocatedUnfairLock(initialState: 0)
+
+    var homeFeedCapabilities: Set<SourceOperation> {
+        Self.homeFeedFailsOnce ? [.popular] : Set(SourceOperation.discoveryFeeds)
+    }
+
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
-    func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func popular(limit: Int, offset: Int) async throws -> [Manga] {
+        guard Self.homeFeedFailsOnce else { return [] }
+        let attempt = Self.homeFeedAttempts.withLock { count in
+            count += 1
+            return count
+        }
+        if attempt == 1 { throw URLError(.notConnectedToInternet) }
+        return []
+    }
     func mangaDetail(id: String) async throws -> MangaDetail {
         MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
     }
