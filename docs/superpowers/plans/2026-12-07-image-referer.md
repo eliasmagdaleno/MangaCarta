@@ -1,0 +1,75 @@
+# Bounded image Referer Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. No helpers are authorized. Steps use checkbox syntax for tracking.
+
+**Goal:** Implement the bounded page-image capability approved by the owner on 2026-12-07 (`msg_5a7b0aea4d40`).
+
+**Architecture:** A validated declaration policy becomes an immutable Source-qualified page policy passed through reader rendering and prefetch into the graph-owned image cache. Central request eligibility and full cache identity keep covers/local files/reporting separate. Existing page URLs and vector references remain unchanged.
+
+**Tech Stack:** Swift 6.0-compatible Foundation/SwiftUI/UIKit, XCTest/Swift Testing; no dependencies.
+
+**Spec:** `docs/superpowers/specs/2026-12-07-image-referer-capability-proposal.md` at `27c6a14`, approved by the dispatch's binding contract. ADR-0003 Amendment 15 and Host API Amendment 9 will own decisions and wire rules respectively.
+
+## Global Constraints
+
+- Host API 1.6, explicit minimum at least 1.6, `Page.headers` remains reserved.
+- One HTTPS origin-only Referer ending in `/`, already an exact declared HTTP/browser origin; separate exact nonempty asset-covered destinations. No open-asset combination or redirects.
+- Pages only; covers, local/vector paths and image reports unchanged. Cookieless, streamed 32 MiB, predecode 100 MP and public DNS/peer checks remain mandatory.
+- Ask on install and normalized policy change before persistence; reorder/removal do not ask. Decline retains the complete old bundle.
+- No native execution until explicit lease; write tests first but defer native red/green proof per dispatch. No push, PR, engine or live checks.
+
+## Review Focus
+
+- A same-URL policy change must restart the rendered task and paged zoom content, not merely miss disk.
+- A policy passed to local files must still use original file identity and bypass all network/report work.
+- Policy reordering/default port normalization must neither reprompt nor fragment cache identity.
+- A bundle with multiple installed Sources must retain every prior script/record/registration on one decline.
+- Production prefetch must use the injected cache and the same immutable policy as both reader modes.
+
+### Task 1: Declaration contract and acknowledgement
+
+**Files:** Amend `docs/adr/0003-extension-substrate.md`, owning Host API design and proposal status; modify `MangaCarta/Models/{SourceDeclaration,SourceDeclarationValidator,HostAPIVersion}.swift`, `Services/ExtensionInstaller.swift`, `Models/RepositorySettingsViewModel.swift`, `Views/SettingsView.swift`; extend their existing test files.
+
+**Interfaces:** `ImageRefererPolicy(origin: String, destinations: [String])` is a normalized validated value with restricted construction in the declaration validator file. `NetworkPolicy.imageReferer: ImageRefererPolicy?` defaults absent. `AdultInstallAcknowledgement.imageReferer` carries the policy for disclosure.
+
+- [ ] Write declaration tests: valid canonical origin/default port/reordering; malformed raw controls/whitespace/percent escapes, keys/types/path/query/credentials, destination coverage/subdomains/wildcards, empty list, open assets and both selected/explicit minimum version gates; legacy behavior and Page.headers rejection at 1.6.
+- [ ] Write installer/settings tests: install decline, added/changed policy, equivalent reorder/removal, combined adult copy with exact origin/destinations; bundle-wide state/scripts/registry retention and restore.
+- [ ] Record accepted owning amendments and proposal status/link without copying the new owning contract into the proposal.
+- [ ] Implement bounded parser, typed policy, version support and precommit acknowledgement delta. Native tests remain pending lease; later run red against preimplementation production snapshot, green against implementation.
+- [ ] Commit this cohesive slice after static parse/lint review; do not claim native completion.
+
+### Task 2: Explicit image request identity and transport
+
+**Files:** Create synchronized `MangaCarta/Models/PageImagePolicy.swift`; modify `Services/ImageCache.swift`; create `MangaCartaTests/ImageRefererTests.swift` with xcp.
+
+**Interfaces:** `PageImagePolicy(sourceID: QualifiedSourceID, referer: ImageRefererPolicy)` exposes `referer(for: URL) -> String?` and `cacheIdentity(for: URL) -> String`. `ImageCache` load/peek/key/prefetch APIs add `pagePolicy: PageImagePolicy? = nil`. File URLs always ignore policy. Existing raw URL fetch override stays compatible; URLRequest-aware `sessionFetcher` proves headers.
+
+- [ ] Write request-aware tests for exact header eligibility, unmatched/subdomain/ports, no Cookie/Origin/auth, reports unchanged, policy removal, DNS/private/missing-peer/redirect refusal and byte/pixel caps retained.
+- [ ] Write same-URL memory, offline disk, peek and prefetch isolation tests across Sources and full policy changes, including equivalent normalization and legacy no-fallback; cover/file URL-only behavior.
+- [ ] Implement centralized request identity and sole Referer construction while preserving existing transport and cache order. Use the same identity for every cache lookup/skip/write.
+- [ ] Static parse/lint, commit; preserve native red/green/mutation work for lease.
+
+### Task 3: Source and reader production wiring
+
+**Files:** Modify `Models/{MangaSource,ExtensionSource,ReaderViewModel}.swift`, `Views/ReaderView.swift`, `Views/Components/CachedAsyncImage.swift`; extend adapter/pipeline/VM tests and request-aware view integration tests.
+
+**Interfaces:** `MangaSource.pageImagePolicy: PageImagePolicy?` defaults nil; ExtensionSource builds it from its validated declaration. `ReaderViewModel.pageImagePolicy` is captured at initialization; its prefetch closure accepts `([URL], Int, ImageLoadReportTarget?, PageImagePolicy?)`. `CachedAsyncImage` adds default-nil policy and uses full identity for `.task` plus cancellation-safe phase assignment. Both reader modes pass it; paged content identity includes it.
+
+- [ ] Write source/lifecycle/restore exposure and actual injected-cache VM prefetch tests; update existing closure signatures without dropping assertions.
+- [ ] Add hosted rendered-image tests that exercise paged/webtoon loading and retry via URLRequest-aware cache seam; assert same-URL policy change reloads; covers/local/vector/report paths remain unaffected.
+- [ ] Implement full wiring and task/content/retry identities without changing page URLs, vector providers, progress or cover consumers.
+- [ ] Static parse/lint and whole production diff self-review; commit and report checkpoint/readiness to coordinator, then ask for lease and end turn.
+
+### Task 4: Native evidence and mutation proof (explicit lease required)
+
+**Files:** Add `docs/superpowers/specs/image-referer-mutations.json` and verification report; update this checklist/checkpoint and CLAUDE implementation state only after completion.
+
+- [ ] Copy ignored secret without printing; fresh disk check each build, pause below 6 GiB/stop below 4 GiB. Use own derivedData; required iPhone 17 Pro iOS 26.5 destination and parallel testing YES on every invocation.
+- [ ] Establish native red/green behavior for each new contract branch, focused suites then full unit target and relevant hermetic disclosure/reader UI. Keep summaries/test trees/details/counts/screenshots before deleting raw outputs.
+- [ ] Run independent behavioral mutations using `scripts/mutate.py --keep-logs`: policy parsing/version/open-assets, exact eligible request header, cache Source/policy/legacy isolation, each production reader/prefetch context edge, disclosure update delta/atomic decline and existing transport/report safeguards. Require named assertions/nonzero tests; infrastructure failure is ERROR.
+- [ ] Restore and run final gates/build/lint; review warnings/diff; record exact framework counts, mutation table, evidence paths and limitations.
+- [ ] Remove only own raw outputs/copied secret after compact proof preserved; show disk/no-own-test-process proof, release lease to coordinator, send one worker_done. No main handoff edits or unrelated cleanup.
+
+## Self-review and execution record
+
+2026-12-07: Checked all approved proposal sections against tasks 1–4; no contract gaps found. Shared interfaces above use one optional PageImagePolicy consistently, with nil defaults preserving covers and old Sources. Native verification is deliberately pending the exclusive lease, not waived. Execution is inline as explicitly requested; coordinator reviews the plan and entire production diff.
