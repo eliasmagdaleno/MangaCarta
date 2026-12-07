@@ -1,0 +1,25 @@
+{
+  "mutationCommand": [
+    "python3",
+    "-I",
+    "scripts/mutate.py",
+    "docs/superpowers/specs/mangakatana-engine-mutations.json",
+    "--only",
+    "MK01",
+    "--keep-logs",
+    "--destination",
+    "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5",
+    "--derived-data",
+    "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData",
+    "--report",
+    "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/compact/mutation-run.md"
+  ],
+  "environment": {
+    "PATHPrefix": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/bin",
+    "TMPDIR": "/tmp/mc-mangakatana-mk01-mutations"
+  },
+  "mutationOutcome": "1 killed, 0 survived, 0 equivalent, 0 error (of 1)",
+  "restoredXcodebuildExit": 0,
+  "runnerUnmodified": true,
+  "frameworkClassification": "MangaKatanaEngineTests inherits XCTestCase; all scoped cases are XCTest, no Swift Testing declarations."
+}

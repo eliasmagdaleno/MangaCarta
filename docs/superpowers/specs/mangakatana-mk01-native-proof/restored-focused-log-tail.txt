@@ -1,0 +1,45 @@
+PruneExplicitPrecompiledModules /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData/SDKExplicitPrecompiledModules
+
+Testing started
+Test suite 'MangaKatanaEngineTests' started on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)'
+Test case 'MangaKatanaEngineTests.testAllExportsRunAtDeclaredMinimumHostAPI10()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.206 seconds)
+Test case 'MangaKatanaEngineTests.testCapturedEmptySearchAndLater404Terminate()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.029 seconds)
+Test case 'MangaKatanaEngineTests.testCursorIsBoundToQueryOperationAndChecksum()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.012 seconds)
+Test case 'MangaKatanaEngineTests.testEmptyPageTerminatesWithoutAnotherRequest()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.004 seconds)
+Test case 'MangaKatanaEngineTests.testEntitiesLazyCoverPrecedenceAndScope()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.006 seconds)
+Test case 'MangaKatanaEngineTests.testFirstPage404AndDetailChapterPageFailuresRemainHTTP()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.012 seconds)
+Test case 'MangaKatanaEngineTests.testHostAssetValidatorStillRefusesBroadenedConfiguration()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.006 seconds)
+Test case 'MangaKatanaEngineTests.testHostHTTPRefusesConfigurationOutsideDeclaredOrigin()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.005 seconds)
+Test case 'MangaKatanaEngineTests.testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.003 seconds)
+Test case 'MangaKatanaEngineTests.testIndexPinsEngineAndExactSourcePolicy()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.002 seconds)
+Test case 'MangaKatanaEngineTests.testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.038 seconds)
+Test case 'MangaKatanaEngineTests.testLookalikeHostsAndCrossListingChaptersAreRejected()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.006 seconds)
+Test case 'MangaKatanaEngineTests.testMalformedAndExecutablePageArraysFailWholeChapter()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.019 seconds)
+Test case 'MangaKatanaEngineTests.testMissingConfigurationFailsBeforeTransport()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.003 seconds)
+Test case 'MangaKatanaEngineTests.testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.011 seconds)
+Test case 'MangaKatanaEngineTests.testOffListCoverIsRefused()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.004 seconds)
+Test case 'MangaKatanaEngineTests.testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.010 seconds)
+Test case 'MangaKatanaEngineTests.testOnlyExplicitGenreEvidenceProducesRatings()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.008 seconds)
+Test case 'MangaKatanaEngineTests.testPageArrayEscapesAndDecoysAreParsedWithoutEvaluation()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.003 seconds)
+Test case 'MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.018 seconds)
+Test case 'MangaKatanaEngineTests.testRateLimitRetainsRetryAfterAndServerFailureStatus()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.005 seconds)
+Test case 'MangaKatanaEngineTests.testRealChaptersPreserveFullPathsOrderNumbersAndDates()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.048 seconds)
+Test case 'MangaKatanaEngineTests.testRealDetailParsesAuthorsDescriptionGenresAndUnknownRating()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.005 seconds)
+Test case 'MangaKatanaEngineTests.testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.009 seconds)
+Test case 'MangaKatanaEngineTests.testRealSearchParsesTitleCoverAndQualifiedIdentity()' passed on 'Clone 1 of iPhone 17 Pro - Man2026-12-07 13:28:33.009 xcodebuild[78199:14442520] [MT] IDETestOperationsObserverDebug: 21.069 elapsed -- Testing started completed.
+2026-12-07 13:28:33.009 xcodebuild[78199:14442520] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-07 13:28:33.010 xcodebuild[78199:14442520] [MT] IDETestOperationsObserverDebug: 21.069 sec, +21.069 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/restored-focused.xcresult
+
+** TEST SUCCEEDED **
+
+gaCarta (78690)' (0.018 seconds)
+Test case 'MangaKatanaEngineTests.testRealSecondPagesFollowEachEndpoint()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.062 seconds)
+Test case 'MangaKatanaEngineTests.testRecordedHTMLMatchesCaptureChecksums()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.005 seconds)
+Test case 'MangaKatanaEngineTests.testRepositoryAppendPreservesEveryPublishedBundle()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.002 seconds)
+Test case 'MangaKatanaEngineTests.testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.020 seconds)
+Test case 'MangaKatanaEngineTests.testSameEngineSupportsConfiguredSyntheticOriginDirectoryAndArray()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.009 seconds)
+Test case 'MangaKatanaEngineTests.testTraversalAndInvalidIDsFailBeforeHTTP()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.030 seconds)
+Test case 'MangaKatanaEngineTests.testWebURLPreservesEncodedSlugWithoutDoubleEncoding()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (78690)' (0.004 seconds)

@@ -1,6 +1,6 @@
 | id | description | result | killed by |
 |---|---|---|---|
-| MK01 | Popular parses the wrong section instead of finite Hot Manga | ERROR: execution-worker preparation timed out; no assertion |  |
+| MK01 | Popular parses the wrong section instead of finite Hot Manga | KILLED | `MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()` |
 | MK02 | Reverse inline reader page order | KILLED | `MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()` |
 | MK03 | Cursor retains the previous row offset | KILLED | `MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()` |
 | MK04 | Ignore cursor row offset when slicing a site page | KILLED | `MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()` |
@@ -26,6 +26,8 @@
 | MK24 | Declaration pin does not match the exact engine bytes | KILLED | `MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()` |
 | MK25 | Inactive HTML-comment scripts interfere with the active page array | KILLED | `MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()` |
 
-24 assertion-backed kills, 0 survivors, 1 unresolved infrastructure ERROR (MK01).
+25 assertion-backed kills, 0 survivors, 0 unresolved errors.
 
 The first attempt had 17 launch ERRORs and one caught-runtime-error detection; the second attempt had one execution-worker preparation timeout. All 18 infrastructure failures remain in the native audit. MK10 was rerun with an explicit assertion. No runner/build failure is counted as a kill.
+
+The scoped MK01 follow-up (`mutate-zeenglqu`) passed its one-test baseline, then failed one real XCTest case with five assertions at lines 252, 254–256 and 258. The first assertion found 0 remaining rows instead of 15. There were no System Failures; the restored 32-test suite passed. Both earlier MK01 infrastructure ERRORs remain in the native audit. [Committed native evidence](mangakatana-mk01-native-proof/02-MK01-details.json).

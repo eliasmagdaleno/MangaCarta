@@ -1,0 +1,70 @@
+141 |     private func makeVM(chapter: Chapter,
+142 |                         chapters: [Chapter] = ReaderViewModelTests.three,
+    |                                                                    `- warning: main actor-isolated static property 'three' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+143 |                         initialPosition: ReadingPosition = ReadingPosition(page: 0),
+144 |                         configure: (StubSource) -> Void) -> (ReaderViewModel, StubSource) {
+
+[#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
+/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/RegistryInjectionTests.swift:52:52: warning: main actor-isolated static property 'injectedA' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+ 23 | final class RegistryInjectionTests: XCTestCase {
+ 24 | 
+ 25 |     private static let injectedA = "injected-a"
+    |                        `- note: static property declared here
+ 26 |     private static let injectedB = "injected-b"
+ 27 | 
+    :
+ 50 |     /// is put first: a fresh registry falls back to `sources[0]` unless the persisted id is
+ 51 |     /// one it holds, which no real device's is.
+ 52 |     private func injectedRegistry(active: String = injectedA) -> SourceRegistry {
+    |                                                    `- warning: main actor-isolated static property 'injectedA' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+ 53 |         let sources = [
+ 54 |             InjectedStubSource(id: Self.injectedA, chapterNumbers: ["1"]),
+macro expansion #expect:1:99: warning: main actor-isolated class property 'showAdultSourcesKey' can not be referenced from a nonisolated autoclosure; this is an error in the Swift 6 language mode
+`- /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/AdultContentFilterTests.swift:29:92: note: expanded code originates here
+27 |     @Test func settingKeyIsThePersistedOne() {
+28 |         #expect(AdultContentSetting.key == "settings.showAdultSources")
+29 |         #expect(AdultContentSetting.key == RepositorySettingsViewModel.showAdultSourcesKey)
+   |         `- note: in expansion of macro 'expect' here
+   +--- macro expansion #expect ----------------------------------------
+   |1 | Testing.__checkBinaryOperation(AdultContentSetting.key,{ $0 == $1() },RepositorySettingsViewModel.showAdultSourcesKey,expression: .__fromBinaryOperation(.__fromSyntaxNode("AdultContentSetting.key"),"==",.__fromSyntaxNode("RepositorySettingsViewModel.showAdultSourcesKey")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+   |  |                                                                                                   `- warning: main actor-isolated class property 'showAdultSourcesKey' can not be referenced from a nonisolated autoclosure; this is an error in the Swift 6 language mode
+   +--------------------------------------------------------------------
+30 |     }
+31 | }
+
+MangaCarta.RepositorySettingsViewModel.showAdultSourcesKey:2:31: note: class property declared here
+1 | class RepositorySettingsViewModel {
+2 | @MainActor internal class let showAdultSourcesKey: String}
+  |                               `- note: class property declared here
+3 | 
+
+/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MALDetailStoreTests.swift:200:18: warning: weak variable 'weakViewModel' was never mutated; consider changing to 'let' constant [#VariableNeverMutated::WeakMutability]
+198 |                           status: "unknown", year: nil, coverURL: nil, malId: 2)
+199 |         var viewModel: MoreLikeThisViewModel? = MoreLikeThisViewModel(registry: registry)
+200 |         weak var weakViewModel = viewModel
+    |                  `- warning: weak variable 'weakViewModel' was never mutated; consider changing to 'let' constant [#VariableNeverMutated::WeakMutability]
+201 |         await viewModel?.load(for: manga, detailStore: store)
+202 |         viewModel = nil
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+[#WeakMutability]: <https://docs.swift.org/compiler/documentation/diagnostics/weak-mutability>
+$ xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -derivedDataPath /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData -resultBundlePath /tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/01-baseline.xcresult test-without-building -only-testing:MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder
+MangaKatana validation: parallel testing YES; free disk 14.94 GiB
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -parallel-testing-enabled YES -scheme MangaCarta -destination "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5" -derivedDataPath /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData -resultBundlePath /tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/01-baseline.xcresult test-without-building "-only-testing:MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+
+Writing result bundle at path:
+	/tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/01-baseline.xcresult
+
+2026-12-07 13:26:50.595 xcodebuild[76781:14431026] [MT] IDETestOperationsObserverDebug: 22.431 elapsed -- Testing started completed.
+2026-12-07 13:26:50.595 xcodebuild[76781:14431026] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-07 13:26:50.595 xcodebuild[76781:14431026] [MT] IDETestOperationsObserverDebug: 22.431 sec, +22.431 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/01-baseline.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Test suite 'MangaKatanaEngineTests' started on 'Clone 1 of iPhone 17 Pro - MangaCarta (77047)'
+Test case 'MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()' passed on 'Clone 1 of iPhone 17 Pro - MangaCarta (77047)' (0.133 seconds)

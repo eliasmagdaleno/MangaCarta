@@ -1,0 +1,294 @@
+{
+  "caseNodes": 32,
+  "cases": [
+    {
+      "duration": "0.21s",
+      "durationInSeconds": 0.20552802085876465,
+      "name": "testAllExportsRunAtDeclaredMinimumHostAPI10()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.029s",
+      "durationInSeconds": 0.02941000461578369,
+      "name": "testCapturedEmptySearchAndLater404Terminate()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.012s",
+      "durationInSeconds": 0.012022018432617188,
+      "name": "testCursorIsBoundToQueryOperationAndChecksum()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0043s",
+      "durationInSeconds": 0.0043179988861083984,
+      "name": "testEmptyPageTerminatesWithoutAnotherRequest()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0062s",
+      "durationInSeconds": 0.006232023239135742,
+      "name": "testEntitiesLazyCoverPrecedenceAndScope()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.012s",
+      "durationInSeconds": 0.011797070503234863,
+      "name": "testFirstPage404AndDetailChapterPageFailuresRemainHTTP()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testFirstPage404AndDetailChapterPageFailuresRemainHTTP()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testFirstPage404AndDetailChapterPageFailuresRemainHTTP",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0064s",
+      "durationInSeconds": 0.006358027458190918,
+      "name": "testHostAssetValidatorStillRefusesBroadenedConfiguration()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testHostAssetValidatorStillRefusesBroadenedConfiguration()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testHostAssetValidatorStillRefusesBroadenedConfiguration",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0045s",
+      "durationInSeconds": 0.0045059919357299805,
+      "name": "testHostHTTPRefusesConfigurationOutsideDeclaredOrigin()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testHostHTTPRefusesConfigurationOutsideDeclaredOrigin()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testHostHTTPRefusesConfigurationOutsideDeclaredOrigin",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0033s",
+      "durationInSeconds": 0.00330197811126709,
+      "name": "testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0025s",
+      "durationInSeconds": 0.002483963966369629,
+      "name": "testIndexPinsEngineAndExactSourcePolicy()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.038s",
+      "durationInSeconds": 0.038027048110961914,
+      "name": "testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0059s",
+      "durationInSeconds": 0.00586700439453125,
+      "name": "testLookalikeHostsAndCrossListingChaptersAreRejected()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testLookalikeHostsAndCrossListingChaptersAreRejected()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testLookalikeHostsAndCrossListingChaptersAreRejected",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.019s",
+      "durationInSeconds": 0.019436001777648926,
+      "name": "testMalformedAndExecutablePageArraysFailWholeChapter()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0027s",
+      "durationInSeconds": 0.002734065055847168,
+      "name": "testMissingConfigurationFailsBeforeTransport()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testMissingConfigurationFailsBeforeTransport()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMissingConfigurationFailsBeforeTransport",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.011s",
+      "durationInSeconds": 0.01103198528289795,
+      "name": "testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0042s",
+      "durationInSeconds": 0.004243969917297363,
+      "name": "testOffListCoverIsRefused()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testOffListCoverIsRefused()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testOffListCoverIsRefused",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.01s",
+      "durationInSeconds": 0.010264992713928223,
+      "name": "testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0081s",
+      "durationInSeconds": 0.008098959922790527,
+      "name": "testOnlyExplicitGenreEvidenceProducesRatings()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.003s",
+      "durationInSeconds": 0.003000974655151367,
+      "name": "testPageArrayEscapesAndDecoysAreParsedWithoutEvaluation()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testPageArrayEscapesAndDecoysAreParsedWithoutEvaluation()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testPageArrayEscapesAndDecoysAreParsedWithoutEvaluation",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.018s",
+      "durationInSeconds": 0.017850041389465332,
+      "name": "testPopularIsFiniteHotMangaInSiteOrder()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0047s",
+      "durationInSeconds": 0.004734992980957031,
+      "name": "testRateLimitRetainsRetryAfterAndServerFailureStatus()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.048s",
+      "durationInSeconds": 0.04793691635131836,
+      "name": "testRealChaptersPreserveFullPathsOrderNumbersAndDates()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0048s",
+      "durationInSeconds": 0.004815101623535156,
+      "name": "testRealDetailParsesAuthorsDescriptionGenresAndUnknownRating()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRealDetailParsesAuthorsDescriptionGenresAndUnknownRating()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealDetailParsesAuthorsDescriptionGenresAndUnknownRating",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.009s",
+      "durationInSeconds": 0.00904691219329834,
+      "name": "testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.018s",
+      "durationInSeconds": 0.01846599578857422,
+      "name": "testRealSearchParsesTitleCoverAndQualifiedIdentity()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRealSearchParsesTitleCoverAndQualifiedIdentity()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealSearchParsesTitleCoverAndQualifiedIdentity",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.062s",
+      "durationInSeconds": 0.06216704845428467,
+      "name": "testRealSecondPagesFollowEachEndpoint()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRealSecondPagesFollowEachEndpoint()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealSecondPagesFollowEachEndpoint",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0047s",
+      "durationInSeconds": 0.004724979400634766,
+      "name": "testRecordedHTMLMatchesCaptureChecksums()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRecordedHTMLMatchesCaptureChecksums()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRecordedHTMLMatchesCaptureChecksums",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.002s",
+      "durationInSeconds": 0.00200498104095459,
+      "name": "testRepositoryAppendPreservesEveryPublishedBundle()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRepositoryAppendPreservesEveryPublishedBundle()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRepositoryAppendPreservesEveryPublishedBundle",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.02s",
+      "durationInSeconds": 0.019639015197753906,
+      "name": "testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0092s",
+      "durationInSeconds": 0.009171009063720703,
+      "name": "testSameEngineSupportsConfiguredSyntheticOriginDirectoryAndArray()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testSameEngineSupportsConfiguredSyntheticOriginDirectoryAndArray()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testSameEngineSupportsConfiguredSyntheticOriginDirectoryAndArray",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.03s",
+      "durationInSeconds": 0.030228018760681152,
+      "name": "testTraversalAndInvalidIDsFailBeforeHTTP()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    },
+    {
+      "duration": "0.0036s",
+      "durationInSeconds": 0.0036079883575439453,
+      "name": "testWebURLPreservesEncodedSlugWithoutDoubleEncoding()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testWebURLPreservesEncodedSlugWithoutDoubleEncoding()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testWebURLPreservesEncodedSlugWithoutDoubleEncoding",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    }
+  ],
+  "systemFailures": []
+}

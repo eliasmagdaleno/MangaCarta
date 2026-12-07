@@ -29,9 +29,7 @@
     "finalBuild": "Passed",
     "changedFileStrictLint": "0 violations",
     "newCompilerWarnings": [],
-    "unresolved": [
-      "MK01: execution-worker preparation timeout; no named assertion kill"
-    ]
+    "unresolved": []
   },
   "frameworkCounts": {
     "method": "Native Test Case/Arguments nodes classified by XCTestCase inheritance or declarations in import Testing source files; not name punctuation.",
@@ -76,9 +74,73 @@
       "id": "baseline",
       "passedDefinitions": 18,
       "caseNodes": 18
+    },
+    {
+      "id": "baseline",
+      "attempt": "mutate-zeenglqu",
+      "passedDefinitions": 1,
+      "caseNodes": 1
     }
   ],
   "mutationKills": [
+    {
+      "id": "MK01",
+      "attempt": "mutate-zeenglqu",
+      "failedTests": [
+        "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder",
+          "testName": "testPopularIsFiniteHotMangaInSiteOrder()"
+        }
+      ],
+      "sourceAssertions": [
+        {
+          "message": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 252
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"please-bully-me-miss-villainess.26330\", \"ninose-is-my-former-student.27962\"]\") is not equal to (\"[\"artemis-under-the-same-roof.27628\", \"rokus-house-of-oddities.27918\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 254
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"Optional(\"https://mangakatana.com/imgs/cover/09c/20/a8133.jpg\")\") is not equal to (\"Optional(\"https://mangakatana.com/imgs/cover/09c/27/9ba49.webp\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 255
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"20\") is not equal to (\"35\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 256
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"https://mangakatana.com/\"]\") is not equal to (\"[\"https://mangakatana.com/\", \"https://mangakatana.com/\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 258
+          }
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
     {
       "id": "MK02",
       "attempt": "mutate-e85ec_x2",
@@ -896,5 +958,101 @@
     "copiedSecretRemoved": true,
     "diskAfterCleanup": "Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1s1   460Gi    13Gi    18Gi    42%    487k  187M    0%   /\n",
     "processesAfterCleanup": []
+  },
+  "mk01Followup": {
+    "sourceIdentity": {
+      "utc": "2026-12-07T21:26:08.230561+00:00",
+      "appHead": "a9e5d343a1f5faf29020eb727f314952cc862439",
+      "mainHead": "f6790a9e472b4ec9b854ff7d549dfe2f07cd9007",
+      "baselineSHA256": "d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7",
+      "expectedMutatedSHA256": "4ff07967b9b82d59b28cef4e6cabc5f84c8a59fe7a7b08c876ffe9704c8dd60d",
+      "mutation": {
+        "id": "MK01",
+        "description": "Popular parses the wrong section instead of finite Hot Manga",
+        "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+        "old": "operation === \"popular\" ? \"hot_book\" : \"book_list\"",
+        "new": "operation === \"popular\" ? \"book_list\" : \"book_list\"",
+        "tests": [
+          "MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+        ]
+      },
+      "runnerSHA256": "887fc1b0943499698db3e28cf9c5a7aae0996edf95d34e37123adb8ca5947459",
+      "destination": "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5"
+    },
+    "actualMutation": {
+      "utc": "2026-12-07T21:27:25.323022+00:00",
+      "actualMutatedSHA256": "4ff07967b9b82d59b28cef4e6cabc5f84c8a59fe7a7b08c876ffe9704c8dd60d"
+    },
+    "nativeEvidenceDirectory": "docs/superpowers/specs/mangakatana-mk01-native-proof",
+    "baseline": {
+      "XCTestPassed": 1,
+      "XCTestFailed": 0,
+      "SwiftTestingDefinitions": 0
+    },
+    "mutation": {
+      "XCTestPassed": 0,
+      "XCTestFailed": 1,
+      "SwiftTestingDefinitions": 0,
+      "systemFailures": 0,
+      "sourceAssertions": [
+        {
+          "message": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 252
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"please-bully-me-miss-villainess.26330\", \"ninose-is-my-former-student.27962\"]\") is not equal to (\"[\"artemis-under-the-same-roof.27628\", \"rokus-house-of-oddities.27918\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 254
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"Optional(\"https://mangakatana.com/imgs/cover/09c/20/a8133.jpg\")\") is not equal to (\"Optional(\"https://mangakatana.com/imgs/cover/09c/27/9ba49.webp\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 255
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"20\") is not equal to (\"35\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 256
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"https://mangakatana.com/\"]\") is not equal to (\"[\"https://mangakatana.com/\", \"https://mangakatana.com/\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 258
+          }
+        }
+      ]
+    },
+    "restoredFocused": {
+      "XCTestPassed": 32,
+      "XCTestFailed": 0,
+      "XCTestSkipped": 0,
+      "SwiftTestingDefinitions": 0,
+      "systemFailures": 0
+    },
+    "strictLintExit": 0,
+    "mutationCheckExit": 0,
+    "sourceBytesRestored": true,
+    "totalAssertionKills": 25,
+    "historicalInfrastructureAttemptsRetained": 18,
+    "cleanup": {
+      "utc": "2026-12-07T21:30:07.682219+00:00",
+      "newRawValidationRemoved": true,
+      "newMutationScratchRemoved": true,
+      "copiedSecretRemoved": true,
+      "earlierCompactUntouched": true,
+      "diskAfterCleanup": "Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1s1   460Gi    13Gi    15Gi    46%    487k  160M    0%   /\n",
+      "testBuildMutationProcesses": [],
+      "simulatorEraseDeleteActions": []
+    }
   }
 }
