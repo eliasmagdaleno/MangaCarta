@@ -208,6 +208,10 @@ final class LocalMatchingUITests: XCTestCase {
         let candidate = app.buttons["localMatchCandidate-\(id)"]
         XCTAssertTrue(candidate.waitForExistence(timeout: 10))
         candidate.tap()
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Selected"),
+                                                 object: candidate)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed,
+                       "the tapped candidate must become selected before continuing")
     }
 
     private func audit(_ app: XCUIApplication, screen: String,
