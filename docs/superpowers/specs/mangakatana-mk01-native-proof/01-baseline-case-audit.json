@@ -1,0 +1,15 @@
+{
+  "caseNodes": 1,
+  "cases": [
+    {
+      "duration": "0.13s",
+      "durationInSeconds": 0.13294005393981934,
+      "name": "testPopularIsFiniteHotMangaInSiteOrder()",
+      "nodeIdentifier": "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()",
+      "nodeIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder",
+      "nodeType": "Test Case",
+      "result": "Passed"
+    }
+  ],
+  "systemFailures": []
+}

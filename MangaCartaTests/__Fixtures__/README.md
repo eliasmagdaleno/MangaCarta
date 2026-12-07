@@ -14,3 +14,4 @@ Fixtures are resolved from `#filePath`, the convention `RecommendationGoldenTest
 uses, so adding one needs no `project.pbxproj` edit.
 | `madara/` | Real LilyManga responses, captured 2026-11-30 with the pinned iOS Safari UA. Search, both feed orders, page two, detail, POST chapter fragment, and chapter page are offline fixtures. |
 | `mangathemesia/` | Real Thunderscans pages, captured 2026-12-01 with the pinned iOS Safari UA. Listing, home updates, detail, and reader responses are offline fixtures. |
+| `mangakatana/` | Unedited public MangaKatana HTML, captured 2026-12-07 UTC with the pinned iOS Safari UA; URLs, times and SHA-256 values in `provenance.json`. Real-runtime tests use only hermetic HTTP fixtures and never execute site scripts or fetch images. |

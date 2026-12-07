@@ -1,0 +1,255 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "MK01",
+      "description": "Popular parses the wrong section instead of finite Hot Manga",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "operation === \"popular\" ? \"hot_book\" : \"book_list\"",
+      "new": "operation === \"popular\" ? \"book_list\" : \"book_list\"",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+      ]
+    },
+    {
+      "id": "MK02",
+      "description": "Reverse inline reader page order",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "images.map(function (image)",
+      "new": "images.reverse().map(function (image)",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders"
+      ]
+    },
+    {
+      "id": "MK03",
+      "description": "Cursor retains the previous row offset",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "nextOffset = cursor.offset + items.length",
+      "new": "nextOffset = cursor.offset",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps"
+      ]
+    },
+    {
+      "id": "MK04",
+      "description": "Ignore cursor row offset when slicing a site page",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "rows.slice(cursor.offset, cursor.offset + limit)",
+      "new": "rows.slice(0, limit)",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps"
+      ]
+    },
+    {
+      "id": "MK05",
+      "description": "Short site page incorrectly exhausts the feed",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "var exhausted = rows.length === 0 ||",
+      "new": "var exhausted = rows.length < limit ||",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps"
+      ]
+    },
+    {
+      "id": "MK06",
+      "description": "Cursor checksum is unchecked",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "signature(payload) !== parts[5]",
+      "new": "false",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum"
+      ]
+    },
+    {
+      "id": "MK07",
+      "description": "Cursor no longer binds to exact search query",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "parts[2] !== encodeURIComponent(config.base + \"|\" + query)",
+      "new": "false",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum"
+      ]
+    },
+    {
+      "id": "MK08",
+      "description": "Latest uses a Listing ID as its chapter identity",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "output.push({ chapterId: chapter, listing: item })",
+      "new": "output.push({ chapterId: id, listing: item })",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs"
+      ]
+    },
+    {
+      "id": "MK09",
+      "description": "Latest requests the new-title endpoint",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "(operation === \"newTitles\" ? \"/new-manga\" : \"/latest\")",
+      "new": "(operation === \"newTitles\" ? \"/new-manga\" : \"/new-manga\")",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs"
+      ]
+    },
+    {
+      "id": "MK10",
+      "description": "Later-page 404 is treated as HTTP failure",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "response.status === 404 && cursor.page > 1",
+      "new": "response.status === 404 && cursor.page > 999999",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate"
+      ]
+    },
+    {
+      "id": "MK11",
+      "description": "Empty page continues the feed",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "var exhausted = rows.length === 0 ||",
+      "new": "var exhausted = false ||",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest"
+      ]
+    },
+    {
+      "id": "MK12",
+      "description": "Truncated literal page list is silently accepted",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "if (count && Number(count[1]) !== images.length)",
+      "new": "if (false)",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter"
+      ]
+    },
+    {
+      "id": "MK13",
+      "description": "A malformed item silently truncates the page array",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "if (quote !== \"'\" && quote !== '\"') invalid();",
+      "new": "if (quote !== \"'\" && quote !== '\"') return images;",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter"
+      ]
+    },
+    {
+      "id": "MK14",
+      "description": "Page origin allowlist is bypassed inside the engine",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "config.assets.indexOf(allowed) < 0",
+      "new": "false",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter"
+      ]
+    },
+    {
+      "id": "MK15",
+      "description": "Chapter ID validation accepts traversal before transport",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "if (!validID(id, chapter))",
+      "new": "if (!chapter && !validID(id, chapter))",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP"
+      ]
+    },
+    {
+      "id": "MK16",
+      "description": "Chapter identity omits its parent Listing and collides across titles",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "item = { id: id, title: title }",
+      "new": "item = { id: id.split(\"/\").pop(), title: title }",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates"
+      ]
+    },
+    {
+      "id": "MK17",
+      "description": "Explicit Adult genre is incorrectly safe",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "names.indexOf(\"erotica\") >= 0) return \"erotica\";",
+      "new": "names.indexOf(\"erotica\") >= 0) return \"safe\";",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings"
+      ]
+    },
+    {
+      "id": "MK18",
+      "description": "Unknown rating is fabricated as safe",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "return null; // Absence of adult evidence is unknown, never safe.",
+      "new": "return \"safe\"; // Absence of adult evidence is unknown, never safe.",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff"
+      ]
+    },
+    {
+      "id": "MK19",
+      "description": "Numeric entities are corrupted",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "String.fromCodePoint(code) : \"\ufffd\"",
+      "new": "\"x\" : \"\ufffd\"",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope"
+      ]
+    },
+    {
+      "id": "MK20",
+      "description": "Cover lazy-source priority ignores data-src",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "attr(image[0], \"data-src\") || attr(image[0], \"lazy-src\")",
+      "new": "attr(image[0], \"lazy-src\") || attr(image[0], \"data-src\")",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope"
+      ]
+    },
+    {
+      "id": "MK21",
+      "description": "Registered engine name no longer matches the declaration",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "registerEngine(\"mangaKatana\",",
+      "new": "registerEngine(\"wrongEngine\",",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10"
+      ]
+    },
+    {
+      "id": "MK22",
+      "description": "Retry-After is dropped from the error envelope",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "if (typeof error.retryAfterSeconds === \"number\")",
+      "new": "if (false)",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus"
+      ]
+    },
+    {
+      "id": "MK23",
+      "description": "Declaration changes approved mixed classification",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/index.json",
+      "old": "\"adult\": \"mixed\"",
+      "new": "\"adult\": \"none\"",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy"
+      ]
+    },
+    {
+      "id": "MK24",
+      "description": "Declaration pin does not match the exact engine bytes",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/index.json",
+      "old": "\"scriptSHA256\": \"d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7\"",
+      "new": "\"scriptSHA256\": \"0000000000000000000000000000000000000000000000000000000000000000\"",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy"
+      ]
+    },
+    {
+      "id": "MK25",
+      "description": "Inactive HTML-comment scripts interfere with the active page array",
+      "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+      "old": "html = html.replace(/<!--[\\s\\S]*?-->|<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,",
+      "new": "html = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,",
+      "tests": [
+        "MangaCartaTests/MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray"
+      ]
+    }
+  ]
+}

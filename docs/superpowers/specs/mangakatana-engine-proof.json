@@ -1,0 +1,1058 @@
+{
+  "sourceIdentity": {
+    "appValidatedCodeHead": "2340d8b01f8589ca5a0604fa99c6d55a8979cd27",
+    "fullUnitHead": "b454d4bef290e4b9ae4e2cd4ff66ed383853eb97",
+    "engineHead": "d481f39c21ad6f3182df00b1441a63e3fb811e3c",
+    "publishedEngineBaseline": "524911f9d8da4fd95573b027d11be9a94bf195f8",
+    "engineAuthorAndCommitter": "proxy-link <332702946+proxy-link@users.noreply.github.com> | proxy-link <332702946+proxy-link@users.noreply.github.com>",
+    "engineSHA256": "d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7",
+    "mutationAttemptHeads": {
+      "mutate-e85ec_x2": "db707d830568e2bf14b0bdb35256c0f4463e0cfe",
+      "mutate-08twpyze": "52bb84ab95c20954e79eeb56f16ae450d6bce9af"
+    }
+  },
+  "validation": {
+    "fullUnit": {
+      "result": "Passed",
+      "passedTests": 1916,
+      "failedTests": 0,
+      "skippedTests": 6,
+      "totalTestCount": 1922
+    },
+    "restoredFocused": {
+      "result": "Passed",
+      "passedTests": 32,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "totalTestCount": 32
+    },
+    "finalBuild": "Passed",
+    "changedFileStrictLint": "0 violations",
+    "newCompilerWarnings": [],
+    "unresolved": []
+  },
+  "frameworkCounts": {
+    "method": "Native Test Case/Arguments nodes classified by XCTestCase inheritance or declarations in import Testing source files; not name punctuation.",
+    "frameworks": {
+      "SwiftTesting": {
+        "Passed": 462,
+        "parameterizedDefinitions": 10,
+        "argumentExecutions": 41,
+        "passedDefinitions": 462,
+        "passedExecutions": 493
+      },
+      "XCTest": {
+        "Passed": 1454,
+        "Skipped": 6,
+        "passedDefinitions": 1454,
+        "passedExecutions": 1454
+      }
+    },
+    "unclassified": []
+  },
+  "preservation": {
+    "copiesAndPinsMatch": true,
+    "everyPreviousBundlePreserved": true,
+    "previousFilesByteIdentical": [
+      "README.md",
+      "cubari/README.md",
+      "cubari/engine.js",
+      "madara/engine.js",
+      "mangadex/engine.js",
+      "weebcentral/engine.js"
+    ],
+    "publishedBaselineIndexSHA256": "879de7eed298cb01e4211a1dfd737cb6cc1aaff83499012f4c48780e28d49a0f",
+    "candidateRootIndexSHA256": "e01a309fcd0f85550b58c020584991b754540fa3f203d53a64dd5da9f52218d8"
+  },
+  "mutationBaselines": [
+    {
+      "id": "baseline",
+      "passedDefinitions": 15,
+      "caseNodes": 15
+    },
+    {
+      "id": "baseline",
+      "passedDefinitions": 18,
+      "caseNodes": 18
+    },
+    {
+      "id": "baseline",
+      "attempt": "mutate-zeenglqu",
+      "passedDefinitions": 1,
+      "caseNodes": 1
+    }
+  ],
+  "mutationKills": [
+    {
+      "id": "MK01",
+      "attempt": "mutate-zeenglqu",
+      "failedTests": [
+        "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder",
+          "testName": "testPopularIsFiniteHotMangaInSiteOrder()"
+        }
+      ],
+      "sourceAssertions": [
+        {
+          "message": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 252
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"please-bully-me-miss-villainess.26330\", \"ninose-is-my-former-student.27962\"]\") is not equal to (\"[\"artemis-under-the-same-roof.27628\", \"rokus-house-of-oddities.27918\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 254
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"Optional(\"https://mangakatana.com/imgs/cover/09c/20/a8133.jpg\")\") is not equal to (\"Optional(\"https://mangakatana.com/imgs/cover/09c/27/9ba49.webp\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 255
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"20\") is not equal to (\"35\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 256
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"https://mangakatana.com/\"]\") is not equal to (\"[\"https://mangakatana.com/\", \"https://mangakatana.com/\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 258
+          }
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK02",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertTrue failed",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders",
+          "testName": "testRealPagesPreserveInlineArrayOrderAndHaveNoHeaders()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK03",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"[\"one.1\", \"two.2\"]\") is not equal to (\"[\"three.3\"]\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps",
+          "testName": "testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK04",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"[\"one.1\", \"two.2\"]\") is not equal to (\"[\"three.3\"]\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps",
+          "testName": "testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK05",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"[]\") is not equal to (\"[\"nine.9\", \"ten.10\"]\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRequestedLimitPagingAcrossShortSitePagesHasNoGaps",
+          "testName": "testRequestedLimitPagingAcrossShortSitePagesHasNoGaps()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK06",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Expected invalid_request for search",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum",
+          "testName": "testCursorIsBoundToQueryOperationAndChecksum()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK07",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Expected invalid_request for search",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCursorIsBoundToQueryOperationAndChecksum",
+          "testName": "testCursorIsBoundToQueryOperationAndChecksum()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK08",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"my-female-friends-are-surprisingly-willing-to-let-me-do-it-if-i-ask-for-it.27301\")\") is not equal to (\"Optional(\"my-female-friends-are-surprisingly-willing-to-let-me-do-it-if-i-ask-for-it.27301/c33.5\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs",
+          "testName": "testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK09",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"sugaki-motomes-graduation-from-being-a-loser%e2%99%a1.27974/c0\")\") is not equal to (\"Optional(\"my-female-friends-are-surprisingly-willing-to-let-me-do-it-if-i-ask-for-it.27301/c33.5\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs",
+          "testName": "testLatestAndNewTitlesUseDistinctRealFeedsAndChapterIDs()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK10",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - A later-page 404 must end the feed: ExtensionInvocationError(code: MangaCarta.ExtensionHostErrorCode.http, message: Optional(\"MangaKatana HTTP failure\"), retryAfterSeconds: nil, details: Optional(MangaCarta.JSONValue.object([\"status\": MangaCarta.JSONValue.int(404)])), invocationID: 2EE1DA61-02D9-4192-8071-D6CE8BF24567)",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate",
+          "testName": "testCapturedEmptySearchAndLater404Terminate()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK11",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertTrue failed",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testEmptyPageTerminatesWithoutAnotherRequest",
+          "testName": "testEmptyPageTerminatesWithoutAnotherRequest()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK12",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Expected invalid_response for pages",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter",
+          "testName": "testMalformedAndExecutablePageArraysFailWholeChapter()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK13",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Expected invalid_response for pages",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMalformedAndExecutablePageArraysFailWholeChapter",
+          "testName": "testMalformedAndExecutablePageArraysFailWholeChapter()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK14",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Expected invalid_response for pages",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testOffListPageOriginsAndMalformedURLsRefuseWholeChapter",
+          "testName": "testOffListPageOriginsAndMalformedURLsRefuseWholeChapter()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK15",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"http\") is not equal to (\"invalidRequest\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP",
+          "testName": "testTraversalAndInvalidIDsFailBeforeHTTP()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK16",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"c228\")\") is not equal to (\"Optional(\"mikadono-sanshimai-wa-angai-choroi.26380/c228\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRealChaptersPreserveFullPathsOrderNumbersAndDates",
+          "testName": "testRealChaptersPreserveFullPathsOrderNumbersAndDates()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK17",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"safe\")\") is not equal to (\"Optional(\"erotica\")\") - adult.3",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testOnlyExplicitGenreEvidenceProducesRatings",
+          "testName": "testOnlyExplicitGenreEvidenceProducesRatings()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK18",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"[\"unknown.1\", \"ecchi.2\"]\") is not equal to (\"[\"ecchi.2\"]\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff",
+          "testName": "testMixedDiscoveryHidesUnknownAndAdultWhenSwitchIsOff()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK19",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"A & B x x <Kind>\")\") is not equal to (\"Optional(\"A & B \\' \u2661 <Kind>\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope",
+          "testName": "testEntitiesLazyCoverPrecedenceAndScope()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK20",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"https://mangakatana.com/lazy.jpg\")\") is not equal to (\"Optional(\"https://mangakatana.com/preferred.jpg\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testEntitiesLazyCoverPrecedenceAndScope",
+          "testName": "testEntitiesLazyCoverPrecedenceAndScope()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK21",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Declared Host API 1.0 exports failed: invocation(MangaCarta.ExtensionHostErrorCode.unsupported)",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testAllExportsRunAtDeclaredMinimumHostAPI10",
+          "testName": "testAllExportsRunAtDeclaredMinimumHostAPI10()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK22",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"rateLimited(retryAfterSeconds: nil)\") is not equal to (\"rateLimited(retryAfterSeconds: Optional(37.0))\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus",
+          "testName": "testRateLimitRetainsRetryAfterAndServerFailureStatus()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK23",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"none\") is not equal to (\"mixed\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy",
+          "testName": "testIndexPinsEngineAndExactSourcePolicy()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK24",
+      "attempt": "mutate-08twpyze",
+      "failedTests": [
+        "MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "XCTAssertEqual failed: (\"Optional(\"0000000000000000000000000000000000000000000000000000000000000000\")\") is not equal to (\"Optional(\"d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7\")\")",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testIndexPinsEngineAndExactSourcePolicy",
+          "testName": "testIndexPinsEngineAndExactSourcePolicy()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    },
+    {
+      "id": "MK25",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()"
+      ],
+      "caseNodes": 1,
+      "assertions": [
+        {
+          "failureText": "failed - Active reader array failed: invocation(MangaCarta.ExtensionHostErrorCode.invalidResponse)",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray",
+          "testName": "testInactiveHTMLCommentScriptDoesNotOverrideActiveReaderArray()"
+        }
+      ],
+      "passedDefinitions": 0,
+      "failedDefinitions": 1,
+      "infrastructureFailure": false
+    }
+  ],
+  "infrastructureAttempts": [
+    {
+      "id": "MK01",
+      "attempt": "mutate-08twpyze",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Timed out while preparing execution worker.",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta (12326) encountered an error",
+          "testName": "MangaCarta (12326) encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK01",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK03",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK04",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK06",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK08",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK13",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK14",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK15",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK16",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK17",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK18",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK19",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK20",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK21",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK22",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK23",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    },
+    {
+      "id": "MK24",
+      "attempt": "mutate-e85ec_x2",
+      "infrastructureFailure": true,
+      "result": "ERROR",
+      "failures": [
+        {
+          "failureText": "Failed to install or launch the test runner. (Underlying Error: Simulator device failed to launch Elias-Magdaleno.Manga-Reader. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The request to open \"Elias-Magdaleno.Manga-Reader\" failed. The request was denied by service delegate (SBMainWorkspace) for reason: Busy (\"Application failed preflight checks\"). (Underlying Error: The operation couldn\u2019t be completed. Application failed preflight checks)))",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaCarta encountered an error",
+          "testName": "MangaCarta encountered an error"
+        }
+      ]
+    }
+  ],
+  "initialExceptionDetectionReprovedByAssertion": [
+    {
+      "id": "MK10",
+      "attempt": "mutate-e85ec_x2",
+      "failedTests": [
+        "MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate()"
+      ],
+      "result": "DETECTED_EXCEPTION",
+      "failureDetails": [
+        {
+          "failureText": "failed: caught error: \"ExtensionInvocationError(code: MangaCarta.ExtensionHostErrorCode.http, message: Optional(\"MangaKatana HTTP failure\"), retryAfterSeconds: nil, details: Optional(MangaCarta.JSONValue.object([\"status\": MangaCarta.JSONValue.int(404)])), invocationID: 14CCB792-2439-445E-9E59-54D11CC99C96)\"",
+          "targetName": "MangaCartaTests",
+          "testIdentifier": 1,
+          "testIdentifierString": "MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate()",
+          "testIdentifierURL": "test://com.apple.xcode/MangaCarta/MangaCartaTests/MangaKatanaEngineTests/testCapturedEmptySearchAndLater404Terminate",
+          "testName": "testCapturedEmptySearchAndLater404Terminate()"
+        }
+      ],
+      "infrastructureFailure": false
+    }
+  ],
+  "nativeArtifacts": {
+    "directory": "/tmp/mc-mangakatana-proof/compact",
+    "archive": "/tmp/mc-mangakatana-proof/native-compact.tar.gz",
+    "includes": [
+      "full/restored native summaries and test trees",
+      "framework-to-source map",
+      "all mutation summaries/trees and named failure details",
+      "infrastructure logs",
+      "effective parallel-YES command/disk audit",
+      "audit script and CLI wrapper"
+    ],
+    "archiveSHA256": "e23bee5467737c30fe60c6622e7d807e52ca7eafc727a2bbbfe0c707678c81ce"
+  },
+  "cleanup": {
+    "rawValidationRemoved": true,
+    "mutationScratchRemoved": true,
+    "copiedSecretRemoved": true,
+    "diskAfterCleanup": "Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1s1   460Gi    13Gi    18Gi    42%    487k  187M    0%   /\n",
+    "processesAfterCleanup": []
+  },
+  "mk01Followup": {
+    "sourceIdentity": {
+      "utc": "2026-12-07T21:26:08.230561+00:00",
+      "appHead": "a9e5d343a1f5faf29020eb727f314952cc862439",
+      "mainHead": "f6790a9e472b4ec9b854ff7d549dfe2f07cd9007",
+      "baselineSHA256": "d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7",
+      "expectedMutatedSHA256": "4ff07967b9b82d59b28cef4e6cabc5f84c8a59fe7a7b08c876ffe9704c8dd60d",
+      "mutation": {
+        "id": "MK01",
+        "description": "Popular parses the wrong section instead of finite Hot Manga",
+        "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+        "old": "operation === \"popular\" ? \"hot_book\" : \"book_list\"",
+        "new": "operation === \"popular\" ? \"book_list\" : \"book_list\"",
+        "tests": [
+          "MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+        ]
+      },
+      "runnerSHA256": "887fc1b0943499698db3e28cf9c5a7aae0996edf95d34e37123adb8ca5947459",
+      "destination": "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5"
+    },
+    "actualMutation": {
+      "utc": "2026-12-07T21:27:25.323022+00:00",
+      "actualMutatedSHA256": "4ff07967b9b82d59b28cef4e6cabc5f84c8a59fe7a7b08c876ffe9704c8dd60d"
+    },
+    "nativeEvidenceDirectory": "docs/superpowers/specs/mangakatana-mk01-native-proof",
+    "baseline": {
+      "XCTestPassed": 1,
+      "XCTestFailed": 0,
+      "SwiftTestingDefinitions": 0
+    },
+    "mutation": {
+      "XCTestPassed": 0,
+      "XCTestFailed": 1,
+      "SwiftTestingDefinitions": 0,
+      "systemFailures": 0,
+      "sourceAssertions": [
+        {
+          "message": "XCTAssertEqual failed: (\"0\") is not equal to (\"15\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 252
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"please-bully-me-miss-villainess.26330\", \"ninose-is-my-former-student.27962\"]\") is not equal to (\"[\"artemis-under-the-same-roof.27628\", \"rokus-house-of-oddities.27918\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 254
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"Optional(\"https://mangakatana.com/imgs/cover/09c/20/a8133.jpg\")\") is not equal to (\"Optional(\"https://mangakatana.com/imgs/cover/09c/27/9ba49.webp\")\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 255
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"20\") is not equal to (\"35\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 256
+          }
+        },
+        {
+          "message": "XCTAssertEqual failed: (\"[\"https://mangakatana.com/\"]\") is not equal to (\"[\"https://mangakatana.com/\", \"https://mangakatana.com/\"]\")",
+          "sourceLocation": {
+            "filePath": "/Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/MangaCartaTests/MangaKatanaEngineTests.swift",
+            "lineNumber": 258
+          }
+        }
+      ]
+    },
+    "restoredFocused": {
+      "XCTestPassed": 32,
+      "XCTestFailed": 0,
+      "XCTestSkipped": 0,
+      "SwiftTestingDefinitions": 0,
+      "systemFailures": 0
+    },
+    "strictLintExit": 0,
+    "mutationCheckExit": 0,
+    "sourceBytesRestored": true,
+    "totalAssertionKills": 25,
+    "historicalInfrastructureAttemptsRetained": 18,
+    "cleanup": {
+      "utc": "2026-12-07T21:30:07.682219+00:00",
+      "newRawValidationRemoved": true,
+      "newMutationScratchRemoved": true,
+      "copiedSecretRemoved": true,
+      "earlierCompactUntouched": true,
+      "diskAfterCleanup": "Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1s1   460Gi    13Gi    15Gi    46%    487k  160M    0%   /\n",
+      "testBuildMutationProcesses": [],
+      "simulatorEraseDeleteActions": []
+    }
+  }
+}

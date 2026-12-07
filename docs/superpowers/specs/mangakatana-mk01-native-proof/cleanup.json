@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-07T21:30:07.682219+00:00",
+  "newRawValidationRemoved": true,
+  "newMutationScratchRemoved": true,
+  "copiedSecretRemoved": true,
+  "earlierCompactUntouched": true,
+  "diskAfterCleanup": "Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1s1   460Gi    13Gi    15Gi    46%    487k  160M    0%   /\n",
+  "testBuildMutationProcesses": [],
+  "simulatorEraseDeleteActions": []
+}

@@ -1,0 +1,37 @@
+{
+  "strictSwiftLint": {
+    "command": [
+      "swiftlint",
+      "lint",
+      "--strict",
+      "--quiet",
+      "MangaCartaTests/MangaKatanaEngineTests.swift"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "mutationConfigCheck": {
+    "command": [
+      "python3",
+      "-I",
+      "scripts/mutate.py",
+      "docs/superpowers/specs/mangakatana-engine-mutations.json",
+      "--only",
+      "MK01",
+      "--check"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "MK01         ok\n"
+  },
+  "files": {
+    "MangaCartaTests/__Fixtures__/mangakatana/engine.js": "d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7",
+    "MangaCartaTests/__Fixtures__/mangakatana/index.json": "8df9893feec61917660dd39bc081b59d4ac9a56c4847edfe3098918ffc157187",
+    "MangaCartaTests/__Fixtures__/mangakatana/repository-index.json": "e01a309fcd0f85550b58c020584991b754540fa3f203d53a64dd5da9f52218d8",
+    "MangaCartaTests/__Fixtures__/mangakatana/previous-index.json": "879de7eed298cb01e4211a1dfd737cb6cc1aaff83499012f4c48780e28d49a0f",
+    "MangaCartaTests/MangaKatanaEngineTests.swift": "a2530d356610498da87d100f84556a804d05497ee649214f17f9d373f89fb89a",
+    "scripts/mutate.py": "887fc1b0943499698db3e28cf9c5a7aae0996edf95d34e37123adb8ca5947459"
+  },
+  "engineHead": "d481f39c21ad6f3182df00b1441a63e3fb811e3c"
+}

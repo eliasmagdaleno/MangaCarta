@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-07T21:26:08.230561+00:00",
+  "appHead": "a9e5d343a1f5faf29020eb727f314952cc862439",
+  "mainHead": "f6790a9e472b4ec9b854ff7d549dfe2f07cd9007",
+  "baselineSHA256": "d0a9b92d13631ee4bc492761e1dc788e5a121c3169b14ba7d8121113cbbc05d7",
+  "expectedMutatedSHA256": "4ff07967b9b82d59b28cef4e6cabc5f84c8a59fe7a7b08c876ffe9704c8dd60d",
+  "mutation": {
+    "id": "MK01",
+    "description": "Popular parses the wrong section instead of finite Hot Manga",
+    "file": "MangaCartaTests/__Fixtures__/mangakatana/engine.js",
+    "old": "operation === \"popular\" ? \"hot_book\" : \"book_list\"",
+    "new": "operation === \"popular\" ? \"book_list\" : \"book_list\"",
+    "tests": [
+      "MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+    ]
+  },
+  "runnerSHA256": "887fc1b0943499698db3e28cf9c5a7aae0996edf95d34e37123adb8ca5947459",
+  "destination": "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5"
+}

@@ -1,0 +1,29 @@
+{
+  "files": {
+    "01-baseline-case-audit.json": "5ec0e8eb5d8be4a8258c0254d1ca20160dcf87b296ea3b4293e728276849167b",
+    "01-baseline-details.json": "e269ce450c98a32453dc6eccb1df7f11f49f6fb15dea26f311573ba0fcd284b7",
+    "01-baseline-log-tail.txt": "01fbbf6cfeba63a7f2992d9dd708b1b532c657b479fbf13f707ae9bedd93bafe",
+    "01-baseline-summary.json": "1ee049739369fd931b9faf6f99bad706c5b716554a05678a1a48b9e7811d93ee",
+    "01-baseline-tests.json": "4ef4f78013be173f218d25ec7d3145b0850f6b4e6c1640f25962936c33fc37d5",
+    "02-MK01-case-audit.json": "4a8685be43a2e39e1bd8af1c45a66da91c3c465181179bf1fb18d2ff6fd90dea",
+    "02-MK01-details.json": "f542f978c899cb0a06e9e960b137e9bb16eccbc5dd06302b38029ae7421345d9",
+    "02-MK01-log-tail.txt": "ff2cfd19a4cbe9b4bf09833aa00d91105ba5cde483c91e33edef5b43669f26ac",
+    "02-MK01-summary.json": "802259016771489b8b771715bbad0d3de9dabc6e617ec7066b691ed7630f89cd",
+    "02-MK01-tests.json": "a9dc9afc7ec277bd3024b2f2133e6aca85903cff5a6139a3de9ec87170d044b9",
+    "cleanup.json": "5e3ad9e7e92461af2ed9437c330bb3412780aba77a7df274420dbe5c24f4c746",
+    "extract-native.py": "413fb7fea6ad084a2652a61aaf99c7b138642dfc39060c5addf7dd0b2b99d76e",
+    "identity.json": "a6bf1091e1f6385dfba95d9c4fe949e1dcabbc3b97590c22f4ec90d5409997f7",
+    "invocation.json": "a6cb7d2e361671bc4719944147163f37f47b89d689a2ec6a170137ad113c0065",
+    "lifecycle.json": "d2b1680b951050ad907dbea6baefc795fc39b5c74c8008e73575c9a3d22a9a0b",
+    "mutated-identity.json": "f2f9c8842b21153789db9f59314fd47d9051333f92b52a6caef0198be9c323b5",
+    "mutation-command-audit.jsonl": "1403ff297391d4b2fbebfc2ec1b746c8c3712f05f90d44c19558cdb9ecdb17ea",
+    "mutation-run.md": "4ad05a72c9401e7b0aab24f04a7458732cb8ae50938e566fc11934f796c6e260",
+    "restored-focused-case-audit.json": "7c9f49212ac39ee8a077a1d7955ce2d937f81152f85283f11ecfab49c6c19ca9",
+    "restored-focused-log-tail.txt": "c2ce1fbf8c788a7cf20593c33abfab99bed9609de472aa0719b90c2c8e6d59a0",
+    "restored-focused-summary.json": "d3969cb888d67e7a532018af2580b5e6b0ce428e249218e9b9168e5b7c64d8d8",
+    "restored-focused-tests.json": "9e64b37a058379bd7907b2d93c9a6e4fecc5c6b3e8606cd40dee3d1d4382fa8c",
+    "static-checks.json": "c4415b8a51df5830cd444332acb2f21860c41aeeacc55b890541ab123e6b550b",
+    "warnings.json": "78a33d526df372b2658d0b4fcc7e5006ea4b488ab99c9eaf34b9539d9745b358",
+    "xcodebuild-wrapper.py": "95997e511c3ddf3e3b9eb687d6828c15b2b1687e40d7d49a4872ab722264f17a"
+  }
+}
