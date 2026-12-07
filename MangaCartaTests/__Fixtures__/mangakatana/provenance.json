@@ -112,6 +112,6 @@
       "transform": "none"
     }
   ],
-  "engineBaseline": "e54f853d63c78bf4945f722b94ddb317ded16c6a",
+  "engineBaseline": "524911f9d8da4fd95573b027d11be9a94bf195f8",
   "originApproval": "Coordinator msg_fe7e31b3a0a0, 2026-12-06: exact main-site and i1 asset origins; main-site HTTP/browser only."
 }
