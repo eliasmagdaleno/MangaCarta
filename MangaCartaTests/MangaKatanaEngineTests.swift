@@ -299,6 +299,14 @@ final class MangaKatanaEngineTests: XCTestCase {
         XCTAssertEqual(first.map(\.id), ["one.1", "two.2"])
         XCTAssertEqual(second.map(\.id), ["three.3"])
         XCTAssertEqual(third.map(\.id), ["four.4", "five.5"])
+        await host.transport.set(MangaKatanaFixture.base + "/?search=short&search_by=m_name",
+                                 body: MangaKatanaFixture.feed(["six.6", "seven.7", "eight.8"]))
+        await host.transport.set(MangaKatanaFixture.base + "/page/2?search=short&search_by=m_name",
+                                 body: MangaKatanaFixture.feed(["nine.9", "ten.10"]))
+        let shortFirst = try await source.search(title: "short", limit: 5, offset: 0)
+        let shortSecond = try await source.search(title: "short", limit: 5, offset: 5)
+        XCTAssertEqual(shortFirst.map(\.id), ["six.6", "seven.7", "eight.8"])
+        XCTAssertEqual(shortSecond.map(\.id), ["nine.9", "ten.10"])
     }
 
     func testEmptyPageTerminatesWithoutAnotherRequest() async throws {
@@ -475,8 +483,10 @@ final class MangaKatanaEngineTests: XCTestCase {
         <script>var thzq=["https://i1.mangakatana.com/real.jpg"];</script>
         """#
         await host.transport.set(MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.chapter, body: html)
-        let pages = try await source.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
-        XCTAssertEqual(pages.map(\.absoluteString), ["https://i1.mangakatana.com/real.jpg"])
+        do {
+            let pages = try await source.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
+            XCTAssertEqual(pages.map(\.absoluteString), ["https://i1.mangakatana.com/real.jpg"])
+        } catch { XCTFail("Active reader array failed: \(error)") }
     }
 
     func testOffListPageOriginsAndMalformedURLsRefuseWholeChapter() async throws {
@@ -571,21 +581,23 @@ final class MangaKatanaEngineTests: XCTestCase {
         object["hostAPI"] = ["minimum": "1.0", "maximumExclusive": "1.1"]
         let minimum = try makeSource(object)
         XCTAssertEqual(minimum.declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 0))
-        let search = try await minimum.search(title: "mikadono", limit: 2, offset: 0)
-        let popular = try await minimum.popular(limit: 2, offset: 0)
-        let new = try await minimum.newTitles(limit: 2, offset: 0)
-        let latest = try await minimum.latestUpdates(limitTitles: 2, offset: 0)
-        let detail = try await minimum.mangaDetail(id: MangaKatanaFixture.listing)
-        let chapters = try await minimum.chapters(mangaId: MangaKatanaFixture.listing)
-        let pages = try await minimum.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
-        let url = try await minimum.webURL(forManga: MangaKatanaFixture.listing)
-        XCTAssertEqual(search.count, 2)
-        XCTAssertEqual(popular.count, 2)
-        XCTAssertEqual(new.count, 2)
-        XCTAssertEqual(latest.count, 2)
-        XCTAssertFalse(detail.description.isEmpty)
-        XCTAssertEqual(chapters.count, 235)
-        XCTAssertEqual(pages.count, 18)
-        XCTAssertEqual(url?.absoluteString, MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.listing)
+        do {
+            let search = try await minimum.search(title: "mikadono", limit: 2, offset: 0)
+            let popular = try await minimum.popular(limit: 2, offset: 0)
+            let new = try await minimum.newTitles(limit: 2, offset: 0)
+            let latest = try await minimum.latestUpdates(limitTitles: 2, offset: 0)
+            let detail = try await minimum.mangaDetail(id: MangaKatanaFixture.listing)
+            let chapters = try await minimum.chapters(mangaId: MangaKatanaFixture.listing)
+            let pages = try await minimum.pageURLs(chapterId: MangaKatanaFixture.chapter, preferDataSaver: false)
+            let url = try await minimum.webURL(forManga: MangaKatanaFixture.listing)
+            XCTAssertEqual(search.count, 2)
+            XCTAssertEqual(popular.count, 2)
+            XCTAssertEqual(new.count, 2)
+            XCTAssertEqual(latest.count, 2)
+            XCTAssertFalse(detail.description.isEmpty)
+            XCTAssertEqual(chapters.count, 235)
+            XCTAssertEqual(pages.count, 18)
+            XCTAssertEqual(url?.absoluteString, MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.listing)
+        } catch { XCTFail("Declared Host API 1.0 exports failed: \(error)") }
     }
 }
