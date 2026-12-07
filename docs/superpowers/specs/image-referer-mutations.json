@@ -260,6 +260,36 @@
       "tests": [
         "MangaCartaTests/ImageRefererTests"
       ]
+    },
+    {
+      "id": "IR27",
+      "description": "Break the real production PageRetry button action",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "Button(action: action) {",
+      "new": "Button(action: {}) {",
+      "tests": [
+        "MangaCartaUITests/ImageRefererReaderUITests"
+      ]
+    },
+    {
+      "id": "IR28",
+      "description": "Ignore the webtoon Retry reloadToken identity",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": ".id(reloadToken)\n        // Same reason as `ZoomablePage`",
+      "new": ".id(0)\n        // Same reason as `ZoomablePage`",
+      "tests": [
+        "MangaCartaUITests/ImageRefererReaderUITests/testWebtoonRetryLoadsWithSameSourceReferer"
+      ]
+    },
+    {
+      "id": "IR29",
+      "description": "Make the long disclosure non-scrollable",
+      "file": "MangaCarta/Views/SettingsView.swift",
+      "old": "                ScrollView {\n                    VStack(alignment: .leading, spacing: 16) {",
+      "new": "                VStack {\n                    VStack(alignment: .leading, spacing: 16) {",
+      "tests": [
+        "MangaCartaUITests/RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted"
+      ]
     }
   ]
 }

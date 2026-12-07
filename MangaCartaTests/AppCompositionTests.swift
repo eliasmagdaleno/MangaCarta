@@ -627,3 +627,13 @@ private final class PromptTestNotificationCenter: NotificationScheduling {
     func removePending(withIdentifiers identifiers: [String]) {}
     func setCategories(_ categories: Set<UNNotificationCategory>) {}
 }
+
+extension AppCompositionTests {
+    func testInjectedImageCacheRemainsTheGraphsCache() {
+        let cache = ImageCache(directory: makeTestDirectory("RefererGraphCache"))
+        let graph = AppComposition(defaults: makeTestDefaults("RefererGraphCache"),
+                                   directory: makeTestDirectory("RefererGraphStores"),
+                                   registry: SourceRegistry(sources: []), imageCache: cache, analyticsTransport: nil)
+        XCTAssertTrue(graph.imageCache === cache)
+    }
+}

@@ -312,10 +312,30 @@ struct AppComposition {
             "hostAPI": .object(["minimum": .string("1.6"), "maximumExclusive": .string("2.0")])
         ])
 
+        private static let longRefererDeclaration: JSONValue = {
+            let hosts = (1...32).map { JSONValue.string(String(format: "https://img%02d.fixture.invalid", $0)) }
+            return .object([
+                "localId": .string("referer-long"), "name": .string("Long Referer Source"),
+                "engine": .string("madara"), "configuration": .object([:]), "adult": .string("mixed"),
+                "capabilities": .object(["search": .bool(true), "popular": .bool(true), "detail": .bool(true),
+                                          "chapters": .bool(true), "pages": .bool(true)]),
+                "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
+                "network": .object([
+                    "httpOrigins": .array([.string("https://fixture.invalid")]),
+                    "assetOrigins": .array(hosts),
+                    "imageReferer": .object(["origin": .string("https://fixture.invalid"), "destinations": .array(hosts)]),
+                    "imageLoadReports": .object(["endpoint": .string("https://fixture.invalid/report"),
+                                                  "origins": .array([hosts[0]])])
+                ]),
+                "hostAPI": .object(["minimum": .string("1.6"), "maximumExclusive": .string("2.0")])
+            ])
+        }()
+
         /// With `includesReportingSource`, the index also lists `reporting`. Off by default:
         /// `LiveUITestRepositoryInstall` installs every listed Source.
         var includesReportingSource = false
         var includesRefererSource = false
+        var includesLongRefererSource = false
 
         private var index: RepositoryIndex {
             var sources = [RepositorySourceRecord(rawJSON: Self.declaration, localID: "fixture")]
@@ -324,6 +344,9 @@ struct AppComposition {
             }
             if includesRefererSource {
                 sources.append(RepositorySourceRecord(rawJSON: Self.refererDeclaration, localID: "referer"))
+            }
+            if includesLongRefererSource {
+                sources.append(RepositorySourceRecord(rawJSON: Self.longRefererDeclaration, localID: "referer-long"))
             }
             return RepositoryIndex(format: 1, name: "Fixture Repository", bundles: [
                 RepositoryBundle(id: "fixture-engine", version: 1, scriptURL: Self.scriptURL,
@@ -392,6 +415,7 @@ struct AppComposition {
              try await MyAnimeListAPI.mangaDetail(id: $0)
          },
          registry: SourceRegistry? = nil,
+         imageCache injectedImageCache: ImageCache? = nil,
          repositoryTransport: (any RepositoryTransport)? = nil,
          notifications: NotificationScheduling? = nil,
          malSourceChoiceStore: MALSourceChoiceStore? = nil,
@@ -638,7 +662,7 @@ struct AppComposition {
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
-        self.imageCache = ImageCache(reporter: self.imageLoadReporter)
+        self.imageCache = injectedImageCache ?? ImageCache(reporter: self.imageLoadReporter)
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
         self.malDetailFetch = malDetailFetch

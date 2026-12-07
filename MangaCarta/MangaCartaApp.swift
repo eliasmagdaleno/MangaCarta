@@ -68,6 +68,9 @@ struct MangaCartaApp: App {
     private let extensions: AppComposition.ExtensionComposition?
     private let extensionStorageError: String?
     private let imageCache: ImageCache
+#if DEBUG
+    private let refererReaderFixture: ImageRefererUITestFixture.Storage?
+#endif
     private let malDetailStore: MALDetailStore
     private let malSourceChoiceStore: MALSourceChoiceStore
     private let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
@@ -88,6 +91,7 @@ struct MangaCartaApp: App {
         var directory = WorkStore.applicationSupportDirectory()
         var updateRegistry: SourceRegistry?
         var repositoryTransport: (any RepositoryTransport)?
+        var fixtureImageCache: ImageCache?
         var fixtureDetailStore: MALDetailStore?
         var fixtureChoiceStore: MALSourceChoiceStore?
         var fixtureEntityStore: EntityResolutionStore?
@@ -101,7 +105,19 @@ struct MangaCartaApp: App {
         }
         analyticsRegion = nil
 #if DEBUG
-        if LocalMatchingUITestFixture.isRequested {
+        let refererFixture: ImageRefererUITestFixture.Storage?
+        if ImageRefererUITestFixture.isRequested {
+            do { refererFixture = try ImageRefererUITestFixture.storage() } catch {
+                preconditionFailure("Invalid hermetic reader fixture: \(error)")
+            }
+        } else { refererFixture = nil }
+        self.refererReaderFixture = refererFixture
+        if let refererFixture {
+            defaults = refererFixture.defaults
+            directory = refererFixture.directory
+            updateRegistry = refererFixture.registry
+            fixtureImageCache = refererFixture.cache
+        } else if LocalMatchingUITestFixture.isRequested {
             let storage = LocalMatchingUITestFixture.storage()
             defaults = storage.defaults
             directory = storage.directory
@@ -188,7 +204,8 @@ struct MangaCartaApp: App {
             try? FileManager.default.removeItem(at: directory)
             repositoryTransport = AppComposition.RepositorySettingsUITestTransport(
                 includesReportingSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-reports"),
-                includesRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer"))
+                includesRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer"),
+                includesLongRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer-long"))
         }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {
@@ -203,6 +220,7 @@ struct MangaCartaApp: App {
                                       malDetailStore: fixtureDetailStore,
                                       malDetailFetch: fixtureDetailFetch,
                                       registry: updateRegistry,
+                                      imageCache: fixtureImageCache,
                                       repositoryTransport: repositoryTransport,
                                       malSourceChoiceStore: fixtureChoiceStore,
                                       listingCountDirectory: fixtureCountDirectory,
@@ -291,9 +309,21 @@ struct MangaCartaApp: App {
         AppearanceMode(rawValue: appearanceRaw) ?? .system
     }
 
+    @ViewBuilder private var rootContent: some View {
+#if DEBUG
+        if let fixture = refererReaderFixture {
+            ImageRefererUITestFixture.Reader(storage: fixture, state: fixture.state)
+        } else {
+            ContentView()
+        }
+#else
+        ContentView()
+#endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            rootContent
                 .tint(Ink.seal)
                 .environmentObject(library)
                 .environmentObject(history)
@@ -333,6 +363,9 @@ struct MangaCartaApp: App {
                 // own start. `start()` is idempotent, so the `.active` case below
                 // arriving first, later, or not at all is all the same.
                 .task {
+#if DEBUG
+                    if ImageRefererUITestFixture.isRequested { return }
+#endif
                     let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
                     await local.refreshAuthoritativeChapterSnapshot()
                     await LocalSeriesMigration.run(local: local, library: library, history: history, works: works)
@@ -400,6 +433,9 @@ struct MangaCartaApp: App {
                 }
         }
         .onChange(of: scenePhase) { _, phase in
+#if DEBUG
+            if ImageRefererUITestFixture.isRequested { return }
+#endif
             switch phase {
             case .active:
                 analytics.appActive()
