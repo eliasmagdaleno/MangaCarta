@@ -30,15 +30,55 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.buttons["localMatchSourceSkip"].tap()
-        let refusal = app.staticTexts["This title already uses a different MyAnimeList entry. Its current match has been kept."]
+        let refusal = app.staticTexts["localMatchStatus"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5))
-        for _ in 0..<4 where !refusal.isHittable { app.swipeDown() }
-        XCTAssertTrue(refusal.isHittable, "the refusal must be visible in the Match sheet")
+        XCTAssertEqual(refusal.label, "This title already uses a different MyAnimeList entry. Its current match has been kept.")
+        attach(app, name: "local-match-retained-mal-refusal-before-scroll")
+        let visibleRefusal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"),
+                                                       object: refusal)
+        XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
+                       "the refusal must be visible in the Match sheet without a manual scroll")
+        attach(app, name: "local-match-retained-mal-refusal-after-scroll")
         XCTAssertFalse(app.alerts["Combine Works?"].exists)
         XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
         attach(app, name: "local-match-retained-mal-refusal")
         tapWhenHittable(app, app.buttons["Cancel"])
         XCTAssertTrue(app.staticTexts["Matched to Provider title"].waitForExistence(timeout: 10))
+    }
+
+    func testRetainedMALRefusalScrollsIntoViewAutomatically() {
+        let app = launch(accessibilitySize: true)
+        openLocalWork(app)
+        tapWhenHittable(app, app.buttons["matchLocalTitle"])
+        selectCandidate(app, id: 9101)
+        app.swipeUp()
+        app.buttons["Use this match"].tap()
+        app.buttons["localMatchSourceSkip"].tap()
+        let combine = app.alerts["Combine Works?"]
+        XCTAssertTrue(combine.waitForExistence(timeout: 5))
+        combine.buttons["Combine"].tap()
+        XCTAssertTrue(app.staticTexts["Already matched; combined with your existing title."]
+            .waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+
+        tapWhenHittable(app, app.buttons["changeLocalMatch"])
+        selectCandidate(app, id: 9102)
+        app.swipeUp()
+        app.buttons["Use this match"].tap()
+        app.swipeUp()
+        app.buttons["localMatchSourceSkip"].tap()
+
+        let refusal = app.staticTexts["localMatchStatus"]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5))
+        XCTAssertEqual(refusal.label, "This title already uses a different MyAnimeList entry. Its current match has been kept.")
+        attach(app, name: "local-match-retained-mal-refusal-before-scroll")
+        let visibleRefusal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"),
+                                                       object: refusal)
+        XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
+                       "the refusal must be visible in the Match sheet without a manual scroll")
+        attach(app, name: "local-match-retained-mal-refusal-after-scroll")
+        XCTAssertFalse(app.alerts["Combine Works?"].exists)
+        XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
     }
 
     func testExistingWorkShowsIrreversibleCombineWarning() throws {
@@ -104,7 +144,6 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Reading source: Fixture Source"].waitForExistence(timeout: 10))
 
         tapWhenHittable(app, app.buttons["unmatchLocalTitle"])
         let confirmation = app.buttons.matching(identifier: "unmatchLocalTitleConfirm").firstMatch
@@ -130,6 +169,11 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Fixture Source"), copy.label)
         XCTAssertTrue(copy.label.contains("Same MyAnimeList entry"), copy.label)
         XCTAssertEqual(copy.value as? String, "Not selected")
+        attach(app, name: "local-match-reading-source-before-audit")
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "local-match-reading-source-accessibility-tree"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
         try audit(app, screen: "local-match-reading-source")
 
         copy.tap()
@@ -138,6 +182,7 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Match confirmed."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Reading source: Fixture Source"].waitForExistence(timeout: 10))
     }
 
     private func launch(accessibilitySize: Bool = false) -> XCUIApplication {

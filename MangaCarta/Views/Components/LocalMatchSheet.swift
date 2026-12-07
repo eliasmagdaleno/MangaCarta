@@ -67,6 +67,7 @@ private struct LocalMatchSheetContent: View {
     @State private var showingCombineWarning = false
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             switch model.state {
             case .searching:
@@ -94,7 +95,9 @@ private struct LocalMatchSheetContent: View {
                     Button { model.dismiss(); dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
                 }
             case .readingSource:
-                if let message = model.completionMessage { Section { Text(message) } }
+                if let message = model.completionMessage {
+                    Section { Text(message).id("localMatchStatus").accessibilityIdentifier("localMatchStatus") }
+                }
                 Section("Reading source") {
                     if !hasReadingSources {
                         Text("No reading source is installed. Add one from Settings to choose a copy.")
@@ -104,19 +107,6 @@ private struct LocalMatchSheetContent: View {
                         Text("No matching copies found.")
                     }
                     ForEach(model.sourceRows) { row in sourceRow(row) }
-                }
-                Section {
-                    if hasReadingSources {
-                        Button("Use this copy") { model.useSelectedListing() }
-                            .frame(minHeight: 44, alignment: .leading)
-                            .accessibilityIdentifier("localMatchSourceUse")
-                            .disabled(model.selectedListing == nil)
-                    }
-                    Button("Skip") { model.skipSource() }
-                        .frame(minHeight: 44, alignment: .leading)
-                        .accessibilityIdentifier("localMatchSourceSkip")
-                    Button("Cancel") { model.dismiss(); dismiss() }
-                        .frame(minHeight: 44, alignment: .leading)
                 }
             case .noConfidentMatch:
                 Section {
@@ -146,6 +136,43 @@ private struct LocalMatchSheetContent: View {
             }
         }
         .accessibilityIdentifier("localMatchSheetContent")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if model.state == .readingSource {
+                HStack(spacing: 12) {
+                    if hasReadingSources {
+                        Button { model.useSelectedListing() } label: {
+                            Text("Use this copy")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("localMatchSourceUse")
+                        .disabled(model.selectedListing == nil)
+                    }
+                    Button { model.skipSource() } label: {
+                        Text("Skip").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("localMatchSourceSkip")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+            }
+        }
+        .toolbar {
+            if model.state == .readingSource, hasReadingSources {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.dismiss(); dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                        .accessibilityLabel("Cancel")
+                        .accessibilityIdentifier("localMatchSourceCancel")
+                }
+            }
+        }
+        .onChange(of: model.completionMessage) { _, message in
+            if message != nil, model.state == .readingSource {
+                proxy.scrollTo("localMatchStatus", anchor: .top)
+            }
+        }
         .alert("Combine Works?", isPresented: $showingCombineWarning) {
             Button("Combine") { model.combineSelection() }
             Button("Cancel", role: .cancel) {
@@ -157,6 +184,7 @@ private struct LocalMatchSheetContent: View {
         }
         .onChange(of: model.combineWarning) { _, warning in
             showingCombineWarning = warning != nil
+        }
         }
     }
 

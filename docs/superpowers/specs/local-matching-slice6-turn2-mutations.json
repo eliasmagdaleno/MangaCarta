@@ -72,6 +72,14 @@
       "old": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: remoteListing,",
       "new": "return coordinator.confirm(localWorkID: id, ids: ids, remoteListing: nil,",
       "tests": ["MangaCartaUITests/LocalMatchingUITests/testReadingSourceSelectsSameMALCopyExplicitly"]
+    },
+    {
+      "id": "S10",
+      "description": "leave retained MAL refusal status offscreen after confirmation",
+      "file": "MangaCarta/Views/Components/LocalMatchSheet.swift",
+      "old": "                proxy.scrollTo(\"localMatchStatus\", anchor: .top)",
+      "new": "                // Skip automatic status scrolling",
+      "tests": ["MangaCartaUITests/LocalMatchingUITests/testRetainedMALRefusalScrollsIntoViewAutomatically"]
     }
   ]
 }
