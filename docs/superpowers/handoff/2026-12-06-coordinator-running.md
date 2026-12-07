@@ -44,6 +44,22 @@ in the main checkout (git-ignored).
   of #463, #464, #465, #466 and #458/#460–#462 deleted (each MERGED). #459 closed.
 - **#442 stays open:** #465's mutation U2 survived; cover it or record it as equivalent.
 
+## Update 2026-12-06 22:50 — read this first
+
+- **Owner approved publishing the Cubari engine after #469 merges** ("publish Cubari after 469 merges"). Once
+  `gh pr view 469` says MERGED, the main session pushes `~/mangacarta-sources-cubari`, branch `cubari-engine`, commit
+  `524911f9d8da4fd95573b027d11be9a94bf195f8` (proxy-link author) to the engines repo's `main` over the
+  `github-proxy-link` alias (fast-forward only; verify the live index hash afterwards). Never push as Elias.
+- **#469** (Cubari app-side tests) has squash auto-merge on at the owner's word; Hermetic UI was pending. Delete its
+  remote branch only on the owner's word.
+- **#467 merged** (`fee2c8b`); its remote branch was deleted at the owner's word.
+- **MangaKatana declares `mixed`** (owner, 22:28). Sol worker `ctx_1f9558584cf4` is building the engine and fixtures,
+  pinned to `mangakatana.com` + `i1.mangakatana.com`; unpublished.
+- **Local matching slice 6:** refusal fix reviewed and accepted; turn 2 (`89af1b1`) validating with Luna
+  `ctx_70087eeb4292`.
+- Codex had a network outage ~21:30–22:20 (Orca "no progress" escalations, "Reconnecting… waiting for network"); it
+  recovered by itself.
+
 ## In flight (as of 12:20)
 
 - **#467** image byte-limit regression for streamed responses (#462 follow-up; tests and config only). Squash
