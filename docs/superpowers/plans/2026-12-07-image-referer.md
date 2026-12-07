@@ -73,3 +73,25 @@
 ## Self-review and execution record
 
 2026-12-07: Checked all approved proposal sections against tasks 1–4; no contract gaps found. Shared interfaces above use one optional PageImagePolicy consistently, with nil defaults preserving covers and old Sources. Native verification is deliberately pending the exclusive lease, not waived. Execution is inline as explicitly requested; coordinator reviews the plan and entire production diff.
+
+Implementation draft: `0f4f6de` (28 files, production + tests + owning amendments); syntax parse of all 23 changed Swift files exits 0, lint exits 0 with six warnings in unchanged routines, and all 26 mutation targets pass `mutate.py --check` on the committed tree. None of the task completion boxes above implies native proof: **no build or test has run**, and no native lease or copied secret exists yet. The scoped execution/checkpoint ledger is `.superpowers/sdd/2026-12-07-image-referer/progress.md`.
+
+After a grant, use the following command shapes from this worktree, with a fresh result path each run and disk checks first. The focused gate selects `ImageRefererTests`, `ImageRefererReaderTests`, `SourceDeclarationValidatorTests`, `ExtensionDomainSchemaTests`, `ExtensionSourceTests`, `ExtensionInstallerTests`, `RepositorySettingsViewModelTests`, `ReaderPagePipelineTests`, `ReaderViewModelTests`, `ImageCacheNetworkTests`, `ImageLoadReportCacheTests`, `ImageLoadReporterTests`, `LocalImageCacheTests` and `PDFPageCanvasTests` via repeated `-only-testing:MangaCartaTests/<suite>` arguments. Expected green: nonzero executed tests, zero failures; preserve native summary and tree rather than infer counts from source annotations.
+
+```sh
+# Run only after the explicit lease, copying ignored Secrets.xcconfig first.
+xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+  -parallel-testing-enabled YES -derivedDataPath "$PWD/.superpowers/sdd/2026-12-07-image-referer/DerivedData" \
+  -resultBundlePath "$PWD/.superpowers/sdd/2026-12-07-image-referer/native/full-unit.xcresult" \
+  test -only-testing:MangaCartaTests
+
+python3 -I scripts/mutate.py docs/superpowers/specs/image-referer-mutations.json --keep-logs \
+  --destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+  --derived-data "$PWD/.superpowers/sdd/2026-12-07-image-referer/DerivedData" \
+  --report docs/superpowers/specs/image-referer-mutations.md
+
+# Same xcodebuild flags/own paths, fresh result bundle; focused hermetic UI:
+# test -only-testing:MangaCartaUITests/RepositorySettingsUITests
+```
+
+For deferred red proof, use compilation-valid behavioral reversions from the mutation manifest against the new tests, then restore and rerun; do not count absence-of-new-type compiler errors as red tests. The retry regression presently exercises the real recreated CachedAsyncImage pipeline; direct retry-button interaction remains an item to check during native validation. Hosted reader tests isolate rendering from preload using two cold injected caches to expose either dropped policy; the application's one graph-owned cache remains unchanged.
