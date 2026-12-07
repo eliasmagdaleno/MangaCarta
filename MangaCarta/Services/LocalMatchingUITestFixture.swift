@@ -92,6 +92,7 @@ private struct LocalMatchingFixtureSource: MangaSource {
     var id = Self.sourceID
     var name = "Fixture Source"
     let publishesExternalIds = true
+    var homeFeedCapabilities: Set<SourceOperation> { [.popular] }
 
     static var ordinaryOpening: Manga {
         Manga(id: "ordinary-copy", sourceId: "local-matching-ordinary", title: "Ordinary remote opening",
