@@ -331,10 +331,12 @@ final class MangaKatanaEngineTests: XCTestCase {
                                      body: try MangaKatanaFixture.text("latest-end.html"), status: 404)
             let first = try await page(operation, query: "end")
             let cursor = try XCTUnwrap(first["nextCursor"] as? String)
-            let last = try await page(operation, cursor: cursor, query: "end")
-            XCTAssertEqual(last["exhausted"] as? Bool, true)
-            XCTAssertTrue(last["nextCursor"] is NSNull)
-            XCTAssertEqual((last["items"] as? [Any])?.count, 0)
+            do {
+                let last = try await page(operation, cursor: cursor, query: "end")
+                XCTAssertEqual(last["exhausted"] as? Bool, true)
+                XCTAssertTrue(last["nextCursor"] is NSNull)
+                XCTAssertEqual((last["items"] as? [Any])?.count, 0)
+            } catch { XCTFail("A later-page 404 must end the feed: \(error)") }
         }
     }
 
