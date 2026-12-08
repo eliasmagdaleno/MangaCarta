@@ -260,7 +260,15 @@ extension RepositorySettingsUITests {
         func contained() -> Bool {
             host.exists && host.isHittable && host.frame.minY >= scroll.frame.minY && host.frame.maxY <= scroll.frame.maxY
         }
-        for _ in 0..<60 where !contained() { scroll.swipeUp(velocity: .fast) }
+        for _ in 0..<60 where !contained() {
+            let above = host.frame.minY < scroll.frame.minY
+            let fraction = min(0.7, max(0.22, abs(host.frame.midY - scroll.frame.midY) / scroll.frame.height))
+            let startY = above ? 0.15 : 0.85
+            let endY = startY + (above ? fraction : -fraction)
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: startY))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: endY))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
         XCTAssertTrue(contained(), "The exact destination must be readable within the disclosure viewport")
     }
 
