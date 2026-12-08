@@ -35,6 +35,11 @@ private func cunrarCallback(_ message: UInt32, _ userData: Int, _ p1: Int, _ p2:
     return state.handle(message: message, data: UnsafeRawPointer(bitPattern: p1), length: p2)
 }
 
+/// UnRAR keeps process-global state (its `ErrHandler`), so two handles used at once corrupt each
+/// other's status: observed as `.corrupt` when two fixture tests ran in parallel. Every session
+/// holds this lock from open to close, so at most one Cunrar archive is open in the process.
+let cunrarSessionLock = NSLock()
+
 private final class CunrarSession: RARArchiveSession {
     private var handle: UnsafeMutableRawPointer?
     private let callback: RARCallbackState
@@ -43,6 +48,7 @@ private final class CunrarSession: RARArchiveSession {
     init(url: URL, mode: RAROpenMode, callback: RARCallbackState) throws {
         Self.checkConstants()
         self.callback = callback
+        cunrarSessionLock.lock()
         let userData = Int(bitPattern: Unmanaged.passUnretained(callback).toOpaque())
         var request = RAROpenArchiveDataEx()
         var opened: UnsafeMutableRawPointer?
@@ -55,6 +61,7 @@ private final class CunrarSession: RARArchiveSession {
         }
         guard let opened, request.OpenResult == UInt32(ERAR_SUCCESS) else {
             if let opened { _ = RARCloseArchive(opened) }
+            cunrarSessionLock.unlock()
             throw RARStatusFailure(code: Int32(bitPattern: request.OpenResult == 0 ? UInt32(ERAR_UNKNOWN) : request.OpenResult))
         }
         handle = opened
@@ -97,8 +104,10 @@ private final class CunrarSession: RARArchiveSession {
     }
 
     func close() {
-        if let handle { _ = RARCloseArchive(handle) }
-        handle = nil
+        guard let handle else { return }
+        _ = RARCloseArchive(handle)
+        self.handle = nil
+        cunrarSessionLock.unlock()
     }
 
     private static func checkConstants() {

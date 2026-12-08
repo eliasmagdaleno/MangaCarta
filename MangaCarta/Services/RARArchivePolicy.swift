@@ -69,6 +69,10 @@ protocol RARArchiveDriver: Sendable {
 /// is remembered and wins over the C status that follows it.
 final class RARCallbackState {
     private(set) var reason: RARArchiveError?
+    /// Set when a prefix-only read has what it needs; the decoder is stopped, not failed.
+    private(set) var satisfied = false
+    private var prefixLimit: Int?
+    private var delivered = 0
     private var entryRemaining: UInt64 = 0
     private var passRemaining: UInt64
     private var sink: ((UnsafeRawBufferPointer) -> Void)?
@@ -80,8 +84,10 @@ final class RARCallbackState {
     }
 
     /// Prepares for one entry's output. `sink == nil` discards (solid predecessors).
-    func begin(entryBudget: UInt64, sink: ((UnsafeRawBufferPointer) -> Void)?) {
+    func begin(entryBudget: UInt64, prefixLimit: Int? = nil, sink: ((UnsafeRawBufferPointer) -> Void)?) {
         entryRemaining = entryBudget
+        self.prefixLimit = prefixLimit
+        delivered = 0
         self.sink = sink
     }
 
@@ -101,6 +107,8 @@ final class RARCallbackState {
                 guard let data else { return refuse(.corrupt) }
                 sink?(UnsafeRawBufferPointer(start: data, count: length))
             }
+            delivered += length
+            if let prefixLimit, delivered >= prefixLimit { satisfied = true; return -1 }
             return 1
         case .needPassword, .needPasswordWide: return refuse(.passwordProtected)
         case .changeVolume, .changeVolumeWide: return refuse(.multiVolume)
@@ -124,6 +132,7 @@ struct RARArchiveReader: LocalArchiveReading {
     let url: URL
     let limits: ZipArchiveReader.Limits
     let driver: RARArchiveDriver
+    private let isCancelled: @Sendable () -> Bool
     private let listing: Listing
 
     struct Listing: Sendable {
@@ -133,10 +142,12 @@ struct RARArchiveReader: LocalArchiveReading {
     }
 
     init(url: URL, limits: ZipArchiveReader.Limits = ZipArchiveReader.Limits(),
-         driver: RARArchiveDriver = CunrarArchiveDriver()) throws {
+         driver: RARArchiveDriver = CunrarArchiveDriver(),
+         isCancelled: @escaping @Sendable () -> Bool = { Task.isCancelled }) throws {
         self.url = url
         self.limits = limits
         self.driver = driver
+        self.isCancelled = isCancelled
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(UInt64.init) ?? 0
         guard size <= limits.maxArchiveSize else { throw RARArchiveError.sizeLimit(url.lastPathComponent) }
         self.listing = try Self.list(url: url, limits: limits, driver: driver)
@@ -146,26 +157,32 @@ struct RARArchiveReader: LocalArchiveReading {
 
     func chapters() throws -> [LocalArchiveChapter] {
         try PageSelector.select(entries: listing.entries.filter { !$0.isDirectory }, name: \.path) { entry in
-            Data(try data(for: entry).prefix(16))
+            try read(entry, prefixLimit: 16)
         }.map { LocalArchiveChapter(name: $0.name, pages: $0.pages) }
     }
 
-    func data(for entry: LocalArchiveEntry) throws -> Data {
+    func data(for entry: LocalArchiveEntry) throws -> Data { try read(entry, prefixLimit: nil) }
+
+    /// One private handle per read. With `prefixLimit` the decoder stops once that many bytes
+    /// of the requested entry have arrived (magic sniffing), instead of decoding all of it.
+    private func read(_ entry: LocalArchiveEntry, prefixLimit: Int?) throws -> Data {
         guard listing.entries.indices.contains(entry.index), listing.entries[entry.index] == entry,
               !entry.isDirectory else { throw RARArchiveError.corrupt }
-        let state = RARCallbackState(passBudget: limits.maxTotalUncompressedSize)
+        let state = RARCallbackState(passBudget: limits.maxTotalUncompressedSize, isCancelled: isCancelled)
         var output = Data()
         let session = try Self.run(state) { try driver.open(url: url, mode: .extract, callback: state) }
         defer { session.close() }
         try Self.run(state) { try Self.refuseArchiveFlags(session.archiveFlags) }
         for index in 0...entry.index {
-            try Task.checkCancellation()
+            if isCancelled() { throw RARArchiveError.cancelled }
             guard let header = try Self.run(state, { try session.nextHeader() }),
-                  header == listing.headers[index] else { throw state.reason ?? RARArchiveError.corrupt }
+                  Self.sameMember(header, listing.headers[index]) else { throw state.reason ?? RARArchiveError.corrupt }
             if index == entry.index {
                 output.reserveCapacity(Int(min(entry.uncompressedSize, 1 << 20)))
-                state.begin(entryBudget: entry.uncompressedSize) { output.append(contentsOf: $0) }
-                try Self.run(state) { try session.test() }
+                state.begin(entryBudget: entry.uncompressedSize, prefixLimit: prefixLimit) { output.append(contentsOf: $0) }
+                do { try Self.run(state) { try session.test() } } catch where state.satisfied && state.reason == nil {
+                    return Data(output.prefix(prefixLimit ?? output.count))
+                }
             } else if listing.isSolid && !listing.entries[index].isDirectory {
                 state.begin(entryBudget: listing.entries[index].uncompressedSize, sink: nil)
                 try Self.run(state) { try session.test() }
@@ -215,6 +232,13 @@ struct RARArchiveReader: LocalArchiveReading {
         return Listing(entries: entries, headers: headers, isSolid: isSolid)
     }
 
+    /// The extract pass must meet the same members the listing validated.
+    static func sameMember(_ lhs: RARRawHeader, _ rhs: RARRawHeader) -> Bool {
+        lhs.path == rhs.path && lhs.unpackedSize == rhs.unpackedSize && lhs.redirectType == rhs.redirectType
+            && lhs.dictionarySizeKiB <= rhs.dictionarySizeKiB
+            && lhs.flags & RARConstants.fileDirectory == rhs.flags & RARConstants.fileDirectory
+    }
+
     static func refuseArchiveFlags(_ flags: UInt32) throws {
         if flags & RARConstants.archiveEncryptedHeaders != 0 { throw RARArchiveError.passwordProtected }
         if flags & (RARConstants.archiveVolume | RARConstants.archiveFirstVolume) != 0 { throw RARArchiveError.multiVolume }
@@ -262,6 +286,7 @@ struct RARArchiveReader: LocalArchiveReading {
     static func run<T>(_ state: RARCallbackState, _ body: () throws -> T) throws -> T {
         do {
             let value = try body()
+            if state.satisfied, state.reason == nil { throw RARStatusFailure(code: 0) }
             if let reason = state.reason { throw reason }
             return value
         } catch let failure as RARStatusFailure {
