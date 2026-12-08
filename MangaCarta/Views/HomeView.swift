@@ -83,10 +83,14 @@ private struct HomeScreen: View {
                     if let err = vm.errorMessage {
                         VStack(alignment: .leading, spacing: 10) {
                             InkNotice("Home couldn't update. \(err)")
-                            Button("Try Home Again", action: vm.refresh)
+                            // Frame and content shape on the label, not the button (#326).
+                            Button(action: vm.refresh) {
+                                Text("Try Home Again")
+                                    .frame(minHeight: 44)
+                                    .contentShape(.rect)
+                            }
                                 .font(.subheadline.bold())
                                 .foregroundStyle(Ink.seal)
-                                .frame(minHeight: 44)
                         }
                         .padding(.horizontal, Gutter.page)
                     }

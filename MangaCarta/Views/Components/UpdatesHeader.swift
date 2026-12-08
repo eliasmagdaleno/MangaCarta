@@ -20,9 +20,14 @@ struct UpdatesHeader: View {
 
             Spacer(minLength: Gutter.rail)
 
-            Button("Refresh Updates", systemImage: "arrow.clockwise", action: refresh)
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+            // The 44-point frame goes on the label, with a content shape: a frame on the
+            // button itself is laid out but not tappable (#326).
+            Button(action: refresh) {
+                Label("Refresh Updates", systemImage: "arrow.clockwise")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
                 .disabled(isRefreshing)
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityHint("Checks saved titles for new chapters")

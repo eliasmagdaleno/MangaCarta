@@ -15,6 +15,9 @@ import XCTest
 final class AccessibilityAuditUITests: XCTestCase {
     private let storageID = UUID().uuidString
     private static let audited = XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])
+    /// Whether this test has scrolled its screen; see `audit`. A fresh test case instance
+    /// runs each test method, so it starts false every time.
+    private var hasScrolled = false
 
     override func setUpWithError() throws {
         continueAfterFailure = true
@@ -126,7 +129,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         // (checked 2026-11-26). "Today", the same component, passes. The scrolled audits
         // below together run every check over the second section.
         try audit(app, screen: "updates", types: Self.audited.subtracting(.dynamicType))
-        app.swipeUp()
+        scrollUp(app)
         // Dynamic Type changes the scroll geometry during the audit (#442: 100% before,
         // 75% at the finding). Run it separately so element detection compares the same
         // layout's pixels and accessibility frames. No additional audit type is excluded.
@@ -147,7 +150,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "updatesChapterLink").firstMatch.waitForExistence(timeout: 10))
         let loading = app.descendants(matching: .any).matching(identifier: "updatesChaptersLoading").firstMatch
         XCTAssertTrue(loading.waitForExistence(timeout: 10))
-        app.swipeUp()
+        scrollUp(app)
         XCTAssertTrue(loading.isHittable)
         XCTAssertEqual(loading.label, "Loading 1 new chapter for Second Fixture Title")
         XCTAssertGreaterThan(loading.frame.height, 44,
@@ -155,10 +158,26 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, screen: "updates-loading", types: .elementDetection)
     }
 
+    /// Scrolls up and records it, so `audit` can apply the scrolled-screen rule.
+    private func scrollUp(_ app: XCUIApplication) {
+        app.swipeUp()
+        hasScrolled = true
+    }
+
     /// Fails once per finding, naming the screen and element, and attaches the screen so a
     /// failure can be judged without re-running.
     private func audit(_ app: XCUIApplication, screen: String,
                        types: XCUIAccessibilityAuditType = audited) throws {
+        // #442: on a scrolled screen, the Dynamic Type check changes the scroll offset in the
+        // middle of an audit (100% before, 75% at the finding), so element detection compares
+        // one layout's pixels with another's accessibility frames and reports text with no
+        // element. It fails only some of the time, so a combined audit can pass and prove
+        // nothing. Refuse it outright: once scrolled, the two checks need separate calls.
+        if hasScrolled, types.contains(.dynamicType), types.contains(.elementDetection) {
+            XCTFail("[\(screen)] audit Dynamic Type and element detection in separate calls "
+                    + "on a scrolled screen (#442)")
+            return
+        }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "a11y-\(screen)"
         shot.lifetime = .keepAlways
