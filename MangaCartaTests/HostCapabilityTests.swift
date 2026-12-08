@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import ImageIO
 import Network
 import Testing
 import UIKit
@@ -571,15 +572,21 @@ final class ImageCacheNetworkTests {
         #expect(configuration.httpCookieStorage == nil)
     }
 
+    /// The IHDR CRC matches these dimensions; malformed metadata must not mask a missing cap.
+    private func oversizedPNGMetadata() throws -> Data {
+        let encoded = "iVBORw0KGgoAAAANSUhEUgAAJxEAACcRCAQAAAA02RI3AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let data = try #require(Data(base64Encoded: encoded))
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let metadata = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect((metadata[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == 10001)
+        #expect((metadata[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == 10001)
+        return data
+    }
+
     @Test("Image pixel metadata rejects a declared area above 100 megapixels")
-    func imagePixelAreaLimit() {
+    func imagePixelAreaLimit() throws {
         #expect(ImageCache.withinPixelLimit(png))
-        let encodedPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-        var oversizedPNG = Data(base64Encoded: encodedPNG)!
-        // PNG IHDR width and height are four-byte big-endian integers at offsets 16 and 20.
-        oversizedPNG[16...19] = Data([0, 0, 0x27, 0x11])
-        oversizedPNG[20...23] = Data([0, 0, 0x27, 0x11])
-        #expect(!ImageCache.withinPixelLimit(oversizedPNG))
+        #expect(!ImageCache.withinPixelLimit(try oversizedPNGMetadata()))
     }
 
     @Test("ImageCache's production fetcher carries the byte cap")
@@ -657,27 +664,29 @@ final class ImageCacheNetworkTests {
     }
 
     @Test("A network image over the pixel cap is never decoded or cached")
-    func oversizedNetworkImageIsRefusedBeforeDecode() async {
-        var oversized = png
-        // PNG IHDR width and height are big-endian at offsets 16 and 20: 10001 x 10001.
-        oversized[16...19] = Data([0, 0, 0x27, 0x11])
-        oversized[20...23] = Data([0, 0, 0x27, 0x11])
-        let directory = makeDirectory()
-        let decoder = ImageDecodeProbe()
-        let cache = ImageCache(
-            directory: directory,
-            resolver: FixedHostResolver(addresses: ["93.184.216.34"]),
-            sessionFetcher: ImageFetchProbe(result: URLSessionFetchResult(
-                data: oversized,
-                response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
-                connectedPeerAddress: "93.184.216.34",
-                resourceFetchType: .networkLoad)),
-            decoder: { decoder.decode($0) })
+    func oversizedNetworkImageIsRefusedBeforeDecode() async throws {
+        let oversized = try oversizedPNGMetadata()
+        let imageURL = URL(string: "https://a1.mangadex.network/oversized.png")!
+        let optedIn = try imageRefererFixture(destinations: ["https://a1.mangadex.network"])
+        for policy in [nil, optedIn] as [PageImagePolicy?] {
+            let directory = makeDirectory()
+            let decoder = ImageDecodeProbe()
+            let cache = ImageCache(
+                directory: directory,
+                resolver: FixedHostResolver(addresses: ["93.184.216.34"]),
+                sessionFetcher: ImageFetchProbe(result: URLSessionFetchResult(
+                    data: oversized,
+                    response: HTTPURLResponse(url: imageURL, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    connectedPeerAddress: "93.184.216.34",
+                    resourceFetchType: .networkLoad)),
+                // Count entry to decode using a tiny image, never allocate the oversized raster.
+                decoder: { [png] _ in decoder.decode(png) })
 
-        #expect(await cache.loadImage(for: url) == nil)
-        #expect(decoder.count == 0)
-        let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
-        #expect(await disk.has(ImageCache.key(for: url)) == false)
+            #expect(await cache.loadImage(for: imageURL, pagePolicy: policy) == nil)
+            #expect(decoder.count == 0)
+            let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
+            #expect(await disk.has(ImageCache.key(for: imageURL, pagePolicy: policy)) == false)
+        }
     }
 
     @Test("A URLSession cache response is refused despite a public peer")

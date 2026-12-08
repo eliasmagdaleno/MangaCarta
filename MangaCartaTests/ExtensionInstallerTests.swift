@@ -1351,3 +1351,26 @@ extension ExtensionInstallerTests {
 
     }
 }
+
+
+extension ExtensionInstallerTests {
+    func testGeneralRefererInstallRequiresAcknowledgementBeforePersistence() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test")])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let before = installer.store.snapshot
+        acknowledgementAnswer = false
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repository.id))
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertNil(installer.store.scriptData(for: "engine", in: repository.id))
+        XCTAssertNil(registry.declaration(for: ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: "site-1")))
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertEqual(acknowledgements.first?.classification, AdultClassification.none)
+        XCTAssertEqual(acknowledgements.first?.imageReferer?.origin, "https://example.test")
+        acknowledgementAnswer = true
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        XCTAssertEqual(acknowledgements.count, 2)
+        XCTAssertNotNil(registry.declaration(for: record.qualifiedId)?.network.imageReferer)
+    }
+}

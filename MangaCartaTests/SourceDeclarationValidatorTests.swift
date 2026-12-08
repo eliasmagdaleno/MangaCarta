@@ -1060,3 +1060,52 @@ extension SourceDeclarationValidatorTests {
         _ = try rejected(raw)
     }
 }
+
+extension SourceDeclarationValidatorTests {
+    func testImageRefererRejectsOverflowingRawOriginPort() throws {
+        _ = try rejected(refererDeclaration(origin: "https://example.test:999999999999999999999999999999999999"))
+    }
+
+    func testImageRefererRejectsOverflowingRawDestinationPort() throws {
+        _ = try rejected(refererDeclaration(destinations: ["https://cdn.example.test:999999999999999999999999999999999999"]))
+    }
+
+    func testImageRefererRejectsMalformedIPv6BeforeItBecomesAuthority() throws {
+        let malformed = "https://[gggg::]"
+        var raw = refererDeclaration(origin: malformed)
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [malformed]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererAcceptsExactPublicIPv6Origin() throws {
+        let origin = "https://[2606:4700:4700::1111]"
+        var raw = refererDeclaration(origin: origin + ":443/")
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [origin]
+        raw["network"] = network
+        XCTAssertEqual(try accepted(raw).network.imageReferer?.origin, origin)
+    }
+
+    func testImageRefererBoundsDistinctDestinationsBeforeNormalizing() throws {
+        let hosts = (1...33).map { "https://img\($0).example.test" }
+        var raw = refererDeclaration(destinations: Array(hosts.prefix(32)))
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["assetOrigins"] = ["https://*.example.test"]
+        raw["network"] = network
+        XCTAssertEqual(try accepted(raw).network.imageReferer?.destinations.count, 32)
+        network["imageReferer"] = ["origin": "https://example.test", "destinations": hosts]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererBoundsRawOriginBytes() throws {
+        let origin = "https://" + String(repeating: "a", count: 2048) + ".test"
+        var raw = refererDeclaration(origin: origin)
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [origin]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+}
