@@ -31,9 +31,9 @@ be wrong. Claiming the complete contract is satisfied by advertised-size checks 
 callback would also be wrong. These are technical integration blockers, not a reason to drop
 accepted rejection rules, reject all solid archives, increase limits, or change package pins.
 
-## Bounded alternatives for coordinator review
+## Direct C direction — coordinator accepted 2026-12-08
 
-1. **Recommended feasibility direction, not yet approved:** retain the exact package/product and
+1. **Authorized narrow direction, visibility/linkage unproved:** retain the exact package/product and
    app-target-only integration; make `RARArchiveReader.swift` the sole dependency boundary and
    use its pinned **Cunrar C module** directly for listing and `RAR_TEST` processing. Install
    callback in `RAROpenArchiveDataEx` before opening; explicitly refuse both volume and password
@@ -45,8 +45,9 @@ accepted rejection rules, reject all solid archives, increase limits, or change 
    Direct transitive `Cunrar` import through the `Unrar` product is **not compiled/proven here**;
    first separately authorized feasibility build must prove that Xcode target visibility and
    linkage work without modifying the pinned package. If not, stop rather than add a new
-   dependency, vendor a fork, or change target scope. A maximum accepted dictionary budget also
-   needs a recorded technical decision before implementing this path.
+   dependency, vendor a fork, or change target scope. Coordinator sets the maximum advertised dictionary to **128 MiB**, converting C `DictSize`
+   **KiB** with checked multiplication by 1024 on every header before any RAR_TEST/replay.
+   The additional PPM allocation finding below remains a blocker to broad implementation.
 2. Ask upstream for a bounded listing/raw callback/metadata API, then seek an explicit amendment
    to the accepted pin if the owner wants that route. This cannot satisfy the **current exact
    pin** by itself. No version substitution is authorized.
@@ -54,21 +55,75 @@ accepted rejection rules, reject all solid archives, increase limits, or change 
    the highest-risk parser and still does not fix suppressed solid replay callbacks. Do not
    implement this as an automatic workaround.
 
-## Other review gates
+## Accepted engineering rulings and current remaining gates
 
-- **CI toolchain/destination conflict:** current workflow uses `macos-15`, unselected image Xcode,
-  dynamically chosen iPhone, and parallel testing disabled. Local instructions require iPhone
-  17 Pro / iOS 26.5 and parallel YES for every invocation. Xcode 16.4 cannot run that newer
-  simulator runtime. Coordinator must record a CI-only destination exception using an available
-  iOS 18.x simulator (explicit runtime), while retaining the exact local destination. Do not
-  silently claim both constraints can hold in one Xcode 16.4 invocation.
-- **Legacy format interpretation:** accepted schema says absent `format` decodes to `zip`.
-  Existing vector and legacy raster PDF records also lack it. Plan keeps that decoding default,
-  writes `.pdf` for new PDF imports, and derives a display label for old PDFs from existing page
-  storage/filename without rewriting records. Confirm this interpretation at review if all old
-  PDFs are expected to expose stored `.pdf` instead; that would differ from literal defaulting.
-- **Fixture provenance:** upstream tests contain RAR binaries, but inspection establishes neither
-  creation commands nor separate content ownership for every fixture. Do not automatically
-  redistribute them as legal image fixtures. Plan uses original generated images/XML and
-  self-created genuine RAR4/RAR5 archives with recorded creator/tool rights and hashes. No
-  archive creator was installed or executed during planning; fixture production remains owed.
+- CI is a different host: preserve available-runtime accommodation but require an explicit
+  **iOS18.5** simulator under **Xcode16.4**, parallel YES, failing clearly if unavailable.
+  Local invocations remain iPhone17Pro/iOS26.5/parallelYES. Record the actual Swift compiler
+  version and project language mode, not an asserted Swift6.0 version string.
+- **32 MiB staging reserve** is accepted; check it plus remaining declared output before RAR
+  metadata/page extraction. Missing capacity is recoverable failure, never infinite space.
+- Absent format defaults **zip**, old PDF display is inferred from existing page storage/filename,
+  and new PDFs explicitly store **pdf**. Do not rewrite records, IDs, pages or PDF rendering.
+- **Current permission:** prepare minimal exact package/project/lock and sole-boundary source;
+  no resolve/build/test/native commands or Secrets access until explicit exclusive lease.
+  Then only one minimal app build/typecheck/linkage probe and compact evidence; stop for review.
+
+## Additional pinned allocation inspection — broad implementation blocker
+
+All paths below are under `Sources/Cunrar/` at the same pinned revision.
+
+- [`model.cpp`:571–596](https://github.com/mtgto/Unrar.swift/blob/7216007a38ac122dbdeae26cfdaf7f10775c868f/Sources/Cunrar/model.cpp#L571):
+  `ModelPPM::DecodeInit` reads a **byte** `MaxMB` from the compressed stream on model reset,
+  then calls `SubAlloc.StartSubAllocator(MaxMB+1)`. `unpack30.cpp`:639–643 reaches it from
+  the PPM block discriminator. `unpack.hpp`:403 defines `GetChar()` returning `byte`.
+  The resulting nominal request can therefore be **256 MiB**, independently of a small
+  advertised header dictionary or output size. This occurs before output callbacks.
+- [`suballoc.cpp`:8–9,79–101](https://github.com/mtgto/Unrar.swift/blob/7216007a38ac122dbdeae26cfdaf7f10775c868f/Sources/Cunrar/suballoc.cpp#L79):
+  computes `t = SASize << 20`, then allocates `t / 12 * UNIT_SIZE + 2 * UNIT_SIZE`, with
+  `UNIT_SIZE = max(sizeof(RARPPM_CONTEXT), sizeof(RARPPM_MEM_BLK))`. Pointer-bearing structures
+  can make actual allocation exceed the nominal MiB request. No `DictSize` comparison or
+  application budget hook exists here. Exact ABI allocation bytes have **not** been measured.
+- `unpack50.cpp`:192–222,330,491 caps RAR5 filter block lengths at `MAX_FILTER_BLOCK_SIZE`
+  and filters at `MAX_UNPACK_FILTERS`; `unpack.hpp`:9,24 sets **8192** and **4 MiB**.
+  Source/destination vectors can coexist, in addition to dictionary/output buffers.
+- `unpack30.cpp`:385–435 bounds distinct filter prototypes and pending stack against
+  `MAX3_UNPACK_FILTERS` (**8192**, with `>` checks permitting a boundary item);
+  VM bytecode length is below 65536 at 473–486. `rarvm.cpp`:18 allocates `VM_MEMSIZE+4`,
+  `rarvm.hpp`:4 sets 256 KiB. These are separate bounded allocations, not covered by DictSize.
+- `unpack.hpp`:26–28 and `unpack50.cpp`:409–412 document 4 MiB normal write batching.
+  This narrows the earlier normal-path uncertainty; it is not a universal decoder-heap bound
+  or an application check before every wrapper copy. Raw callbacks remain the chosen boundary.
+
+**Finding:** input-controlled PPM allocation evades the approved header dictionary preflight.
+Do not broaden implementation on the claim that the 128 MiB dictionary check or one-page
+buffer tests bound C heap. Public C API `unrar.h` exposes no PPM allocator ceiling/callback.
+Resolving this while preserving the exact package may require a separately reviewed resource
+policy or more feasibility work; no decoder patch/fork or silent format exclusion is authorized.
+This does **not** prevent a no-execution module-visibility/linkage build probe.
+
+## Fixture provenance options inspected read-only
+
+1. **Preferred:** self-create archives from the project's original tiny PNG/XML payloads, with
+   an already legally usable RAR4-capable creator and a RAR5-capable creator. No creator install,
+   execution, purchase or licence acceptance occurred here. Existing access to such a creator,
+   its exact version/licence entitlement and creation commands remain prerequisites; in
+   particular, do not assume a current RAR executable can author RAR4. Preserve payload/archive
+   hashes, original-content grant and actual successful decoder tests later. Product stays a
+   decompressor; no creation tool is distributed.
+2. **Candidate only, not cleared for copying:** libarchive at commit
+   `f647bd6a5103f407d63ef7f447ac103ec3d43dac` has
+   [`test_read_format_rar.c`](https://github.com/libarchive/libarchive/blob/f647bd6a5103f407d63ef7f447ac103ec3d43dac/libarchive/test/test_read_format_rar.c)
+   and [`test_read_format_rar5.c`](https://github.com/libarchive/libarchive/blob/f647bd6a5103f407d63ef7f447ac103ec3d43dac/libarchive/test/test_read_format_rar5.c)
+   under explicit BSD-style notices; the basic RAR test describes original small text, not
+   manga. However, [COPYING](https://github.com/libarchive/libarchive/blob/f647bd6a5103f407d63ef7f447ac103ec3d43dac/COPYING)
+   says individual notices control and its blanket wording specifically covers C sources and
+   documentation. This inspection does **not** establish a licence grant for the corresponding
+   binary/uuencoded archive payloads, and these are not suitable image-import fixtures as-is.
+   Do not infer binary redistribution rights from the neighboring C test's notice. A specific
+   fixture licence/content provenance must be verified before copying.
+3. The pinned wrapper's own archives likewise have no established per-payload creation/right
+   record from this inspection. Do not automatically redistribute them as legal image fixtures.
+
+Only public source text/metadata were read; no archive creator or upstream executable was run,
+no candidate fixture was decoded, and no fixture was added to this repository.
