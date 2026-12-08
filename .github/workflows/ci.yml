@@ -247,7 +247,7 @@ jobs:
           xcodebuild \
             -scheme MangaCarta \
             -destination "${{ steps.sim.outputs.destination }}" \
-            -parallel-testing-enabled YES \
+            -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test \
             -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar5EntriesAndBytes()" \
@@ -260,13 +260,15 @@ jobs:
       # the real MyAnimeList/MangaDex APIs (~1-3 min each, rate-limited), which
       # would make CI slow and flaky — they stay a local/manual gate. The
       # *hermetic* UI tests do run here, in the job below.
+      # -parallel-testing-enabled NO avoids spawning cloned simulators: with YES
+      # (run 48159192333) this job doubled to 23 min and two wall-clock tests failed.
       - name: Build & run unit tests
         if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild \
             -scheme MangaCarta \
             -destination "${{ steps.sim.outputs.destination }}" \
-            -parallel-testing-enabled YES \
+            -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test -only-testing:MangaCartaTests
 
@@ -401,7 +403,7 @@ jobs:
           xcodebuild \
             -scheme MangaCarta \
             -destination "${{ steps.sim.outputs.destination }}" \
-            -parallel-testing-enabled YES \
+            -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test-without-building \
             -only-testing:MangaCartaUITests/ColdStartWarmUpUITests
@@ -412,7 +414,7 @@ jobs:
           xcodebuild \
             -scheme MangaCarta \
             -destination "${{ steps.sim.outputs.destination }}" \
-            -parallel-testing-enabled YES \
+            -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test-without-building \
             -only-testing:MangaCartaUITests/UpdatesUITests \
