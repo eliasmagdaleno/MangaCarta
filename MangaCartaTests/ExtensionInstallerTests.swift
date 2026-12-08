@@ -1352,7 +1352,6 @@ extension ExtensionInstallerTests {
     }
 }
 
-
 extension ExtensionInstallerTests {
     func testGeneralRefererInstallRequiresAcknowledgementBeforePersistence() async throws {
         let registry = SourceLifecycleRegistry()
