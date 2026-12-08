@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CB120854412944B690A80001 /* Unrar in Frameworks */ = {isa = PBXBuildFile; productRef = CB120854412944B690A80003 /* Unrar */; };
 		019E8BC10BDAE397BBDCCA39 /* MALProgressOutboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 570EA9B70F2674D6ABAEBB4C /* MALProgressOutboxTests.swift */; };
 		03D0EA3A3C2ADB7B321AC5E1 /* ReadingPositionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BBABC580DD506283C995BE /* ReadingPositionTests.swift */; };
 		03DE6B2D9A7FC66B70A3FFA8 /* ExtensionRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B57E209F969929C978BDC9F /* ExtensionRuntimeTests.swift */; };
@@ -385,6 +386,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CB120854412944B690A80001 /* Unrar in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -655,6 +657,9 @@
 				ADEF83D82E96ED5800CF2434 /* Models */,
 			);
 			name = MangaCarta;
+			packageProductDependencies = (
+				CB120854412944B690A80003 /* Unrar */,
+			);
 			productName = MangaCarta;
 			productReference = ADE549212C0A9CCA007AE172 /* MangaCarta.app */;
 			productType = "com.apple.product-type.application";
@@ -727,6 +732,9 @@
 				Base,
 			);
 			mainGroup = ADE549182C0A9CCA007AE172;
+			packageReferences = (
+				CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */,
+			);
 			productRefGroup = ADE549222C0A9CCA007AE172 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -1249,6 +1257,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mtgto/Unrar.swift";
+			requirement = {
+				kind = exactVersion;
+				version = 0.5.4;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CB120854412944B690A80003 /* Unrar */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */;
+			productName = Unrar;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = ADE549192C0A9CCA007AE172 /* Project object */;
 }
