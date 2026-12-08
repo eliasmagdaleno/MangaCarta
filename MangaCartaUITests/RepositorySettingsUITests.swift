@@ -208,13 +208,13 @@ extension RepositorySettingsUITests {
         revealHost(first, in: content)
         XCTAssertEqual(first.label, "https://img01.fixture.invalid")
         attachDisclosure(app, name: "Referer-combined-AX5-first-host")
-        try app.performAccessibilityAudit()
+        try auditDisclosure(app)
         revealHost(last, in: content)
         XCTAssertEqual(last.label, "https://img32.fixture.invalid")
         XCTAssertTrue(accept.isHittable)
         XCTAssertTrue(app.buttons["Cancel"].isHittable)
         attachDisclosure(app, name: "Referer-combined-AX5-last-host")
-        try app.performAccessibilityAudit()
+        try auditDisclosure(app)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(install.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Uninstall"].exists)
@@ -224,6 +224,15 @@ extension RepositorySettingsUITests {
         accept.tap()
         XCTAssertTrue(install.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+    }
+
+    private func auditDisclosure(_ app: XCUIApplication) throws {
+        // Dynamic Type changes scroll geometry. Keep pixel/frame checks on the stable
+        // layout, then run Dynamic Type separately, preserving every audit type.
+        let stable = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
+        XCTAssertEqual(stable.union(.dynamicType), .all)
+        try app.performAccessibilityAudit(for: stable)
+        try app.performAccessibilityAudit(for: .dynamicType)
     }
 
     /// Small, direction-aware drags avoid overshooting AX5 controls and then swiping
