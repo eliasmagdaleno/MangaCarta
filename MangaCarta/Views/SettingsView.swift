@@ -250,6 +250,26 @@ struct SettingsView: View {
                             aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
                             Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                             aboutRow("Version", "0.1 · WIP")
+                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
+                            NavigationLink {
+                                AcknowledgementsView()
+                            } label: {
+                                HStack {
+                                    Text("Acknowledgements")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Ink.primary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption)
+                                        .foregroundStyle(Ink.tertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(.horizontal, Gutter.page)
+                                .padding(.vertical, 15)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("settings.acknowledgements")
                         }
                         .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))

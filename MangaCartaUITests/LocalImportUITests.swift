@@ -126,6 +126,55 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertEqual(menu.value as? String, "Left to Right, this title")
     }
 
+    /// A real (upstream MIT) encrypted RAR4 fixture goes through the production importer and is
+    /// refused with the exact copy; then the decoder's notices are reachable from Settings → About,
+    /// at an accessibility text size. No image-page RAR fixture exists (owner decision: no RAR
+    /// creator), so this proves the RAR route and error surface, not a successful RAR read.
+    func testRARImportErrorAndAcknowledgementsAreAccessible() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "locked.cbr",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
+        app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.encryptedRARBase64
+        app.launch()
+
+        let refusal = app.staticTexts["locked.cbr: Password-protected RAR archives aren’t supported."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 15))
+        attach(app, name: "rar-password-refusal")
+
+        app.tabBars.buttons["Settings"].tap()
+        let link = app.buttons["settings.acknowledgements"]
+        for _ in 0..<12 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        link.tap()
+        let license = app.staticTexts["acknowledgements.unrarLicense"]
+        XCTAssertTrue(license.waitForExistence(timeout: 10), "license notice missing")
+        attach(app, name: "rar-acknowledgements-large-type")
+        XCTAssertTrue(license.label.contains("UnRAR source code may be used in any software"),
+                      "license label: \(license.label.prefix(200))")
+        XCTAssertTrue(app.staticTexts["acknowledgements.unrarSwift"].exists, "MIT notice missing")
+        XCTAssertTrue(app.descendants(matching: .any)["Unrar.swift on GitHub"].exists, "upstream link missing")
+    }
+
+    /// `unrar-encrypted.rar` from mtgto/Unrar.swift 0.5.4 (MIT); see MangaCartaTests/Fixtures/RAR-PROVENANCE.md.
+    static let encryptedRARBase64 = [
+        "UmFyIRoHAM+QcwAADQAAAAAAAACyk3QklDMA0AAAAPEAAAADTWfP/T1aJVIdMwkApIEAAFJFQURNRS5tZCNSdPn+ChEg",
+        "AMCnS5A3CVgExghBm5/fTRiNWowLiDv2h9l4AHpDMn/Ek/HBrhorL5w2iWOjBavjxTwPkagH0v8z+3DFupLdzHBGICog",
+        "k/KBnoBhhLPJBSytgv7XrcidGFTwF86K8wn2bdtICopHzQe+E/0hAPzmGj/M50E7adSUoFictwygS+d5fsBJW6AOsYCI",
+        "JJemFC03UiK8ryD5cg0XqQHh3DAdxikQL/WqGPhSqS4w+ZGV0zWg9CZf0UeqGOsPDKCffSkckKj3GEtQeKAHaP/4HQJi",
+        "pxWsggh0JJQ1AJACAAAmBAAAA/x9JE89WiVSHTMLAKSBAABMSUNFTlNFLnR4dCNSdPn+ChEgAMCM5AZAu/D+um9yqe/q",
+        "dZBg0Ua1JT0d1aFgtA1VNVtnhZ5PriXwPIfzLo+qS2wx/LVu7jxzEjvCIk5U+fOMefJhIsQJ5E2r3hfRQGPZ4Pwa8+ZK",
+        "m659oIosxjFM9qEblTST95JQx4yOH5+ncegPgFmizr050pzyBMuWvq5JDsfptbNgy5bsufcb3MXALz/5Aj26+qIgIQUB",
+        "yTcPrrcGPH0wEfE0JNier/LWBndCCKMR2gE5cg1BwHImGifbkDhxziRKr3N+fGbl8ZNoIaF68iVl9DlkzT45GrGmMaV/",
+        "5a1B3uBBzlNEwdh36GuOzeosEMzS934esDxd+6WsBgk/N98y3g3KLYbiD/8TiF0WFM0NMnRf9sBIowrKa+8hcxIIJRVd",
+        "1nOOCHJxTsq/AUQVQqkdgLpDRMX0vw0UKvBHAw6xe6EODM9I3ccnJ7K/sLtYJJNpBp4ffxKe2tD1H8DtIo4Epdg/j1sV",
+        "EGZA/Y6IjMxRbVbc+RFfRWr5FsnwpVDryqO2kiskTRjB7QFodAOUkGscJb4ZVtj1b/M9qPI4BVYBwSwlyOtzm77RIaA6",
+        "oFoHkpThJjE4333aieafqbZISsQbCtQuAnlxi76gyy+IDHOfRriYDPwFiFrpgsaGhJxtA7jJBPEYZi5vv9Lc1eP8YfrH",
+        "Bz4LLVOOCc5QfYUIt7lqWz6E3W+5InrIkutxfcJ5dbGxkVHPEhVCRtphDh4u97+Cv1O+iOqF3JuL7iShGxJViHgHbd5H",
+        "5/lmPvzbWkoGAtwqqQM/hKkxFBwgq34foecXSUn+/rMDRhul3Nd/jB7a4lQb8Zp/uZpZJC6cD+LI8EzfXJifrdEaVmgU",
+        "fkfbLGEbSWjNTnUxY7RQXFXymz1pFsQ9ewBABwA="
+    ].joined()
+
     static let fixtureBase64 = [
         "UEsDBAoAAAAAAJANOF0AAAAAAAAAAAAAAAAGABwAcGFnZXMvVVQJAAPw4rRq8OK0anV4CwABBPUBAAAEFAAAAFBLAw",
         "QUAAAACACQDThdMzMKcT8AAABEAAAACwAcAHBhZ2VzLzIucG5nVVQJAAPw4rRq8OK0anV4CwABBPUBAAAEFAAAAOsM",
