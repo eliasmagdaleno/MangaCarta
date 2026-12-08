@@ -572,21 +572,41 @@ final class ImageCacheNetworkTests {
         #expect(configuration.httpCookieStorage == nil)
     }
 
-    /// The IHDR CRC matches these dimensions; malformed metadata must not mask a missing cap.
-    private func oversizedPNGMetadata() throws -> Data {
-        let encoded = "iVBORw0KGgoAAAANSUhEUgAAJxEAACcRCAQAAAA02RI3AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-        let data = try #require(Data(base64Encoded: encoded))
+    /// Complete 1-bit BMP: valid metadata above the area cap, below the streamed byte cap.
+    private func oversizedRasterMetadata() throws -> Data {
+        let edge = 10001
+        let pixelBytes = ((edge + 31) / 32) * 4 * edge
+        var data = Data(repeating: 0, count: 62 + pixelBytes)
+        func writeLittleEndian(_ value: UInt32, at index: Int) {
+            for offset in 0..<4 { data[index + offset] = UInt8(truncatingIfNeeded: value >> (offset * 8)) }
+        }
+        data[0] = 0x42
+        data[1] = 0x4D
+        writeLittleEndian(UInt32(data.count), at: 2)
+        writeLittleEndian(62, at: 10)
+        writeLittleEndian(40, at: 14)
+        writeLittleEndian(UInt32(edge), at: 18)
+        writeLittleEndian(UInt32(edge), at: 22)
+        data[26] = 1 // one plane
+        data[28] = 1 // one bit per pixel
+        writeLittleEndian(UInt32(pixelBytes), at: 34)
+        writeLittleEndian(2, at: 46)
+        writeLittleEndian(2, at: 50)
+        data[58] = 255 // second palette entry is white
+        data[59] = 255
+        data[60] = 255
         let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
         let metadata = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-        #expect((metadata[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == 10001)
-        #expect((metadata[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == 10001)
+        #expect((metadata[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == edge)
+        #expect((metadata[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == edge)
+        #expect(data.count < ImageCache.maximumImageBytes)
         return data
     }
 
     @Test("Image pixel metadata rejects a declared area above 100 megapixels")
     func imagePixelAreaLimit() throws {
         #expect(ImageCache.withinPixelLimit(png))
-        #expect(!ImageCache.withinPixelLimit(try oversizedPNGMetadata()))
+        #expect(!ImageCache.withinPixelLimit(try oversizedRasterMetadata()))
     }
 
     @Test("ImageCache's production fetcher carries the byte cap")
@@ -665,7 +685,7 @@ final class ImageCacheNetworkTests {
 
     @Test("A network image over the pixel cap is never decoded or cached")
     func oversizedNetworkImageIsRefusedBeforeDecode() async throws {
-        let oversized = try oversizedPNGMetadata()
+        let oversized = try oversizedRasterMetadata()
         let imageURL = URL(string: "https://a1.mangadex.network/oversized.png")!
         let optedIn = try imageRefererFixture(destinations: ["https://a1.mangadex.network"])
         for policy in [nil, optedIn] as [PageImagePolicy?] {
