@@ -188,17 +188,15 @@ extension RepositorySettingsUITests {
         app.tabBars.buttons["Settings"].tap()
         let field = app.textFields["repositorySettings.url"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        for _ in 0..<20 where !field.isHittable { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(field.isHittable)
+        revealSettingsControl(field, in: app)
         field.tap()
         field.typeText("https://fixture.invalid/index.json")
         let addRepository = app.buttons["repositorySettings.add"]
-        for _ in 0..<10 where !addRepository.isHittable { app.swipeUp(velocity: .fast) }
+        revealSettingsControl(addRepository, in: app)
         addRepository.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
         let install = app.buttons["repositorySettings.install.referer-long"]
-        for _ in 0..<25 where !install.isHittable { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(install.isHittable)
+        revealSettingsControl(install, in: app)
         install.tap()
         let accept = app.buttons["repositorySettings.confirmAge"]
         XCTAssertTrue(accept.waitForExistence(timeout: 5))
@@ -226,6 +224,23 @@ extension RepositorySettingsUITests {
         accept.tap()
         XCTAssertTrue(install.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+    }
+
+    /// Small, direction-aware drags avoid overshooting AX5 controls and then swiping
+    /// forever at the bottom of Settings before the disclosure is ever opened.
+    private func revealSettingsControl(_ control: XCUIElement, in app: XCUIApplication) {
+        func visible() -> Bool {
+            control.exists && control.isHittable
+                && control.frame.minY >= app.navigationBars.firstMatch.frame.maxY
+                && control.frame.maxY <= app.tabBars.firstMatch.frame.minY
+        }
+        for _ in 0..<60 where !visible() {
+            let needsDown = control.frame.minY < app.navigationBars.firstMatch.frame.maxY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.4 : 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.65 : 0.45))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(visible(), "The Settings control must be fully exposed before disclosure setup continues")
     }
 
     private func revealHost(_ host: XCUIElement, in scroll: XCUIElement) {

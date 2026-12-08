@@ -1107,5 +1107,21 @@ extension SourceDeclarationValidatorTests {
         network["httpOrigins"] = [origin]
         raw["network"] = network
         _ = try rejected(raw)
+
+        // A zero-padded port is a valid origin spelling whose normalized host/port
+        // stay small. Unlike the oversized DNS label above, it reaches this policy's bound.
+        let short = "https://example.test:" + String(repeating: "0", count: 128) + "443"
+        XCTAssertEqual(try accepted(refererDeclaration(origin: short)).network.imageReferer?.origin,
+                       "https://example.test")
+        let oversized = "https://example.test:" + String(repeating: "0", count: 2048) + "443"
+        XCTAssertEqual(URLComponents(string: oversized)?.port, 443)
+        XCTAssertGreaterThan(oversized.utf8.count, 2048)
+        guard case .invalidImageReferer = try rejected(refererDeclaration(origin: oversized)) else {
+            return XCTFail("the policy's raw byte bound must reject a normalizable origin")
+        }
+        let destination = "https://cdn.example.test:" + String(repeating: "0", count: 2048) + "443"
+        guard case .invalidImageReferer = try rejected(refererDeclaration(destinations: [destination])) else {
+            return XCTFail("the same raw byte bound must guard destinations")
+        }
     }
 }
