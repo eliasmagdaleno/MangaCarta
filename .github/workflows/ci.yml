@@ -250,7 +250,7 @@ jobs:
             -parallel-testing-enabled YES \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test \
-            -only-testing:MangaCartaTests/RARArchiveReaderTests/rar5EntriesAndBytes \
+            -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar5EntriesAndBytes()" \
             -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar4AndRAR5MultibyteTrees(name:)" \
             | tee "$RUNNER_TEMP/rar-smoke.log"
           grep -E "rar5EntriesAndBytes.*passed" "$RUNNER_TEMP/rar-smoke.log"
