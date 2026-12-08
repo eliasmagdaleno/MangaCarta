@@ -887,7 +887,9 @@ without the key keep their prior behavior under 1.6 or their capped older range.
 and page-result format do not change. In particular **§2.5's `headers` remains absent or empty**,
 including under 1.6; one invalid page still rejects the whole operation result.
 
-`imageReferer` must be an object with exactly `origin` and `destinations`. `origin` is one
+`imageReferer` must be an object with exactly `origin` and `destinations`. A malformed policy
+refuses the entire declaration before install/registration; no invalid field is silently ignored
+or partially accepted. `origin` is one
 absolute HTTPS origin, with no userinfo, query, fragment or path other than empty or `/`. It
 normalizes using declaration-origin rules (lowercase host/scheme, omit default 443 and root path),
 and must equal an exact `httpOrigins` or `browserOrigins` entry after normalization. Before URL

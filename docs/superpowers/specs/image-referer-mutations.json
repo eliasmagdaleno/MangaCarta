@@ -340,6 +340,56 @@
       "tests": [
         "MangaCartaTests/ImageLoadReporterTests"
       ]
+    },
+    {
+      "id": "IR35",
+      "description": "Erase overflowing raw origin ports during normalization",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "rawComponents.rangeOfPort == nil || rawComponents.port != nil,",
+      "new": "true,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR36",
+      "description": "Accept malformed IPv6 as Referer authority",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "return HostIPAddress.isPublic(host.trimmingCharacters(in: CharacterSet(charactersIn: \"[]\")))",
+      "new": "return true",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR37",
+      "description": "Allow Foundation repairs of forbidden raw origin characters",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "raw.unicodeScalars.allSatisfy({ allowed.contains($0) }),",
+      "new": "true,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR38",
+      "description": "Accept more than32 exact destinations",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard (1...32).contains(items.count) else",
+      "new": "guard !items.isEmpty else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR39",
+      "description": "Accept raw referring origins beyond the byte bound",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "raw.utf8.count <= 2048,",
+      "new": "raw.utf8.count <= 8192,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
     }
   ]
 }

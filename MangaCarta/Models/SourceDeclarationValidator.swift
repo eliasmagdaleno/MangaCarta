@@ -545,6 +545,8 @@ enum SourceDeclarationValidator {
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/.-[]")
         guard !raw.isEmpty, raw.utf8.count <= 2048,
               raw.unicodeScalars.allSatisfy({ allowed.contains($0) }),
+              let rawComponents = URLComponents(string: raw),
+              rawComponents.rangeOfPort == nil || rawComponents.port != nil,
               case .canonical(let origin) = DeclaredOrigin.canonicalized(raw),
               let components = URLComponents(string: origin), components.url != nil,
               let host = components.host, validImageOriginHost(host),
@@ -555,8 +557,10 @@ enum SourceDeclarationValidator {
     }
 
     private static func validImageOriginHost(_ host: String) -> Bool {
-        // Bracketed IPv6 syntax is checked by URLComponents; DNS names need nonempty labels.
-        if host.contains(":") { return true }
+        // URLComponents accepts malformed bracketed literals; use the existing public-IP parser.
+        if host.contains(":") {
+            return HostIPAddress.isPublic(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")))
+        }
         return host.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { label in
             guard let first = label.first, let last = label.last else { return false }
             return (first.isLetter || first.isNumber) && (last.isLetter || last.isNumber)
