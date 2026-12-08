@@ -68,13 +68,23 @@ See [definitions](updates-accessibility-mutations.json) and the generated
 
 - U1, restoring the old loading accessibility frame: **KILLED** by the new loading
   regression.
-- U2, recombining the audits: **SURVIVED** its single run. The original failure is
+- U2, recombining the audits: **SURVIVED** its single run (now KILLED; see the 2026-12-07 addendum below). The original failure is
   intermittent; this experiment does not provide deterministic protection for
   audit sequencing, and must not be represented as killed.
 
 The split-audit result is evidence of improvement, not proof that every instance
 of the native audit flake is eliminated. Confirmation on CI's device/runtime is
 still needed before closing #442.
+
+**2026-12-07 addendum: U2 is now KILLED, by a rule rather than by the race.** The
+audit helper in `AccessibilityAuditUITests` records when a test scrolls, and fails
+at once when a later audit asks for Dynamic Type and element detection in the same
+call. U2 asks for both after `scrollUp`, so it fails on every run with
+`[updates-scrolled] audit Dynamic Type and element detection in separate calls on a
+scrolled screen (#442)`. A kept-logs run confirmed that message was the only failure,
+with no native finding. This guards the split itself; it does not reproduce the
+native race, which still cannot be triggered on demand. The linked table is
+regenerated with both mutations killed.
 
 ## Local evidence
 
