@@ -154,7 +154,8 @@ jobs:
     name: Build & unit tests
     needs: changes
     # Pinned image: macos-15 ships Xcode 16 (matches this project's file format,
-    # objectVersion 70) and iOS 18 simulators (deployment target is 17.5).
+    # objectVersion 70) and iOS 18 simulators (deployment target is 17.5). The job
+    # selects Xcode 16.4 and iPhone 16 Pro / iOS 18.5 explicitly (steps below).
     # Pinning — vs `macos-latest` — means the toolchain only changes when we
     # choose to bump it, not silently when GitHub moves `latest`.
     #
@@ -180,35 +181,93 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: echo "MAL_CLIENT_ID = ci-placeholder" > Secrets.xcconfig
 
-      # 3. Record the toolchain in the log — invaluable when something builds
-      #    locally but breaks only on CI.
-      - name: Show Xcode version
+      # Xcode 16.4 is selected explicitly (CBR/RAR plan Task 5): the pinned Unrar.swift
+      # package must compile with this toolchain, and a runner image that moves its default
+      # Xcode must not silently change what is proved. Missing Xcode or runtime fails here.
+      - name: Select Xcode 16.4 and record the toolchain
         if: needs.changes.outputs.code == 'true'
-        run: xcodebuild -version
+        run: |
+          test -d /Applications/Xcode_16.4.app || { echo "::error::Xcode 16.4 is not installed on this runner"; exit 1; }
+          echo "DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+          xcrun swift --version
+          echo "Project language mode: $(grep -m1 -o 'SWIFT_VERSION = [0-9.]*' MangaCarta.xcodeproj/project.pbxproj)"
 
-      # 4. Pick whichever numbered iPhone simulator this runner image actually
-      #    ships, rather than hardcoding a device that may not exist here.
-      - name: Choose a simulator
+      # CI-only destination: iOS 26.5 does not exist under Xcode 16.4, so this job names
+      # iPhone 16 Pro on iOS 18.5 and fails clearly when that runtime/device is absent,
+      # rather than picking whatever simulator happens to be first.
+      - name: Check the iOS 18.5 simulator
         if: needs.changes.outputs.code == 'true'
         id: sim
         run: |
-          name=$(xcrun simctl list devices available \
-                 | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | head -1 | xargs)
-          echo "Chosen simulator: $name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          udid=$(xcrun simctl list -j devices available | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"].get("com.apple.CoreSimulator.SimRuntime.iOS-18-5", [])
+          match = [d["udid"] for d in devices if d["name"] == "iPhone 16 Pro"]
+          print(match[0] if match else "")
+          ')
+          if [ -z "$udid" ]; then
+            echo "::error::iPhone 16 Pro on iOS 18.5 is not available under Xcode 16.4"
+            xcrun simctl list runtimes
+            exit 1
+          fi
+          echo "Simulator: iPhone 16 Pro, iOS 18.5, $udid"
+          echo "destination=platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5" >> "$GITHUB_OUTPUT"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
-      # 5. Build the app and run ONLY the unit test target. The live UI tests hit
-      #    the real MyAnimeList/MangaDex APIs (~1-3 min each, rate-limited), which
-      #    would make CI slow and flaky — they stay a local/manual gate. The
-      #    *hermetic* UI tests do run here, in the job below.
-      #    -parallel-testing-enabled NO avoids spawning cloned simulators.
+      # The pinned Unrar.swift checkout. A hit skips the clone only; the package is still
+      # compiled from source every run (DerivedData is not cached), so hit and miss prove
+      # the same thing. The key moves with Package.resolved.
+      - name: Cache Swift package checkouts
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: sourcepackages-${{ runner.os }}-xcode16.4-ios-${{ hashFiles('MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # Resolution must land on the committed pin and must not rewrite the lock.
+      - name: Resolve packages and check the pin
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          xcodebuild -resolvePackageDependencies -scheme MangaCarta \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
+          git diff --exit-code -- MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          grep -q '"revision" : "7216007a38ac122dbdeae26cfdaf7f10775c868f"' \
+            MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          test "$(git -C "$RUNNER_TEMP/SourcePackages/checkouts/Unrar.swift" rev-parse HEAD)" \
+            = 7216007a38ac122dbdeae26cfdaf7f10775c868f
+
+      # Real RAR4/RAR5 decoder fixtures first, so a broken C boundary fails by name. Both
+      # tests must be reported as passed; zero executed tests is a failure, not a pass.
+      - name: RAR real-fixture smoke test
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -scheme MangaCarta \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -parallel-testing-enabled YES \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            test \
+            -only-testing:MangaCartaTests/RARArchiveReaderTests/rar5EntriesAndBytes \
+            -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar4AndRAR5MultibyteTrees(name:)" \
+            | tee "$RUNNER_TEMP/rar-smoke.log"
+          grep -E "rar5EntriesAndBytes.*passed" "$RUNNER_TEMP/rar-smoke.log"
+          grep -E "rar4AndRAR5MultibyteTrees.*passed" "$RUNNER_TEMP/rar-smoke.log"
+
+      # Build the app and run ONLY the unit test target. The live UI tests hit
+      # the real MyAnimeList/MangaDex APIs (~1-3 min each, rate-limited), which
+      # would make CI slow and flaky — they stay a local/manual gate. The
+      # *hermetic* UI tests do run here, in the job below.
       - name: Build & run unit tests
         if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild \
             -scheme MangaCarta \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
-            -parallel-testing-enabled NO \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -parallel-testing-enabled YES \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test -only-testing:MangaCartaTests
 
       - name: Documentation only — nothing to build
@@ -252,14 +311,62 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: echo "MAL_CLIENT_ID = ci-placeholder" > Secrets.xcconfig
 
-      - name: Choose a simulator
+      # Xcode 16.4 is selected explicitly (CBR/RAR plan Task 5): the pinned Unrar.swift
+      # package must compile with this toolchain, and a runner image that moves its default
+      # Xcode must not silently change what is proved. Missing Xcode or runtime fails here.
+      - name: Select Xcode 16.4 and record the toolchain
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          test -d /Applications/Xcode_16.4.app || { echo "::error::Xcode 16.4 is not installed on this runner"; exit 1; }
+          echo "DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+          xcrun swift --version
+          echo "Project language mode: $(grep -m1 -o 'SWIFT_VERSION = [0-9.]*' MangaCarta.xcodeproj/project.pbxproj)"
+
+      # CI-only destination: iOS 26.5 does not exist under Xcode 16.4, so this job names
+      # iPhone 16 Pro on iOS 18.5 and fails clearly when that runtime/device is absent,
+      # rather than picking whatever simulator happens to be first.
+      - name: Check the iOS 18.5 simulator
         if: needs.changes.outputs.code == 'true'
         id: sim
         run: |
-          name=$(xcrun simctl list devices available \
-                 | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | head -1 | xargs)
-          echo "Chosen simulator: $name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          udid=$(xcrun simctl list -j devices available | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"].get("com.apple.CoreSimulator.SimRuntime.iOS-18-5", [])
+          match = [d["udid"] for d in devices if d["name"] == "iPhone 16 Pro"]
+          print(match[0] if match else "")
+          ')
+          if [ -z "$udid" ]; then
+            echo "::error::iPhone 16 Pro on iOS 18.5 is not available under Xcode 16.4"
+            xcrun simctl list runtimes
+            exit 1
+          fi
+          echo "Simulator: iPhone 16 Pro, iOS 18.5, $udid"
+          echo "destination=platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5" >> "$GITHUB_OUTPUT"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # The pinned Unrar.swift checkout. A hit skips the clone only; the package is still
+      # compiled from source every run (DerivedData is not cached), so hit and miss prove
+      # the same thing. The key moves with Package.resolved.
+      - name: Cache Swift package checkouts
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: sourcepackages-${{ runner.os }}-xcode16.4-ios-${{ hashFiles('MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # Resolution must land on the committed pin and must not rewrite the lock.
+      - name: Resolve packages and check the pin
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          xcodebuild -resolvePackageDependencies -scheme MangaCarta \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
+          git diff --exit-code -- MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          grep -q '"revision" : "7216007a38ac122dbdeae26cfdaf7f10775c868f"' \
+            MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          test "$(git -C "$RUNNER_TEMP/SourcePackages/checkouts/Unrar.swift" rev-parse HEAD)" \
+            = 7216007a38ac122dbdeae26cfdaf7f10775c868f
 
       # Boot before testing. Left to xcodebuild, the cold boot lands on whichever test
       # runs first: LocalImportUITests timed out launching the app, and then setting the
@@ -267,15 +374,16 @@ jobs:
       - name: Boot the simulator
         if: needs.changes.outputs.code == 'true'
         run: |
-          xcrun simctl boot "${{ steps.sim.outputs.name }}" || true
-          xcrun simctl bootstatus "${{ steps.sim.outputs.name }}" -b
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
 
       - name: Build for testing
         if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild \
             -scheme MangaCarta \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             build-for-testing
 
       # A booted simulator is still a cold one. With the boot step above in place, the
@@ -292,8 +400,9 @@ jobs:
         run: |
           xcodebuild \
             -scheme MangaCarta \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
-            -parallel-testing-enabled NO \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -parallel-testing-enabled YES \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test-without-building \
             -only-testing:MangaCartaUITests/ColdStartWarmUpUITests
 
@@ -302,8 +411,9 @@ jobs:
         run: |
           xcodebuild \
             -scheme MangaCarta \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
-            -parallel-testing-enabled NO \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -parallel-testing-enabled YES \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test-without-building \
             -only-testing:MangaCartaUITests/UpdatesUITests \
             -only-testing:MangaCartaUITests/SourcePreferenceUITests \
