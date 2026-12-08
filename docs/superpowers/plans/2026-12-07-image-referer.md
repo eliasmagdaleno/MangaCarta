@@ -32,11 +32,11 @@
 
 **Interfaces:** `ImageRefererPolicy(origin: String, destinations: [String])` is a normalized validated value with restricted construction in the declaration validator file. `NetworkPolicy.imageReferer: ImageRefererPolicy?` defaults absent. `AdultInstallAcknowledgement.imageReferer` carries the policy for disclosure.
 
-- [ ] Write declaration tests: valid canonical origin/default port/reordering; malformed raw controls/whitespace/percent escapes, keys/types/path/query/credentials, destination coverage/subdomains/wildcards, empty list, open assets and both selected/explicit minimum version gates; legacy behavior and Page.headers rejection at 1.6.
-- [ ] Write installer/settings tests: install decline, added/changed policy, equivalent reorder/removal, combined adult copy with exact origin/destinations; bundle-wide state/scripts/registry retention and restore.
-- [ ] Record accepted owning amendments and proposal status/link without copying the new owning contract into the proposal.
-- [ ] Implement bounded parser, typed policy, version support and precommit acknowledgement delta. Native tests remain pending lease; later run red against preimplementation production snapshot, green against implementation.
-- [ ] Commit this cohesive slice after static parse/lint review; do not claim native completion.
+- [x] Write declaration tests: valid canonical origin/default port/reordering; malformed raw controls/whitespace/percent escapes, keys/types/path/query/credentials, destination coverage/subdomains/wildcards, empty list, open assets and both selected/explicit minimum version gates; legacy behavior and Page.headers rejection at 1.6.
+- [x] Write installer/settings tests: install decline, added/changed policy, equivalent reorder/removal, combined adult copy with exact origin/destinations; bundle-wide state/scripts/registry retention and restore.
+- [x] Record accepted owning amendments and proposal status/link without copying the new owning contract into the proposal.
+- [x] Implement bounded parser, typed policy, version support and precommit acknowledgement delta. Native tests remain pending lease; later run red against preimplementation production snapshot, green against implementation.
+- [x] Commit this cohesive slice after static parse/lint review; do not claim native completion.
 
 ### Task 2: Explicit image request identity and transport
 
@@ -44,10 +44,10 @@
 
 **Interfaces:** `PageImagePolicy(sourceID: QualifiedSourceID, referer: ImageRefererPolicy)` exposes `referer(for: URL) -> String?` and `cacheIdentity(for: URL) -> String`. `ImageCache` load/peek/key/prefetch APIs add `pagePolicy: PageImagePolicy? = nil`. File URLs always ignore policy. Existing raw URL fetch override stays compatible; URLRequest-aware `sessionFetcher` proves headers.
 
-- [ ] Write request-aware tests for exact header eligibility, unmatched/subdomain/ports, no Cookie/Origin/auth, reports unchanged, policy removal, DNS/private/missing-peer/redirect refusal and byte/pixel caps retained.
-- [ ] Write same-URL memory, offline disk, peek and prefetch isolation tests across Sources and full policy changes, including equivalent normalization and legacy no-fallback; cover/file URL-only behavior.
-- [ ] Implement centralized request identity and sole Referer construction while preserving existing transport and cache order. Use the same identity for every cache lookup/skip/write.
-- [ ] Static parse/lint, commit; preserve native red/green/mutation work for lease.
+- [x] Write request-aware tests for exact header eligibility, unmatched/subdomain/ports, no Cookie/Origin/auth, reports unchanged, policy removal, DNS/private/missing-peer/redirect refusal and byte/pixel caps retained.
+- [x] Write same-URL memory, offline disk, peek and prefetch isolation tests across Sources and full policy changes, including equivalent normalization and legacy no-fallback; cover/file URL-only behavior.
+- [x] Implement centralized request identity and sole Referer construction while preserving existing transport and cache order. Use the same identity for every cache lookup/skip/write.
+- [x] Static parse/lint, commit; preserve native red/green/mutation work for lease.
 
 ### Task 3: Source and reader production wiring
 
@@ -55,20 +55,20 @@
 
 **Interfaces:** `MangaSource.pageImagePolicy: PageImagePolicy?` defaults nil; ExtensionSource builds it from its validated declaration. `ReaderViewModel.pageImagePolicy` is captured at initialization; its prefetch closure accepts `([URL], Int, ImageLoadReportTarget?, PageImagePolicy?)`. `CachedAsyncImage` adds default-nil policy and uses full identity for `.task` plus cancellation-safe phase assignment. Both reader modes pass it; paged content identity includes it.
 
-- [ ] Write source/lifecycle/restore exposure and actual injected-cache VM prefetch tests; update existing closure signatures without dropping assertions.
-- [ ] Add hosted rendered-image tests that exercise paged/webtoon loading and retry via URLRequest-aware cache seam; assert same-URL policy change reloads; covers/local/vector/report paths remain unaffected.
-- [ ] Implement full wiring and task/content/retry identities without changing page URLs, vector providers, progress or cover consumers.
-- [ ] Static parse/lint and whole production diff self-review; commit and report checkpoint/readiness to coordinator, then ask for lease and end turn.
+- [x] Write source/lifecycle/restore exposure and actual injected-cache VM prefetch tests; update existing closure signatures without dropping assertions.
+- [x] Add hosted rendered-image tests that exercise paged/webtoon loading and retry via URLRequest-aware cache seam; assert same-URL policy change reloads; covers/local/vector/report paths remain unaffected.
+- [x] Implement full wiring and task/content/retry identities without changing page URLs, vector providers, progress or cover consumers.
+- [x] Static parse/lint and whole production diff self-review; commit and report checkpoint/readiness to coordinator, then ask for lease and end turn.
 
 ### Task 4: Native evidence and mutation proof (explicit lease required)
 
 **Files:** Add `docs/superpowers/specs/image-referer-mutations.json` and verification report; update this checklist/checkpoint and CLAUDE implementation state only after completion.
 
-- [ ] Copy ignored secret without printing; fresh disk check each build, pause below 6 GiB/stop below 4 GiB. Use own derivedData; required iPhone 17 Pro iOS 26.5 destination and parallel testing YES on every invocation.
-- [ ] Establish native red/green behavior for each new contract branch, focused suites then full unit target and relevant hermetic disclosure/reader UI. Keep summaries/test trees/details/counts/screenshots before deleting raw outputs.
-- [ ] Run independent behavioral mutations using `scripts/mutate.py --keep-logs`: policy parsing/version/open-assets, exact eligible request header, cache Source/policy/legacy isolation, each production reader/prefetch context edge, disclosure update delta/atomic decline and existing transport/report safeguards. Require named assertions/nonzero tests; infrastructure failure is ERROR.
-- [ ] Restore and run final gates/build/lint; review warnings/diff; record exact framework counts, mutation table, evidence paths and limitations.
-- [ ] Remove only own raw outputs/copied secret after compact proof preserved; show disk/no-own-test-process proof, release lease to coordinator, send one worker_done. No main handoff edits or unrelated cleanup.
+- [x] Copy ignored secret without printing; fresh disk check each build, pause below 6 GiB/stop below 4 GiB. Use own derivedData; required iPhone 17 Pro iOS 26.5 destination and parallel testing YES on every invocation.
+- [x] Establish native red/green behavior for each new contract branch, focused suites then full unit target and relevant hermetic disclosure/reader UI. Keep summaries/test trees/details/counts/screenshots before deleting raw outputs.
+- [x] Run independent behavioral mutations using `scripts/mutate.py --keep-logs`: policy parsing/version/open-assets, exact eligible request header, cache Source/policy/legacy isolation, each production reader/prefetch context edge, disclosure update delta/atomic decline and existing transport/report safeguards. Require named assertions/nonzero tests; infrastructure failure is ERROR.
+- [x] Restore and run final gates/build/lint; review warnings/diff; record exact framework counts, mutation table, evidence paths and limitations.
+- [x] Remove only own raw outputs/copied secret after compact proof preserved; show disk/no-own-test-process proof, release lease to coordinator, send one worker_done. No main handoff edits or unrelated cleanup.
 
 ## Self-review and execution record
 
@@ -95,3 +95,5 @@ python3 -I scripts/mutate.py docs/superpowers/specs/image-referer-mutations.json
 ```
 
 For deferred red proof, use compilation-valid behavioral reversions from the mutation manifest against the new tests, then restore and rerun; do not count absence-of-new-type compiler errors as red tests. The retry regression presently exercises the real recreated CachedAsyncImage pipeline; direct retry-button interaction remains an item to check during native validation. Hosted reader tests isolate rendering from preload using two cold injected caches to expose either dropped policy; the application's one graph-owned cache remains unchanged.
+
+2026-12-08 completion: native proof, the 39-row mutation table (39 KILLED on named assertions; the original ERROR/SURVIVED outcomes are kept in its history) and the final gates are recorded in [the verification report](../specs/image-referer-verification.md). The final combined gate is **not fully green**. Units are 1983 passed, 6 skipped and 0 failed. The long AX5 disclosure UI case fails at the XCTest audit's screenshot render whenever a second UI class shares the simulator through a parallel clone, and passes when its suite runs alone, which matches how CI runs it (serially). The report explains this; it is not waived. The scratch ledger in `.superpowers/` is not committed.

@@ -1,0 +1,52 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "ADDAB2F8-38C7-4D44-97EA-4E98281CF691",
+        "deviceName" : "iPhone 17 Pro",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 8,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "MangaCarta · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1796759901.665,
+  "passedTests" : 8,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1796759637.568,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Failed to get screenshot: Failed to create screenshot. Rendering screen failed. Disable automatic screenshots in your test plan's configuration and avoid taking manual screenshots.",
+      "targetName" : "MangaCartaUITests",
+      "testIdentifier" : 5,
+      "testIdentifierString" : "RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted()",
+      "testIdentifierURL" : "test://com.apple.xcode/MangaCarta/MangaCartaUITests/RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted",
+      "testName" : "testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted()"
+    }
+  ],
+  "title" : "Test - MangaCarta",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 9
+}
