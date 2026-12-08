@@ -4,6 +4,17 @@ import UniformTypeIdentifiers
 
 extension UTType {
     static let mangaCartaCBZ = UTType(importedAs: "com.mangacarta.cbz", conformingTo: .zip)
+    static let mangaCartaCBR = UTType(importedAs: "com.mangacarta.cbr", conformingTo: .data)
+}
+
+extension LocalImportViewModel {
+    /// The one list every Files picker uses. The system RAR type is included only when the SDK
+    /// knows one; no public identifier is hardcoded.
+    static let allowedContentTypes: [UTType] = {
+        var types: [UTType] = [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf]
+        if let rar = UTType(filenameExtension: "rar"), !rar.isDynamic, !types.contains(rar) { types.append(rar) }
+        return types
+    }()
 }
 
 @MainActor
@@ -174,6 +185,9 @@ final class LocalImportViewModel: ObservableObject {
         if case LocalImportError.passwordProtectedPDF = error { return "This PDF is password-protected" }
         if case LocalImportError.cancelled = error { return "Import cancelled" }
         if case LocalImportError.insufficientSpace = error { return "Not enough storage available" }
+        if case LocalImportError.passwordProtectedArchive = error { return "Password-protected RAR archives aren’t supported." }
+        if case LocalImportError.multiVolumeArchive = error { return "Multi-volume RAR archives aren’t supported." }
+        if case LocalImportError.unreadableRAR = error { return "Could not read this RAR archive" }
         return error.localizedDescription
     }
 }

@@ -266,7 +266,7 @@ struct SettingsView: View {
                 CollectionManagementView()
             }
             .fileImporter(isPresented: $showingLocalImporter,
-                          allowedContentTypes: [UTType.zip, UTType.mangaCartaCBZ, UTType.pdf],
+                          allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { localImporter.importFiles(urls) }
             }

@@ -16,39 +16,103 @@
  */
 
 import Cunrar
-import Unrar
+import Foundation
 
-// Dependency visibility/typechecking probe ONLY. This is not an archive reader.
-// Nothing calls these methods; do not wire them into the importer or execute them.
-// Full safety preflight, budgets and PPM allocation policy remain unimplemented.
-// Keep this file as the sole dependency boundary when the reviewed adapter replaces it.
-enum RARDependencyBoundaryProbe {
-    static let refuseCallback: UNRARCALLBACK = { _, _, _, _ in -1 }
+// The sole file importing the pinned Unrar.swift package (exact 0.5.4). It talks to the C
+// API directly and only through `RARArchiveSession`; all policy lives in RARArchivePolicy.swift.
+// C is never asked to create files: processing uses RAR_TEST (output reaches the callback) or
+// RAR_SKIP, never RAR_EXTRACT.
 
-    static func openAndReadHeader(path: UnsafeMutablePointer<CChar>) -> Int32 {
-        _ = Unrar.Archive.self
+struct CunrarArchiveDriver: RARArchiveDriver {
+    func open(url: URL, mode: RAROpenMode, callback: RARCallbackState) throws -> RARArchiveSession {
+        try CunrarSession(url: url, mode: mode, callback: callback)
+    }
+}
+
+private func cunrarCallback(_ message: UInt32, _ userData: Int, _ p1: Int, _ p2: Int) -> Int32 {
+    guard let pointer = UnsafeRawPointer(bitPattern: userData) else { return -1 }
+    let state = Unmanaged<RARCallbackState>.fromOpaque(pointer).takeUnretainedValue()
+    return state.handle(message: message, data: UnsafeRawPointer(bitPattern: p1), length: p2)
+}
+
+private final class CunrarSession: RARArchiveSession {
+    private var handle: UnsafeMutableRawPointer?
+    private let callback: RARCallbackState
+    let archiveFlags: UInt32
+
+    init(url: URL, mode: RAROpenMode, callback: RARCallbackState) throws {
+        Self.checkConstants()
+        self.callback = callback
+        let userData = Int(bitPattern: Unmanaged.passUnretained(callback).toOpaque())
         var request = RAROpenArchiveDataEx()
-        request.ArcName = path
-        request.OpenMode = UInt32(RAR_OM_LIST_INCSPLIT)
-        request.Callback = refuseCallback
-        request.UserData = 0
-        guard let handle = RAROpenArchiveEx(&request) else {
-            return Int32(request.OpenResult)
+        var opened: UnsafeMutableRawPointer?
+        url.withUnsafeFileSystemRepresentation { path in
+            request.ArcName = UnsafeMutablePointer(mutating: path)
+            request.OpenMode = UInt32(mode == .list ? RAR_OM_LIST_INCSPLIT : RAR_OM_EXTRACT)
+            request.Callback = cunrarCallback
+            request.UserData = userData
+            opened = RAROpenArchiveEx(&request)
         }
-        defer { _ = RARCloseArchive(handle) }
-        RARSetCallback(handle, refuseCallback, 0)
-        var header = RARHeaderDataEx()
-        let result = RARReadHeaderEx(handle, &header)
-        _ = header.Flags
-        _ = header.HostOS
-        _ = header.FileAttr
-        _ = header.RedirType
-        _ = UInt64(header.DictSize).multipliedReportingOverflow(by: 1024)
-        return result
+        guard let opened, request.OpenResult == UInt32(ERAR_SUCCESS) else {
+            if let opened { _ = RARCloseArchive(opened) }
+            throw RARStatusFailure(code: Int32(bitPattern: request.OpenResult == 0 ? UInt32(ERAR_UNKNOWN) : request.OpenResult))
+        }
+        handle = opened
+        archiveFlags = request.Flags
+        RARSetCallback(opened, cunrarCallback, userData)
     }
 
-    // Typechecks the processing symbol without calling it during the probe build.
-    static func processSignatureOnly(handle: UnsafeMutableRawPointer) -> Int32 {
-        RARProcessFile(handle, RAR_TEST, nil, nil)
+    deinit { close() }
+
+    func nextHeader() throws -> RARRawHeader? {
+        guard let handle else { throw RARStatusFailure(code: Int32(ERAR_UNKNOWN)) }
+        var header = RARHeaderDataEx()
+        let status = RARReadHeaderEx(handle, &header)
+        if status == ERAR_END_ARCHIVE { return nil }
+        guard status == ERAR_SUCCESS else { throw RARStatusFailure(code: status) }
+        let path = withUnsafeBytes(of: &header.FileNameW) { raw -> String in
+            let wide = raw.bindMemory(to: wchar_t.self)
+            var scalars = String.UnicodeScalarView()
+            for value in wide {
+                if value == 0 { break }
+                guard let scalar = Unicode.Scalar(UInt32(bitPattern: value)) else { scalars.append("\u{0}"); break }
+                scalars.append(scalar)
+            }
+            return String(scalars)
+        }
+        return RARRawHeader(path: path, flags: header.Flags, hostOS: header.HostOS,
+                            fileAttributes: header.FileAttr, redirectType: header.RedirType,
+                            dictionarySizeKiB: header.DictSize,
+                            packedSize: UInt64(header.PackSizeHigh) << 32 | UInt64(header.PackSize),
+                            unpackedSize: UInt64(header.UnpSizeHigh) << 32 | UInt64(header.UnpSize))
+    }
+
+    func skip() throws { try process(RAR_SKIP) }
+    func test() throws { try process(RAR_TEST) }
+
+    private func process(_ operation: Int32) throws {
+        guard let handle else { throw RARStatusFailure(code: Int32(ERAR_UNKNOWN)) }
+        let status = RARProcessFile(handle, operation, nil, nil)
+        guard status == ERAR_SUCCESS else { throw RARStatusFailure(code: status) }
+    }
+
+    func close() {
+        if let handle { _ = RARCloseArchive(handle) }
+        handle = nil
+    }
+
+    private static func checkConstants() {
+        precondition(UInt32(ROADF_VOLUME) == RARConstants.archiveVolume
+            && UInt32(ROADF_ENCHEADERS) == RARConstants.archiveEncryptedHeaders
+            && UInt32(ROADF_FIRSTVOLUME) == RARConstants.archiveFirstVolume
+            && UInt32(RHDF_SPLITBEFORE) == RARConstants.fileSplitBefore
+            && UInt32(RHDF_SPLITAFTER) == RARConstants.fileSplitAfter
+            && UInt32(RHDF_ENCRYPTED) == RARConstants.fileEncrypted
+            && UInt32(RHDF_SOLID) == RARConstants.fileSolid
+            && UInt32(RHDF_DIRECTORY) == RARConstants.fileDirectory
+            && UCM_PROCESSDATA.rawValue == RARCallbackMessage.processData.rawValue
+            && UCM_CHANGEVOLUMEW.rawValue == RARCallbackMessage.changeVolumeWide.rawValue
+            && UCM_NEEDPASSWORDW.rawValue == RARCallbackMessage.needPasswordWide.rawValue,
+            "Pinned UnRAR constants drifted from RARConstants")
     }
 }
