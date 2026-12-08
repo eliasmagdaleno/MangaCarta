@@ -6,7 +6,10 @@
 import SwiftUI
 
 struct MangaDetailView: View {
+    enum OpeningPolicy { case respectPin, passedListing }
+
     let manga: Manga
+    private let openingPolicy: OpeningPolicy
     @StateObject private var vm: MangaDetailViewModel
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var history: HistoryStore
@@ -49,8 +52,9 @@ struct MangaDetailView: View {
     @State private var showingUnmatchConfirmation = false
     @State private var unmatchError: String?
 
-    init(manga: Manga, registry: SourceRegistry) {
+    init(manga: Manga, registry: SourceRegistry, openingPolicy: OpeningPolicy = .respectPin) {
         self.manga = manga
+        self.openingPolicy = openingPolicy
         _vm = StateObject(wrappedValue: MangaDetailViewModel(manga: manga))
         _malHubRails = StateObject(wrappedValue: MALHubRailsViewModel(registry: registry))
     }
@@ -84,6 +88,11 @@ struct MangaDetailView: View {
         return record
     }
 
+    private var localMatchReadingRoute: LocalMatchReadingRoute? {
+        LocalMatchReadingRoute(localManga: manga, work: workID.flatMap { works.work($0) },
+                               record: confirmedLocalMatch, registry: registry)
+    }
+
     private var sourcePicker: SourcePickerPresentation? {
         let candidates: [ListingCandidate]
         if let workID {
@@ -111,7 +120,10 @@ struct MangaDetailView: View {
         // reach there was right in production and wrong under a fixture — the failure mode
         // was a detail page that could not load its chapters.
         vm.adopt(registry: registry)
-        guard let workID,
+        // Amendment 6: Local stays Local, and Read on opens the exact confirmed copy.
+        // Neither route changes the pin used by ordinary remote detail openings.
+        guard !isLocalManga, openingPolicy == .respectPin,
+              let workID,
               let pinned = sourcePreferences.choice(for: workID),
               pinned != vm.activeListing,
               registry.source(id: pinned.sourceId) != nil else { return }
@@ -369,6 +381,22 @@ struct MangaDetailView: View {
                 if let key = record.remoteListing,
                    let sourceName = registry.source(id: key.sourceId)?.name {
                     Text("Reading source: \(sourceName)")
+                }
+                if let route = localMatchReadingRoute {
+                    NavigationLink {
+                        // Recheck the observed stores and registry at navigation time too.
+                        if let current = localMatchReadingRoute, current.manga == route.manga {
+                            MangaDetailView(manga: current.manga, registry: registry, openingPolicy: .passedListing)
+                        } else {
+                            UnavailableSourceView()
+                        }
+                    } label: {
+                        Text("Read on \(route.sourceName)")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Read on \(route.sourceName)")
+                    .accessibilityIdentifier("localMatchReadOnSource")
                 }
                 Button { showingMatchSheet = true } label: {
                     Text("Change match…").frame(minHeight: 44, alignment: .leading)

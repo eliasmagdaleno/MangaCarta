@@ -1,0 +1,16 @@
+{
+  "before": {
+    "dataPath": "/Users/eliasmagdaleno/Library/Developer/CoreSimulator/Devices/ADDAB2F8-38C7-4D44-97EA-4E98281CF691/data",
+    "dataPathSize": 10576404480,
+    "logPath": "/Users/eliasmagdaleno/Library/Logs/CoreSimulator/ADDAB2F8-38C7-4D44-97EA-4E98281CF691",
+    "udid": "ADDAB2F8-38C7-4D44-97EA-4E98281CF691",
+    "lastUsedAt": "2026-12-07T08:00:13Z",
+    "isAvailable": true,
+    "logPathSize": 1781760,
+    "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+    "state": "Shutdown",
+    "name": "iPhone 17 Pro"
+  },
+  "observedTestProcessesBefore": [],
+  "actions": "No terminate, reboot or erase. Xcode managed its test clone lifecycle. Unrelated CI simulator app was left alone."
+}

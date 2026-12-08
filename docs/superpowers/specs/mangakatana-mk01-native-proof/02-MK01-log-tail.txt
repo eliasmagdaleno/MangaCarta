@@ -1,0 +1,29 @@
+$ xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -derivedDataPath /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData -quiet build-for-testing
+MangaKatana validation: parallel testing YES; free disk 14.76 GiB
+$ xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -derivedDataPath /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData -resultBundlePath /tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/02-MK01.xcresult test-without-building -only-testing:MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder
+MangaKatana validation: parallel testing YES; free disk 14.78 GiB
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -parallel-testing-enabled YES -scheme MangaCarta -destination "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5" -derivedDataPath /Users/eliasmagdaleno/orca/workspaces/Manga-Reader/mangakatana-engine/.validation/mk01-proof/DerivedData -resultBundlePath /tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/02-MK01.xcresult test-without-building "-only-testing:MangaCartaTests/MangaKatanaEngineTests/testPopularIsFiniteHotMangaInSiteOrder"
+
+Writing result bundle at path:
+	/tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/02-MK01.xcresult
+
+2026-12-07 13:27:32.576 xcodebuild[77118:14435020] [MT] IDETestOperationsObserverDebug: 36.409 elapsed -- Testing started completed.
+2026-12-07 13:27:32.577 xcodebuild[77118:14435020] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-07 13:27:32.577 xcodebuild[77118:14435020] [MT] IDETestOperationsObserverDebug: 36.409 sec, +36.409 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/mc-mangakatana-mk01-mutations/mutate-zeenglqu/02-MK01.xcresult
+
+Failing tests:
+	MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()
+	MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()
+	MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()
+	MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()
+	MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+Test suite 'MangaKatanaEngineTests' started on 'Clone 1 of iPhone 17 Pro - MangaCarta (77390)'
+Test case 'MangaKatanaEngineTests.testPopularIsFiniteHotMangaInSiteOrder()' failed on 'Clone 1 of iPhone 17 Pro - MangaCarta (77390)' (0.750 seconds)
