@@ -104,14 +104,20 @@ actor LocalLibraryStore {
     nonisolated let authoritativeChapterSnapshot = LocalChapterNumberSnapshot()
     private let fm = FileManager.default
     private let availableCapacity: @Sendable (URL) throws -> UInt64
-    private let rarDriver: RARArchiveDriver
+    private let rarReader: @Sendable (URL) throws -> any LocalArchiveReading
+    private let rarGate: RARDecodeGate
 
+    /// `rarDriver` and `rarReader` are test seams: the default reads RAR through Cunrar, and
+    /// `rarReader`, when given, replaces the whole reader (it wins over `rarDriver`).
     init(root: URL,
          availableCapacity: @escaping @Sendable (URL) throws -> UInt64 = LocalLibraryStore.filesystemCapacity,
-         rarDriver: RARArchiveDriver = CunrarArchiveDriver()) {
+         rarDriver: RARArchiveDriver = CunrarArchiveDriver(),
+         rarReader: (@Sendable (URL) throws -> any LocalArchiveReading)? = nil,
+         rarGate: RARDecodeGate = .shared) {
         self.root = root
         self.availableCapacity = availableCapacity
-        self.rarDriver = rarDriver
+        self.rarReader = rarReader ?? { try RARArchiveReader(url: $0, driver: rarDriver) }
+        self.rarGate = rarGate
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".staging")
         try? fm.removeItem(at: staging)
@@ -191,7 +197,7 @@ actor LocalLibraryStore {
                 return try await importPDF(request, progress: progress)
             }
             if LocalArchiveFormatSniffer.isRAR(bytes: bytes, source: source) {
-                let gate = RARDecodeGate.shared
+                let gate = rarGate
                 await gate.acquire()
                 do {
                     try Task.checkCancellation()
@@ -314,7 +320,7 @@ actor LocalLibraryStore {
     }
 
     private func openRAR(at url: URL) throws -> any LocalArchiveReading {
-        try mapRAR { try RARArchiveReader(url: url, driver: rarDriver) }
+        try mapRAR { try rarReader(url) }
     }
 
     /// Maps reader errors to the importer's errors; cancellation stays distinct.

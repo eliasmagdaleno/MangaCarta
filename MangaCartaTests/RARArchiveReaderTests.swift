@@ -12,6 +12,10 @@ final class FakeRARDriver: RARArchiveDriver, @unchecked Sendable {
     var chunkSize = 3
     var failHeaderAt: Int?
     var callbackMessage: RARCallbackMessage?
+    /// Called with the member ordinal before a `test()` emits output (store-level tests).
+    var onTest: ((Int) -> Void)?
+    /// When set, the next `open` signals `opened` and then blocks until `release` is signalled.
+    var holdOpen: (opened: DispatchSemaphore, release: DispatchSemaphore)?
     private(set) var log: [String] = []
     private(set) var openCount = 0
     private(set) var maxOpen = 0
@@ -28,6 +32,7 @@ final class FakeRARDriver: RARArchiveDriver, @unchecked Sendable {
     func open(url: URL, mode: RAROpenMode, callback: RARCallbackState) throws -> RARArchiveSession {
         opened(1)
         record("open \(mode)")
+        if let hold = holdOpen { holdOpen = nil; hold.opened.signal(); hold.release.wait() }
         return Session(driver: self, callback: callback)
     }
 
@@ -46,6 +51,7 @@ final class FakeRARDriver: RARArchiveDriver, @unchecked Sendable {
         func skip() throws { driver.record("skip \(cursor)") }
         func test() throws {
             driver.record("test \(cursor)")
+            driver.onTest?(cursor)
             if let message = driver.callbackMessage, callback.handle(message: message.rawValue, data: nil, length: 0) < 0 {
                 throw RARStatusFailure(code: 21)
             }
