@@ -23,6 +23,7 @@ struct MangaRail: View {
                         MangaCoverCard(
                             title: manga.title,
                             coverURL: manga.coverURL,
+                        coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
                             stamp: stampFor?(manga),
                             stampTinted: stampTinted
                         )

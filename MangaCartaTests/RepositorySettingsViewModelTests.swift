@@ -252,4 +252,15 @@ extension RepositorySettingsViewModelTests {
             XCTAssertFalse(copy.contains("page-loading statistics"))
         }
     }
+
+    func testRefererDisclosureSaysCoversAreIncludedOnlyWhenOptedIn() throws {
+        for covers in [true, false] {
+            let policy = try imageRefererFixture(covers: covers).referer
+            let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: AdultInstallAcknowledgement(
+                sourceName: "Site", repositoryName: "Repo", classification: .none, imageReferer: policy))
+            XCTAssertEqual(copy.contains("when loading pages and covers from its declared image hosts"), covers)
+            XCTAssertEqual(copy.contains("when loading pages from its declared image hosts"), !covers)
+            XCTAssertTrue(copy.contains("No chapter address or cookies"))
+        }
+    }
 }

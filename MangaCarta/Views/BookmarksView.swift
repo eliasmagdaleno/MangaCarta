@@ -82,6 +82,7 @@ struct BookmarksView: View {
                                         MangaCoverCard(
                                             title: item.title,
                                             coverURL: item.coverURL,
+                                            coverPolicy: registry.coverImagePolicy(for: item.sourceId),
                                             badge: unread > 0 ? "\(unread)" : nil,
                                             fill: true
                                         )

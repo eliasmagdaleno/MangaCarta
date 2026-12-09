@@ -5,23 +5,25 @@ import UIKit
 
 // All authority in these tests goes through the real declaration validator.
 func imageRefererDeclaration(source: String = "repo:site", origin: String = "https://site.test",
-                             destinations: [String] = ["https://cdn.test"]) throws -> SourceDeclaration {
+                             destinations: [String] = ["https://cdn.test"], covers: Bool? = nil) throws -> SourceDeclaration {
+    var referer: [String: Any] = ["origin": origin, "destinations": destinations]
+    if let covers { referer["covers"] = covers }
     let raw: [String: Any] = [
         "localId": "site", "name": "Site", "engine": "fixture", "configuration": [:], "adult": "none",
         "capabilities": ["search": true, "popular": true, "detail": true, "chapters": true, "pages": true],
         "languages": ["mode": "fixed", "values": ["en"]],
         "network": ["httpOrigins": ["https://site.test", "https://second.test"],
                     "assetOrigins": ["https://cdn.test", "https://other.test", "https://a1.mangadex.network"],
-                    "imageReferer": ["origin": origin, "destinations": destinations]],
-        "hostAPI": ["minimum": "1.6", "maximumExclusive": "2.0"]
+                    "imageReferer": referer],
+        "hostAPI": ["minimum": covers == nil ? "1.6" : "1.7", "maximumExclusive": "2.0"]
     ]
     return try SourceDeclarationValidator.validate(json: JSONSerialization.data(withJSONObject: raw),
                                                              qualifiedId: QualifiedSourceID(rawValue: source)).get()
 }
 
 func imageRefererFixture(source: String = "repo:site", origin: String = "https://site.test",
-                         destinations: [String] = ["https://cdn.test"]) throws -> PageImagePolicy {
-    let declaration = try imageRefererDeclaration(source: source, origin: origin, destinations: destinations)
+                         destinations: [String] = ["https://cdn.test"], covers: Bool? = nil) throws -> PageImagePolicy {
+    let declaration = try imageRefererDeclaration(source: source, origin: origin, destinations: destinations, covers: covers)
     return PageImagePolicy(sourceID: declaration.qualifiedId, referer: try XCTUnwrap(declaration.network.imageReferer))
 }
 
@@ -331,5 +333,101 @@ extension ImageRefererTests {
         XCTAssertNotNil(cache.image(for: file))
         let requests = await fetcher.requests
         XCTAssertTrue(requests.isEmpty)
+    }
+}
+
+// MARK: - Cover opt-in (Host API 1.7, ADR-0003 Amendment 16)
+
+private final class CoverRefererSource: MangaSource {
+    let id: String
+    let name = "Cover Site"
+    let pageImagePolicy: PageImagePolicy?
+    init(id: String, pageImagePolicy: PageImagePolicy?) {
+        self.id = id
+        self.pageImagePolicy = pageImagePolicy
+    }
+    func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+    func chapters(mangaId: String) async throws -> [Chapter] { [] }
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func mangaDetail(id: String) async throws -> MangaDetail { throw SourceError.unsupported("detail") }
+}
+
+final class CoverRefererPolicyTests: XCTestCase {
+    private let url = URL(string: "https://cdn.test/cover.webp")!
+
+    func testCoverPolicyExistsOnlyWhenSourceOptedCoversIn() throws {
+        let opted = try imageRefererFixture(covers: true)
+        XCTAssertEqual(opted.coverPolicy, opted)
+        XCTAssertEqual(opted.coverPolicy?.referer(for: url), "https://site.test/")
+        XCTAssertNil(try imageRefererFixture(covers: false).coverPolicy)
+        XCTAssertNil(try imageRefererFixture().coverPolicy)
+        XCTAssertEqual(CoverRefererSource(id: "a", pageImagePolicy: opted).coverImagePolicy, opted)
+        XCTAssertNil(CoverRefererSource(id: "b", pageImagePolicy: try imageRefererFixture()).coverImagePolicy)
+        XCTAssertNil(CoverRefererSource(id: "c", pageImagePolicy: nil).coverImagePolicy)
+    }
+
+    func testCoversFlagIsPartOfIdentityButUnoptedPolicyKeepsV1Identity() throws {
+        let off = try imageRefererFixture(covers: false)
+        let absent = try imageRefererFixture()
+        let on = try imageRefererFixture(covers: true)
+        XCTAssertEqual(ImageCache.identity(for: url, pagePolicy: off), ImageCache.identity(for: url, pagePolicy: absent))
+        XCTAssertTrue(ImageCache.identity(for: url, pagePolicy: absent).hasPrefix("15:page-referer-v1"))
+        XCTAssertNotEqual(ImageCache.identity(for: url, pagePolicy: on), ImageCache.identity(for: url, pagePolicy: off))
+        XCTAssertNotEqual(ImageCache.key(for: url, pagePolicy: on), ImageCache.key(for: url, pagePolicy: off))
+        XCTAssertNotEqual(ImageCache.identity(for: url, pagePolicy: on), ImageCache.identity(for: url))
+        let otherSource = try imageRefererFixture(source: "other:site", covers: true)
+        XCTAssertNotEqual(ImageCache.identity(for: url, pagePolicy: on), ImageCache.identity(for: url, pagePolicy: otherSource))
+    }
+
+    @MainActor
+    func testRegistryResolvesCoverPolicyByExactSourceIdNeverActiveFallback() throws {
+        let opted = CoverRefererSource(id: "repo:site", pageImagePolicy: try imageRefererFixture(covers: true))
+        let unopted = CoverRefererSource(id: "repo:pages", pageImagePolicy: try imageRefererFixture(source: "repo:pages"))
+        let registry = SourceRegistry(sources: [opted, unopted], defaults: makeTestDefaults("CoverRefererRegistry"))
+        XCTAssertEqual(registry.coverImagePolicy(for: "repo:site")?.sourceID.rawValue, "repo:site")
+        XCTAssertNil(registry.coverImagePolicy(for: "repo:pages"))
+        XCTAssertNil(registry.coverImagePolicy(for: "unknown:source"))
+        XCTAssertNil(registry.coverImagePolicy(for: nil))
+        XCTAssertNil(registry.coverImagePolicy(for: LocalSource.sourceID))
+    }
+}
+
+@MainActor
+final class CoverRefererRenderTests: XCTestCase {
+    private func manga(_ id: String, source: String) -> Manga {
+        Manga(id: id, sourceId: source, title: id, description: "", status: "ongoing", year: nil,
+              coverURL: URL(string: "https://cdn.test/\(id).webp"), malId: nil)
+    }
+
+    func testRailCoversCarryRefererOnlyForOptedSource() async throws {
+        let fetcher = RefererRequestFetcher()
+        let imageCache = ImageCache(directory: makeTestDirectory("CoverReferer").appendingPathComponent(UUID().uuidString),
+                                    resolver: PublicImageResolver(), sessionFetcher: fetcher)
+        let registry = SourceRegistry(sources: [
+            CoverRefererSource(id: "repo:site", pageImagePolicy: try imageRefererFixture(covers: true)),
+            CoverRefererSource(id: "repo:pages", pageImagePolicy: try imageRefererFixture(source: "repo:pages"))
+        ], defaults: makeTestDefaults("CoverRefererRender"))
+        let items = [manga("opted", source: "repo:site"), manga("pages", source: "repo:pages"),
+                     manga("unknown", source: "gone:source")]
+        let view = NavigationStack { MangaRail(items: items) }
+            .environmentObject(registry)
+            .environment(\.imageCache, imageCache)
+        let host = UIHostingController(rootView: view)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        for _ in 0..<300 {
+            if await fetcher.requests.count >= 3 { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        let requests = await fetcher.requests
+        let referers = Dictionary(uniqueKeysWithValues: requests.map {
+            ($0.url!.lastPathComponent, $0.value(forHTTPHeaderField: "Referer") ?? "none")
+        })
+        XCTAssertEqual(referers, ["opted.webp": "https://site.test/", "pages.webp": "none", "unknown.webp": "none"])
+        XCTAssertTrue(requests.allSatisfy { !$0.httpShouldHandleCookies && $0.value(forHTTPHeaderField: "Cookie") == nil })
     }
 }

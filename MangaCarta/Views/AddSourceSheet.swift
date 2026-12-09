@@ -125,7 +125,8 @@ struct AddSourceSheet: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                CachedAsyncImage(url: row.manga.coverURL) { phase in
+                CachedAsyncImage(url: row.manga.coverURL,
+                                 pagePolicy: registry.coverImagePolicy(for: row.manga.sourceId)) { phase in
                     if case .success(let image) = phase {
                         image.resizable().scaledToFill()
                     } else {

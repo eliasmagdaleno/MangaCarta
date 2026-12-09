@@ -122,7 +122,8 @@ final class RepositorySettingsViewModel: ObservableObject {
             sentences.append(openAssetOriginsCopy)
         }
         if let referer = acknowledgement.imageReferer {
-            sentences.append("This Source sends its website address as a Referer when loading pages from its declared image hosts. "
+            let loads = referer.covers ? "pages and covers" : "pages"
+            sentences.append("This Source sends its website address as a Referer when loading \(loads) from its declared image hosts. "
                 + "Those hosts can tell which Source you are reading from. No chapter address or cookies are added by this permission.")
             if includeRefererAddresses {
                 sentences.append("Website address: \(referer.origin)/. Image hosts: \(referer.destinations.joined(separator: ", ")).")
