@@ -202,6 +202,17 @@ Repository's index under an `id` and an integer `version`. The unit the installe
 *updates*; the reader installs Sources, not bundles. Two installed Sources from one bundle share
 one script.
 
+**Bound key** — the public key a Repository's indexes must be signed with, stored on its record once the
+reader has chosen to trust it. An attribute of the Repository, never its identity. A format-1
+Repository has none. See ADR-0003 Amendment 17.
+
+**Fingerprint** — the SHA-256 of a public key's 32 raw bytes, in lowercase hex: what the reader sees and
+compares in place of the key. The short form shows the first and last eight characters.
+
+**Key rotation** — a Repository moving from its bound key to a new one, proved by a statement the old key
+signed. One step at a time. A new key *without* that statement is not a rotation; it is an unexpected
+key.
+
 **Bundled package** — a Repository whose index and engine script are resources in the app bundle
 rather than documents at a URL. Installed by the ordinary installer at first launch under a
 *fixed*, developer-chosen identity (the one exception to installer-minted identity), updated only
