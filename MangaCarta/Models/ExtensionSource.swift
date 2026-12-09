@@ -196,6 +196,10 @@ final class ExtensionSource: MangaSource {
 
     var publishesExternalIds: Bool { declaration.externalIds.contains("mal") }
 
+    var pageImagePolicy: PageImagePolicy? {
+        declaration.network.imageReferer.map { PageImagePolicy(sourceID: declaration.qualifiedId, referer: $0) }
+    }
+
     var imageLoadReportTarget: ImageLoadReportTarget? {
         declaration.network.imageLoadReports.map {
             ImageLoadReportTarget(sourceID: declaration.qualifiedId,

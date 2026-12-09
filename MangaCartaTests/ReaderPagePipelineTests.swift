@@ -33,7 +33,8 @@ final class ReaderPagePipelineTests: XCTestCase {
     }
 
     private func model(source: MangaSource, chapter: Chapter? = nil,
-                       prefetch: @escaping ([URL], Int, ImageLoadReportTarget?) -> Void = { _, _, _ in }) -> ReaderViewModel {
+                       prefetch: @escaping ([URL], Int, ImageLoadReportTarget?, PageImagePolicy?) -> Void
+                           = { _, _, _, _ in }) -> ReaderViewModel {
         ReaderViewModel(manga: manga, chapter: chapter ?? chapters[1], chapters: chapters,
                         initialPosition: ReadingPosition(page: 0), source: source,
                         imageCache: .shared, prefetch: prefetch)
@@ -56,10 +57,10 @@ final class ReaderPagePipelineTests: XCTestCase {
         XCTAssertEqual(left.pages.count, right.pages.count)
         let clampedImage = ReaderViewModel(manga: manga, chapter: chapters[1], chapters: chapters,
                                            initialPosition: ReadingPosition(page: 9), source: image,
-                                           imageCache: .shared, prefetch: { _, _, _ in })
+                                           imageCache: .shared, prefetch: { _, _, _, _ in })
         let clampedVector = ReaderViewModel(manga: manga, chapter: chapters[1], chapters: chapters,
                                             initialPosition: ReadingPosition(page: 9), source: vector,
-                                            imageCache: .shared, prefetch: { _, _, _ in })
+                                            imageCache: .shared, prefetch: { _, _, _, _ in })
         await clampedImage.begin()
         await clampedVector.begin()
         XCTAssertEqual(clampedImage.pagerTarget, clampedVector.pagerTarget)
@@ -90,14 +91,14 @@ final class ReaderPagePipelineTests: XCTestCase {
         let image = ImageSource()
         image.urls = urls
         var imagePrefetch: [[URL]] = []
-        let imageVM = model(source: image) { urls, _, _ in imagePrefetch.append(urls) }
+        let imageVM = model(source: image) { urls, _, _, _ in imagePrefetch.append(urls) }
         await imageVM.begin()
         XCTAssertEqual(imagePrefetch, [urls])
 
         let vector = VectorSource()
         vector.references = pdfPages
         var vectorPrefetchCount = 0
-        let vectorVM = model(source: vector) { _, _, _ in vectorPrefetchCount += 1 }
+        let vectorVM = model(source: vector) { _, _, _, _ in vectorPrefetchCount += 1 }
         await vectorVM.begin()
         XCTAssertEqual(vectorPrefetchCount, 0)
     }

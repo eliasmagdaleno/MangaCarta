@@ -127,6 +127,7 @@ struct NetworkPolicy: Equatable, Sendable {
     let openAssetOrigins: Bool
     /// `nil` means the Source sends no image-load reports (ADR-0003 Amendment 9).
     let imageLoadReports: ImageLoadReportPolicy?
+    let imageReferer: ImageRefererPolicy?
 }
 
 /// A Source's opt-in to image-load reports. Validated: `endpoint` is inside `httpOrigins`,

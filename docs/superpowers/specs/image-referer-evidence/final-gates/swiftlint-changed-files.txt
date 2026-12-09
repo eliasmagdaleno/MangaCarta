@@ -1,0 +1,6 @@
+MangaCarta/Models/ExtensionSource.swift:106:13: warning: Cyclomatic Complexity Violation: Function should have complexity 10 or less; currently complexity is 15 (cyclomatic_complexity)
+MangaCarta/Models/ExtensionSource.swift:418:13: warning: Function Parameter Count Violation: Function should have 5 parameters or less: it currently has 6 (function_parameter_count)
+MangaCarta/Models/SourceDeclarationValidator.swift:841:5: warning: Cyclomatic Complexity Violation: Function should have complexity 10 or less; currently complexity is 14 (cyclomatic_complexity)
+MangaCarta/Views/ReaderView.swift:419:13: warning: Cyclomatic Complexity Violation: Function should have complexity 10 or less; currently complexity is 11 (cyclomatic_complexity)
+MangaCartaTests/ExtensionInstallerTests.swift:48:5: warning: Static Over Final Class Violation: Prefer `static` over `class` in a final class (static_over_final_class)
+MangaCartaTests/ExtensionInstallerTests.swift:49:5: warning: Static Over Final Class Violation: Prefer `static` over `class` in a final class (static_over_final_class)

@@ -9,10 +9,8 @@
 //  Lookup order is memory → disk → network, populating the faster tiers on the
 //  way back. The disk tier is an `actor` so file I/O stays off the main thread.
 //
-//  This is URL-keyed, which serves any source that hands the reader real image
-//  URLs (MangaDex, and later WeebCentral / other sources). A future source whose pages
-//  are transformed on-device (comix.to's descrambled bitmaps) will cache its
-//  final image through the same memory tier, keyed by a post-transform identity.
+//  Unopted loads keep URL-only identity. Opted-in page images include the qualified
+//  Source and complete normalized Referer policy in every cache tier and preload lookup.
 //
 
 import Foundation
@@ -38,7 +36,7 @@ struct ImageFetchOutcome: Sendable {
 // MARK: - Disk tier
 
 /// Persistent on-disk byte cache with a size cap. Keys are opaque strings
-/// (SHA-256 of the URL); values are raw image bytes. Actor-isolated so all file
+/// (SHA-256 of the request identity); values are raw image bytes. Actor-isolated so all file
 /// I/O is serialized off the main thread.
 actor ImageDiskCache {
     private let directory: URL
@@ -122,10 +120,10 @@ final class ImageCache: @unchecked Sendable {
     static let maximumImageBytes = 32 * 1024 * 1024
     static let maximumImagePixels: UInt64 = 100_000_000
 
-    private let memory = NSCache<NSURL, UIImage>()
+    private let memory = NSCache<NSString, UIImage>()
     private let disk: ImageDiskCache
     private let destinationPolicy: HostDestinationPolicy
-    private let fetch: @Sendable (URL) async throws -> ImageFetchOutcome
+    private let fetch: @Sendable (URLRequest) async throws -> ImageFetchOutcome
     let reporter: any ImageLoadReporting
     /// Monotonic seconds, injected so a report's duration is testable.
     private let uptime: @Sendable () -> TimeInterval
@@ -169,16 +167,19 @@ final class ImageCache: @unchecked Sendable {
         let guardedFetcher = sessionFetcher ?? Self.makeSessionFetcher()
         if let fetcher {
             // The raw-bytes test seam carries no response headers, so nothing it returns is a hit.
-            self.fetch = { ImageFetchOutcome(data: try await fetcher($0), cacheHit: false) }
+            self.fetch = { request in
+                guard let url = request.url else { throw ImageFetchError.invalidResponse }
+                return ImageFetchOutcome(data: try await fetcher(url), cacheHit: false)
+            }
         } else {
-            self.fetch = { url in
-                let result = try await guardedFetcher.fetch(URLRequest(url: url))
+            self.fetch = { request in
+                let result = try await guardedFetcher.fetch(request)
                 guard result.resourceFetchType != .localCache,
                       let peer = result.connectedPeerAddress,
                       HostIPAddress.isPublic(peer) else {
                     throw ImageFetchError.destinationRefused
                 }
-                guard let http = result.response as? HTTPURLResponse, http.url == url else {
+                guard let http = result.response as? HTTPURLResponse, http.url == request.url else {
                     throw ImageFetchError.invalidResponse
                 }
                 if http.statusCode == 429 || http.statusCode == 503 {
@@ -211,31 +212,38 @@ final class ImageCache: @unchecked Sendable {
         base * pow(2.0, Double(attempt))
     }
 
-    /// Stable disk key for a URL.
-    static func key(for url: URL) -> String {
-        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+    /// One identity for every cache tier and rendered task; files ignore page policy.
+    static func identity(for url: URL, pagePolicy: PageImagePolicy? = nil) -> String {
+        guard !url.isFileURL, let pagePolicy else { return url.absoluteString }
+        return pagePolicy.cacheIdentity(for: url)
+    }
+
+    static func key(for url: URL, pagePolicy: PageImagePolicy? = nil) -> String {
+        let digest = SHA256.hash(data: Data(identity(for: url, pagePolicy: pagePolicy).utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
     /// Memory-only peek — non-blocking; returns a decoded image if already resident.
-    func image(for url: URL) -> UIImage? {
-        memory.object(forKey: url as NSURL)
+    func image(for url: URL, pagePolicy: PageImagePolicy? = nil) -> UIImage? {
+        memory.object(forKey: Self.identity(for: url, pagePolicy: pagePolicy) as NSString)
     }
 
     /// Full resolve: memory → disk → network, populating the faster tiers.
     /// - Parameter reportTarget: the Source this load is for, when it wants image-load
     ///   reports. Only network retrievals of a URL the target covers are reported.
-    func loadImage(for url: URL, reportTarget: ImageLoadReportTarget? = nil) async -> UIImage? {
-        if let img = memory.object(forKey: url as NSURL) { return img }
+    func loadImage(for url: URL, reportTarget: ImageLoadReportTarget? = nil,
+                   pagePolicy: PageImagePolicy? = nil) async -> UIImage? {
+        let identity = Self.identity(for: url, pagePolicy: pagePolicy) as NSString
+        if let img = memory.object(forKey: identity) { return img }
         if url.isFileURL {
             guard let data = try? Data(contentsOf: url), Self.withinPixelLimit(data),
                   let img = decode(data) else { return nil }
-            memory.setObject(img, forKey: url as NSURL, cost: data.count)
+            memory.setObject(img, forKey: identity, cost: data.count)
             return img
         }
-        let key = Self.key(for: url)
+        let key = Self.key(for: url, pagePolicy: pagePolicy)
         if let data = await disk.data(for: key), Self.withinPixelLimit(data), let img = decode(data) {
-            memory.setObject(img, forKey: url as NSURL, cost: data.count)
+            memory.setObject(img, forKey: identity, cost: data.count)
             return img
         }
         guard (try? await destinationPolicy.validate(url)) != nil else {
@@ -244,16 +252,17 @@ final class ImageCache: @unchecked Sendable {
 #endif
             return nil
         }
+        let request = Self.pageRequest(for: url, policy: pagePolicy)
         let reportTarget = reportTarget.flatMap { $0.covers(url) ? $0 : nil }
         var attempt = 0
         while true {
             let started = uptime()
             do {
-                let outcome = try await fetch(url)
+                let outcome = try await fetch(request)
                 // Reported before decoding: `success` is the retrieval, not the image.
                 report(url, to: reportTarget, outcome: outcome, started: started)
                 guard Self.withinPixelLimit(outcome.data), let img = decode(outcome.data) else { return nil }
-                memory.setObject(img, forKey: url as NSURL, cost: outcome.data.count)
+                memory.setObject(img, forKey: identity, cost: outcome.data.count)
                 await disk.store(outcome.data, for: key)
                 return img
             } catch ImageFetchError.rateLimited where attempt < maxImageRetries {
@@ -267,6 +276,15 @@ final class ImageCache: @unchecked Sendable {
                 return nil
             }
         }
+    }
+
+    private static func pageRequest(for url: URL, policy: PageImagePolicy?) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpShouldHandleCookies = false
+        if let referer = policy?.referer(for: url) {
+            request.setValue(referer, forHTTPHeaderField: "Referer")
+        }
+        return request
     }
 
     /// The production transport: cookieless, redirects refused, byte-capped while streaming.
@@ -309,23 +327,23 @@ final class ImageCache: @unchecked Sendable {
     }
 
     func prefetch(_ urls: [URL], maxConcurrent: Int? = nil,
-                  reportTarget: ImageLoadReportTarget? = nil) {
+                  reportTarget: ImageLoadReportTarget? = nil, pagePolicy: PageImagePolicy? = nil) {
         Task.detached(priority: .utility) { [self] in
-            await prefetchAwaitable(urls, maxConcurrent: maxConcurrent, reportTarget: reportTarget)
+            await prefetchAwaitable(urls, maxConcurrent: maxConcurrent, reportTarget: reportTarget, pagePolicy: pagePolicy)
         }
     }
 
     /// Awaitable form of `prefetch` (used by tests). `maxConcurrent` nil → default width.
     func prefetchAwaitable(_ urls: [URL], maxConcurrent: Int? = nil,
-                           reportTarget: ImageLoadReportTarget? = nil) async {
+                           reportTarget: ImageLoadReportTarget? = nil, pagePolicy: PageImagePolicy? = nil) async {
         let width = max(1, maxConcurrent ?? maxConcurrentPrefetch)
         await withTaskGroup(of: Void.self) { group in
             var iterator = urls.makeIterator()
             func addNext() {
                 guard let url = iterator.next() else { return }
                 group.addTask { [self] in
-                    if memory.object(forKey: url as NSURL) != nil { return }
-                    _ = await loadImage(for: url, reportTarget: reportTarget)
+                    if image(for: url, pagePolicy: pagePolicy) != nil { return }
+                    _ = await loadImage(for: url, reportTarget: reportTarget, pagePolicy: pagePolicy)
                 }
             }
             for _ in 0..<width { addNext() }

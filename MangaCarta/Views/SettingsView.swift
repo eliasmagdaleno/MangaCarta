@@ -495,10 +495,29 @@ private struct RepositorySettingsSection: View {
             VStack(spacing: 16) {
                 let title = item.asksForAge ? "Confirm your age"
                     : (item.acknowledgement.classification != .none ? "Adult Source"
-                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins" : "Image-load reports"))
+                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins"
+                            : (item.acknowledgement.imageReferer != nil ? "Image Referer" : "Image-load reports")))
                 Text(title).font(.title2.weight(.semibold))
-                Text(RepositorySettingsViewModel.ageConfirmationCopy(for: item.acknowledgement,
-                                                                     asksForAge: item.asksForAge))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(RepositorySettingsViewModel.ageConfirmationCopy(for: item.acknowledgement,
+                            asksForAge: item.asksForAge, includeRefererAddresses: false))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let referer = item.acknowledgement.imageReferer {
+                            Text("Website address: \(referer.origin)/.")
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Image hosts:")
+                            ForEach(referer.destinations, id: \.self) { origin in
+                                Text(origin)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("repositorySettings.refererHost.\(origin)")
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .clipped()
+                .accessibilityIdentifier("repositorySettings.acknowledgementContent")
                 if item.asksForAge {
                     Button("I am 18 or over") { model.answerAgeGate(true) }
                         .buttonStyle(SealFillButtonStyle())
@@ -512,7 +531,7 @@ private struct RepositorySettingsSection: View {
                     .font(.subheadline)
                     .foregroundStyle(Ink.secondary)
                     .frame(minHeight: 44)
-            }.padding(24).presentationDetents([.medium])
+            }.padding(24).presentationDetents([.large])
         }
         .alert("Reconnect previous library data?",
                isPresented: Binding(get: { model.pendingMigration != nil },

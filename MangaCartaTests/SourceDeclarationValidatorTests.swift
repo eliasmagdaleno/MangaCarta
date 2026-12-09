@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 6))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 5))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 6))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -696,7 +696,8 @@ final class SourceDeclarationValidatorTests: XCTestCase {
                                    HostAPIVersion(major: 1, minor: 2),
                                    HostAPIVersion(major: 1, minor: 3),
                                    HostAPIVersion(major: 1, minor: 4),
-                                   HostAPIVersion(major: 1, minor: 5)])
+                                   HostAPIVersion(major: 1, minor: 5),
+                                   HostAPIVersion(major: 1, minor: 6)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {
@@ -984,5 +985,143 @@ final class SourceDeclarationValidatorTests: XCTestCase {
 
         let updated = try accepted(next)
         XCTAssertNil(SourceDeclarationValidator.validateUpdate(from: previous, to: updated))
+    }
+}
+
+extension SourceDeclarationValidatorTests {
+    private func refererDeclaration(origin: Any = "https://example.test",
+                                    destinations: Any = ["https://cdn.example.test"]) -> [String: Any] {
+        var raw = baseDeclaration()
+        raw["hostAPI"] = ["minimum": "1.6", "maximumExclusive": "2.0"]
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["imageReferer"] = ["origin": origin, "destinations": destinations]
+        raw["network"] = network
+        return raw
+    }
+
+    func testImageRefererCanonicalizesOriginAndDestinations() throws {
+        let policy = try XCTUnwrap(accepted(refererDeclaration(origin: "HTTPS://EXAMPLE.TEST:443/",
+                                      destinations: ["https://CDN.example.test:443/"])).network.imageReferer)
+        XCTAssertEqual(policy.origin, "https://example.test")
+        XCTAssertEqual(policy.destinations, ["https://cdn.example.test"])
+        XCTAssertNil(try accepted(baseDeclaration()).network.imageReferer)
+    }
+
+    func testImageRefererRejectsInvalidAuthorityAndRawInput() throws {
+        for origin in ["http://example.test", "https://example.test/path", "https://example.test?x=1",
+                       "https://example.test#secret", "https://user@example.test", "https://example.test\n",
+                       " https://example.test", "https://exa\tmple.test", "https://example.test/%0a",
+                       "https://%65xample.test", "https://example.test\\evil", "https://other.test",
+                       "https://sub.example.test", "https://*.example.test", "https://example.test:444"] {
+            _ = try rejected(refererDeclaration(origin: origin))
+        }
+        _ = try rejected(refererDeclaration(origin: 7))
+    }
+
+    func testImageRefererRejectsInvalidDestinationsAndUnknownKeys() throws {
+        let invalidDestinations: [Any] = [[String](), ["https://other.test"], ["https://sub.cdn.example.test"],
+                                  ["https://*.example.test"], ["https://cdn.example.test/path"],
+                                  ["https://cdn.example.test?x"], ["https://cdn.example.test\r"],
+                                  ["https://cdn.example.test", "https://cdn.example.test:443"], [7], "all"]
+        for destinations in invalidDestinations {
+            _ = try rejected(refererDeclaration(destinations: destinations))
+        }
+        var raw = refererDeclaration()
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["imageReferer"] = ["origin": "https://example.test", "destinations": ["https://cdn.example.test"], "headers": [:]]
+        raw["network"] = network
+        XCTAssertEqual(try rejected(raw), .unknownKey(path: "network.imageReferer", key: "headers"))
+        network["imageReferer"] = true
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererRequiresExplicitMinimumAndSelected16AndRejectsOpenAssets() throws {
+        var raw = refererDeclaration()
+        raw["hostAPI"] = ["minimum": "1.0", "maximumExclusive": "2.0"]
+        _ = try rejected(raw)
+        raw = refererDeclaration()
+        _ = try rejected(raw, hostAPI: HostAPISupport(installedVersions: [HostAPIVersion(major: 1, minor: 5)]))
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["openAssetOrigins"] = true
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererUsesBrowserOriginsAndExactAssetWildcardCoverage() throws {
+        var raw = refererDeclaration(origin: "https://browser.test", destinations: ["https://a.images.test:8443"])
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["browserOrigins"] = ["https://browser.test"]
+        network["assetOrigins"] = ["https://*.images.test:8443"]
+        raw["network"] = network
+        XCTAssertEqual(try accepted(raw).network.imageReferer?.destinations, ["https://a.images.test:8443"])
+        network["imageReferer"] = ["origin": "https://browser.test", "destinations": ["https://a.b.images.test:8443"]]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+}
+
+extension SourceDeclarationValidatorTests {
+    func testImageRefererRejectsOverflowingRawOriginPort() throws {
+        _ = try rejected(refererDeclaration(origin: "https://example.test:999999999999999999999999999999999999"))
+    }
+
+    func testImageRefererRejectsOverflowingRawDestinationPort() throws {
+        _ = try rejected(refererDeclaration(destinations: ["https://cdn.example.test:999999999999999999999999999999999999"]))
+    }
+
+    func testImageRefererRejectsMalformedIPv6BeforeItBecomesAuthority() throws {
+        let malformed = "https://[gggg::]"
+        var raw = refererDeclaration(origin: malformed)
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [malformed]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererAcceptsExactPublicIPv6Origin() throws {
+        let origin = "https://[2606:4700:4700::1111]"
+        var raw = refererDeclaration(origin: origin + ":443/")
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [origin]
+        raw["network"] = network
+        XCTAssertEqual(try accepted(raw).network.imageReferer?.origin, origin)
+    }
+
+    func testImageRefererBoundsDistinctDestinationsBeforeNormalizing() throws {
+        let hosts = (1...33).map { "https://img\($0).example.test" }
+        var raw = refererDeclaration(destinations: Array(hosts.prefix(32)))
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["assetOrigins"] = ["https://*.example.test"]
+        raw["network"] = network
+        XCTAssertEqual(try accepted(raw).network.imageReferer?.destinations.count, 32)
+        network["imageReferer"] = ["origin": "https://example.test", "destinations": hosts]
+        raw["network"] = network
+        _ = try rejected(raw)
+    }
+
+    func testImageRefererBoundsRawOriginBytes() throws {
+        let origin = "https://" + String(repeating: "a", count: 2048) + ".test"
+        var raw = refererDeclaration(origin: origin)
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["httpOrigins"] = [origin]
+        raw["network"] = network
+        _ = try rejected(raw)
+
+        // A zero-padded port is a valid origin spelling whose normalized host/port
+        // stay small. Unlike the oversized DNS label above, it reaches this policy's bound.
+        let short = "https://example.test:" + String(repeating: "0", count: 128) + "443"
+        XCTAssertEqual(try accepted(refererDeclaration(origin: short)).network.imageReferer?.origin,
+                       "https://example.test")
+        let oversized = "https://example.test:" + String(repeating: "0", count: 2048) + "443"
+        XCTAssertEqual(URLComponents(string: oversized)?.port, 443)
+        XCTAssertGreaterThan(oversized.utf8.count, 2048)
+        guard case .invalidImageReferer = try rejected(refererDeclaration(origin: oversized)) else {
+            return XCTFail("the policy's raw byte bound must reject a normalizable origin")
+        }
+        let destination = "https://cdn.example.test:" + String(repeating: "0", count: 2048) + "443"
+        guard case .invalidImageReferer = try rejected(refererDeclaration(destinations: [destination])) else {
+            return XCTFail("the same raw byte bound must guard destinations")
+        }
     }
 }

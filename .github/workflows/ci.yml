@@ -308,6 +308,7 @@ jobs:
             -only-testing:MangaCartaUITests/UpdatesUITests \
             -only-testing:MangaCartaUITests/SourcePreferenceUITests \
             -only-testing:MangaCartaUITests/RepositorySettingsUITests \
+            -only-testing:MangaCartaUITests/ImageRefererReaderUITests \
             -only-testing:MangaCartaUITests/LocalImportUITests \
             -only-testing:MangaCartaUITests/LocalMatchingUITests \
             -only-testing:MangaCartaUITests/LocalPDFReaderUITests \

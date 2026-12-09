@@ -143,3 +143,143 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(repositoryName.waitForNonExistence(timeout: 5))
     }
 }
+
+extension RepositorySettingsUITests {
+    func testRefererDisclosureNamesWebsiteAndImageHostAndDeclineLeavesSourceUninstalled() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-referer"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let field = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("https://fixture.invalid/index.json")
+        app.buttons["repositorySettings.add"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        let install = app.buttons["repositorySettings.install.referer"]
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+        install.tap()
+        XCTAssertTrue(app.staticTexts["Image Referer"].waitForExistence(timeout: 5))
+        let disclosure = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "No chapter address or cookies")).firstMatch
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Website address: https://fixture.invalid/."].exists)
+        XCTAssertTrue(app.staticTexts["https://images.fixture.invalid"].exists)
+        XCTAssertFalse(app.buttons["repositorySettings.confirmAge"].exists)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Image Referer install disclosure"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["The Source was not installed or updated."].waitForExistence(timeout: 5))
+        XCTAssertTrue(install.exists)
+        install.tap()
+        XCTAssertTrue(app.buttons["repositorySettings.continueInstall"].waitForExistence(timeout: 5))
+        app.buttons["repositorySettings.continueInstall"].tap()
+        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+    }
+}
+
+extension RepositorySettingsUITests {
+    func testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-referer-long",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let field = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        revealSettingsControl(field, in: app)
+        field.tap()
+        field.typeText("https://fixture.invalid/index.json")
+        let addRepository = app.buttons["repositorySettings.add"]
+        revealSettingsControl(addRepository, in: app)
+        addRepository.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        let install = app.buttons["repositorySettings.install.referer-long"]
+        revealSettingsControl(install, in: app)
+        install.tap()
+        let accept = app.buttons["repositorySettings.confirmAge"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        XCTAssertTrue(accept.isHittable)
+        let content = app.scrollViews["repositorySettings.acknowledgementContent"]
+        XCTAssertTrue(content.waitForExistence(timeout: 5))
+        let first = app.staticTexts["repositorySettings.refererHost.https://img01.fixture.invalid"]
+        let last = app.staticTexts["repositorySettings.refererHost.https://img32.fixture.invalid"]
+        revealHost(first, in: content)
+        XCTAssertEqual(first.label, "https://img01.fixture.invalid")
+        attachDisclosure(app, name: "Referer-combined-AX5-first-host")
+        try auditDisclosure(app)
+        revealHost(last, in: content)
+        XCTAssertEqual(last.label, "https://img32.fixture.invalid")
+        XCTAssertTrue(accept.isHittable)
+        XCTAssertTrue(app.buttons["Cancel"].isHittable)
+        attachDisclosure(app, name: "Referer-combined-AX5-last-host")
+        try auditDisclosure(app)
+        XCTAssertTrue(app.buttons["Cancel"].isHittable)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(content.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["The install was cancelled. Nothing was added."].waitForExistence(timeout: 5))
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Uninstall"].exists)
+        revealSettingsControl(install, in: app)
+        install.tap()
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        XCTAssertTrue(accept.isHittable)
+        accept.tap()
+        XCTAssertTrue(install.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+    }
+
+    private func auditDisclosure(_ app: XCUIApplication) throws {
+        // Dynamic Type changes scroll geometry. Keep pixel/frame checks on the stable
+        // layout, then run Dynamic Type separately, preserving every audit type.
+        let stable = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
+        XCTAssertEqual(stable.union(.dynamicType), .all)
+        try app.performAccessibilityAudit(for: stable)
+        try app.performAccessibilityAudit(for: .dynamicType)
+    }
+
+    /// Small, direction-aware drags avoid overshooting AX5 controls and then swiping
+    /// forever at the bottom of Settings before the disclosure is ever opened.
+    private func revealSettingsControl(_ control: XCUIElement, in app: XCUIApplication) {
+        func visible() -> Bool {
+            control.exists && control.isHittable
+                && control.frame.minY >= app.navigationBars.firstMatch.frame.maxY
+                && control.frame.maxY <= app.tabBars.firstMatch.frame.minY
+        }
+        for _ in 0..<60 where !visible() {
+            let needsDown = control.frame.minY < app.navigationBars.firstMatch.frame.maxY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.4 : 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.65 : 0.45))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(visible(), "The Settings control must be fully exposed before disclosure setup continues")
+    }
+
+    private func revealHost(_ host: XCUIElement, in scroll: XCUIElement) {
+        func contained() -> Bool {
+            host.exists && host.isHittable && host.frame.minY >= scroll.frame.minY && host.frame.maxY <= scroll.frame.maxY
+        }
+        for _ in 0..<60 where !contained() {
+            let above = host.frame.minY < scroll.frame.minY
+            let fraction = min(0.7, max(0.22, abs(host.frame.midY - scroll.frame.midY) / scroll.frame.height))
+            let startY = above ? 0.15 : 0.85
+            let endY = startY + (above ? fraction : -fraction)
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: startY))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: endY))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(contained(), "The exact destination must be readable within the disclosure viewport")
+    }
+
+    private func attachDisclosure(_ app: XCUIApplication, name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + "-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+}
