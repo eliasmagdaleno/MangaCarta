@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The title refers to an external file. The test swaps SECRET_FILE_URL for a real file URL. -->
+<!DOCTYPE feed [<!ENTITY leak SYSTEM "SECRET_FILE_URL">]>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>before&leak;after</title>
+</feed>

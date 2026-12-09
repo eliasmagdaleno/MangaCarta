@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Three PSE links that give no usable page count: absent, not a number, and zero. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns">
+  <title>No usable counts</title>
+  <entry>
+    <title>Count absent</title>
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/opds/book/1/pages/{pageNumber}"/>
+  </entry>
+  <entry>
+    <title>Count not a number</title>
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/opds/book/2/pages/{pageNumber}" pse:count="many"/>
+  </entry>
+  <entry>
+    <title>Count zero</title>
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/opds/book/3/pages/{pageNumber}" pse:count="0"/>
+  </entry>
+</feed>

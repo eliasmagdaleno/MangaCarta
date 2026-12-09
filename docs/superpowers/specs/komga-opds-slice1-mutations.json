@@ -1,0 +1,256 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "P1",
+      "description": "accept a feed root outside the Atom namespace",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "let element = namespaceURI == Self.atom ? name : \"\"",
+      "new": "let element = name",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P2",
+      "description": "look the PSE count up by the literal pse: prefix",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "prefixes[String(parts[0])]?.last == Self.pse else",
+      "new": "parts[0] == \"pse\" else",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P3",
+      "description": "a book with a PSE link but no usable count is streamable",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "(stream?.count ?? 0) > 0",
+      "new": "stream != nil",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P4",
+      "description": "ignore a parse failure and return what was read",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "guard parser.parse(), let feed = delegate.feed else {",
+      "new": "_ = parser.parse()\n        guard let feed = delegate.feed else {",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P5",
+      "description": "entry links land in the feed's links",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "entry?.links.append(link)",
+      "new": "links.append(link)",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P6",
+      "description": "keep only the last piece of split text",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "buffer += string",
+      "new": "buffer = string",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P7",
+      "description": "allow external entities to resolve",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "shouldResolveExternalEntities = false",
+      "new": "shouldResolveExternalEntities = true",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ],
+      "equivalent": "XMLParser's default externalEntityResolvingPolicy still refuses to load the file; the flag is a second guard"
+    },
+    {
+      "id": "P8",
+      "description": "drop books without a PSE link",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "if path.count == 2, path.last == \"entry\", let finished = entry {",
+      "new": "if path.count == 2, path.last == \"entry\", let finished = entry, finished.stream != nil {",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P9",
+      "description": "accept internal entity declarations",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "name: String, value: String?) {\n        refuse(parser)",
+      "new": "name: String, value: String?) {",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P10",
+      "description": "no depth cap",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "guard path.count <= OPDSFeedParser.maximumDepth else { return refuse(parser) }",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P11",
+      "description": "no size cap",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "guard data.count <= maximumBytes else { throw OPDSFeedError.notOPDS }",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P12",
+      "description": "treat a same-named element in another namespace as Atom below the root",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "path.append(element)",
+      "new": "path.append(path.isEmpty ? element : name)",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P13",
+      "description": "ignore prefix scope and use the first binding seen",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "prefixes[String(parts[0])]?.last",
+      "new": "prefixes[String(parts[0])]?.first",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "I1",
+      "description": "split on the last separator",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "let parts = rawValue.split(separator: \"|\", maxSplits: 1, omittingEmptySubsequences: false)\n        guard parts.count == 2, let serverID",
+      "new": "let cut = rawValue.lastIndex(of: \"|\") ?? rawValue.startIndex\n        let parts = [rawValue[..<cut], rawValue[cut...].dropFirst()]\n        guard parts.count == 2, let serverID",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I2",
+      "description": "series id keeps the Kavita key",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "relative(href, to: serverOrigin, hiding: pathKey)",
+      "new": "relative(href, to: serverOrigin, hiding: nil)",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I3",
+      "description": "UUID not lowercased",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "serverID.uuidString.lowercased()",
+      "new": "serverID.uuidString",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I4",
+      "description": "keep the absolute URL",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "path = href[end...]",
+      "new": "path = href[...]",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I5",
+      "description": "drop the query",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "path = path.prefix { $0 != \"#\" }",
+      "new": "path = path.prefix { $0 != \"#\" && $0 != \"?\" }",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I6",
+      "description": "accept any origin",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "sameOrigin(url, origin) else",
+      "new": "url.host != nil else",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I7",
+      "description": "accept a zero count when building an id",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "guard count > 0,\n",
+      "new": "guard count >= 0,\n",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I8",
+      "description": "chapter template keeps the Kavita key",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "relative(hrefTemplate, to: serverOrigin, hiding: pathKey)",
+      "new": "relative(hrefTemplate, to: serverOrigin, hiding: nil)",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I9",
+      "description": "accept a zero count when reading an id",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "let count = Int(parts[0]), count > 0,",
+      "new": "let count = Int(parts[0]), count >= 0,",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I10",
+      "description": "accept a scheme-relative path",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "path.hasPrefix(\"/\") && !path.hasPrefix(\"//\")",
+      "new": "path.hasPrefix(\"/\")",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I11",
+      "description": "ignore the port when comparing origins",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "\n            && port(lhs) == port(rhs)",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I12",
+      "description": "take the scheme separator from a relative href's query",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "if !href.hasPrefix(\"/\"), let separator",
+      "new": "if let separator",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    }
+  ]
+}
