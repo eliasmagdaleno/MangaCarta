@@ -4,6 +4,25 @@ Date: 2026-12-09 ~12:10 PST. This is the one live handoff. It supersedes `archiv
 everything still open there is carried below. Recheck GitHub, Orca and `df -h /` before acting. The coordinator keeps its
 own, more detailed checkpoint at `.remember/remember.md` in the main checkout (git-ignored).
 
+## Update 2026-12-09 14:15 — read this first
+
+Where this section and the text below disagree, this section is right.
+
+- **The coordinator is now `ctx_ababd13ebea0`** (Claude, started 14:10). It replaced `ctx_d9d9d5f87529`, whose context was full. Same task,
+  run, workspace and mail terminal. Use the new id in the commands below.
+- **Merged at the owner's word:** #480 Hermetic UI cap of 90 minutes (`f8f0493`), #481 repository format 2 plan (`ed23ee1`), #482 this
+  handoff (`e3d6d52`), #483 `reader_opened` once per chapter (`08b4cf1`). Queue items 1 and 2 are done, and the format 2 plan in item 5 is written.
+- **Remote branches** of #479, #481 and #483 are deleted.
+- **Possible flake, not checked on `main`:** one Updates screen UI test failed once during #483's local runs, then passed 5 of 5 alone and
+  in the next full run.
+- **Format 2, all three approved** ("yes to all three"):
+  1. The index carries a signed, increasing sequence number. Needed before slice 1 merges.
+  2. A manual update that changes a Source's adult class shows the age sheet, for today's unsigned repositories too. Needed before slice 3.
+  3. The live index switches to format 2 only once every device the owner supports has a build with all four slices.
+- **MangaGoku:** the three extra hosts are in the engine (`2c1ad9e`, unpublished) and the app tests (`65bcb3a`). Its worker `ctx_ab45814e4bd0` was
+  stopped with the old coordinator while idle. The new coordinator was told to start a fresh one, which gets the build lease next.
+- **Disk:** 24 GiB free at 14:09. The owner approved deleting one stale simulator copy, `70CC58F0`, and said to **keep the other copies**.
+
 ## First things to check
 
 1. **Disk: 4.3 GiB free at 12:05**, while `ctx_c4a7ccb76866` was running UI tests. The coordinator was told to pause builds
