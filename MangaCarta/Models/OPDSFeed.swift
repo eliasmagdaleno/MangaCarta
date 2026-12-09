@@ -7,6 +7,12 @@ struct OPDSLink: Equatable, Sendable {
     let type: String?
     let href: String
     let title: String?
+
+    /// Whether the media type carries this parameter, as in `application/atom+xml;type=entry`.
+    func hasTypeParameter(_ parameter: String) -> Bool {
+        (type ?? "").lowercased().split(separator: ";").dropFirst()
+            .contains { $0.trimmingCharacters(in: .whitespaces) == parameter }
+    }
 }
 
 /// An OPDS Page Streaming Extension link: one URL template for every page of a book.
@@ -32,6 +38,22 @@ struct OPDSEntry: Equatable, Sendable {
 
     /// A book can be read only when it has a PSE link **with** a usable page count.
     var isStreamable: Bool { (stream?.count ?? 0) > 0 }
+
+    /// Where to fetch this book's stream link when its series feed leaves it out. Suwayomi does
+    /// that by default, and links each book to a one-entry feed that has it. Only a link whose
+    /// type says `type=entry` counts: a plain `subsection` link leads to a folder or a series.
+    var detailHref: String? {
+        guard stream == nil else { return nil }
+        return links.first { $0.rel == "subsection" && $0.hasTypeParameter("type=entry") }?.href
+    }
+
+    /// This book with the stream link from its detail feed. Unchanged when that feed has none, or
+    /// has more than one book and so cannot say which is this one.
+    func adoptingStream(from detail: OPDSFeed) -> OPDSEntry {
+        guard stream == nil, detail.entries.count == 1, let found = detail.entries[0].stream else { return self }
+        return OPDSEntry(id: id, title: title, summary: summary, authors: authors,
+                         categories: categories, links: links, stream: found)
+    }
 }
 
 struct OPDSFeed: Equatable, Sendable {

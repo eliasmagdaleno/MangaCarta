@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dc="http://purl.org/dc/terms/" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <id>urn:suwayomi:feed:series:2:chapters:en:page1:sort_number_desc:filter_all</id>
+  <title>Pebbles Chapters</title>
+  <icon>/api/v1/manga/2/thumbnail</icon>
+  <updated>2026-12-09T20:13:47Z</updated>
+  <author>
+    <name>Suwayomi</name>
+    <uri>https://suwayomi.org/</uri>
+  </author>
+  <link rel="http://opds-spec.org/image" href="/api/v1/manga/2/thumbnail" type="image/jpeg" />
+  <link rel="http://opds-spec.org/image/thumbnail" href="/api/v1/manga/2/thumbnail" type="image/jpeg" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?sort=number_asc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Oldest First" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Sort Order" opds:activeFacet="false" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?sort=number_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Newest First" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Sort Order" opds:activeFacet="true" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?sort=date_asc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Date ascending" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Sort Order" opds:activeFacet="false" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?sort=date_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Date descending" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Sort Order" opds:activeFacet="false" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?filter=all&amp;sort=number_desc&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All Chapters" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Filter by Read Status" opds:activeFacet="true" xmlns:thr="http://purl.org/syndication/thread/1.0" thr:count="12" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?filter=unread&amp;sort=number_desc&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Unread" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Filter by Read Status" opds:activeFacet="false" xmlns:thr="http://purl.org/syndication/thread/1.0" thr:count="12" />
+  <link rel="http://opds-spec.org/facet" href="/api/opds/v1.2/series/2/chapters?filter=read&amp;sort=number_desc&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Read" xmlns:opds="http://opds-spec.org/2010/catalog" opds:facetGroup="Filter by Read Status" opds:activeFacet="false" xmlns:thr="http://purl.org/syndication/thread/1.0" thr:count="0" />
+  <link rel="self" href="/api/opds/v1.2/series/2/chapters?pageNumber=1&amp;sort=number_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Current Feed" />
+  <link rel="start" href="/api/opds/v1.2?lang=en" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Catalog Root" />
+  <link rel="search" href="/api/opds/v1.2/search?lang=en" type="application/opensearchdescription+xml" title="Search Catalog" />
+  <link rel="first" href="/api/opds/v1.2/series/2/chapters?pageNumber=1&amp;sort=number_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="First Page" />
+  <link rel="next" href="/api/opds/v1.2/series/2/chapters?pageNumber=2&amp;sort=number_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Next Page" />
+  <link rel="last" href="/api/opds/v1.2/series/2/chapters?pageNumber=2&amp;sort=number_desc&amp;filter=all&amp;lang=en" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Last Page" />
+  <entry>
+    <id>urn:suwayomi:chapter:15</id>
+    <title>⭕  v12</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v12| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/12/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:14</id>
+    <title>⭕  v11</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v11| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/11/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:13</id>
+    <title>⭕  v10</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v10| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/10/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:12</id>
+    <title>⭕  v09</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v09| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/9/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:11</id>
+    <title>⭕  v08</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v08| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/8/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:10</id>
+    <title>⭕  v07</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v07| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/7/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:9</id>
+    <title>⭕  v06</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v06| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/6/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:8</id>
+    <title>⭕  v05</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v05| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/5/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:7</id>
+    <title>⭕  v04</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v04| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/4/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+  <entry>
+    <id>urn:suwayomi:chapter:6</id>
+    <title>⭕  v03</title>
+    <updated>2026-12-09T20:13:08Z</updated>
+    <summary type="text">Series: Pebbles | v03| Progress: 0 of 1</summary>
+    <link rel="subsection" href="/api/opds/v1.2/series/2/chapter/3/metadata?lang=en" type="application/atom+xml;type=entry;profile=opds-catalog" title="View Chapter Details &amp; Get Pages" />
+  </entry>
+</feed>

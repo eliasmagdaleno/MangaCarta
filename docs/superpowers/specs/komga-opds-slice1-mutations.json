@@ -133,6 +133,36 @@
       ]
     },
     {
+      "id": "P14",
+      "description": "any subsection link counts as a book's detail feed",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "$0.rel == \"subsection\" && $0.hasTypeParameter(\"type=entry\")",
+      "new": "$0.rel == \"subsection\"",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P15",
+      "description": "adopt a stream from a feed of several books",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "detail.entries.count == 1, let found",
+      "new": "!detail.entries.isEmpty, let found",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
+      "id": "P16",
+      "description": "offer a detail feed for a book that already streams",
+      "file": "MangaCarta/Models/OPDSFeed.swift",
+      "old": "        guard stream == nil else { return nil }\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/OPDSFeedParserTests"
+      ]
+    },
+    {
       "id": "I1",
       "description": "split on the last separator",
       "file": "MangaCarta/Models/ServerSourceIDs.swift",

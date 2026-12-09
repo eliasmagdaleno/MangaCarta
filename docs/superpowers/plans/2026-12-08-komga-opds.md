@@ -28,6 +28,21 @@ spec's line numbers were taken at `34c2257` and several have moved; use the ones
 
 ADR-0029 is still Proposed. These answers do not accept it.
 
+### What the recordings changed (2026-12-09)
+
+The observations are in each fixture directory's `README.md`. These four contradict the spec or
+this plan, and slice 2 has to settle the last three:
+
+1. **Suwayomi's default series feed has no stream links.** Each book links to a one-entry feed that
+   has it. `OPDSEntry.detailHref` and `adoptingStream(from:)` are the approved adapter. Fetching
+   the detail feed is slice 2's job.
+2. **Komga's root has no `sort/new` link**, so AC 1 is tested without one. The spec's `newTitles`
+   and `homeFeedCapabilities` (§3.3) rely on that link and would be empty on Komga.
+3. **Komga and Kavita mark series links `kind=navigation`**, the same as folders. The spec's rule
+   for what counts as a series (§3.2) cannot use the link type alone.
+4. **Kavita's cover URLs contain the key.** The spec stores covers as absolute URLs in
+   `Manga.coverURL` (§3.2), which would write the key into Library and History.
+
 ## Scope
 
 **In (spec §9 slice 1):** `OPDSFeed`, `OPDSEntry`, `OPDSLink`, `OPDSFeedParser`, `ServerMangaID`,

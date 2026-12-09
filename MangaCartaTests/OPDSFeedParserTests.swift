@@ -18,6 +18,120 @@ enum OPDSFixture {
 @Suite struct OPDSFeedParserTests {
     private static let atom = "xmlns=\"http://www.w3.org/2005/Atom\""
 
+    // MARK: Recorded servers
+
+    @Test func parsesKomgaRootCatalog() throws {
+        let feed = try OPDSFixture.feed("komga/root.xml")
+        #expect(feed.title == "Komga OPDS catalog")
+        #expect(feed.links.map(\.rel) == ["self", "start", "search", "alternate"])
+        #expect(feed.link(rel: "search")?.href == "http://127.0.0.1:25600/opds/v1.2/search")
+        #expect(feed.entries.map(\.title) == [
+            "Keep Reading", "On Deck", "All series", "Latest series", "Latest books", "All libraries",
+            "All collections", "All read lists", "All publishers",
+        ])
+        // Komga 1.30.3 offers "Latest series" as a navigation entry, not as a `sort/new` link.
+        #expect(feed.link(rel: "http://opds-spec.org/sort/new") == nil)
+        #expect(feed.entries[3].links == [OPDSLink(
+            rel: "subsection", type: "application/atom+xml;profile=opds-catalog;kind=navigation",
+            href: "http://127.0.0.1:25600/opds/v1.2/series/latest", title: nil)])
+    }
+
+    @Test func parsesPSEStreamLinks() throws {
+        let feed = try OPDSFixture.feed("komga/series.xml")
+        #expect(feed.title == "Paper Lanterns")
+        #expect(feed.entries.map(\.title) == ["Lantern 1", "Lantern 2", "Lantern Notes"])
+        #expect(feed.entries.map(\.stream) == [
+            OPDSStreamLink(hrefTemplate: "http://127.0.0.1:25600/opds/v1.2/books/0SFW2MTKTSZR8/pages/{pageNumber}", count: 3),
+            OPDSStreamLink(hrefTemplate: "http://127.0.0.1:25600/opds/v1.2/books/0SFW2MTKPSV2Q/pages/{pageNumber}", count: 4),
+            nil,
+        ])
+        #expect(feed.entries.map(\.isStreamable) == [true, true, false])
+        #expect(feed.entries.map { $0.links.count } == [3, 3, 3])
+        #expect(feed.entries[0].summary == "cbz - 1.1 KiB<br/><br/>Original test pages & nothing else.")
+        #expect(feed.entries[0].authors == ["MangaCarta Fixtures"])
+    }
+
+    @Test func parsesKomgaPagination() throws {
+        let first = try OPDSFixture.feed("komga/latest-series-page-1.xml")
+        let second = try OPDSFixture.feed("komga/latest-series-page-2.xml")
+        #expect(first.entries.count == 20)
+        #expect(first.link(rel: "next")?.href == "http://127.0.0.1:25600/opds/v1.2/series/latest?page=1")
+        #expect(second.entries.count == 2)
+        #expect(second.link(rel: "next") == nil)
+    }
+
+    @Test func parsesSuwayomiRootCatalog() throws {
+        let feed = try OPDSFixture.feed("suwayomi/root.xml")
+        #expect(feed.title == "Suwayomi OPDS Catalog")
+        #expect(feed.link(rel: "search")?.href == "/api/opds/v1.2/search?lang=en")
+        #expect(feed.entries.map(\.title) == [
+            "All Series", "Sources", "Categories", "Genres", "Status", "Languages", "Explore",
+            "Library Update History", "History",
+        ])
+    }
+
+    /// Suwayomi's `opdsSkipChapterMetadataFeed` setting puts the stream in the series feed.
+    @Test func suwayomiSeriesBooksCarryPSE() throws {
+        let feed = try OPDSFixture.feed("suwayomi/series-direct.xml")
+        #expect(feed.entries.map { $0.stream?.count } == [5, 4, 3])
+        #expect(feed.entries.allSatisfy { $0.isStreamable && $0.detailHref == nil })
+    }
+
+    @Test func suwayomiDefaultBooksStreamThroughTheirDetailFeed() throws {
+        let series = try OPDSFixture.feed("suwayomi/series.xml")
+        #expect(series.entries.count == 3)
+        #expect(series.entries.allSatisfy { !$0.isStreamable })
+        #expect(series.entries.map(\.detailHref) == [3, 2, 1].map {
+            "/api/opds/v1.2/series/1/chapter/\($0)/metadata?lang=en"
+        })
+
+        let listed = try #require(series.entries.last)
+        let book = listed.adoptingStream(from: try OPDSFixture.feed("suwayomi/book-detail.xml"))
+        #expect(book.stream == OPDSStreamLink(
+            hrefTemplate: "/api/v1/manga/1/chapter/1/page/{pageNumber}?updateProgress=true&opds=true", count: 3))
+        #expect(book.isStreamable)
+        #expect(book.detailHref == nil)
+        #expect(book.id == listed.id)
+        #expect(book.links == listed.links)
+    }
+
+    @Test func aStreamIsAdoptedOnlyFromAOneBookFeed() throws {
+        let listed = try #require(try OPDSFixture.feed("suwayomi/series.xml").entries.last)
+        #expect(listed.adoptingStream(from: try OPDSFixture.feed("suwayomi/series-direct.xml")) == listed)
+        #expect(listed.adoptingStream(from: try OPDSFixture.feed("suwayomi/search-result.xml")) == listed)
+    }
+
+    @Test(arguments: ["suwayomi/library-series.xml", "komga/latest-series-page-1.xml", "kavita/library.xml", "komga/root.xml"])
+    func foldersAndSeriesAreNotBooksWithDetails(_ file: String) throws {
+        let feed = try OPDSFixture.feed(file)
+        #expect(!feed.entries.isEmpty)
+        #expect(feed.entries.allSatisfy { $0.detailHref == nil && !$0.isStreamable })
+    }
+
+    @Test func parsesKavitaRootAndSeries() throws {
+        let root = try OPDSFixture.feed("kavita/root.xml")
+        #expect(root.title == "Kavita")
+        #expect(root.entries.map(\.title) == [
+            "On Deck", "Recently Updated", "Recently Added", "Reading Lists", "Want to Read", "All Libraries",
+            "All Collections",
+        ])
+        #expect(root.link(rel: "start")?.href == "/api/opds/TESTKEY0000")
+
+        // Kavita binds the PSE namespace to `p5`, and declares it on the link itself.
+        let series = try OPDSFixture.feed("kavita/series.xml")
+        #expect(series.title == "灯台の本")
+        #expect(series.entries.map { $0.stream?.count } == [3, 4, 5])
+        #expect(series.entries.first?.stream?.hrefTemplate == "/api/opds/TESTKEY0000/image?libraryId=1&seriesId=1"
+            + "&volumeId=3&chapterId=3&pageNumber={pageNumber}")
+    }
+
+    /// Search descriptions are not feeds. Slice 2 reads them separately.
+    @Test(arguments: ["suwayomi/opensearch.xml", "komga/opensearch.xml", "kavita/opensearch.xml"])
+    func searchDescriptionsAreNotFeeds(_ file: String) throws {
+        let data = try OPDSFixture.data(file)
+        #expect(throws: OPDSFeedError.notOPDS) { try OPDSFeedParser.parse(data) }
+    }
+
     // MARK: Refusals
 
     @Test(arguments: ["malformed.xml", "trailing-content.xml", "not-atom.html", "feed-without-atom-namespace.xml"])

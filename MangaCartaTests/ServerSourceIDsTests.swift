@@ -13,6 +13,27 @@ import Testing
 
     // MARK: Series ids
 
+    @Test func mangaIDIsRelativeUniqueAndKeyFree() throws {
+        let server = try #require(URL(string: "http://127.0.0.1:5099/api/opds/TESTKEY0000"))
+        let series = try #require(try OPDSFixture.feed("kavita/library.xml").entries.last)
+        let href = try #require(series.links.first { $0.rel == "subsection" }?.href)
+        for spelling in [href, "http://127.0.0.1:5099" + href] {
+            let id = try #require(mangaID(spelling, origin: server, key: "TESTKEY0000"))
+            #expect(id.rawValue == "\(uuid)|/api/opds/{key}/series/1")
+            #expect(ServerMangaID(rawValue: id.rawValue) == id)
+        }
+        let other = try #require(ServerMangaID(serverID: UUID(), href: href, serverOrigin: server, pathKey: "TESTKEY0000"))
+        #expect(other != mangaID(href, origin: server, key: "TESTKEY0000"))
+        #expect(other.rawValue != mangaID(href, origin: server, key: "TESTKEY0000")?.rawValue)
+    }
+
+    @Test func mangaIDIsRelativeForAbsoluteKomgaLinks() throws {
+        let series = try #require(try OPDSFixture.feed("komga/search-result.xml").entries.first)
+        let href = try #require(series.links.first { $0.rel == "subsection" }?.href)
+        #expect(href.hasPrefix("http://127.0.0.1:25600/"))
+        #expect(mangaID(href)?.rawValue == "\(uuid)|/opds/v1.2/series/0SFW2MTKPSV2P")
+    }
+
     @Test func mangaIDKeepsQueryAndPipes() throws {
         let path = "/opds/series/a|b?sort=x|y&page=2"
         for href in [path, "http://127.0.0.1:25600" + path, path + "#top"] {
@@ -70,6 +91,25 @@ import Testing
     }
 
     // MARK: Chapter ids
+
+    @Test func chapterIDRoundTrips() throws {
+        let stream = try #require(try OPDSFixture.feed("komga/series.xml").entries.first?.stream)
+        let count = try #require(stream.count)
+        let id = try #require(ServerChapterID(count: count, hrefTemplate: stream.hrefTemplate,
+                                              serverOrigin: origin, pathKey: nil))
+        #expect(id.rawValue == "3|/opds/v1.2/books/0SFW2MTKTSZR8/pages/{pageNumber}")
+        #expect(ServerChapterID(rawValue: id.rawValue) == id)
+    }
+
+    @Test func chapterIDIsKeyFree() throws {
+        let server = try #require(URL(string: "http://127.0.0.1:5099"))
+        let stream = try #require(try OPDSFixture.feed("kavita/series.xml").entries.first?.stream)
+        let count = try #require(stream.count)
+        let id = try #require(ServerChapterID(count: count, hrefTemplate: stream.hrefTemplate,
+                                              serverOrigin: server, pathKey: "TESTKEY0000"))
+        #expect(id.rawValue == "3|/api/opds/{key}/image?libraryId=1&seriesId=1&volumeId=3&chapterId=3&pageNumber={pageNumber}")
+        #expect(ServerChapterID(rawValue: id.rawValue) == id)
+    }
 
     @Test func chapterIDRejectsBadCounts() {
         for count in [0, -1] {
