@@ -13,6 +13,7 @@
 //  destroyed the chapter the user was on.
 //
 
+import SwiftUI
 import XCTest
 @testable import MangaCarta
 
@@ -630,6 +631,147 @@ final class ReaderViewModelTests: XCTestCase {
         await forward.value
 
         XCTAssertEqual(vm.lastCompletedRequest, afterWinner)
+    }
+
+    // MARK: - Chapter opens (`reader_opened`, analytics design Amendment 6)
+
+    /// The view asks on appearance and again when the load finishes; only the first counts.
+    func testTheFirstOpenIsClaimedOnce() async {
+        let (vm, _) = makeVM(chapter: Self.chapter("1")) {
+            $0.pages["ch1"] = .success(Self.urls(3))
+        }
+        XCTAssertTrue(vm.claimChapterOpen(), "the open counts on appearance, before any load")
+        await vm.begin()
+        XCTAssertFalse(vm.claimChapterOpen())
+    }
+
+    func testEachChapterMovedToIsClaimedOnce() async {
+        let (vm, _) = makeVM(chapter: Self.chapter("1")) {
+            for id in ["ch1", "ch2", "ch3"] { $0.pages[id] = .success(Self.urls(3)) }
+        }
+        XCTAssertTrue(vm.claimChapterOpen())
+        await vm.begin()
+
+        await vm.loadNext()
+        XCTAssertTrue(vm.claimChapterOpen())
+        XCTAssertFalse(vm.claimChapterOpen(), "a re-render or mode change asks about the same chapter")
+
+        await vm.loadNext()
+        XCTAssertTrue(vm.claimChapterOpen())
+    }
+
+    func testReturningToAnEarlierChapterIsClaimedAgain() async {
+        let (vm, _) = makeVM(chapter: Self.chapter("1")) {
+            for id in ["ch1", "ch2"] { $0.pages[id] = .success(Self.urls(3)) }
+        }
+        XCTAssertTrue(vm.claimChapterOpen())
+        await vm.begin()
+        await vm.loadNext()
+        XCTAssertTrue(vm.claimChapterOpen())
+
+        await vm.loadPrevious()
+        XCTAssertEqual(vm.currentChapter.id, "ch1")
+        XCTAssertTrue(vm.claimChapterOpen())
+        XCTAssertFalse(vm.claimChapterOpen())
+    }
+
+    func testAFailedAdvanceIsNotClaimedUntilItSucceeds() async {
+        let (vm, source) = makeVM(chapter: Self.chapter("1")) {
+            $0.pages["ch1"] = .success(Self.urls(3))
+            $0.pages["ch2"] = .failure(PermanentFailure())
+        }
+        XCTAssertTrue(vm.claimChapterOpen())
+        await vm.begin()
+
+        await vm.loadNext()
+        XCTAssertNotNil(vm.errorMessage)
+        XCTAssertFalse(vm.claimChapterOpen())
+
+        source.pages["ch2"] = .success(Self.urls(3))
+        await vm.loadNext()
+        XCTAssertTrue(vm.claimChapterOpen())
+        XCTAssertFalse(vm.claimChapterOpen())
+    }
+
+    func testRetryingAFailedFirstLoadIsNotClaimedAgain() async {
+        let (vm, source) = makeVM(chapter: Self.chapter("1")) {
+            $0.pages["ch1"] = .failure(PermanentFailure())
+        }
+        XCTAssertTrue(vm.claimChapterOpen())
+        await vm.begin()
+        XCTAssertFalse(vm.claimChapterOpen())
+
+        source.pages["ch1"] = .success(Self.urls(3))
+        await vm.retry()
+        XCTAssertEqual(vm.pages.count, 3)
+        XCTAssertFalse(vm.claimChapterOpen())
+    }
+
+    /// The wiring, through the real view and recorder: appearance records, a mode change does
+    /// not, and scrolling into the next chapter records with the mode then in force.
+    func testReaderViewRecordsOneOpenPerChapter() async throws {
+        let source = GatedSource()
+        source.pages = ["ch1": .success(Self.urls(1)), "ch2": .success(Self.urls(1))]
+        source.gated = ["ch1"]
+        let graph = AppComposition(defaults: makeTestDefaults("ReaderOpened"),
+                                   directory: makeTestDirectory("ReaderOpened"),
+                                   registry: SourceRegistry(sources: [source]), analyticsTransport: nil)
+        graph.analyticsConsent.accept()
+        graph.readingModes.defaultMode = .rightToLeft
+        let cache = ImageCache(directory: makeTestDirectory("ReaderOpenedImages"),
+                               resolver: PublicImageResolver(), sessionFetcher: RefererRequestFetcher())
+        let view = ReaderView(manga: Self.manga, chapter: Self.chapter("1"), source: source, imageCache: cache,
+                              chapters: [Self.chapter("1"), Self.chapter("2")])
+            .environmentObject(graph.works).environmentObject(graph.history)
+            .environmentObject(graph.readingModes).environmentObject(graph.analytics)
+            .environment(\.imageCache, cache)
+        let host = UIHostingController(rootView: view)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func opens() -> [AnalyticsEvent] {
+            graph.analytics.events.map(\.event).filter { $0.name == "reader_opened" }
+        }
+        let key = ListingKey(sourceId: Self.manga.sourceId, mangaId: Self.manga.id)
+
+        await source.awaitArrival("ch1")
+        XCTAssertEqual(opens(), [.readerOpened(.rtl)], "recorded on appearance, not when pages arrive")
+
+        source.release("ch1")
+        // The open-time progress record mints the Work, so this is "the first load was handled".
+        let opened = await eventually { graph.works.workId(for: key) != nil }
+        XCTAssertTrue(opened)
+        XCTAssertEqual(opens(), [.readerOpened(.rtl)])
+
+        graph.readingModes.defaultMode = .vertical
+        let moved = await eventually {
+            // The strip asks for the next chapter when its bottom comes on screen.
+            if let strip = Self.scrollView(in: host.view) {
+                strip.contentOffset.y = max(strip.contentSize.height - strip.bounds.height, 0)
+            }
+            return graph.history.entries.contains { $0.chapterId == "ch2" }
+        }
+        XCTAssertTrue(moved, "the reader never reached chapter 2")
+        XCTAssertEqual(opens(), [.readerOpened(.rtl), .readerOpened(.vertical)])
+
+        graph.readingModes.defaultMode = .leftToRight
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(opens().count, 2, "a mode change is not an open")
+    }
+
+    private func eventually(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<500 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    private static func scrollView(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView { return scroll }
+        return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
 }
 
