@@ -246,7 +246,7 @@ private struct HomeScreen: View {
             .navigationTitle("Read")
             .navigationBarTitleDisplayMode(.large)
             .fileImporter(isPresented: $showingImporter,
-                          allowedContentTypes: [UTType.zip, UTType.mangaCartaCBZ, UTType.pdf],
+                          allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }
@@ -261,7 +261,7 @@ private struct HomeScreen: View {
                     .navigationTitle("Read")
                     .navigationBarTitleDisplayMode(.large)
                     .fileImporter(isPresented: $showingImporter,
-                                  allowedContentTypes: [UTType.zip, UTType.mangaCartaCBZ, UTType.pdf],
+                                  allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                                   allowsMultipleSelection: true) { result in
                         if case .success(let urls) = result { importer.importFiles(urls) }
                     }
@@ -273,7 +273,7 @@ private struct HomeScreen: View {
         InkEmptyState(
             symbol: "books.vertical",
             title: "No sources installed",
-            message: "Import CBZ, ZIP or PDF files from Files. MangaCarta does not provide or host content.",
+            message: "Import CBZ, ZIP, CBR, RAR or PDF files from Files. MangaCarta does not provide or host content.",
             actionTitle: "Import from Files",
             action: { showingImporter = true },
             secondaryActionTitle: "Add a repository",

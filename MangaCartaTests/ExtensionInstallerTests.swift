@@ -386,6 +386,7 @@ final class ExtensionInstallerTests: XCTestCase {
                              openAssetOrigins: Bool = false,
                              imageReferer: String? = nil,
                              refererDestinations: [String] = ["https://cdn.example.test"],
+                             refererCovers: Bool? = nil,
                              configuration: JSONValue = .object(["baseURL": .string("https://example.test")]),
                              capabilities: [String: Bool] = ["search": true, "popular": true, "detail": true,
                                                              "chapters": true, "pages": true],
@@ -407,8 +408,10 @@ final class ExtensionInstallerTests: XCTestCase {
         if let imageReferer {
             network["httpOrigins"] = .array([.string("https://example.test"), .string("https://other.test")])
             network["assetOrigins"] = .array([.string("https://cdn.example.test"), .string("https://second.example.test")])
-            network["imageReferer"] = .object(["origin": .string(imageReferer),
-                                                "destinations": .array(refererDestinations.map(JSONValue.string))])
+            var referer: [String: JSONValue] = ["origin": .string(imageReferer),
+                                                "destinations": .array(refererDestinations.map(JSONValue.string))]
+            if let refererCovers { referer["covers"] = .bool(refererCovers) }
+            network["imageReferer"] = .object(referer)
         }
         return .object([
             "localId": .string(localId),
@@ -420,7 +423,7 @@ final class ExtensionInstallerTests: XCTestCase {
             "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
             "network": .object(network),
             "hostAPI": .object([
-                "minimum": .string(imageReferer != nil ? "1.6" : (openAssetOrigins ? "1.4" : (imageLoadReports ? "1.3" : hostAPI.0))),
+                "minimum": .string(refererCovers != nil ? "1.7" : imageReferer != nil ? "1.6" : (openAssetOrigins ? "1.4" : (imageLoadReports ? "1.3" : hostAPI.0))),
                 "maximumExclusive": .string(hostAPI.1)
             ])
         ])
@@ -1371,5 +1374,74 @@ extension ExtensionInstallerTests {
         let record = try await installer.install(localId: "site-1", from: repository.id)
         XCTAssertEqual(acknowledgements.count, 2)
         XCTAssertNotNil(registry.declaration(for: record.qualifiedId)?.network.imageReferer)
+    }
+}
+
+// ADR-0003 Amendment 16: toggling the cover opt-in is a normalized policy change.
+extension ExtensionInstallerTests {
+    func testCoverOptInInstallAsksBeforePersistenceAndDisclosesCovers() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test",
+                                                          refererCovers: true)])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        acknowledgements.removeAll()
+        acknowledgementAnswer = false
+        let before = installer.store.snapshot
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repository.id))
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertEqual(acknowledgements.first?.imageReferer?.covers, true)
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertNil(installer.store.scriptData(for: "engine", in: repository.id))
+        acknowledgementAnswer = true
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        XCTAssertEqual(registry.declaration(for: record.qualifiedId)?.network.imageReferer?.covers, true)
+    }
+
+    func testTogglingCoversAsksAndDeclineKeepsWholeOldBundle() async throws {
+        for (old, new) in [(nil, true), (false, true), (true, false), (true, nil)] as [(Bool?, Bool?)] {
+            let registry = SourceLifecycleRegistry()
+            let installer = makeInstaller(store: RepositoryStore(directory: directory.appendingPathComponent(UUID().uuidString)),
+                                          registry: registry)
+            serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test",
+                                                              refererCovers: old),
+                                                  declaration(localId: "site-2")])]), at: urlA)
+            let repository = try await installer.addRepository(at: urlA)
+            let first = try await installer.install(localId: "site-1", from: repository.id)
+            let second = try await installer.install(localId: "site-2", from: repository.id)
+            let oldFirst = registry.declaration(for: first.qualifiedId)
+            let oldSecond = registry.declaration(for: second.qualifiedId)
+            serve(index(bundles: [bundle(version: 2, script: scriptURL2, scriptData: scriptV2,
+                sources: [declaration(localId: "site-1", imageReferer: "https://example.test", refererCovers: new),
+                          declaration(localId: "site-2", name: "Changed")])]), at: urlA)
+            _ = try await installer.refresh(repository.id)
+            let before = installer.store.snapshot
+            acknowledgements.removeAll()
+            acknowledgementAnswer = false
+            await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repository.id))
+            XCTAssertEqual(acknowledgements.count, 1, "covers \(String(describing: old)) -> \(String(describing: new))")
+            XCTAssertTrue(acknowledgements.first?.isUpdate ?? false)
+            XCTAssertEqual(acknowledgements.first?.imageReferer?.covers, new ?? false)
+            XCTAssertEqual(installer.store.snapshot, before)
+            XCTAssertEqual(installer.store.scriptData(for: "engine", in: repository.id), scriptV1)
+            XCTAssertEqual(registry.declaration(for: first.qualifiedId), oldFirst)
+            XCTAssertEqual(registry.declaration(for: second.qualifiedId), oldSecond)
+            acknowledgementAnswer = true
+        }
+    }
+
+    func testEquivalentCoversSpellingDoesNotAsk() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test",
+                                                          refererCovers: false)])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        acknowledgements.removeAll()
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", imageReferer: "https://example.test"))
+        _ = try await installer.refresh(repository.id)
+        try await installer.updateBundle("engine", in: repository.id)
+        XCTAssertTrue(acknowledgements.isEmpty)
+        XCTAssertEqual(registry.declaration(for: record.qualifiedId)?.network.imageReferer?.covers, false)
     }
 }

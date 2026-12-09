@@ -133,6 +133,9 @@ extension MangaSource {
     var isBrowsable: Bool { true }
     var participatesInUpdates: Bool { true }
     var pageImagePolicy: PageImagePolicy? { nil }
+    /// The same validated policy, for covers of this Source's Listings, only when it opted
+    /// covers in (ADR-0003 Amendment 16). Derived from `pageImagePolicy`, never separate authority.
+    var coverImagePolicy: PageImagePolicy? { pageImagePolicy?.coverPolicy }
     var imageLoadReportTarget: ImageLoadReportTarget? { nil }
     var isNSFW: Bool { false }
     var declaresAdultTitles: Bool { false }

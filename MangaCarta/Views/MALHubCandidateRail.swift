@@ -290,7 +290,8 @@ struct MALHubPreviewView: View {
 
     private func chooserRow(_ choice: MALHubChoice, count: Int?) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            CachedAsyncImage(url: choice.manga.coverURL) { phase in
+            CachedAsyncImage(url: choice.manga.coverURL,
+                             pagePolicy: registry.coverImagePolicy(for: choice.manga.sourceId)) { phase in
                 if case .success(let image) = phase {
                     image.resizable().scaledToFill()
                 } else {

@@ -379,8 +379,7 @@ struct MangaCartaApp: App {
                         analyticsConsent.updateRegion(storefrontCountryCode: region.storefrontCountryCode,
                                                       localeRegionCode: region.localeRegionCode)
                     }
-                    await Self.importUITestFixtureIfRequested(library: library, works: works, registry: registry,
-                                                              readingModes: readingModes)
+                    await Self.importUITestFixtureIfRequested(importer: localImporter, registry: registry)
                     if UpdatesUITestFixture.state == nil {
                         queue.start()
                         refresh.startForeground { [notifier] events in
@@ -483,19 +482,19 @@ struct MangaCartaApp: App {
 #if DEBUG
     /// Hermetic UI runs can ship a CBZ beside the test bundle; the app still exercises the
     /// exact store import path used by the Files picker rather than a UI-only shortcut.
-    private static func importUITestFixtureIfRequested(library: LibraryStore, works: WorkStore,
-                                                       registry: SourceRegistry,
-                                                       readingModes: ReadingModeStore) async {
+    /// It goes through the app's own importer, so a refusal shows in the real import banner.
+    private static func importUITestFixtureIfRequested(importer: LocalImportViewModel,
+                                                       registry: SourceRegistry) async {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-uitest-import-fixture"),
               arguments.indices.contains(index + 1),
               let encoded = ProcessInfo.processInfo.environment["MANGACARTA_UI_FIXTURE_BASE64"],
               let data = Data(base64Encoded: encoded),
               registry.source(id: LocalSource.sourceID) is LocalSource else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(arguments[index + 1] + ".cbz")
+        // A bare fixture name is a CBZ; a name with its own extension (e.g. `locked.cbr`) keeps it.
+        let name = arguments[index + 1].contains(".") ? arguments[index + 1] : arguments[index + 1] + ".cbz"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? data.write(to: url, options: .atomic)
-        let importer = LocalImportViewModel()
-        importer.configure(registry: registry, library: library, works: works, readingModes: readingModes)
         await importer.importFilesAndWait([url])
     }
 #endif

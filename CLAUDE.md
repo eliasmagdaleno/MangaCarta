@@ -242,11 +242,15 @@ The app builds and the core reading loop is implemented.
   host tags to MangaDex codes (`es-419` → `es-la`, otherwise lower-cased).
 - **Page-image Referer** (ADR-0003 Amendment 15, Host API Amendment 9, Host API 1.6): a Source may
   declare one fixed origin-only Referer sent on **page** image loads to its exact declared
-  destination origins; covers are unaffected. `ImageRefererPolicy` → `PageImagePolicy` travels
+  destination origins; covers are unaffected unless the Source opts them in (below). `ImageRefererPolicy` → `PageImagePolicy` travels
   from `ExtensionSource` through the reader into `ImageCache`, whose memory, disk, peek and
   prefetch keys include the qualified Source id and the full policy, never the URL alone. Install,
   and any update that changes the normalized policy, asks before persisting; decline keeps the
   whole old bundle. Verification: `docs/superpowers/specs/image-referer-verification.md`.
+- **Cover Referer opt-in** (ADR-0003 Amendment 16, Host API Amendment 10, Host API 1.7):
+  `imageReferer.covers: true` sends the same Referer on that Source's cover loads. Cover views
+  take `registry.coverImagePolicy(for: listing.sourceId)` — exact id, never the active fallback —
+  and pass it to `CachedAsyncImage(pagePolicy:)`; a new cover surface must do the same.
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

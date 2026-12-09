@@ -1,0 +1,149 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "C1",
+      "description": "validator ignores the covers flag",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "            covers = flag\n",
+      "new": "            covers = false\n",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests/testRefererCoversOptInRequiresExplicitMinimumAndSelected17",
+        "MangaCartaTests/CoverRefererPolicyTests"
+      ]
+    },
+    {
+      "id": "C2",
+      "description": "covers gate checks only the selected version, not the explicit minimum",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard versions.minimum >= coverVersion, versions.selected >= coverVersion else {",
+      "new": "guard versions.selected >= coverVersion else {",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests/testRefererCoversOptInRequiresExplicitMinimumAndSelected17"
+      ]
+    },
+    {
+      "id": "C3",
+      "description": "non-boolean covers values are coerced instead of rejected",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "            guard case .bool(let flag) = raw else {\n                throw SourceDeclarationError.wrongType(path: \"\\(path).covers\", expected: \"boolean\")\n            }",
+      "new": "            let flag = raw != .bool(false)",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests/testRefererCoversMustBeBooleanAndCannotWidenOpenAssets"
+      ]
+    },
+    {
+      "id": "C4",
+      "description": "host stops advertising Host API 1.7",
+      "file": "MangaCarta/Models/HostAPIVersion.swift",
+      "old": "                                                       HostAPIVersion(major: 1, minor: 6),\n                                                       HostAPIVersion(major: 1, minor: 7)])",
+      "new": "                                                       HostAPIVersion(major: 1, minor: 6)])",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests/testRefererCoversOptInRequiresExplicitMinimumAndSelected17"
+      ]
+    },
+    {
+      "id": "C5",
+      "description": "every Referer policy applies to covers, opted or not",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "var coverPolicy: PageImagePolicy? { referer.covers ? self : nil }",
+      "new": "var coverPolicy: PageImagePolicy? { self }",
+      "tests": [
+        "MangaCartaTests/CoverRefererPolicyTests/testCoverPolicyExistsOnlyWhenSourceOptedCoversIn",
+        "MangaCartaTests/CoverRefererRenderTests"
+      ]
+    },
+    {
+      "id": "C6",
+      "description": "covers flag dropped from cache identity",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "let tag = referer.covers ? \"page-referer-covers-v1\" : \"page-referer-v1\"",
+      "new": "let tag = \"page-referer-v1\"",
+      "tests": [
+        "MangaCartaTests/CoverRefererPolicyTests/testCoversFlagIsPartOfIdentityButUnoptedPolicyKeepsV1Identity"
+      ]
+    },
+    {
+      "id": "C7",
+      "description": "unopted policy identity changes (cache churn for existing page Sources)",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "let tag = referer.covers ? \"page-referer-covers-v1\" : \"page-referer-v1\"",
+      "new": "let tag = referer.covers ? \"page-referer-covers-v1\" : \"page-referer-v2\"",
+      "tests": [
+        "MangaCartaTests/CoverRefererPolicyTests/testCoversFlagIsPartOfIdentityButUnoptedPolicyKeepsV1Identity"
+      ]
+    },
+    {
+      "id": "C8",
+      "description": "Source cover policy ignores the opt-in",
+      "file": "MangaCarta/Models/MangaSource.swift",
+      "old": "var coverImagePolicy: PageImagePolicy? { pageImagePolicy?.coverPolicy }",
+      "new": "var coverImagePolicy: PageImagePolicy? { pageImagePolicy }",
+      "tests": [
+        "MangaCartaTests/CoverRefererPolicyTests/testCoverPolicyExistsOnlyWhenSourceOptedCoversIn",
+        "MangaCartaTests/CoverRefererRenderTests"
+      ]
+    },
+    {
+      "id": "C9",
+      "description": "registry falls back to another Source's authority for an unknown id",
+      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "old": "sourceId.flatMap { source(id: $0)?.coverImagePolicy }",
+      "new": "sourceId.flatMap { (source(id: $0) ?? sources.first)?.coverImagePolicy }",
+      "tests": [
+        "MangaCartaTests/CoverRefererPolicyTests/testRegistryResolvesCoverPolicyByExactSourceIdNeverActiveFallback",
+        "MangaCartaTests/CoverRefererRenderTests"
+      ]
+    },
+    {
+      "id": "C10",
+      "description": "cover card drops the policy",
+      "file": "MangaCarta/Views/Components/MangaCoverCard.swift",
+      "old": "CachedAsyncImage(url: coverURL, pagePolicy: coverPolicy) {",
+      "new": "CachedAsyncImage(url: coverURL) {",
+      "tests": [
+        "MangaCartaTests/CoverRefererRenderTests"
+      ]
+    },
+    {
+      "id": "C11",
+      "description": "rail call site passes no cover policy",
+      "file": "MangaCarta/Views/Components/MangaRail.swift",
+      "old": "coverPolicy: registry.coverImagePolicy(for: manga.sourceId),",
+      "new": "coverPolicy: nil,",
+      "tests": [
+        "MangaCartaTests/CoverRefererRenderTests"
+      ]
+    },
+    {
+      "id": "C12",
+      "description": "disclosure never says covers are included",
+      "file": "MangaCarta/Models/RepositorySettingsViewModel.swift",
+      "old": "let loads = referer.covers ? \"pages and covers\" : \"pages\"",
+      "new": "let loads = \"pages\"",
+      "tests": [
+        "MangaCartaTests/RepositorySettingsViewModelTests/testRefererDisclosureSaysCoversAreIncludedOnlyWhenOptedIn"
+      ]
+    },
+    {
+      "id": "C13",
+      "description": "update compares only origin and destinations, so a covers toggle does not ask",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "&& previous?.network.imageReferer != new.network.imageReferer",
+      "new": "&& (previous?.network.imageReferer?.origin != new.network.imageReferer?.origin\n                || previous?.network.imageReferer?.destinations != new.network.imageReferer?.destinations)",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerTests/testTogglingCoversAsksAndDeclineKeepsWholeOldBundle"
+      ]
+    },
+    {
+      "id": "C14",
+      "description": "cover opt-in install skips the acknowledgement",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "|| declaration.network.openAssetOrigins || declaration.network.imageReferer != nil {",
+      "new": "|| declaration.network.openAssetOrigins || (declaration.network.imageReferer != nil && declaration.network.imageReferer?.covers != true) {",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerTests/testCoverOptInInstallAsksBeforePersistenceAndDisclosesCovers"
+      ]
+    }
+  ]
+}

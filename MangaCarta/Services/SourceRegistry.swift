@@ -154,6 +154,12 @@ final class SourceRegistry: ObservableObject {
         sources.first { $0.id == id }
     }
 
+    /// The cover policy of the Source a Listing belongs to, by its exact id. Never the
+    /// active-Source fallback: a legacy or unregistered id gets no Referer (ADR-0003 Am. 16).
+    func coverImagePolicy(for sourceId: String?) -> PageImagePolicy? {
+        sourceId.flatMap { source(id: $0)?.coverImagePolicy }
+    }
+
     /// Whether a title may appear in a discovery surface that did not come through a
     /// Source's own filtered listing: recommendations resolve through `manga(id:)` and
     /// persisted pools. An unknown Source fails closed (ADR-0022 A6).

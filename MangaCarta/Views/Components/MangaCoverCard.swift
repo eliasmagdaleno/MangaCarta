@@ -11,6 +11,8 @@ import SwiftUI
 struct MangaCoverCard: View {
     let title: String          // Title shown under the cover
     let coverURL: URL?         // Remote cover URL (may be nil)
+    /// The Listing's Source cover policy (ADR-0003 Am. 16); nil for unopted/Local Sources.
+    var coverPolicy: PageImagePolicy? = nil
     var stamp: String? = nil   // Optional metadata stamp, e.g. "CH·012" or "NEW"
     var stampTinted = false    // Draw the stamp in the seal color
     var badge: String? = nil   // Top-left unread count; the rendered label states its meaning.
@@ -21,7 +23,7 @@ struct MangaCoverCard: View {
             // Framed cover plate.
             coverBox
                 .overlay(
-                    CachedAsyncImage(url: coverURL) { phase in
+                    CachedAsyncImage(url: coverURL, pagePolicy: coverPolicy) { phase in
                         switch phase {
                         case .success(let image):
                             image

@@ -73,6 +73,8 @@ struct LocalChapter: Codable, Equatable, Sendable {
     }
 }
 
+enum LocalItemFormat: String, Codable, Sendable { case zip, rar, pdf }
+
 struct LocalItemRecord: Codable, Equatable, Sendable {
     let itemId: String
     let title: String
@@ -82,14 +84,40 @@ struct LocalItemRecord: Codable, Equatable, Sendable {
     let importedAt: Date
     let chapters: [LocalChapter]
     let comicInfo: ComicInfo?
+    /// Stored container format. Records written before formats existed decode as `.zip` and are
+    /// never rewritten; `displayFormat` recognizes those that were actually PDFs.
+    let format: LocalItemFormat
 
     init(itemId: String, title: String, sourceFilename: String, sha256: String, byteSize: Int,
-         importedAt: Date, chapters: [LocalChapter], comicInfo: ComicInfo? = nil) {
+         importedAt: Date, chapters: [LocalChapter], comicInfo: ComicInfo? = nil, format: LocalItemFormat = .zip) {
         self.itemId = itemId; self.title = title; self.sourceFilename = sourceFilename
         self.sha256 = sha256; self.byteSize = byteSize; self.importedAt = importedAt
-        self.chapters = chapters; self.comicInfo = comicInfo
+        self.chapters = chapters; self.comicInfo = comicInfo; self.format = format
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case itemId, title, sourceFilename, sha256, byteSize, importedAt, chapters, comicInfo, format
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        itemId = try container.decode(String.self, forKey: .itemId)
+        title = try container.decode(String.self, forKey: .title)
+        sourceFilename = try container.decode(String.self, forKey: .sourceFilename)
+        sha256 = try container.decode(String.self, forKey: .sha256)
+        byteSize = try container.decode(Int.self, forKey: .byteSize)
+        importedAt = try container.decode(Date.self, forKey: .importedAt)
+        chapters = try container.decode([LocalChapter].self, forKey: .chapters)
+        comicInfo = try container.decodeIfPresent(ComicInfo.self, forKey: .comicInfo)
+        format = try container.decodeIfPresent(LocalItemFormat.self, forKey: .format) ?? .zip
+    }
+
+    var displayFormat: LocalItemFormat {
+        guard format == .zip else { return format }
+        let pdfStorage = chapters.contains { if case .pdf = $0.pageStorage { return true } else { return false } }
+        let pdfName = URL(fileURLWithPath: sourceFilename).pathExtension.caseInsensitiveCompare("pdf") == .orderedSame
+        return pdfStorage || pdfName ? .pdf : .zip
+    }
 }
 
 enum LocalSeriesIdentity {

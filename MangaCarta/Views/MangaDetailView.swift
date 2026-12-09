@@ -434,7 +434,8 @@ struct MangaDetailView: View {
 
         return layout {
             // Cover plate.
-            CachedAsyncImage(url: manga.coverURL) { phase in
+            CachedAsyncImage(url: manga.coverURL,
+                             pagePolicy: registry.coverImagePolicy(for: manga.sourceId)) { phase in
                 switch phase {
                 case .success(let img): img.resizable().scaledToFill()
                 case .empty: CoverPlaceholder(showsSpinner: manga.coverURL != nil)

@@ -247,21 +247,28 @@ public enum PageSelector {
     private static let extensions: Set<String> = ["jpg", "jpeg", "png", "webp", "gif", "avif"]
 
     public static func chapters(entries: [ZipArchiveReader.Entry], data: (ZipArchiveReader.Entry) throws -> Data) throws -> [ZipArchiveReader.Chapter] {
+        try select(entries: entries.filter { !$0.isDirectory }, name: \.name, data: data)
+            .map { ZipArchiveReader.Chapter(name: $0.name, pages: $0.pages) }
+    }
+
+    /// Shared selection for any archive: hidden-file filtering, extension plus magic sniffing,
+    /// natural order and root/top-folder grouping. Callers pass files only.
+    static func select<Entry>(entries: [Entry], name: (Entry) -> String,
+                              data: (Entry) throws -> Data) throws -> [(name: String, pages: [Entry])] {
         let candidates = try entries.filter { entry in
-            guard !entry.isDirectory else { return false }
-            let components = entry.name.split(separator: "/").map(String.init)
+            let components = name(entry).split(separator: "/").map(String.init)
             guard !components.contains(where: { $0 == "__MACOSX" || $0 == ".DS_Store" || $0 == "Thumbs.db" || $0.hasPrefix(".") }) else { return false }
             guard let extPart = components.last?.split(separator: ".").last else { return false }
             let ext = String(extPart).lowercased()
             guard extensions.contains(ext) else { return false }
             return magicMatches(data: try data(entry), extension: ext)
-        }.sorted { naturalCompare($0.name, $1.name) }
+        }.sorted { naturalCompare(name($0), name($1)) }
         let groups = Dictionary(grouping: candidates) { entry -> String in
-            let parts = entry.name.split(separator: "/"); return parts.count > 1 ? String(parts[0]) : ""
+            let parts = name(entry).split(separator: "/"); return parts.count > 1 ? String(parts[0]) : ""
         }
         return groups.keys.sorted { naturalCompare($0, $1) }.compactMap { key in
             guard let values = groups[key], !values.isEmpty else { return nil }
-            return ZipArchiveReader.Chapter(name: key.isEmpty ? "Root" : key, pages: values)
+            return (name: key.isEmpty ? "Root" : key, pages: values)
         }
     }
 
