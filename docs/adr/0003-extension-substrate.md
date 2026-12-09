@@ -1017,3 +1017,36 @@ image transforms (#445 Q2), a general header framework or site-specific host beh
 existing research does not prove a root-only Referer succeeds for every MangaBox mirror or
 that covers need one. If the later MangaBox slice finds the bound insufficient, return to the
 owner; it may not widen this contract. Live/device checks remain the owner's final pass.
+
+## Amendment 16 — a Source may opt its covers into the bounded Referer (2026-12-08)
+
+**Accepted by the owner, 2026-12-08** ("merge 476, option b, mixed, yes build it"), conditional on
+a read-only check that MangaGoku covers load with only the root Referer. That check passed the same
+day (local branch `eliasmagdaleno/mangabox-recon`, `3da9688`): both cover hosts returned 200
+`image/webp` with Referer `https://www.mangagoku.com/`, no cookies, no redirect and no
+`Set-Cookie`. The
+[Host API design, Amendment 10](../superpowers/specs/2026-09-02-host-api-design.md#amendment-10--cover-opt-in-for-the-bounded-referer-host-api-17-2026-12-08)
+owns the wire, validation and version rules.
+
+This amends Amendment 15's "pages only" rule, and nothing else in it. A Source whose explicit
+minimum is at least Host API 1.7 may add `covers: true` to its `imageReferer`. Absent or false
+keeps Amendment 15 exactly: covers carry no Referer. When true, cover loads for **that Source's
+Listings** send the same fixed origin-only Referer, only to the same exact `destinations`. There is
+still no per-cover value, path, query, wildcard, redirect, open-asset combination, cookie or other
+header, and the cookieless, 32 MiB and 100 megapixel limits still apply.
+
+A cover's Source is the Listing's own `sourceId`, resolved exactly. A legacy, unknown, disabled or
+uninstalled id gets no Referer and never borrows the active Source's authority. Covers of Local or
+unopted Sources are unchanged. An opted-in cover's cache identity includes the qualified Source
+and the full policy, as a page's does. A policy without the flag keeps its existing identity, so
+pages already cached under Amendment 15 are not invalidated.
+
+`covers` is part of the normalized policy. Turning it on or off in an update is a policy change,
+so the reader sees the acknowledgement before anything is saved, and declining keeps the whole old
+bundle. Removing the whole policy still does not ask. The disclosure keeps Amendment 15's wording
+and says "pages and covers" when the flag is set. No other UX is added.
+
+**Why:** MangaGoku covers on its image hosts return 403 without a Referer, so without this its
+library, browse and detail surfaces show no art. Making the opt-in explicit keeps the existing
+"covers are header-free" default for every other Source, and keeps covers inside the same
+disclosed, exact-destination bound rather than creating a second, wider one.

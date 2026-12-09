@@ -107,10 +107,10 @@ final class HostAPIVersionTests: XCTestCase {
     }
 
     /// A minimum inside a supported major but above every installed minor still has no
-    /// intersection — 1.7 is not satisfied by an installed 1.0.
+    /// intersection — 1.8 is not satisfied by an installed 1.0.
     func testMinimumAboveEveryInstalledMinorHasNoIntersection() throws {
         let support = HostAPISupport(installedVersions: [HostAPIVersion(major: 1, minor: 0)])
-        let range = try XCTUnwrap(HostAPIVersionRange(minimum: HostAPIVersion(major: 1, minor: 7),
+        let range = try XCTUnwrap(HostAPIVersionRange(minimum: HostAPIVersion(major: 1, minor: 8),
                                                       maximumExclusive: HostAPIVersion(major: 2, minor: 0)))
         XCTAssertNil(support.highestVersion(in: range))
     }

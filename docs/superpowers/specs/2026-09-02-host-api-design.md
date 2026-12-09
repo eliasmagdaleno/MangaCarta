@@ -918,3 +918,35 @@ remain refused; no Referer is forwarded to another hop.
 rules still apply: no request-header logging is added. §4.1's engine HTTP capability is unchanged.
 Raw declarations still persist and revalidate on launch; a downgraded host refuses an unsupported
 Source while retaining its records. There is no preference/history/Listing migration.
+
+## Amendment 10 — cover opt-in for the bounded Referer, Host API 1.7 (2026-12-08)
+
+Owner approval: 2026-12-08; the decision is owned by
+[ADR-0003 Amendment 16](../../adr/0003-extension-substrate.md#amendment-16--a-source-may-opt-its-covers-into-the-bounded-referer-2026-12-08).
+This adds one optional key to Amendment 9's `imageReferer` object:
+
+```json
+"imageReferer": {
+  "origin": "https://site.example.test",
+  "destinations": ["https://images.example.test"],
+  "covers": true
+}
+```
+
+If `covers` is present, with any value, both the selected version and the explicit
+`hostAPI.minimum` must be at least **1.7**; an older selected version or minimum rejects the whole
+declaration. It must be a JSON boolean; any other type rejects the declaration. Absent and `false`
+are the same normalized policy. Every other Amendment 9 rule is unchanged, including the
+incompatibility with `openAssetOrigins: true`. §7's advertised set gains 1.7.
+
+When `covers` is true, the host passes the Source's validated policy to cover loads of Listings
+whose `sourceId` names that Source exactly. The loader applies Amendment 9's single eligibility
+rule unchanged: exactly one `Referer`, the canonical origin followed by `/`, only when the cover
+URL's scheme, host and effective port match a listed destination. Other cover URLs load without
+it. Covers of Local, unopted, unregistered or legacy-id Listings get no policy. Memory, disk, peek
+and task identity for an opted-in cover include the qualified Source and the complete policy,
+including the flag. A policy without the flag keeps Amendment 9's identity.
+
+A change to `covers` is a normalized policy change for the update acknowledgement; equivalent
+spellings (absent and `false`) are not. Repository format and page-result format do not change,
+and `Page.headers` remains reserved.

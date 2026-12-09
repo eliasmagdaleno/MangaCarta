@@ -223,7 +223,8 @@ struct LibraryMigrateSheet: View {
     }
 
     private func cover(for row: LibraryMigrationRow) -> some View {
-        CachedAsyncImage(url: row.item.coverURL) { phase in
+        CachedAsyncImage(url: row.item.coverURL,
+                         pagePolicy: registry.coverImagePolicy(for: row.item.sourceId)) { phase in
             if case .success(let image) = phase {
                 image.resizable().scaledToFill()
             } else {
