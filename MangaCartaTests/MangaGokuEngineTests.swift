@@ -8,6 +8,8 @@ private enum MangaGokuFixture {
     static let referer = "https://www.mangagoku.com/"
     static let r1 = "https://img-r1.2xstorage.com"
     static let r2 = "https://img-r2.2xstorage.com"
+    /// Every image host the owner approved, as exact origins.
+    static let imageHosts = [r1, r2, "https://imgs-2.2xstorage.com", "https://storage.waitst.com", "https://storage4.waitst.com"]
     static let listing = "one-piece"
     static let chapter = "one-piece/chapter-1201"
 
@@ -33,7 +35,7 @@ private enum MangaGokuFixture {
         """
         <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"Title",\
         "url":"\(base)/manga/\(id)","author":[{"@type":"Person","name":"Writer"}],\
-        "genre":\(String(data: try! JSONSerialization.data(withJSONObject: genres), encoding: .utf8)!),\
+        "genre":[\(genres.map { "\"\($0)\"" }.joined(separator: ","))],\
         "description":"A &amp; B"\(extra)}</script><h1>Title</h1>
         """
     }
@@ -187,15 +189,13 @@ final class MangaGokuEngineTests: XCTestCase {
         XCTAssertEqual(source.declaration.languages.tags, ["en"])
         XCTAssertEqual(source.declaration.network.httpOrigins, [MangaGokuFixture.base])
         XCTAssertEqual(source.declaration.network.browserOrigins, [MangaGokuFixture.base])
-        XCTAssertEqual(source.declaration.network.assetOrigins, [MangaGokuFixture.r1, MangaGokuFixture.r2])
+        XCTAssertEqual(source.declaration.network.assetOrigins, MangaGokuFixture.imageHosts)
         XCTAssertFalse(source.declaration.network.openAssetOrigins)
         XCTAssertNil(source.declaration.network.imageLoadReports)
         let referer = try XCTUnwrap(source.declaration.network.imageReferer)
         XCTAssertEqual(referer.origin, MangaGokuFixture.base)
-        XCTAssertEqual(referer.destinations, [MangaGokuFixture.r1, MangaGokuFixture.r2])
-        let network = try XCTUnwrap(sourceJSON["network"] as? [String: Any])
-        let rawReferer = try XCTUnwrap(network["imageReferer"] as? [String: Any])
-        XCTAssertEqual(rawReferer["covers"] as? Bool, true)
+        XCTAssertEqual(referer.destinations, MangaGokuFixture.imageHosts)
+        XCTAssertTrue(referer.covers)
         let api = try XCTUnwrap(sourceJSON["hostAPI"] as? [String: String])
         XCTAssertEqual(api, ["minimum": "1.7", "maximumExclusive": "2.0"])
         XCTAssertFalse(source.declaration.capabilities.supports(.latestUpdates))
@@ -283,17 +283,55 @@ final class MangaGokuEngineTests: XCTestCase {
                               MangaGokuFixture.base + "/manga-list/new-manga", MangaGokuFixture.base + "/manga-list/new-manga?page=2"])
     }
 
-    func testCoversOnBothDeclaredHostsLoadAndUndeclaredHostsAreOmitted() async throws {
-        let hot = try await source.popular(limit: 24, offset: 0)
-        let byID = Dictionary(uniqueKeysWithValues: hot.map { ($0.id, $0) })
-        XCTAssertEqual(byID["jujutsu-kaisen"]?.coverURL?.absoluteString, MangaGokuFixture.r2 + "/thumb/jujutsu-kaisen.webp")
-        XCTAssertEqual(byID["martial-peak"]?.coverURL?.host, "img-r1.2xstorage.com")
-        // The site serves this thumbnail from imgs-2.2xstorage.com, which is not declared.
-        let kimetsu = try XCTUnwrap(byID["kimetsu-no-yaiba"])
-        XCTAssertNil(kimetsu.coverURL)
-        XCTAssertEqual(kimetsu.title, "Kimetsu No Yaiba")
-        XCTAssertEqual(hot.filter { $0.coverURL == nil }.count, 5)
-        XCTAssertTrue(hot.compactMap(\.coverURL).allSatisfy { ["img-r1.2xstorage.com", "img-r2.2xstorage.com"].contains($0.host ?? "") })
+    func testInstallDisclosureListsEveryImageHost() throws {
+        let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: AdultInstallAcknowledgement(
+            sourceName: source.name, repositoryName: "Repo", classification: source.declaration.adult,
+            imageReferer: source.declaration.network.imageReferer))
+        XCTAssertTrue(copy.contains("when loading pages and covers from its declared image hosts"))
+        XCTAssertTrue(copy.contains("Website address: \(MangaGokuFixture.referer). "
+            + "Image hosts: \(MangaGokuFixture.imageHosts.joined(separator: ", "))."))
+        XCTAssertTrue(copy.contains("mixed adult and general content"))
+    }
+
+    // MARK: - Covers
+
+    func testCapturedCoversOnEveryDeclaredHostCarryTheRootReferer() async throws {
+        var values = try await source.popular(limit: 24, offset: 0)
+        values += try await source.popular(limit: 24, offset: 24)
+        values += try await source.search(title: "one piece", limit: 20, offset: 0)
+        XCTAssertEqual(values.count, 58)
+        let covers = values.compactMap(\.coverURL)
+        XCTAssertEqual(covers.count, values.count)
+        XCTAssertEqual(values.first { $0.id == "kimetsu-no-yaiba" }?.coverURL?.absoluteString,
+                       "https://imgs-2.2xstorage.com/thumb/kimetsu-no-yaiba.webp")
+        XCTAssertEqual(Set(covers.compactMap { HostURLPolicy.canonicalOrigin(for: $0) }), Set(MangaGokuFixture.imageHosts))
+
+        let registry = SourceRegistry(sources: [source], defaults: makeTestDefaults("MangaGokuCovers"))
+        let policy = try XCTUnwrap(registry.coverImagePolicy(for: values.first?.sourceId))
+        XCTAssertEqual(policy.sourceID.rawValue, sourceID)
+        XCTAssertTrue(covers.allSatisfy { policy.referer(for: $0) == MangaGokuFixture.referer })
+        XCTAssertNil(registry.coverImagePolicy(for: "other:mangagoku"))
+    }
+
+    func testCoverLoadsSendTheRootRefererOnlyToDeclaredHosts() async throws {
+        let registry = SourceRegistry(sources: [source], defaults: makeTestDefaults("MangaGokuCoverLoads"))
+        let policy = try XCTUnwrap(registry.coverImagePolicy(for: sourceID))
+        let fetcher = RefererRequestFetcher()
+        let cache = ImageCache(directory: makeTestDirectory("MangaGokuCoverLoads").appendingPathComponent(UUID().uuidString),
+                               resolver: PublicImageResolver(), sessionFetcher: fetcher)
+        let others = ["https://img-r3.2xstorage.com", "https://2xstorage.com", "https://storage2.waitst.com",
+                      "https://waitst.com", "https://storage4.waitst.com.evil.test", "https://storage4.waitst.com:444",
+                      MangaGokuFixture.base]
+        for host in MangaGokuFixture.imageHosts + others {
+            let url = try XCTUnwrap(URL(string: host + "/thumb/title.webp"))
+            let image = await cache.loadImage(for: url, pagePolicy: policy)
+            XCTAssertNotNil(image, host)
+        }
+        let requests = await fetcher.requests
+        let expected = [String?](repeating: MangaGokuFixture.referer, count: MangaGokuFixture.imageHosts.count)
+            + [String?](repeating: nil, count: others.count)
+        XCTAssertEqual(requests.map { $0.value(forHTTPHeaderField: "Referer") }, expected)
+        XCTAssertTrue(requests.allSatisfy { !$0.httpShouldHandleCookies && $0.value(forHTTPHeaderField: "Cookie") == nil })
     }
 
     func testRequestedLimitPagingAcrossShortSitePagesHasNoGaps() async throws {
@@ -374,9 +412,11 @@ final class MangaGokuEngineTests: XCTestCase {
             + MangaGokuFixture.card("userinfo", cover: "https://img-r1.2xstorage.com@evil.test/thumb/x.webp")
             + MangaGokuFixture.card("plain", cover: "http://img-r1.2xstorage.com/thumb/x.webp")
             + MangaGokuFixture.card("other", cover: "https://other.test/thumb/x.webp")
+            + MangaGokuFixture.card("sibling", cover: "https://img-r3.2xstorage.com/thumb/x.webp")
+            + MangaGokuFixture.card("parent", cover: "https://waitst.com/thumb/x.webp")
         await host.transport.set(MangaGokuFixture.base + "/search?q=hosts", body: body)
         let values = try await source.search(title: "hosts", limit: 20, offset: 0)
-        XCTAssertEqual(values.map(\.id), ["lookalike", "userinfo", "plain", "other"])
+        XCTAssertEqual(values.map(\.id), ["lookalike", "userinfo", "plain", "other", "sibling", "parent"])
         XCTAssertTrue(values.allSatisfy { $0.coverURL == nil })
     }
 
@@ -539,9 +579,7 @@ final class MangaGokuEngineTests: XCTestCase {
         XCTAssertEqual(adapted, pages.map(\.url))
         let policy = try XCTUnwrap(source.pageImagePolicy)
         XCTAssertTrue(adapted.allSatisfy { policy.referer(for: $0) == MangaGokuFixture.referer })
-        XCTAssertEqual(policy.referer(for: try XCTUnwrap(URL(string: MangaGokuFixture.r2 + "/thumb/jujutsu-kaisen.webp"))),
-                       MangaGokuFixture.referer)
-        XCTAssertNil(policy.referer(for: try XCTUnwrap(URL(string: "https://imgs-2.2xstorage.com/thumb/kimetsu-no-yaiba.webp"))))
+        XCTAssertNil(policy.referer(for: try XCTUnwrap(URL(string: "https://img-r3.2xstorage.com/one-piece/1201/0.webp"))))
         let decimal = try await source.pageURLs(chapterId: "one-piece/chapter-1200-5", preferDataSaver: false)
         XCTAssertEqual(decimal.map(\.absoluteString), (0..<17).map { MangaGokuFixture.r1 + "/one-piece/1200.5/\($0).webp" })
         let calls = await host.transport.recorded()
@@ -566,7 +604,7 @@ final class MangaGokuEngineTests: XCTestCase {
         let url = MangaGokuFixture.base + "/manga/" + MangaGokuFixture.chapter
         let good = "<img src=\"\(MangaGokuFixture.r1)/one-piece/1201/0.webp\">"
         for body in ["", "<img src=\"\(MangaGokuFixture.r1)/thumb/one-piece.webp\">",
-                     good + "<img src=\"https://imgs-2.2xstorage.com/one-piece/1201/1.webp\">",
+                     good + "<img src=\"https://img-r3.2xstorage.com/one-piece/1201/1.webp\">",
                      good + "<img src=\"https://img-r1.2xstorage.com.evil.test/one-piece/1201/1.webp\">",
                      good + "<img src=\"http://img-r1.2xstorage.com/one-piece/1201/1.webp\">"] {
             await host.transport.set(url, body: body)
@@ -638,7 +676,19 @@ final class MangaGokuEngineTests: XCTestCase {
     func testCoverRefererNeedsItsExplicitMinimum() throws {
         var object = try XCTUnwrap(sourceJSON)
         object["hostAPI"] = ["minimum": "1.6", "maximumExclusive": "2.0"]
-        XCTAssertThrowsError(try declaration(object))
+        let refused = SourceDeclarationValidator.validate(json: try JSONSerialization.data(withJSONObject: object),
+                                                          qualifiedId: QualifiedSourceID(rawValue: sourceID))
+        guard case .failure(let error) = refused else { return XCTFail("Cover Referer accepted below Host API 1.7") }
+        XCTAssertEqual(error, .featureRequiresHostAPIVersion(
+            feature: "network.imageReferer.covers (including its explicit minimum)",
+            minimum: HostAPIVersion(major: 1, minor: 7), selected: HostAPIVersion(major: 1, minor: 6)))
+        // The cover opt-in is the only reason: the same page Referer is valid at 1.6.
+        var network = try XCTUnwrap(object["network"] as? [String: Any])
+        var referer = try XCTUnwrap(network["imageReferer"] as? [String: Any])
+        referer["covers"] = nil
+        network["imageReferer"] = referer
+        object["network"] = network
+        XCTAssertEqual(try declaration(object).network.imageReferer?.covers, false)
     }
 
     func testAllExportsRunAtDeclaredMinimumHostAPI17() async throws {

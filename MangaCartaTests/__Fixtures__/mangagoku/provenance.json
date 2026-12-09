@@ -180,6 +180,39 @@
       "referer": "https://www.mangagoku.com/",
       "status": 200,
       "contentType": "image/webp"
+    },
+    {
+      "url": "https://imgs-2.2xstorage.com/thumb/tower-of-god.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://imgs-2.2xstorage.com/thumb/tower-of-god.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://storage.waitst.com/thumb/the-great-mage-returns-after-4000-years.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://storage.waitst.com/thumb/the-great-mage-returns-after-4000-years.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://storage4.waitst.com/thumb/one-piece-official-colored.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://storage4.waitst.com/thumb/one-piece-official-colored.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
     }
   ]
 }

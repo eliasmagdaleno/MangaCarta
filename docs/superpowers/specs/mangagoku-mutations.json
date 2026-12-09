@@ -1,0 +1,215 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "G1",
+      "description": "undeclared cover fails the whole feed page",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (row.cover && isAsset(config, row.cover)) item.coverURL = row.cover;",
+      "new": "if (row.cover) item.coverURL = asset(config, row.cover);",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testLookalikeAndOffListCoverHostsAreNeverReturned"
+      ]
+    },
+    {
+      "id": "G2",
+      "description": "page-marker mismatch accepted (clamped page)",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (position.page !== cursor.page) problem(",
+      "new": "if (false) problem(",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testMissingOrMismatchedPageMarkerFailsInsteadOfReadingEmpty"
+      ]
+    },
+    {
+      "id": "G3",
+      "description": "last declared page not treated as the end",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "cursor.page >= position.last",
+      "new": "cursor.page > position.last",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testLastDeclaredListingPageEndsWithoutAnotherRequest"
+      ]
+    },
+    {
+      "id": "G4",
+      "description": "first-page 404 read as an empty feed",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (response.status === 404 && cursor.page > 1)",
+      "new": "if (response.status === 404 && cursor.page > 0)",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCapturedLaterPage404EndsFeedButFirstPage404IsHTTP"
+      ]
+    },
+    {
+      "id": "G5",
+      "description": "new titles read from the latest feed",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "newTitles: \"new-manga\"",
+      "new": "newTitles: \"latest-manga\"",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testPopularAndNewTitlesUseDistinctFeedsAndPageTwo"
+      ]
+    },
+    {
+      "id": "G6",
+      "description": "card parsing sees comments and scripts",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "var body = markup(html), headings",
+      "new": "var body = String(html), headings",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testEntitiesScriptsAndCommentsInCards"
+      ]
+    },
+    {
+      "id": "G7",
+      "description": "detail accepts another title's Book record",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "value[\"@type\"] === \"Book\" && value.url === url",
+      "new": "value[\"@type\"] === \"Book\"",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testDetailRequiresThisTitlesBookRecord"
+      ]
+    },
+    {
+      "id": "G8",
+      "description": "pornographic genres rated erotica",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (any([\"hentai\", \"pornographic\"])) return \"pornographic\";",
+      "new": "if (any([\"hentai\", \"pornographic\"])) return \"erotica\";",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testOnlyExplicitGenreEvidenceProducesRatings"
+      ]
+    },
+    {
+      "id": "G9",
+      "description": "no adult evidence rated safe",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "return null; // Absence of adult evidence is unknown, never safe.",
+      "new": "return \"safe\"; // Absence of adult evidence is unknown, never safe.",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testOnlyExplicitGenreEvidenceProducesRatings"
+      ]
+    },
+    {
+      "id": "G10",
+      "description": "chapter dates parsed one month late",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "Date.UTC(+match[1], +match[2] - 1,",
+      "new": "Date.UTC(+match[1], +match[2],",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testRealChaptersUseAPIOrderNumbersAndUTCDates"
+      ]
+    },
+    {
+      "id": "G11",
+      "description": "duplicate chapter rows kept",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (!validChapterID(id) || seen[id]) return;",
+      "new": "if (!validChapterID(id)) return;",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testChapterListRowsAreValidatedAndBadEnvelopesFail"
+      ]
+    },
+    {
+      "id": "G12",
+      "description": "chapter envelope success flag ignored",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "value.success !== true || ",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testChapterListRowsAreValidatedAndBadEnvelopesFail"
+      ]
+    },
+    {
+      "id": "G13",
+      "description": "page images not scoped to this listing",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "\"^https?://[^/?#]+/\" + slug + \"/[^/?#]+/",
+      "new": "\"^https?://[^/?#]+/[^/?#]+/[^/?#]+/",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testPagesIgnoreCoversSiteArtCommentsAndScripts"
+      ]
+    },
+    {
+      "id": "G14",
+      "description": "reader page sees inactive comments",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "var body = markup(checkHTTP(await request(context, config.base + \"/manga/\" + req.chapterId)));",
+      "new": "var body = String(checkHTTP(await request(context, config.base + \"/manga/\" + req.chapterId)));",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testPagesIgnoreCoversSiteArtCommentsAndScripts"
+      ]
+    },
+    {
+      "id": "G15",
+      "description": "dotted slugs accepted",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "/^[a-z0-9][a-z0-9_-]{0,254}$/i",
+      "new": "/^[a-z0-9][a-z0-9_.-]{0,254}$/i",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testTraversalAndInvalidIDsFailBeforeHTTP"
+      ]
+    },
+    {
+      "id": "G16",
+      "description": "cursor checksum not verified",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "signature(payload) !== parts[5] ||",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCursorIsBoundToQueryOperationAndChecksum"
+      ]
+    },
+    {
+      "id": "G17",
+      "description": "429 not mapped to rate_limited",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/engine.js",
+      "old": "if (response.status === 429) {",
+      "new": "if (response.status === 430) {",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testRateLimitRetainsRetryAfterAndServerFailureStatus"
+      ]
+    },
+    {
+      "id": "G18",
+      "description": "one new host dropped from imageReferer.destinations",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/index.json",
+      "old": "\"https://storage.waitst.com\",\n                \"https://storage4.waitst.com\"\n",
+      "new": "\"https://storage.waitst.com\"\n",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCapturedCoversOnEveryDeclaredHostCarryTheRootReferer"
+      ]
+    },
+    {
+      "id": "G19",
+      "description": "imageReferer.covers set to false",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/index.json",
+      "old": "\"covers\": true",
+      "new": "\"covers\": false",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCapturedCoversOnEveryDeclaredHostCarryTheRootReferer"
+      ]
+    },
+    {
+      "id": "G20",
+      "description": "one new host dropped from configuration.assetOrigins",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/index.json",
+      "old": "\"baseURL\": \"https://www.mangagoku.com\",\n            \"assetOrigins\": [\n              \"https://img-r1.2xstorage.com\",\n              \"https://img-r2.2xstorage.com\",\n              \"https://imgs-2.2xstorage.com\",\n              \"https://storage.waitst.com\",\n              \"https://storage4.waitst.com\"\n",
+      "new": "\"baseURL\": \"https://www.mangagoku.com\",\n            \"assetOrigins\": [\n              \"https://img-r1.2xstorage.com\",\n              \"https://img-r2.2xstorage.com\",\n              \"https://imgs-2.2xstorage.com\",\n              \"https://storage.waitst.com\"\n",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCapturedCoversOnEveryDeclaredHostCarryTheRootReferer"
+      ]
+    },
+    {
+      "id": "G21",
+      "description": "an unapproved sibling host added to assetOrigins and imageReferer.destinations",
+      "file": "MangaCartaTests/__Fixtures__/mangagoku/index.json",
+      "old": "              \"https://storage4.waitst.com\"\n            ],\n            \"imageReferer\": {\n              \"origin\": \"https://www.mangagoku.com\",\n              \"destinations\": [\n                \"https://img-r1.2xstorage.com\",\n                \"https://img-r2.2xstorage.com\",\n                \"https://imgs-2.2xstorage.com\",\n                \"https://storage.waitst.com\",\n                \"https://storage4.waitst.com\"\n              ],\n              ",
+      "new": "              \"https://storage4.waitst.com\",\n              \"https://img-r3.2xstorage.com\"\n            ],\n            \"imageReferer\": {\n              \"origin\": \"https://www.mangagoku.com\",\n              \"destinations\": [\n                \"https://img-r1.2xstorage.com\",\n                \"https://img-r2.2xstorage.com\",\n                \"https://imgs-2.2xstorage.com\",\n                \"https://storage.waitst.com\",\n                \"https://storage4.waitst.com\",\n                \"https://img-r3.2xstorage.com\"\n              ],\n              ",
+      "tests": [
+        "MangaCartaTests/MangaGokuEngineTests/testCoverLoadsSendTheRootRefererOnlyToDeclaredHosts"
+      ]
+    }
+  ]
+}
