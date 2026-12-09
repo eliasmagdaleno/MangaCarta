@@ -59,7 +59,7 @@ struct BookmarksView: View {
                         InkEmptyState(
                             symbol: "books.vertical",
                             title: "Your library is empty",
-                            message: "Import CBZ, ZIP or PDF files from Files. MangaCarta does not provide or host content.",
+                            message: "Import CBZ, ZIP, CBR, RAR or PDF files from Files. MangaCarta does not provide or host content.",
                             actionTitle: "Import from Files",
                             action: { showingImporter = true },
                             secondaryActionTitle: "Add a repository",
@@ -82,6 +82,7 @@ struct BookmarksView: View {
                                         MangaCoverCard(
                                             title: item.title,
                                             coverURL: item.coverURL,
+                                            coverPolicy: registry.coverImagePolicy(for: item.sourceId),
                                             badge: unread > 0 ? "\(unread)" : nil,
                                             fill: true
                                         )
@@ -203,7 +204,7 @@ struct BookmarksView: View {
                 workNavigator.requestedWork = nil
             }
             .fileImporter(isPresented: $showingImporter,
-                          allowedContentTypes: [UTType.zip, UTType.mangaCartaCBZ, UTType.pdf],
+                          allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }

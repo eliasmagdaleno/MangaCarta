@@ -429,3 +429,19 @@ The owner accepted every recommended answer below at sign-off.
 5. **RAR multi-volume:** Should v1 reject all multi-volume RAR sets, or require the user to select
    a complete set in one import? Recommended: reject in v1 with a clear error; add complete-set
    support only as a later slice with dedicated fixtures.
+
+## Slice 1 real-archive test gaps (owner decision, 2026-12-08)
+
+No RAR creator tool is installed (owner: "yes, option 1 and no install"), so slice 1 ships with
+real-archive coverage limited to the eight MIT Unrar.swift 0.5.4 decoder fixtures
+(`MangaCartaTests/Fixtures/RAR-PROVENANCE.md`). These cases are covered **only** by fakes at the
+`RARArchiveSession` or `LocalArchiveReading` seam, never by a real archive:
+
+- **Real-image CBR**: an end-to-end import of a real RAR4 or RAR5 archive containing image pages.
+- **Solid archive**: real solid replay of predecessors before a later page.
+- **Link entries**: Unix symlink, hardlink and file-copy (redirect) entries, and special file modes.
+- Also fake-only: split volumes, path traversal, an excessive advertised dictionary, and a large
+  compressed page.
+
+Closing a gap needs a licensed, redistributable fixture; adding one is a test change, not a design
+change.

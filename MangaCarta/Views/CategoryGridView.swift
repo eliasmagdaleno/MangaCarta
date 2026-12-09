@@ -88,6 +88,7 @@ struct CategoryGridView: View {
                     MangaCoverCard(
                         title: manga.title,
                         coverURL: manga.coverURL,
+                        coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
                         stamp: manga.year.map { String($0) },
                         fill: true
                     )

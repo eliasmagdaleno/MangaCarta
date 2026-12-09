@@ -514,7 +514,22 @@ enum SourceDeclarationValidator {
         }
         let path = "network.imageReferer"
         let value = try object(network, "imageReferer", at: "network")
-        try rejectUnknownKeys(in: value, allowed: ["origin", "destinations"], at: path)
+        try rejectUnknownKeys(in: value, allowed: ["origin", "destinations", "covers"], at: path)
+        // Host API 1.7 (ADR-0003 Amendment 16): an explicit cover opt-in. Present at all
+        // means a 1.7 declaration; absent or false keeps covers header-free.
+        var covers = false
+        if let raw = value["covers"] {
+            let coverVersion = HostAPIVersion(major: 1, minor: 7)
+            guard versions.minimum >= coverVersion, versions.selected >= coverVersion else {
+                throw SourceDeclarationError.featureRequiresHostAPIVersion(
+                    feature: "network.imageReferer.covers (including its explicit minimum)", minimum: coverVersion,
+                    selected: min(versions.minimum, versions.selected))
+            }
+            guard case .bool(let flag) = raw else {
+                throw SourceDeclarationError.wrongType(path: "\(path).covers", expected: "boolean")
+            }
+            covers = flag
+        }
         let origin = try strictImageOrigin(string(value, "origin", at: path))
         guard referringOrigins.contains(origin) else {
             throw SourceDeclarationError.invalidImageReferer("origin must be an exact HTTP or browser origin of this Source")
@@ -536,7 +551,7 @@ enum SourceDeclarationValidator {
                 throw SourceDeclarationError.invalidImageReferer("destinations must be distinct after normalization")
             }
         }
-        return ImageRefererPolicy(origin: origin, destinations: destinations.sorted())
+        return ImageRefererPolicy(origin: origin, destinations: destinations.sorted(), covers: covers)
     }
 
     private static func strictImageOrigin(_ raw: String) throws -> String {
@@ -1078,9 +1093,13 @@ struct SourceDeclaration: Equatable, Sendable {
 struct ImageRefererPolicy: Equatable, Sendable {
     let origin: String
     let destinations: [String]
+    /// Host API 1.7: covers of this Source's Listings carry the same Referer to the same
+    /// destinations. Part of the normalized policy, so toggling it asks again on update.
+    let covers: Bool
 
-    fileprivate init(origin: String, destinations: [String]) {
+    fileprivate init(origin: String, destinations: [String], covers: Bool) {
         self.origin = origin
         self.destinations = destinations
+        self.covers = covers
     }
 }

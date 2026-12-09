@@ -24,6 +24,7 @@ struct RecommendationRail: View {
                         MangaCoverCard(
                             title: rec.manga.title,
                             coverURL: rec.manga.coverURL,
+                        coverPolicy: registry.coverImagePolicy(for: rec.manga.sourceId),
                             stamp: rec.reason,
                             stampTinted: true
                         )

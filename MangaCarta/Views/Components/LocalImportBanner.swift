@@ -16,7 +16,8 @@ struct LocalImportBanner: View {
                         .foregroundStyle(Ink.seal)
                 }
                 if let progress = model.current {
-                    Text(progress.fileName).font(.footnote).foregroundStyle(Ink.secondary)
+                    Text(progress.format == .rar ? "\(progress.fileName) · RAR" : progress.fileName)
+                        .font(.footnote).foregroundStyle(Ink.secondary)
                     ProgressView(value: Double(progress.completed), total: Double(max(progress.total, 1)))
                         .tint(Ink.seal)
                 } else {

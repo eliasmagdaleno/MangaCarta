@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 6))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 7))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 6))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 7))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -697,7 +697,8 @@ final class SourceDeclarationValidatorTests: XCTestCase {
                                    HostAPIVersion(major: 1, minor: 3),
                                    HostAPIVersion(major: 1, minor: 4),
                                    HostAPIVersion(major: 1, minor: 5),
-                                   HostAPIVersion(major: 1, minor: 6)])
+                                   HostAPIVersion(major: 1, minor: 6),
+                                   HostAPIVersion(major: 1, minor: 7)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {
@@ -990,11 +991,14 @@ final class SourceDeclarationValidatorTests: XCTestCase {
 
 extension SourceDeclarationValidatorTests {
     private func refererDeclaration(origin: Any = "https://example.test",
-                                    destinations: Any = ["https://cdn.example.test"]) -> [String: Any] {
+                                    destinations: Any = ["https://cdn.example.test"],
+                                    covers: Any? = nil, minimum: String = "1.6") -> [String: Any] {
         var raw = baseDeclaration()
-        raw["hostAPI"] = ["minimum": "1.6", "maximumExclusive": "2.0"]
+        raw["hostAPI"] = ["minimum": minimum, "maximumExclusive": "2.0"]
         var network = raw["network"] as? [String: Any] ?? [:]
-        network["imageReferer"] = ["origin": origin, "destinations": destinations]
+        var referer: [String: Any] = ["origin": origin, "destinations": destinations]
+        if let covers { referer["covers"] = covers }
+        network["imageReferer"] = referer
         raw["network"] = network
         return raw
     }
@@ -1123,5 +1127,40 @@ extension SourceDeclarationValidatorTests {
         guard case .invalidImageReferer = try rejected(refererDeclaration(destinations: [destination])) else {
             return XCTFail("the same raw byte bound must guard destinations")
         }
+    }
+}
+
+// ADR-0003 Amendment 16 / Host API 1.7: the cover opt-in inside imageReferer.
+extension SourceDeclarationValidatorTests {
+    func testRefererCoversOptInRequiresExplicitMinimumAndSelected17() throws {
+        let opted = try XCTUnwrap(accepted(refererDeclaration(covers: true, minimum: "1.7")).network.imageReferer)
+        XCTAssertTrue(opted.covers)
+        XCTAssertEqual(opted.origin, "https://example.test")
+        let off = try XCTUnwrap(accepted(refererDeclaration(covers: false, minimum: "1.7")).network.imageReferer)
+        XCTAssertFalse(off.covers)
+        let absent = try XCTUnwrap(accepted(refererDeclaration()).network.imageReferer)
+        XCTAssertFalse(absent.covers)
+        XCTAssertNotEqual(opted, off)
+        XCTAssertEqual(off, absent)
+        XCTAssertEqual(try rejected(refererDeclaration(covers: true)),
+                       .featureRequiresHostAPIVersion(feature: "network.imageReferer.covers (including its explicit minimum)",
+                                                      minimum: HostAPIVersion(major: 1, minor: 7),
+                                                      selected: HostAPIVersion(major: 1, minor: 6)))
+        // Present at all is a 1.7 declaration, even when false.
+        _ = try rejected(refererDeclaration(covers: false))
+        _ = try rejected(refererDeclaration(covers: true, minimum: "1.7"),
+                         hostAPI: HostAPISupport(installedVersions: [HostAPIVersion(major: 1, minor: 6)]))
+    }
+
+    func testRefererCoversMustBeBooleanAndCannotWidenOpenAssets() throws {
+        for value in ["true", 1, ["pages"]] as [Any] {
+            XCTAssertEqual(try rejected(refererDeclaration(covers: value, minimum: "1.7")),
+                           .wrongType(path: "network.imageReferer.covers", expected: "boolean"))
+        }
+        var raw = refererDeclaration(covers: true, minimum: "1.7")
+        var network = raw["network"] as? [String: Any] ?? [:]
+        network["openAssetOrigins"] = true
+        raw["network"] = network
+        _ = try rejected(raw)
     }
 }
