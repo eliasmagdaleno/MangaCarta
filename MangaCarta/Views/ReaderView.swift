@@ -256,7 +256,7 @@ struct ReaderView: View {
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .task {
-            analytics.readerOpened(mode)
+            recordChapterOpen()
             readingModes.commitStagedHint(for: listingKey)
             await vm.begin()
         }
@@ -290,11 +290,16 @@ struct ReaderView: View {
             // so let the reader ask again by scrolling back to the bottom.
             advanceRequestedFor = nil
         }
+        recordChapterOpen()
         currentPage = vm.pagerTarget.page
         // The open-time record is what puts a chapter into History at all (`isRead` is "has
         // an entry") and what mints the Work. It has to stay: in the vertical reader,
         // opening a chapter and leaving before any measurement lands records nothing.
         recordProgress(vm.pagerTarget)
+    }
+
+    private func recordChapterOpen() {
+        if vm.claimChapterOpen() { analytics.readerOpened(mode) }
     }
 
     private func errorState(_ message: String, canRetry: Bool) -> some View {
