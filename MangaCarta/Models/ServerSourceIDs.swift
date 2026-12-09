@@ -58,25 +58,32 @@ struct ServerChapterID: Equatable, Hashable, Sendable {
     var rawValue: String { "\(count)|\(template)" }
 }
 
+/// Everything here compares scalars or bytes, never `Character`s: a combining mark after a `/`
+/// makes one `Character` that is not equal to "/", while a URL parser still sees the slash.
 private enum ServerHref {
     /// Works on the text rather than a parsed `URL`, because `URL` percent-encodes the braces of
     /// `{pageNumber}` and an id must keep the server's exact spelling.
     static func relative(_ href: String, to origin: URL, hiding pathKey: String?) -> String? {
         var path = Substring(href)
-        if !href.hasPrefix("/"), let separator = href.range(of: "://") {
-            let end = href[separator.upperBound...].firstIndex { "/?#".contains($0) } ?? href.endIndex
+        if href.utf8.first != UInt8(ascii: "/"), let separator = href.range(of: "://", options: .literal) {
+            let end = href.unicodeScalars[separator.upperBound...].firstIndex { "/?#".unicodeScalars.contains($0) }
+                ?? href.endIndex
             guard let url = URL(string: String(href[..<end])), sameOrigin(url, origin) else { return nil }
             path = href[end...]
         }
-        path = path.prefix { $0 != "#" }
+        path = Substring(path.unicodeScalars.prefix { $0 != "#" })
         guard isOriginRelative(path) else { return nil }
         guard let pathKey, !pathKey.isEmpty else { return String(path) }
-        return path.replacingOccurrences(of: pathKey, with: ServerMangaID.keyToken)
+        return path.replacingOccurrences(of: pathKey, with: ServerMangaID.keyToken, options: .literal)
     }
 
-    /// `//host/x` is refused: resolved against a base URL it would leave the server.
+    /// `//host/x` is refused: resolved against a base URL it would leave the server. So are
+    /// backslashes and control characters, which URL parsers variously drop or read as `/`.
     static func isOriginRelative(_ path: Substring) -> Bool {
-        path.hasPrefix("/") && !path.hasPrefix("//")
+        let bytes = path.utf8
+        let slash = UInt8(ascii: "/")
+        return bytes.first == slash && bytes.dropFirst().first != slash
+            && bytes.allSatisfy { $0 >= 0x20 && $0 != 0x7F && $0 != UInt8(ascii: "\\") }
     }
 
     private static func sameOrigin(_ lhs: URL, _ rhs: URL) -> Bool {

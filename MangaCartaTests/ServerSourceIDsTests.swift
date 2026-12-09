@@ -41,6 +41,10 @@ import Testing
         "http://127.0.0.1:25600@192.0.2.1/series",  // our address as a user name
         "//192.0.2.1/opds/series/1",                // scheme-relative
         "http://127.0.0.1:25600//192.0.2.1/series", // would become scheme-relative
+        "//\u{FE0F}192.0.2.1/x",                    // the second slash hidden by a combining mark
+        "/\u{FE0F}/192.0.2.1/x\n",                  // a control character
+        "/\\192.0.2.1/x",                          // a backslash some parsers read as a slash
+        "/\t/192.0.2.1/x",                         // a tab some parsers drop
     ])
     func mangaIDRefusesOtherOrigins(_ href: String) {
         #expect(mangaID(href) == nil)
@@ -54,9 +58,15 @@ import Testing
     @Test(arguments: [
         "", "|", "not-a-uuid|/x", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee|",
         "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee|x", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee|//192.0.2.1/x",
+        "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee|//\u{FE0F}192.0.2.1/x",
     ])
     func mangaIDRejectsMalformedRaw(_ raw: String) {
         #expect(ServerMangaID(rawValue: raw) == nil)
+    }
+
+    @Test func mangaIDHidesAKeyFollowedByACombiningMark() {
+        #expect(mangaID("/api/opds/SECRET\u{301}/series/1", key: "SECRET")?.path.unicodeScalars
+            .elementsEqual("/api/opds/{key}\u{301}/series/1".unicodeScalars) == true)
     }
 
     // MARK: Chapter ids

@@ -176,8 +176,8 @@
       "id": "I5",
       "description": "drop the query",
       "file": "MangaCarta/Models/ServerSourceIDs.swift",
-      "old": "path = path.prefix { $0 != \"#\" }",
-      "new": "path = path.prefix { $0 != \"#\" && $0 != \"?\" }",
+      "old": "prefix { $0 != \"#\" }",
+      "new": "prefix { $0 != \"#\" && $0 != \"?\" }",
       "tests": [
         "MangaCartaTests/ServerSourceIDsTests"
       ]
@@ -226,8 +226,8 @@
       "id": "I10",
       "description": "accept a scheme-relative path",
       "file": "MangaCarta/Models/ServerSourceIDs.swift",
-      "old": "path.hasPrefix(\"/\") && !path.hasPrefix(\"//\")",
-      "new": "path.hasPrefix(\"/\")",
+      "old": "bytes.first == slash && bytes.dropFirst().first != slash",
+      "new": "bytes.first == slash",
       "tests": [
         "MangaCartaTests/ServerSourceIDsTests"
       ]
@@ -246,8 +246,38 @@
       "id": "I12",
       "description": "take the scheme separator from a relative href's query",
       "file": "MangaCarta/Models/ServerSourceIDs.swift",
-      "old": "if !href.hasPrefix(\"/\"), let separator",
+      "old": "if href.utf8.first != UInt8(ascii: \"/\"), let separator",
       "new": "if let separator",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I13",
+      "description": "compare Characters, so a combining mark hides the second slash",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "bytes.first == slash && bytes.dropFirst().first != slash",
+      "new": "path.hasPrefix(\"/\") && !path.hasPrefix(\"//\")",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I14",
+      "description": "accept backslashes and control characters",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "bytes.allSatisfy { $0 >= 0x20 && $0 != 0x7F && $0 != UInt8(ascii: \"\\\\\") }",
+      "new": "true",
+      "tests": [
+        "MangaCartaTests/ServerSourceIDsTests"
+      ]
+    },
+    {
+      "id": "I15",
+      "description": "non-literal key search misses a key followed by a combining mark",
+      "file": "MangaCarta/Models/ServerSourceIDs.swift",
+      "old": "with: ServerMangaID.keyToken, options: .literal)",
+      "new": "with: ServerMangaID.keyToken)",
       "tests": [
         "MangaCartaTests/ServerSourceIDsTests"
       ]
