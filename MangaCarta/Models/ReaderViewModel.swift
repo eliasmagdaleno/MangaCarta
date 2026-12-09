@@ -64,6 +64,9 @@ final class ReaderViewModel: ObservableObject {
     /// last completed, so the two can never disagree about what was asked for.
     private var requestGeneration = 0
 
+    /// The chapter `claimChapterOpen` last answered `true` for.
+    private var claimedChapterID: String?
+
     private let manga: Manga
     private let source: MangaSource
     private let initialPosition: ReadingPosition
@@ -87,6 +90,18 @@ final class ReaderViewModel: ObservableObject {
         self.prefetch = prefetch ?? { urls, width, target, policy in
             imageCache.prefetch(urls, maxConcurrent: width, reportTarget: target, pagePolicy: policy)
         }
+    }
+
+    /// `true` once per chapter the reader opens: the chapter it was opened at, then each one
+    /// it moves to, including a return to an earlier chapter. The view records
+    /// `reader_opened` when this is `true` (analytics design Amendment 6).
+    ///
+    /// Safe to call at any time. `currentChapter` changes only when a load commits, so a
+    /// retry, a failed advance or a re-render finds the same chapter and gets `false`.
+    func claimChapterOpen() -> Bool {
+        guard claimedChapterID != currentChapter.id else { return false }
+        claimedChapterID = currentChapter.id
+        return true
     }
 
     /// The whole state → screen decision, in one place. See `ReaderPresentation`.

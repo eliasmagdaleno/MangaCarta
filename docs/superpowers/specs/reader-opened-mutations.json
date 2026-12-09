@@ -1,0 +1,115 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "R1",
+      "description": "only the first chapter of a reader counts (the old behaviour)",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "        guard claimedChapterID != currentChapter.id else { return false }",
+      "new": "        guard claimedChapterID == nil else { return false }",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R2",
+      "description": "every ask counts: repeat guard removed",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "        guard claimedChapterID != currentChapter.id else { return false }\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R3",
+      "description": "the claimed chapter is never remembered",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "        claimedChapterID = currentChapter.id\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R4",
+      "description": "the first open is treated as already counted",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "        self.currentChapter = chapter\n        self.chapters",
+      "new": "        self.currentChapter = chapter\n        self.claimedChapterID = chapter.id\n        self.chapters",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R5",
+      "description": "a chapter already visited in this reader never counts again",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "        guard claimedChapterID != currentChapter.id else { return false }\n        claimedChapterID = currentChapter.id",
+      "new": "        guard claimedChapterID?.contains(currentChapter.id) != true else { return false }\n        claimedChapterID = (claimedChapterID ?? \"\") + currentChapter.id",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R6",
+      "description": "a failed advance commits the chapter it could not load",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "            errorMessage = Self.failureMessage(error, landing: landing)",
+      "new": "            currentChapter = chapter\n            errorMessage = Self.failureMessage(error, landing: landing)",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R7",
+      "description": "view: a move inside the reader is not recorded",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "        recordChapterOpen()\n        currentPage = vm.pagerTarget.page",
+      "new": "        currentPage = vm.pagerTarget.page",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R8",
+      "description": "view: the first open waits for the pages to load",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "            recordChapterOpen()\n            readingModes",
+      "new": "            readingModes",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R9",
+      "description": "view: records without asking the view model",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "        if vm.claimChapterOpen() { analytics.readerOpened(mode) }",
+      "new": "        analytics.readerOpened(mode)",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R10",
+      "description": "view: a mode change records an open",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "        .onChange(of: mode) { _, newMode in\n",
+      "new": "        .onChange(of: mode) { _, newMode in\n            analytics.readerOpened(newMode)\n",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    },
+    {
+      "id": "R11",
+      "description": "view: a fixed mode is recorded, not the one in force",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "{ analytics.readerOpened(mode) }",
+      "new": "{ analytics.readerOpened(.rightToLeft) }",
+      "tests": [
+        "MangaCartaTests/ReaderViewModelTests"
+      ]
+    }
+  ]
+}
