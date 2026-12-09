@@ -1,7 +1,8 @@
 # Repository format 2 — implementation plan
 
 **Date:** 2026-12-09
-**Base:** `origin/main` at `1051f0b`
+**Base:** written from `origin/main` at `1051f0b`. Line numbers rechecked at `2576ad5`, after #477,
+#478 and #479 merged.
 **Design:** [repository format 2](../specs/2026-11-09-repository-format-2-design.md), owner-accepted
 2026-11-10. The design owns the behaviour. This plan says how to build it, what has changed since,
 and which gaps had to be closed first.
@@ -42,7 +43,7 @@ Three questions need the owner. The rest is settled by the design, or resolved i
 
 | Design says | Now | Plan |
 |---|---|---|
-| "ADR-0003 Amendment 11" | 11–15 are on main; 16 is on open PR #479 | Use **Amendment 17**. Draft in section 9. |
+| "ADR-0003 Amendment 11" | 11–16 are on main | Use **Amendment 17**. Draft in section 9. |
 | Never auto-apply added reports or a changed adult class | Two disclosures were added later: open asset origins (Am. 13) and image Referer (Am. 15, with `covers` in Am. 16) | Derive the rule from one shared consent function (section 5.3) |
 | The "existing adult acknowledgement path" covers updates | **It does not.** `needsPolicyAcknowledgement` (`ExtensionInstaller.swift:459`) checks reports, open origins and Referer, never the adult class | The shared function adds it for signed repositories. See question 2. |
 | Pending consent reuses the existing sheet | For an adult class that drops to `none`, that sheet would have no text and the title "Image-load reports" | Slice 3 adds the previous class and its copy |
@@ -63,10 +64,10 @@ Three questions need the owner. The rest is settled by the design, or resolved i
 | Lifecycle states; `reinstall` | `Services/SourceLifecycleRegistry.swift:71-75`; `:147-156` |
 | Transport protocol; fetches; destination policy | `Services/RepositoryTransport.swift:50-56`; `:96-119`; `:125-154` |
 | Scheduler | `Services/UpdateScheduler.swift:57-129` |
-| Foreground and background hooks | `MangaCartaApp.swift:436` onward |
+| Foreground and background hooks | `MangaCartaApp.swift:435` onward |
 | Composition: scheduler; extensions | `Services/AppComposition.swift:515-521`; `:675-683`, `:798-830` |
-| Acknowledgement sheet model and copy | `Models/RepositorySettingsViewModel.swift:24-55`, `:82-137` |
-| Repository manager UI | `Views/SettingsView.swift:363-548` |
+| Acknowledgement sheet model and copy | `Models/RepositorySettingsViewModel.swift:24-55`, `:82-138` |
+| Repository manager UI | `Views/SettingsView.swift:383-568` |
 
 **Every path that asks today:** install (`:384`) and manual bundle update (`:524`). Add, refresh,
 change URL, enable, launch restore, Treat as adult and the language picker do not ask. "Reconnect
@@ -314,7 +315,7 @@ This replaces the condition at `ExtensionInstaller.swift:385-386` and all of
 - If the installed declaration no longer validates, every disclosure in the new one is held.
 - A manual update from a **signed** repository shows the sheet for `holds`, so a held update always
   gets its sheet. A format-1 manual update shows it for `asks`, exactly as today.
-- `ImageRefererPolicy` is compared as a whole, so #479's `covers` is covered without naming it.
+- `ImageRefererPolicy` is compared as a whole, so `covers` (Am. 16) is covered without naming it.
 
 **Why a future disclosure is covered.** The three paths share this function, and the automatic path
 has no access to the prompt at all. `SourceConsentCoverageTests` also lists the stored properties of
@@ -538,7 +539,7 @@ notice; default the trust handler to `true`; skip the re-read after the sheet.
   `AutomaticSourceUpdateTests.swift` and `AutomaticSourceUpdateConsentTests.swift` in
   `MangaCartaTests/`. Extend `UpdateSchedulerTests`.
 - Update existing tests that name the script path or use a made-up digest:
-  `ExtensionInstallerTests.swift:1225`, `ExtensionSourceTests.swift:1069`, and
+  `ExtensionInstallerTests.swift:1228`, `ExtensionSourceTests.swift:1069`, and
   `BundledWeebCentralCutoverTests.swift:44` and `:250`.
 
 **Interfaces**
@@ -628,9 +629,6 @@ Then: fetch the script, check its digest, and follow section 5.4.
 | `testUninstallDuringDownloadAbandonsTheUpdate` | 7 |
 | `testSameVersionWithDifferentScriptIsRefused` | 7 |
 
-The `covers` case needs #479 on main. If it has not merged, leave that one case out and say so in
-the PR.
-
 **Mutations:** replace each of the eight conditions with `true`, one at a time; replace each
 disclosure rule with `false`; compare versions with `>=`; save before preparing the registry; skip
 the re-check before saving; skip the digest check on read; clean up when the store failed to load;
@@ -645,7 +643,7 @@ from the automatic path; run repositories before notifications.
   `Services/AppComposition.swift:269`.
 - Create `MangaCartaTests/RepositoryPublicationWindowTests.swift` and
   `MangaCartaUITests/RepositoryTrustUITests.swift`.
-- Add the UI suite to the hermetic list in `.github/workflows/ci.yml:307-320`. Otherwise CI never
+- Add the UI suite to the hermetic list in `.github/workflows/ci.yml:368-381`. Otherwise CI never
   runs it.
 - Docs: the CLAUDE.md "Current state" section; `docs/app-store/privacy-policy.md` (signed
   repositories are checked automatically); `docs/app-store/submission-copy.md` (updates can apply
@@ -806,7 +804,7 @@ Never use one key for two repositories.
 
 ## 9. ADR-0003 Amendment 17 — draft text
 
-Add this in slice 1, after Amendment 16. If #479 has not merged, keep the number 17 and note the gap.
+Add this in slice 1, after Amendment 16.
 
 > ## Amendment 17 — signed automatic Source updates (recording decisions of 2026-11-09)
 >
@@ -857,6 +855,6 @@ not part of the 2026-11-09 set.
 
 - An Erase data button. The installer supports it, but Settings has no control for it today.
 - Showing a permanent redirect after a manual Refresh. Settings ignores it today
-  (`RepositorySettingsViewModel.swift:226`). An automatic check records it as an error on the row.
+  (`RepositorySettingsViewModel.swift:227`). An automatic check records it as an error on the row.
 - Clearing cached chapter counts when an update removes the chosen language. The cache expires within
   24 hours, as it does after a manual update.
