@@ -512,6 +512,7 @@ struct ReaderView: View {
                     ZoomablePage(page: vm.pages[index], session: pdfSession,
                                  index: index, currentIndex: currentPage,
                                  pageCount: vm.pages.count, reportTarget: vm.reportTarget,
+                                 pagePolicy: vm.pageImagePolicy,
                                  onTap: toggleChrome)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
@@ -575,7 +576,7 @@ struct ReaderView: View {
                             switch page {
                             case .image(let url):
                                 WebtoonPage(url: url, index: index, pageCount: vm.pages.count,
-                                            reportTarget: vm.reportTarget)
+                                            reportTarget: vm.reportTarget, pagePolicy: vm.pageImagePolicy)
                             case .pdf(let documentURL, let pageIndex):
                                 WebtoonPDFPage(documentURL: documentURL, pageIndex: pageIndex,
                                                session: pdfSession, index: index, pageCount: vm.pages.count)
@@ -772,6 +773,7 @@ private struct ZoomablePage: View {
     let currentIndex: Int
     let pageCount: Int
     let reportTarget: ImageLoadReportTarget?
+    let pagePolicy: PageImagePolicy?
     let onTap: () -> Void
 
     @State private var reloadToken = 0
@@ -779,7 +781,7 @@ private struct ZoomablePage: View {
     private var contentID: String {
         switch page {
         case .image(let url):
-            return "\(url.absoluteString)-\(reloadToken)"
+            return "\(ImageCache.identity(for: url, pagePolicy: pagePolicy))-\(reloadToken)"
         case .pdf(let documentURL, let pageIndex):
             return "\(documentURL.absoluteString)#\(pageIndex)"
         }
@@ -793,7 +795,7 @@ private struct ZoomablePage: View {
         ) {
             switch page {
             case .image(let url):
-                CachedAsyncImage(url: url, reportTarget: reportTarget) { phase in
+                CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
                     switch phase {
                     case .success(let img):
                         img.resizable().scaledToFit()
@@ -844,11 +846,12 @@ private struct WebtoonPage: View {
     let index: Int
     let pageCount: Int
     let reportTarget: ImageLoadReportTarget?
+    let pagePolicy: PageImagePolicy?
 
     @State private var reloadToken = 0
 
     var body: some View {
-        CachedAsyncImage(url: url, reportTarget: reportTarget) { phase in
+        CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
             strip(for: phase)
                 .modifier(WebtoonStripModifier(index: index, isDecoded: isDecoded(phase)))
         }

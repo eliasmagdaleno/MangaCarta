@@ -85,6 +85,8 @@ protocol MangaSource {
     var isBrowsable: Bool { get }
     /// Whether refresh, metadata upgrades, and external progress sync may query it.
     var participatesInUpdates: Bool { get }
+    /// Validated Source-qualified authority for page images, or nil. Covers do not receive it.
+    var pageImagePolicy: PageImagePolicy? { get }
     /// Where this Source wants its page-image loads reported, or `nil` for no reports
     /// (ADR-0003 Amendment 9). A value the host computes, not a call across the bridge.
     /// A protocol requirement so an `ExtensionSource` override dispatches through
@@ -130,6 +132,7 @@ enum SourceError: LocalizedError {
 extension MangaSource {
     var isBrowsable: Bool { true }
     var participatesInUpdates: Bool { true }
+    var pageImagePolicy: PageImagePolicy? { nil }
     var imageLoadReportTarget: ImageLoadReportTarget? { nil }
     var isNSFW: Bool { false }
     var declaresAdultTitles: Bool { false }

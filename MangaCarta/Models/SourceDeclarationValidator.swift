@@ -53,6 +53,7 @@ enum SourceDeclarationError: Error, Equatable, Sendable {
     case invalidLanguageMode(String)
     case invalidLanguageTag(String)
     case emptyLanguageValues
+    case invalidImageReferer(String)
     case emptyImageLoadReportOrigins
     case openAssetOriginsWithImageLoadReports
     case duplicateLanguageTag(String)
@@ -135,6 +136,8 @@ extension SourceDeclarationError {
             return "languages.mode '\(value)' is not one of fixed, selectable, mixed."
         case .invalidLanguageTag(let value):
             return "'\(value)' is not a well-formed BCP 47 language tag."
+        case .invalidImageReferer(let reason):
+            return "network.imageReferer is invalid: \(reason)."
         case .emptyImageLoadReportOrigins:
             return "network.imageLoadReports.origins must list at least one image origin; "
                 + "omit imageLoadReports entirely to send no reports."
@@ -281,7 +284,7 @@ enum SourceDeclarationValidator {
             throw SourceDeclarationError.externalIDsRequireListing
         }
         let languagePolicy = try languages(from: root)
-        let networkPolicy = try network(from: root, selectedHostAPIVersion: selected)
+        let networkPolicy = try network(from: root, selectedHostAPIVersion: selected, minimum: range.minimum)
         let presentationRecord = try presentation(from: root, capabilities: declared)
         try checkRegistrationInvariants(declared)
 
@@ -440,11 +443,11 @@ enum SourceDeclarationValidator {
     // MARK: - Network
 
     private static func network(from root: [String: JSONValue],
-                                selectedHostAPIVersion: HostAPIVersion) throws -> NetworkPolicy {
+                                selectedHostAPIVersion: HostAPIVersion, minimum: HostAPIVersion) throws -> NetworkPolicy {
         let dictionary = try object(root, "network", at: "")
         try rejectUnknownKeys(in: dictionary,
                               allowed: ["httpOrigins", "browserOrigins", "assetOrigins",
-                                        "imageLoadReports", "openAssetOrigins"],
+                                        "imageLoadReports", "openAssetOrigins", "imageReferer"],
                               at: "network")
         let assetOrigins = try origins(dictionary, "assetOrigins", allowWildcards: true)
         if selectedHostAPIVersion < HostAPIVersion(major: 1, minor: 2),
@@ -489,7 +492,79 @@ enum SourceDeclarationValidator {
                              browserOrigins: try origins(dictionary, "browserOrigins"),
                              assetOrigins: assetOrigins,
                              openAssetOrigins: openAssetOrigins,
-                             imageLoadReports: reports)
+                             imageLoadReports: reports,
+                             imageReferer: try imageReferer(dictionary, versions: (minimum, selectedHostAPIVersion),
+                                                          referringOrigins: httpOrigins + (try origins(dictionary, "browserOrigins")),
+                                                          assetOrigins: assetOrigins, openAssets: openAssetOrigins))
+    }
+
+    /// Host API 1.6: declarative page-only Referer; never authority from engine output.
+    private static func imageReferer(_ network: [String: JSONValue],
+                                     versions: (minimum: HostAPIVersion, selected: HostAPIVersion), referringOrigins: [String],
+                                     assetOrigins: [String], openAssets: Bool) throws -> ImageRefererPolicy? {
+        guard network["imageReferer"] != nil else { return nil }
+        let required = HostAPIVersion(major: 1, minor: 6)
+        guard versions.minimum >= required, versions.selected >= required else {
+            throw SourceDeclarationError.featureRequiresHostAPIVersion(
+                feature: "network.imageReferer (including its explicit minimum)", minimum: required,
+                selected: min(versions.minimum, versions.selected))
+        }
+        guard !openAssets else {
+            throw SourceDeclarationError.invalidImageReferer("cannot be combined with openAssetOrigins")
+        }
+        let path = "network.imageReferer"
+        let value = try object(network, "imageReferer", at: "network")
+        try rejectUnknownKeys(in: value, allowed: ["origin", "destinations"], at: path)
+        let origin = try strictImageOrigin(string(value, "origin", at: path))
+        guard referringOrigins.contains(origin) else {
+            throw SourceDeclarationError.invalidImageReferer("origin must be an exact HTTP or browser origin of this Source")
+        }
+        let items = try array(value, "destinations", at: path)
+        guard (1...32).contains(items.count) else {
+            throw SourceDeclarationError.invalidImageReferer("destinations must contain 1–32 exact origins")
+        }
+        var destinations: Set<String> = []
+        for item in items {
+            guard let raw = item.stringValue else {
+                throw SourceDeclarationError.wrongType(path: "\(path).destinations", expected: "string")
+            }
+            let destination = try strictImageOrigin(raw)
+            guard assetOrigins.contains(where: { ExtensionDomainValidator.originMatches(destination, pattern: $0) }) else {
+                throw SourceDeclarationError.invalidImageReferer("a destination must be covered by assetOrigins")
+            }
+            guard destinations.insert(destination).inserted else {
+                throw SourceDeclarationError.invalidImageReferer("destinations must be distinct after normalization")
+            }
+        }
+        return ImageRefererPolicy(origin: origin, destinations: destinations.sorted())
+    }
+
+    private static func strictImageOrigin(_ raw: String) throws -> String {
+        // Foundation can repair/encode malformed raw URLs. Refuse those before parsing;
+        // IDNs must use their ASCII spelling, and no percent-encoded component is needed here.
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/.-[]")
+        guard !raw.isEmpty, raw.utf8.count <= 2048,
+              raw.unicodeScalars.allSatisfy({ allowed.contains($0) }),
+              let rawComponents = URLComponents(string: raw),
+              rawComponents.rangeOfPort == nil || rawComponents.port != nil,
+              case .canonical(let origin) = DeclaredOrigin.canonicalized(raw),
+              let components = URLComponents(string: origin), components.url != nil,
+              let host = components.host, validImageOriginHost(host),
+              components.port.map({ (1...65535).contains($0) }) ?? true else {
+            throw SourceDeclarationError.invalidImageReferer("expected an exact HTTPS origin without credentials, path, query or fragment")
+        }
+        return origin
+    }
+
+    private static func validImageOriginHost(_ host: String) -> Bool {
+        // URLComponents accepts malformed bracketed literals; use the existing public-IP parser.
+        if host.contains(":") {
+            return HostIPAddress.isPublic(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")))
+        }
+        return host.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { label in
+            guard let first = label.first, let last = label.last else { return false }
+            return (first.isLetter || first.isNumber) && (last.isLetter || last.isNumber)
+        }
     }
 
     /// ADR-0003 Amendment 9. The feature may add no new party and no new reach: the endpoint
@@ -996,5 +1071,16 @@ struct SourceDeclaration: Equatable, Sendable {
         self.presentation = presentation
         self.hostAPI = hostAPI
         self.selectedHostAPIVersion = selectedHostAPIVersion
+    }
+}
+
+/// Validated and normalized by SourceDeclarationValidator; callers cannot manufacture authority.
+struct ImageRefererPolicy: Equatable, Sendable {
+    let origin: String
+    let destinations: [String]
+
+    fileprivate init(origin: String, destinations: [String]) {
+        self.origin = origin
+        self.destinations = destinations
     }
 }

@@ -101,7 +101,7 @@ final class RepositorySettingsViewModel: ObservableObject {
     }
 
     static func ageConfirmationCopy(for acknowledgement: AdultInstallAcknowledgement,
-                                    asksForAge: Bool = true) -> String {
+                                    asksForAge: Bool = true, includeRefererAddresses: Bool = true) -> String {
         var sentences: [String] = []
         if acknowledgement.classification != .none {
             let classification: String = switch acknowledgement.classification {
@@ -120,6 +120,13 @@ final class RepositorySettingsViewModel: ObservableObject {
         }
         if acknowledgement.loadsFromOpenOrigins {
             sentences.append(openAssetOriginsCopy)
+        }
+        if let referer = acknowledgement.imageReferer {
+            sentences.append("This Source sends its website address as a Referer when loading pages from its declared image hosts. "
+                + "Those hosts can tell which Source you are reading from. No chapter address or cookies are added by this permission.")
+            if includeRefererAddresses {
+                sentences.append("Website address: \(referer.origin)/. Image hosts: \(referer.destinations.joined(separator: ", ")).")
+            }
         }
         if acknowledgement.classification != .none {
             let question = ageQuestionCopy.replacingOccurrences(

@@ -384,6 +384,8 @@ final class ExtensionInstallerTests: XCTestCase {
                              adult: String = "none",
                              imageLoadReports: Bool = false,
                              openAssetOrigins: Bool = false,
+                             imageReferer: String? = nil,
+                             refererDestinations: [String] = ["https://cdn.example.test"],
                              configuration: JSONValue = .object(["baseURL": .string("https://example.test")]),
                              capabilities: [String: Bool] = ["search": true, "popular": true, "detail": true,
                                                              "chapters": true, "pages": true],
@@ -402,6 +404,12 @@ final class ExtensionInstallerTests: XCTestCase {
             network["assetOrigins"] = .array([.string("https://example.test")])
             network["openAssetOrigins"] = .bool(true)
         }
+        if let imageReferer {
+            network["httpOrigins"] = .array([.string("https://example.test"), .string("https://other.test")])
+            network["assetOrigins"] = .array([.string("https://cdn.example.test"), .string("https://second.example.test")])
+            network["imageReferer"] = .object(["origin": .string(imageReferer),
+                                                "destinations": .array(refererDestinations.map(JSONValue.string))])
+        }
         return .object([
             "localId": .string(localId),
             "name": .string(name),
@@ -412,7 +420,7 @@ final class ExtensionInstallerTests: XCTestCase {
             "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
             "network": .object(network),
             "hostAPI": .object([
-                "minimum": .string(openAssetOrigins ? "1.4" : (imageLoadReports ? "1.3" : hostAPI.0)),
+                "minimum": .string(imageReferer != nil ? "1.6" : (openAssetOrigins ? "1.4" : (imageLoadReports ? "1.3" : hostAPI.0))),
                 "maximumExclusive": .string(hostAPI.1)
             ])
         ])
@@ -1230,5 +1238,138 @@ func XCTAssertThrowsErrorAsync<T>(_ expression: @autoclosure () async throws -> 
         XCTFail("expected an error", file: file, line: line)
     } catch {
         handler(error)
+    }
+}
+
+extension ExtensionInstallerTests {
+    func testRefererInstallDeclineRetainsNothingAndCombinedAdultAcknowledgement() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", adult: "mixed",
+                                                          imageReferer: "https://example.test:443/")])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        acknowledgementAnswer = false
+        let before = installer.store.snapshot
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repository.id))
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertNil(installer.store.scriptData(for: "engine", in: repository.id))
+        let acknowledgement = try XCTUnwrap(acknowledgements.first)
+        XCTAssertEqual(acknowledgement.classification, .mixed)
+        XCTAssertEqual(acknowledgement.imageReferer?.origin, "https://example.test")
+        XCTAssertEqual(acknowledgement.imageReferer?.destinations, ["https://cdn.example.test"])
+    }
+
+    func testRefererAddedOrChangedDeclineKeepsEntireBundleAndRegistrations() async throws {
+        for oldOrigin in [nil, "https://example.test"] as [String?] {
+            let registry = SourceLifecycleRegistry()
+            let installer = makeInstaller(store: RepositoryStore(directory: directory.appendingPathComponent(UUID().uuidString)),
+                                          registry: registry)
+            serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: oldOrigin),
+                                                  declaration(localId: "site-2")])]), at: urlA)
+            let repository = try await installer.addRepository(at: urlA)
+            let first = try await installer.install(localId: "site-1", from: repository.id)
+            let second = try await installer.install(localId: "site-2", from: repository.id)
+            let oldFirst = registry.declaration(for: first.qualifiedId)
+            let oldSecond = registry.declaration(for: second.qualifiedId)
+            serve(index(bundles: [bundle(version: 2, script: scriptURL2, scriptData: scriptV2,
+                sources: [declaration(localId: "site-1", imageReferer: "https://other.test"),
+                          declaration(localId: "site-2", name: "Changed")])]), at: urlA)
+            _ = try await installer.refresh(repository.id)
+            let before = installer.store.snapshot
+            acknowledgements.removeAll()
+            acknowledgementAnswer = false
+            await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repository.id))
+            XCTAssertEqual(acknowledgements.count, 1)
+            XCTAssertTrue(acknowledgements[0].isUpdate)
+            XCTAssertEqual(installer.store.snapshot, before)
+            XCTAssertEqual(installer.store.scriptData(for: "engine", in: repository.id), scriptV1)
+            XCTAssertEqual(registry.declaration(for: first.qualifiedId), oldFirst)
+            XCTAssertEqual(registry.declaration(for: second.qualifiedId), oldSecond)
+            acknowledgementAnswer = true
+        }
+    }
+
+    func testRefererReorderDoesNotAskRemovalDoesNotAskAndRestoreKeepsPolicy() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test",
+            refererDestinations: ["https://cdn.example.test", "https://second.example.test"])])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        acknowledgements.removeAll()
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", imageReferer: "HTTPS://EXAMPLE.TEST:443/",
+            refererDestinations: ["https://second.example.test", "https://cdn.example.test:443/"]))
+        _ = try await installer.refresh(repository.id)
+        try await installer.updateBundle("engine", in: repository.id)
+        XCTAssertTrue(acknowledgements.isEmpty)
+        let restoredRegistry = SourceLifecycleRegistry()
+        let restored = makeInstaller(store: RepositoryStore(directory: directory), registry: restoredRegistry)
+        restored.restoreInstalledSources()
+        XCTAssertEqual(restoredRegistry.declaration(for: record.qualifiedId)?.network.imageReferer?.origin, "https://example.test")
+        serve(index(bundles: [bundle(version: 3, sources: [declaration(localId: "site-1")])]), at: urlA)
+        _ = try await installer.refresh(repository.id)
+        try await installer.updateBundle("engine", in: repository.id)
+        XCTAssertTrue(acknowledgements.isEmpty)
+        XCTAssertNil(registry.declaration(for: record.qualifiedId)?.network.imageReferer)
+    }
+}
+
+extension ExtensionInstallerTests {
+    func testRefererDestinationNarrowingStillAsksAndDeclineRetainsOldBundle() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        let sources = SourceRegistry(sources: [])
+        let registrar = ExtensionSourceRegistrar(store: installer.store, lifecycle: registry,
+            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: sources)
+        defer { withExtendedLifetime(registrar) {} }
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test",
+            refererDestinations: ["https://cdn.example.test", "https://second.example.test"])])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        let oldAdapter = try XCTUnwrap(sources.source(id: record.qualifiedId.rawValue) as? ExtensionSource)
+        let old = registry.declaration(for: record.qualifiedId)
+        acknowledgements.removeAll()
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", imageReferer: "https://example.test"))
+        _ = try await installer.refresh(repository.id)
+        let before = installer.store.snapshot
+        acknowledgementAnswer = false
+        await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repository.id))
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertEqual(acknowledgements[0].imageReferer?.destinations, ["https://cdn.example.test"])
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertEqual(registry.declaration(for: record.qualifiedId), old)
+        XCTAssertEqual(installer.store.scriptData(for: "engine", in: repository.id), scriptV1)
+        XCTAssertTrue((sources.source(id: record.qualifiedId.rawValue) as? ExtensionSource) === oldAdapter)
+        acknowledgementAnswer = true
+        try await installer.updateBundle("engine", in: repository.id)
+        XCTAssertEqual(acknowledgements.count, 2)
+        XCTAssertEqual(installer.store.bundle("engine", in: repository.id)?.version, 2)
+        XCTAssertEqual(installer.store.scriptData(for: "engine", in: repository.id), scriptV2)
+        let newAdapter = try XCTUnwrap(sources.source(id: record.qualifiedId.rawValue) as? ExtensionSource)
+        XCTAssertFalse(newAdapter === oldAdapter)
+        XCTAssertEqual(newAdapter.pageImagePolicy?.referer.destinations, ["https://cdn.example.test"])
+
+    }
+}
+
+extension ExtensionInstallerTests {
+    func testGeneralRefererInstallRequiresAcknowledgementBeforePersistence() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(bundles: [bundle(sources: [declaration(localId: "site-1", imageReferer: "https://example.test")])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let before = installer.store.snapshot
+        acknowledgementAnswer = false
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repository.id))
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertNil(installer.store.scriptData(for: "engine", in: repository.id))
+        XCTAssertNil(registry.declaration(for: ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: "site-1")))
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertEqual(acknowledgements.first?.classification, AdultClassification.none)
+        XCTAssertEqual(acknowledgements.first?.imageReferer?.origin, "https://example.test")
+        acknowledgementAnswer = true
+        let record = try await installer.install(localId: "site-1", from: repository.id)
+        XCTAssertEqual(acknowledgements.count, 2)
+        XCTAssertNotNil(registry.declaration(for: record.qualifiedId)?.network.imageReferer)
     }
 }

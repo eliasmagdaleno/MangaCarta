@@ -1,0 +1,395 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "IR01",
+      "description": "Allow implicit pre-1.6 minimum",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard versions.minimum >= required, versions.selected >= required else",
+      "new": "guard versions.selected >= required else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR02",
+      "description": "Allow referring origin not owned by this Source",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard referringOrigins.contains(origin) else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR03",
+      "description": "Allow destination outside declared assets",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard assetOrigins.contains(where: { ExtensionDomainValidator.originMatches(destination, pattern: $0) }) else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR04",
+      "description": "Allow open asset origins with Referer",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard !openAssets else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR05",
+      "description": "Accept Page.headers under 1.6",
+      "file": "MangaCarta/Models/ExtensionDomainSchemas.swift",
+      "old": "guard let dictionary = headers as? [String: Any], dictionary.isEmpty else",
+      "new": "guard let dictionary = headers as? [String: Any], dictionary.count >= 0 else",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR06",
+      "description": "Drop Source policy at adapter boundary",
+      "file": "MangaCarta/Models/ExtensionSource.swift",
+      "old": "declaration.network.imageReferer.map { PageImagePolicy(sourceID: declaration.qualifiedId, referer: $0) }",
+      "new": "nil",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR07",
+      "description": "Use URL-only memory identity",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "let identity = Self.identity(for: url, pagePolicy: pagePolicy) as NSString",
+      "new": "let identity = Self.identity(for: url) as NSString",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR08",
+      "description": "Use URL-only disk identity",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "let key = Self.key(for: url, pagePolicy: pagePolicy)",
+      "new": "let key = Self.key(for: url)",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR09",
+      "description": "Peek without policy context",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "memory.object(forKey: Self.identity(for: url, pagePolicy: pagePolicy) as NSString)",
+      "new": "memory.object(forKey: Self.identity(for: url) as NSString)",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR10",
+      "description": "Share opted-in identity across qualified Sources",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "[\"page-referer-v1\", sourceID.rawValue, referer.origin]",
+      "new": "[\"page-referer-v1\", referer.origin]",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR11",
+      "description": "Ignore changed referring origin in cache",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "[\"page-referer-v1\", sourceID.rawValue, referer.origin]",
+      "new": "[\"page-referer-v1\", sourceID.rawValue]",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR12",
+      "description": "Ignore destination-set changes in cache",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "+ referer.destinations + [url.absoluteString]",
+      "new": "+ [url.absoluteString]",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR13",
+      "description": "Forward to destination subdomains",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "referer.destinations.contains(origin)",
+      "new": "referer.destinations.contains(where: { URL(string: origin)?.host?.hasSuffix(URL(string: $0)?.host ?? \"\") == true })",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR14",
+      "description": "Drop Referer from actual URLRequest",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "request.setValue(referer, forHTTPHeaderField: \"Referer\")",
+      "new": "request.setValue(nil, forHTTPHeaderField: \"Referer\")",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR15",
+      "description": "Drop context inside prefetch load",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "_ = await loadImage(for: url, reportTarget: reportTarget, pagePolicy: pagePolicy)",
+      "new": "_ = await loadImage(for: url, reportTarget: reportTarget)",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR16",
+      "description": "Drop context from production VM prefetch closure",
+      "file": "MangaCarta/Models/ReaderViewModel.swift",
+      "old": "imageCache.prefetch(urls, maxConcurrent: width, reportTarget: target, pagePolicy: policy)",
+      "new": "imageCache.prefetch(urls, maxConcurrent: width, reportTarget: target)",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR17",
+      "description": "Drop policy from paged reader",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "                                 pagePolicy: vm.pageImagePolicy,",
+      "new": "                                 pagePolicy: nil,",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR18",
+      "description": "Drop policy from webtoon reader",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "reportTarget: vm.reportTarget, pagePolicy: vm.pageImagePolicy)",
+      "new": "reportTarget: vm.reportTarget, pagePolicy: nil)",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR19",
+      "description": "Key rendered task only by URL",
+      "file": "MangaCarta/Views/Components/CachedAsyncImage.swift",
+      "old": ".task(id: url.map { ImageCache.identity(for: $0, pagePolicy: pagePolicy) })",
+      "new": ".task(id: url?.absoluteString)",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR20",
+      "description": "Drop context between rendered view and cache",
+      "file": "MangaCarta/Views/Components/CachedAsyncImage.swift",
+      "old": "imageCache.loadImage(for: url, reportTarget: reportTarget, pagePolicy: pagePolicy)",
+      "new": "imageCache.loadImage(for: url, reportTarget: reportTarget)",
+      "tests": [
+        "MangaCartaTests/ImageRefererReaderTests"
+      ]
+    },
+    {
+      "id": "IR21",
+      "description": "Ask only when Referer first added, ignoring changes",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "&& previous?.network.imageReferer != new.network.imageReferer",
+      "new": "&& previous?.network.imageReferer == nil",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerTests"
+      ]
+    },
+    {
+      "id": "IR22",
+      "description": "Skip general-content Referer install acknowledgement",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "|| declaration.network.openAssetOrigins || declaration.network.imageReferer != nil {",
+      "new": "|| declaration.network.openAssetOrigins {",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerTests"
+      ]
+    },
+    {
+      "id": "IR23",
+      "description": "Persist bundle after declining update",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "isUpdate: true)\n            guard await acknowledgeAdult(acknowledgement) else",
+      "new": "isUpdate: true)\n            guard true else",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerTests"
+      ]
+    },
+    {
+      "id": "IR24",
+      "description": "Partition local files by network policy",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "guard !url.isFileURL, let pagePolicy else { return url.absoluteString }",
+      "new": "guard let pagePolicy else { return url.absoluteString }",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR25",
+      "description": "Accept private connected peer",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "HostIPAddress.isPublic(peer) else",
+      "new": "!peer.isEmpty else",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR26",
+      "description": "Omit trailing slash on Referer",
+      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "old": "return referer.origin + \"/\"",
+      "new": "return referer.origin",
+      "tests": [
+        "MangaCartaTests/ImageRefererTests"
+      ]
+    },
+    {
+      "id": "IR27",
+      "description": "Break the real production PageRetry button action",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": "Button(action: action) {",
+      "new": "Button(action: {}) {",
+      "tests": [
+        "MangaCartaUITests/ImageRefererReaderUITests"
+      ]
+    },
+    {
+      "id": "IR28",
+      "description": "Ignore the webtoon Retry reloadToken identity",
+      "file": "MangaCarta/Views/ReaderView.swift",
+      "old": ".id(reloadToken)\n        // Same reason as `ZoomablePage`",
+      "new": ".id(0)\n        // Same reason as `ZoomablePage`",
+      "tests": [
+        "MangaCartaUITests/ImageRefererReaderUITests/testWebtoonRetryLoadsWithSameSourceReferer"
+      ]
+    },
+    {
+      "id": "IR29",
+      "description": "Make the long disclosure non-scrollable",
+      "file": "MangaCarta/Views/SettingsView.swift",
+      "old": "                ScrollView {\n                    VStack(alignment: .leading, spacing: 16) {",
+      "new": "                VStack {\n                    VStack(alignment: .leading, spacing: 16) {",
+      "tests": [
+        "MangaCartaUITests/RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted"
+      ]
+    },
+    {
+      "id": "IR30",
+      "description": "Enable automatic image cookies",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "configuration.httpShouldSetCookies = false",
+      "new": "configuration.httpShouldSetCookies = true",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR31",
+      "description": "Remove streamed byte cap from production image transport",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "maxResponseBytes: maximumImageBytes)",
+      "new": "maxResponseBytes: nil)",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR32",
+      "description": "Allow images above predecode pixel cap",
+      "file": "MangaCarta/Services/ImageCache.swift",
+      "old": "return w > 0 && h > 0 && w <= maximumImagePixels / h",
+      "new": "return w > 0 && h > 0",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR33",
+      "description": "Forward image redirects with request headers",
+      "file": "MangaCarta/Services/URLSessionDataFetcher.swift",
+      "old": "static let httpsOnlyRedirectHandler: @Sendable (URLRequest) -> URLRequest? = { _ in nil }",
+      "new": "static let httpsOnlyRedirectHandler: @Sendable (URLRequest) -> URLRequest? = { request in request }",
+      "tests": [
+        "MangaCartaTests/ImageCacheNetworkTests"
+      ]
+    },
+    {
+      "id": "IR34",
+      "description": "Add Referer to separate image-load report transport",
+      "file": "MangaCarta/Services/ImageLoadReporter.swift",
+      "old": "headers: [\"Content-Type\": \"application/json\"],",
+      "new": "headers: [\"Content-Type\": \"application/json\", \"Referer\": origin + \"/\"],",
+      "tests": [
+        "MangaCartaTests/ImageLoadReporterTests"
+      ]
+    },
+    {
+      "id": "IR35",
+      "description": "Erase overflowing raw origin ports during normalization",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "rawComponents.rangeOfPort == nil || rawComponents.port != nil,",
+      "new": "true,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR36",
+      "description": "Accept malformed IPv6 as Referer authority",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "return HostIPAddress.isPublic(host.trimmingCharacters(in: CharacterSet(charactersIn: \"[]\")))",
+      "new": "return true",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR37",
+      "description": "Allow Foundation repairs of forbidden raw origin characters",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "raw.unicodeScalars.allSatisfy({ allowed.contains($0) }),",
+      "new": "true,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR38",
+      "description": "Accept more than32 exact destinations",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "guard (1...32).contains(items.count) else",
+      "new": "guard !items.isEmpty else",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    },
+    {
+      "id": "IR39",
+      "description": "Accept raw referring origins beyond the byte bound",
+      "file": "MangaCarta/Models/SourceDeclarationValidator.swift",
+      "old": "raw.utf8.count <= 2048,",
+      "new": "raw.utf8.count <= 8192,",
+      "tests": [
+        "MangaCartaTests/SourceDeclarationValidatorTests"
+      ]
+    }
+  ]
+}

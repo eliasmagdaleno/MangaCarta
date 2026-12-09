@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import ImageIO
 import Network
 import Testing
 import UIKit
@@ -571,20 +572,66 @@ final class ImageCacheNetworkTests {
         #expect(configuration.httpCookieStorage == nil)
     }
 
+    /// Complete 1-bit BMP: valid metadata above the area cap, below the streamed byte cap.
+    private func oversizedRasterMetadata() throws -> Data {
+        let edge = 10001
+        let pixelBytes = ((edge + 31) / 32) * 4 * edge
+        var data = Data(repeating: 0, count: 62 + pixelBytes)
+        func writeLittleEndian(_ value: UInt32, at index: Int) {
+            for offset in 0..<4 { data[index + offset] = UInt8(truncatingIfNeeded: value >> (offset * 8)) }
+        }
+        data[0] = 0x42
+        data[1] = 0x4D
+        writeLittleEndian(UInt32(data.count), at: 2)
+        writeLittleEndian(62, at: 10)
+        writeLittleEndian(40, at: 14)
+        writeLittleEndian(UInt32(edge), at: 18)
+        writeLittleEndian(UInt32(edge), at: 22)
+        data[26] = 1 // one plane
+        data[28] = 1 // one bit per pixel
+        writeLittleEndian(UInt32(pixelBytes), at: 34)
+        writeLittleEndian(2, at: 46)
+        writeLittleEndian(2, at: 50)
+        data[58] = 255 // second palette entry is white
+        data[59] = 255
+        data[60] = 255
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let metadata = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect((metadata[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == edge)
+        #expect((metadata[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == edge)
+        #expect(data.count < ImageCache.maximumImageBytes)
+        return data
+    }
+
     @Test("Image pixel metadata rejects a declared area above 100 megapixels")
-    func imagePixelAreaLimit() {
+    func imagePixelAreaLimit() throws {
         #expect(ImageCache.withinPixelLimit(png))
-        let encodedPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-        var oversizedPNG = Data(base64Encoded: encodedPNG)!
-        // PNG IHDR width and height are four-byte big-endian integers at offsets 16 and 20.
-        oversizedPNG[16...19] = Data([0, 0, 0x27, 0x11])
-        oversizedPNG[20...23] = Data([0, 0, 0x27, 0x11])
-        #expect(!ImageCache.withinPixelLimit(oversizedPNG))
+        #expect(!ImageCache.withinPixelLimit(try oversizedRasterMetadata()))
     }
 
     @Test("ImageCache's production fetcher carries the byte cap")
     func productionFetcherIsByteCapped() {
         #expect(ImageCache.makeSessionFetcher().maxResponseBytes == ImageCache.maximumImageBytes)
+    }
+
+    @Test("ImageCache's production transport refuses every image redirect before forwarding headers")
+    func productionFetcherRefusesEveryRedirect() throws {
+        let fetcher = ImageCache.makeSessionFetcher()
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let original = try #require(URL(string: "https://a.mangadex.network/page.png"))
+        let task = session.dataTask(with: original) // Never resumed: delegate behavior is hermetic.
+        let response = try #require(HTTPURLResponse(url: original, statusCode: 302, httpVersion: nil, headerFields: nil))
+        for destination in ["https://a.mangadex.network/next.png", "https://other.test/next.png", "http://other.test/next.png"] {
+            var request = URLRequest(url: try #require(URL(string: destination)))
+            request.setValue("https://site.test/", forHTTPHeaderField: "Referer")
+            var callbacks = 0
+            fetcher.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request) { forwarded in
+                callbacks += 1
+                #expect(forwarded == nil)
+            }
+            #expect(callbacks == 1)
+        }
     }
 
     @Test("Image byte cap rejects oversized headers and streamed chunks")
@@ -637,27 +684,29 @@ final class ImageCacheNetworkTests {
     }
 
     @Test("A network image over the pixel cap is never decoded or cached")
-    func oversizedNetworkImageIsRefusedBeforeDecode() async {
-        var oversized = png
-        // PNG IHDR width and height are big-endian at offsets 16 and 20: 10001 x 10001.
-        oversized[16...19] = Data([0, 0, 0x27, 0x11])
-        oversized[20...23] = Data([0, 0, 0x27, 0x11])
-        let directory = makeDirectory()
-        let decoder = ImageDecodeProbe()
-        let cache = ImageCache(
-            directory: directory,
-            resolver: FixedHostResolver(addresses: ["93.184.216.34"]),
-            sessionFetcher: ImageFetchProbe(result: URLSessionFetchResult(
-                data: oversized,
-                response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
-                connectedPeerAddress: "93.184.216.34",
-                resourceFetchType: .networkLoad)),
-            decoder: { decoder.decode($0) })
+    func oversizedNetworkImageIsRefusedBeforeDecode() async throws {
+        let oversized = try oversizedRasterMetadata()
+        let imageURL = URL(string: "https://a1.mangadex.network/oversized.png")!
+        let optedIn = try imageRefererFixture(destinations: ["https://a1.mangadex.network"])
+        for policy in [nil, optedIn] as [PageImagePolicy?] {
+            let directory = makeDirectory()
+            let decoder = ImageDecodeProbe()
+            let cache = ImageCache(
+                directory: directory,
+                resolver: FixedHostResolver(addresses: ["93.184.216.34"]),
+                sessionFetcher: ImageFetchProbe(result: URLSessionFetchResult(
+                    data: oversized,
+                    response: HTTPURLResponse(url: imageURL, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    connectedPeerAddress: "93.184.216.34",
+                    resourceFetchType: .networkLoad)),
+                // Count entry to decode using a tiny image, never allocate the oversized raster.
+                decoder: { [png] _ in decoder.decode(png) })
 
-        #expect(await cache.loadImage(for: url) == nil)
-        #expect(decoder.count == 0)
-        let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
-        #expect(await disk.has(ImageCache.key(for: url)) == false)
+            #expect(await cache.loadImage(for: imageURL, pagePolicy: policy) == nil)
+            #expect(decoder.count == 0)
+            let disk = ImageDiskCache(directory: directory, maxBytes: 1_000_000)
+            #expect(await disk.has(ImageCache.key(for: imageURL, pagePolicy: policy)) == false)
+        }
     }
 
     @Test("A URLSession cache response is refused despite a public peer")
@@ -767,6 +816,21 @@ final class ImageLoadReportCacheTests {
                    sessionFetcher: ImageFetchProbe(result: sessionResult(xCache: xCache)),
                    reporter: reporter,
                    uptime: { uptime.next() })
+    }
+
+    @Test("a Referer page load keeps reports separate and cache hits send no report")
+    func refererDoesNotChangeReports() async throws {
+        let reporter = RecordingImageLoadReporter()
+        let cache = sessionCache(xCache: "HIT from node", reporter: reporter)
+        let policy = try imageRefererFixture(source: "repo:mangadex", destinations: ["https://a1.mangadex.network"])
+        #expect(await cache.loadImage(for: url, reportTarget: target, pagePolicy: policy) != nil)
+        #expect(await cache.loadImage(for: url, reportTarget: target, pagePolicy: policy) != nil)
+        #expect(reporter.reports == [
+            .init(report: ImageLoadReport(url: url, success: true, cached: true,
+                                          bytes: png.count, durationMilliseconds: 250), target: target)
+        ])
+        #expect(await cache.loadImage(for: url) != nil) // a cover has no reporting context
+        #expect(reporter.reports.count == 1)
     }
 
     @Test("a covered network load reports url, success, bytes, duration and the X-Cache hit")
@@ -938,6 +1002,7 @@ struct ImageLoadReporterTests {
         #expect(request.url == target.endpoint)
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(request.value(forHTTPHeaderField: "Referer") == nil)
         let body = try #require(request.httpBody)
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect(Set(json.keys) == ["url", "success", "cached", "bytes", "duration"])

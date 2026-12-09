@@ -1,0 +1,15 @@
+    |                                                                               `- warning: main actor-isolated static property 'qualifiedID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+    |                                                                              `- warning: main actor-isolated static property 'sourceID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+    |                                                                    `- warning: main actor-isolated static property 'three' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+    |                                                       `- warning: main actor-isolated class property 'noBridge' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+    |                                                       `- warning: main actor-isolated static property 'sourceID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+    |                                                    `- warning: main actor-isolated static property 'injectedA' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/MetadataUpgradeQueueTests.swift:77:55: warning: main actor-isolated class property 'noBridge' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/NotificationActionTests.swift:265:78: warning: main actor-isolated static property 'sourceID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/NotificationActionTests.swift:272:55: warning: main actor-isolated static property 'sourceID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/ReaderViewModelTests.swift:142:68: warning: main actor-isolated static property 'three' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/RegistryInjectionTests.swift:52:52: warning: main actor-isolated static property 'injectedA' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+MangaCartaTests/SimulatorSeed.swift:211:79: warning: main actor-isolated static property 'qualifiedID' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+2026-12-08 11:48:13.125 appintentsmetadataprocessor[90782:15507118] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2026-12-08 11:48:16.411 appintentsmetadataprocessor[90814:15507341] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2026-12-08 11:48:16.665 appintentsmetadataprocessor[90821:15507384] warning: Metadata extraction skipped, no AppIntents.framework dependency found
