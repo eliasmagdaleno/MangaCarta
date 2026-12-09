@@ -1,0 +1,195 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "RAR01",
+      "description": "callback copies a chunk before refusing an over-budget entry",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "guard count <= entryRemaining else { return refuse(.sizeLimit(\"entry\")) }",
+      "new": "if count > entryRemaining { sink?(UnsafeRawBufferPointer(start: data!, count: length)); return refuse(.sizeLimit(\"entry\")) }",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/outputBudgetStopsBeforeCopy()"
+      ]
+    },
+    {
+      "id": "RAR02",
+      "description": "split-volume entry flags allowed",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "if header.flags & (RARConstants.fileSplitBefore | RARConstants.fileSplitAfter) != 0 { throw RARArchiveError.multiVolume }",
+      "new": "if header.flags & (RARConstants.fileSplitBefore | RARConstants.fileSplitAfter) == ~0 { throw RARArchiveError.multiVolume }",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/rejectsUnsafeArchives()"
+      ]
+    },
+    {
+      "id": "RAR03a",
+      "description": "redirect (hardlink/symlink/file-copy) entries allowed",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "guard header.redirectType == 0 else { throw RARArchiveError.unsupportedEntry(path) }",
+      "new": "guard header.redirectType == header.redirectType else { throw RARArchiveError.unsupportedEntry(path) }",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/rejectsUnsafeArchives()"
+      ]
+    },
+    {
+      "id": "RAR03b",
+      "description": "Unix symlink/special modes allowed",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "guard type == (isDirectory ? 0o040000 : 0o100000) else",
+      "new": "guard type == type else",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/rejectsUnsafeArchives()"
+      ]
+    },
+    {
+      "id": "RAR04",
+      "description": "listing header error ends the listing as success",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "while let header = try run(state, { try session.nextHeader() }) {",
+      "new": "while let header = try? run(state, { try session.nextHeader() }) {",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/listingErrorDoesNotReturnPartialSuccess()"
+      ]
+    },
+    {
+      "id": "RAR05",
+      "description": "solid predecessors skipped instead of replayed under budget",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "} else if listing.isSolid && !listing.entries[index].isDirectory {",
+      "new": "} else if listing.isSolid && listing.entries[index].isDirectory {",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/solidReplayIsBudgetedAndCancellable()"
+      ]
+    },
+    {
+      "id": "RAR06",
+      "description": "no capacity check before each page extraction",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "                    if isRAR { try ensureCapacity(for: remaining) }",
+      "new": "                    if isRAR && remaining == 0 { try ensureCapacity(for: remaining) }",
+      "tests": [
+        "MangaCartaTests/LocalRARImportTests/rarSpaceCheckedBeforeEachExtraction()"
+      ]
+    },
+    {
+      "id": "RAR07",
+      "description": "absent stored format defaults to rar",
+      "file": "MangaCarta/Models/LocalItemRecord.swift",
+      "old": "forKey: .format) ?? .zip",
+      "new": "forKey: .format) ?? .rar",
+      "tests": [
+        "MangaCartaTests/LocalItemFormatTests/oldRecordDefaultsToZipWithoutRewriting()"
+      ]
+    },
+    {
+      "id": "RAR08",
+      "description": "new PDF records stored as zip",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "format: .pdf)",
+      "new": "format: .zip)",
+      "tests": [
+        "MangaCartaTests/LocalItemFormatTests/newPDFRecordHasPDFFormat()"
+      ]
+    },
+    {
+      "id": "RAR09",
+      "description": "importer keeps every page's Data alive",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "            var storedChapters: [LocalChapter] = []\n            for (chapterIndex, group) in groups.enumerated() {\n                try Task.checkCancellation()\n                let pageDir = item.appendingPathComponent(\"pages/\\(chapterIndex + 1)\")\n                try fm.createDirectory(at: pageDir, withIntermediateDirectories: true)\n                var files: [String] = []\n                for (pageIndex, entry) in group.1.enumerated() {\n                    try Task.checkCancellation()\n                    let ext = URL(fileURLWithPath: entry.path).pathExtension.lowercased()\n                    let file = String(format: \"%04d.%@\", pageIndex + 1, ext)\n                    if isRAR { try ensureCapacity(for: remaining) }\n                    try autoreleasepool {\n                        let page = try mapRAR { try reader.data(for: entry) }",
+      "new": "            var storedChapters: [LocalChapter] = []\n            var retainedPages: [Data] = []\n            for (chapterIndex, group) in groups.enumerated() {\n                try Task.checkCancellation()\n                let pageDir = item.appendingPathComponent(\"pages/\\(chapterIndex + 1)\")\n                try fm.createDirectory(at: pageDir, withIntermediateDirectories: true)\n                var files: [String] = []\n                for (pageIndex, entry) in group.1.enumerated() {\n                    try Task.checkCancellation()\n                    let ext = URL(fileURLWithPath: entry.path).pathExtension.lowercased()\n                    let file = String(format: \"%04d.%@\", pageIndex + 1, ext)\n                    if isRAR { try ensureCapacity(for: remaining) }\n                    try autoreleasepool {\n                        let page = try mapRAR { try reader.data(for: entry) }\n                        retainedPages.append(page)",
+      "tests": [
+        "MangaCartaTests/LocalRARImportTests/rarImportHasOnePageBuffer()"
+      ]
+    },
+    {
+      "id": "RAR10",
+      "description": "failed or cancelled import leaves staging behind",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "        } catch {\n            try? fm.removeItem(at: staging)\n            if error is CancellationError { throw LocalImportError.cancelled }",
+      "new": "        } catch {\n            if error is CancellationError { throw LocalImportError.cancelled }",
+      "tests": [
+        "MangaCartaTests/LocalRARImportTests/rarCancelledOrFailedImportRollsBack()"
+      ]
+    },
+    {
+      "id": "RAR11",
+      "description": "root ComicInfo in a RAR ignored",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "return ComicInfo.parse(data)",
+      "new": "_ = data; return nil",
+      "tests": [
+        "MangaCartaTests/LocalRARImportTests/rarComicInfoGroupsWithExistingZIPSeries()"
+      ]
+    },
+    {
+      "id": "RAR12a",
+      "description": "password callback continues",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "case .needPassword, .needPasswordWide: return refuse(.passwordProtected)",
+      "new": "case .needPassword, .needPasswordWide: return 1",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/volumeAndPasswordCallbacksRefuse()"
+      ]
+    },
+    {
+      "id": "RAR12b",
+      "description": "volume-change callback continues",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "case .changeVolume, .changeVolumeWide: return refuse(.multiVolume)",
+      "new": "case .changeVolume, .changeVolumeWide: return 1",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/volumeAndPasswordCallbacksRefuse()"
+      ]
+    },
+    {
+      "id": "RAR13",
+      "description": "dictionary ceiling doubled",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "dictionary <= RARConstants.maxDictionaryBytes",
+      "new": "dictionary <= RARConstants.maxDictionaryBytes * 2",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/rejectsUnsupportedDictionaryBeforeDecode()"
+      ]
+    },
+    {
+      "id": "RAR14",
+      "description": "RAR imports not serialized by the gate",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "                await gate.acquire()\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/LocalRARImportTests/rarImportsAreSerializedThroughTheGate()"
+      ]
+    },
+    {
+      "id": "RAR15",
+      "description": "case-folded duplicate member paths allowed",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "guard seen.insert(key).inserted else",
+      "new": "guard seen.insert(key).inserted || true else",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/duplicatePathsAreRejected()"
+      ]
+    },
+    {
+      "id": "RAR16",
+      "description": "entry count checked after append",
+      "file": "MangaCarta/Services/RARArchivePolicy.swift",
+      "old": "guard entries.count < limits.maxEntryCount else",
+      "new": "guard entries.count <= limits.maxEntryCount else",
+      "tests": [
+        "MangaCartaTests/RARArchiveReaderTests/entryCountStopsBeforeAppend()"
+      ]
+    },
+    {
+      "id": "RAR17",
+      "description": "UnRAR licence notice altered",
+      "file": "MangaCarta/Services/LocalAcknowledgements.swift",
+      "old": "Alexander L. Roshal",
+      "new": "Alexander Roshal",
+      "tests": [
+        "MangaCartaTests/LocalAcknowledgementsTests/pinnedNoticesAreComplete()"
+      ]
+    }
+  ]
+}
