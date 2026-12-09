@@ -21,9 +21,14 @@ MAL candidate covers (MALHubCandidateRail card + preview hero: MAL images, no So
 account avatar. No widgets or notification attachments exist. Only MangaRail and MangaCoverCard are
 covered by a rendered test; the other call-site lines are covered by review only.
 
-## Mutations (first run)
-10 KILLED, 0 SURVIVED, 4 ERROR (C7, C9, C11, C14: "test runner infrastructure failure", not
+## Mutations
+First run: 10 KILLED, 0 SURVIVED, 4 ERROR (C7, C9, C11, C14: "test runner infrastructure failure", not
 results). Manifest: `docs/superpowers/specs/cover-referer-mutations.json`.
+
+Rerun 2026-12-08 (`--only C7,C9,C11,C14 --keep-logs`, after `simctl boot` of the seeded
+iPhone 17 Pro iOS 26.5 device): baseline green, 4 KILLED, 0 SURVIVED, 0 ERROR. Every kill is a
+named XCTest assertion failure in the kept logs, not a crash. **Final: 14 KILLED, 0 SURVIVED, 0 ERROR.**
+"ERROR → KILLED" below keeps the first run's infrastructure ERROR in the history.
 
 | id | result | killed by |
 |---|---|---|
@@ -33,20 +38,24 @@ results). Manifest: `docs/superpowers/specs/cover-referer-mutations.json`.
 | C4 | KILLED | SourceDeclarationValidatorTests/testRefererCoversOptInRequiresExplicitMinimumAndSelected17 |
 | C5 | KILLED | CoverRefererPolicyTests/testCoverPolicyExistsOnlyWhenSourceOptedCoversIn +1 |
 | C6 | KILLED | CoverRefererPolicyTests/testCoversFlagIsPartOfIdentityButUnoptedPolicyKeepsV1Identity |
-| C7 | ERROR | infrastructure |
+| C7 | ERROR → KILLED | CoverRefererPolicyTests/testCoversFlagIsPartOfIdentityButUnoptedPolicyKeepsV1Identity |
 | C8 | KILLED | CoverRefererPolicyTests/testCoverPolicyExistsOnlyWhenSourceOptedCoversIn +1 |
-| C9 | ERROR | infrastructure |
+| C9 | ERROR → KILLED | CoverRefererPolicyTests/testRegistryResolvesCoverPolicyByExactSourceIdNeverActiveFallback +1 (CoverRefererRenderTests/testRailCoversCarryRefererOnlyForOptedSource) |
 | C10 | KILLED | CoverRefererRenderTests/testRailCoversCarryRefererOnlyForOptedSource |
-| C11 | ERROR | infrastructure |
+| C11 | ERROR → KILLED | CoverRefererRenderTests/testRailCoversCarryRefererOnlyForOptedSource |
 | C12 | KILLED | RepositorySettingsViewModelTests/testRefererDisclosureSaysCoversAreIncludedOnlyWhenOptedIn |
 | C13 | KILLED | ExtensionInstallerTests/testTogglingCoversAsksAndDeclineKeepsWholeOldBundle |
-| C14 | ERROR | infrastructure |
+| C14 | ERROR → KILLED | ExtensionInstallerTests/testCoverOptInInstallAsksBeforePersistenceAndDisclosesCovers |
 
-## Left (next session, needs the build lease)
-1. Copy Secrets.xcconfig, `df -h /`, rerun `python3 -I scripts/mutate.py docs/superpowers/specs/cover-referer-mutations.json --only C7,C9,C11,C14 --destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' --derived-data "$PWD/.superpowers/cover/DerivedData"`
-   (boot the seeded sim first if preflight fails).
-2. Full `MangaCartaTests` gate + `MangaCartaUITests/RepositorySettingsUITests` and
-   `ImageRefererReaderUITests` (parallel testing, own derivedData).
-3. Open the PR (do NOT merge): counts, full mutation table, cover-path list above, ending
-   "🤖 Generated with [Claude Code](https://claude.com/claude-code)". Get CI (Xcode 16.4) green.
-4. Delete DerivedData and the Secrets copy, release the lease, worker_done.
+## Final local gates (2026-12-08, iPhone 17 Pro iOS 26.5, parallel testing)
+- `MangaCartaTests`: 1999 tests, 1993 passed, 0 failed, 6 skipped.
+- The 13 hermetic UI suites from `ci.yml`: 82 tests, 81 passed, 1 failed. The failure is
+  `RepositorySettingsUITests/testLongCombinedRefererDisclosureAtAX5CanBeReadDeclinedAndAccepted`, and XCTest raised it
+  inside `performAccessibilityAudit` ("Failed to get screenshot … Rendering screen failed"). It is not
+  one of the test's assertions. #476 recorded the same failure on parallel simulator clones before this
+  branch existed. The class rerun alone still ran on "Clone 1" and failed the same way, 6/7.
+  This branch does not change that screen for an unopted Source, and CI runs UI classes serially.
+
+## Left
+1. Open the PR (do NOT merge) and get CI (Xcode 16.4) green on the final head.
+2. Delete DerivedData and the Secrets copy, release the lease, worker_done.
