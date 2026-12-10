@@ -439,3 +439,123 @@ enum LocalFolderStatus: Equatable {
   otherwise it starts fresh.
 - Scans do **not** record `local_import_finished`. The analytics design defines it as a finished import
   batch, and an automatic scan is not something the reader did.
+
+## 6. The slices
+
+Shared rules:
+
+- Write each test first and see it fail.
+- New files in `Models/`, `Services/` and `Views/Components/` need no project edit. New files in
+  `MangaCartaTests/` and `MangaCartaUITests/` need `xcp add-file` with the matching target. Check
+  `git diff --stat` right before `git add`.
+- Run on the iPhone 17 Pro simulator, iOS 26.5.
+- Every test is hermetic. Build EPUB files in the test with a small stored-ZIP writer, and pictures with
+  `UIGraphicsImageRenderer`, as `LocalRARImportTests` does. No real book goes in the repository.
+- Mutation manifests go in `docs/superpowers/specs/epub-folders-slice-N-mutations.json`. Paste the table
+  into the PR.
+- CI builds with Xcode 16.4 and Swift 6.0: no isolated conformances, `nonisolated(nonsending)`,
+  `@concurrent` or `Task.immediate`; and no `Mutex`, which needs iOS 18. `XMLParser` and its delegate
+  stay inside one synchronous call.
+
+### Slice 1 — EPUB parser and safe XML
+
+Nothing calls the EPUB reader yet. Two existing behaviours change, and the PR must say so: a stored ZIP
+entry with a false size is refused, and ComicInfo is parsed with limits.
+
+**Files**
+- Create `Services/UntrustedXML.swift`, `Models/EPUBPackage.swift` and
+  `Services/EPUBArchiveReader.swift`.
+- Modify `Services/ZipArchiveReader.swift` (stored size) and `Models/ComicInfo.swift`.
+- Create `MangaCartaTests/UntrustedXMLTests.swift`, `MangaCartaTests/EPUBPackageTests.swift` and
+  `MangaCartaTests/EPUBFixture.swift` (the in-memory builder). Extend `ZipArchiveReaderTests` and
+  `ComicInfoTests`.
+
+**Tasks**
+- [ ] Safe XML, then ComicInfo on top of it.
+- [ ] Stored-entry size check.
+- [ ] Fixture builder: entries in any order, any OPF, optional `encryption.xml`.
+- [ ] Links, container, OPF, protection, spine, page documents, budget, metadata.
+- [ ] A fixture for each shape in section 2: calibre's cover, KCC Kindle, KCC Panel View, a plain
+  `<img>` page, a standalone SVG page.
+
+| Test | Proves |
+|---|---|
+| `UntrustedXMLTests/entityDeclarationStopsParsing` (nested and repeated) | Entity expansion |
+| `…/externalEntityIsNeverLoaded` (points at a real temporary file) | External entities |
+| `…/xhtmlDoctypeWithNamedEntitiesParses` | Ordinary EPUB 2 pages work |
+| `…/depthAndElementLimits` | Limits |
+| `ComicInfoTests` existing cases unedited, plus `entityDeclarationIsIgnoredLikeMalformed` | No regression |
+| `ZipArchiveReaderTests/testStoredEntryWithMismatchedSizeIsCorrupt` | Entry size |
+| `EPUBPackageTests/spineOrderWinsOverZIPOrder` | Design test 6 |
+| `…/acceptsRealToolPageShapes` (one case per shape) | Section 2 |
+| `…/resolvesFallbackToPicture`, `fallbackCycleIsRefused` | Design test 8 |
+| `…/pageRuleTable` (every row, declared and undeclared) | Section 5.2 |
+| `…/declaredBookSkipsAndCountsTextPages`, `mostlySkippedBookIsRefused` | Question 2 |
+| `…/nonLinearItemsAreNotPages` | Section 5.2 |
+| `…/linksCannotLeaveTheArchive` (`../`, `%2e%2e`, `%2F`, `/x`, `\`, NUL) | Traversal |
+| `…/percentEncodedAndUnicodeNamesResolve`, `duplicateNormalizedNamesAreRefused` | Links |
+| `…/remoteAndFileImagesAreRefused` (`https:`, `//host`, `file:`, `data:`) | Remote resources |
+| `…/protectedBooksAreRefused` (AES entry, unreadable `encryption.xml`, `sinf.xml`, `license.lcpl`) | DRM |
+| `…/obfuscatedFontsAreAllowed`, `rightsFileAloneIsAllowed` | DRM false positives |
+| `…/duplicateSpineReferenceIsRefused` | Spine |
+| `…/repeatedImageCountsTowardTheBudgetPerPage`, `pageCountLimit` | Page budget |
+| `…/xmlLimitsAreEnforcedBeforeDecoding` | XML size |
+| `…/seriesPositionAndDirection` (EPUB 3, untyped, `set`, calibre, `default`) | Metadata |
+| `…/recognizesByMimetypeThenExtension`, `cbzWithMetaInfIsNotAnEPUB` | Existing CBZ unaffected |
+
+**Mutations:** keep parsing after an entity declaration; turn external loading on; drop the depth limit;
+drop the stored-size check; sort pages by ZIP order; count references instead of distinct pictures;
+count hidden text; count SVG `title` text; ignore an SVG inside XHTML; skip a page that has both picture
+and text; apply the skip rule to undeclared books; treat `linear="no"` as a page; clamp `..` at the root
+instead of refusing; decode percent-encoding after the `..` check; allow `data:`; treat any
+`encryption.xml` as protected; treat none as protected; budget by entry instead of by page; remove the
+visited set; accept a repeated spine item.
+
+### Slice 2 — EPUB import
+
+**Files**
+- Modify `Services/LocalLibraryStore.swift`, `Models/LocalItemRecord.swift`,
+  `Models/LocalImportViewModel.swift`, `Views/Components/LocalImportBanner.swift`,
+  `Views/HomeView.swift:276`, `Views/BookmarksView.swift:62` and `Info.plist`.
+- Create `MangaCartaTests/EPUBImportTests.swift`. Extend `LocalItemFormatTests`, `ReadingModeTests` and
+  `MangaCartaUITests/LocalImportUITests.swift`.
+- Docs: ADR-0026 Amendment 2 and ADR-0025 Amendment 1 (section 9); `CLAUDE.md` (overview and current
+  state); `README.md`; `docs/app-store/privacy-policy.md:25` and `docs/app-store/submission-copy.md`,
+  whose format lists also miss RAR. The owner reviews the App Store text.
+
+**Tasks**
+- [ ] Commit the ADR amendments first, if the owner accepts them.
+- [ ] `LocalItemFormat.epub`, import rules, metadata merge, cover order, error mapping.
+- [ ] Refuse a directory before copying.
+- [ ] `allowedContentTypes` adds `.epub`. `Info.plist` adds `org.idpf.epub-container` as `Alternate`, so
+  Books stays the default. No new type declaration.
+- [ ] `notices` beside `errors` in the view model, shown in the banner in the ordinary text colour.
+- [ ] The banner names the format, as it does for RAR: "*name* · EPUB".
+- [ ] Copy on Home and Library: "Import CBZ, ZIP, CBR, RAR, EPUB or PDF files from Files."
+
+| Test | Proves |
+|---|---|
+| `EPUBImportTests/importsXHTMLWrappedPagesInOPFSpineOrder` | Design test 6, through the real store |
+| `…/metadataAndCoverPrecedence` (ComicInfo, OPF, file name; `FrontCover`, OPF, first page) | Design test 7 |
+| `…/badCoverFallsBack` | A cover never fails the import |
+| `…/seriesPositionIsAVolumeNeverAChapter` (finishing the book reports no chapter) | Section 2 |
+| `…/groupsWithAnExistingCBZSeriesAndKeepsItsReadState` | Existing progress |
+| `…/epubAlreadyImportedAsZipIsADuplicate` | Identity |
+| `…/deleteAndReimportRestoresHistory` | Identity |
+| `…/pageFilesUseGeneratedNames`, `symlinkEntryIsNotAPage` | Untrusted names |
+| `…/undecodablePageRejectsWholeImport`, `oversizedPictureRefusesTheBook` | Strict decode |
+| `…/spaceIsCheckedBeforeEveryPage` | Staging reserve |
+| `…/cancelOrFailureLeavesNoItemAndNoStaging` | Rollback |
+| `…/directoryEPUBIsRefused` | Packages |
+| `…/skippedPagesAreReportedOnce` | Question 2 |
+| `ReadingModeTests/epubDirectionSeedsOnlyAnUnsetMode`, `comicInfoDirectionWins` | Question 1 |
+| `LocalItemFormatTests/epubMessages`, `zipReadFailureHasStableText` | Error text |
+| `DocumentTypeTests/infoPlistDeclaresFormats`, `pickerTypesCoverEveryFormat` (extended) | Types |
+| Every existing `LocalRARImportTests`, `LocalImportSlice2Tests` and `LocalLibraryStoreTests` case, unedited | No regression |
+| UI `LocalImportUITests/testEPUBImportsAndOpens` | Import, card, "Page 1 of 3" |
+| UI `LocalImportUITests/testProtectedEPUBIsRefusedInPlainWords` (accessibility text size) | Error surface |
+
+**Mutations:** put the OPF above ComicInfo; store the position as `number`; let a bad cover throw; make
+EPUB rules non-strict; make ZIP rules strict; skip the pixel limit; skip the space check inside the
+loop; name a page file after its entry; seed the mode over an existing one; drop the skipped-page
+notice; check the extension before the bytes; rank EPUB as `Owner`.
