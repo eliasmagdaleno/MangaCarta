@@ -4,8 +4,8 @@
 //
 //  The network the installer does not own. `RepositoryIndex` and its parser are S2's,
 //  in `Models/RepositoryIndex.swift`; this file is only the boundary the installer
-//  fetches through. Production composes URLSession with `RepositoryIndexValidator`;
-//  tests hand the installer an index directly.
+//  fetches through. Production composes URLSession with `RepositoryIndexVerifier` and
+//  `RepositoryIndexValidator`; tests hand the installer an index directly.
 //
 
 import Foundation
@@ -14,6 +14,8 @@ enum RepositoryTransportError: LocalizedError, Equatable {
     case invalidResponse
     case httpStatus(Int)
     case scriptTooLarge(actualBytes: Int, maximumBytes: Int)
+    /// The body was cut off while it was arriving, so its full size is not known.
+    case responseTooLarge(maximumBytes: Int)
     case network(String)
     /// The URL is not one the app will fetch from: not HTTPS, carries credentials, or its
     /// host resolves to a loopback, private, link-local or otherwise non-public address.
@@ -27,6 +29,8 @@ enum RepositoryTransportError: LocalizedError, Equatable {
             return "The repository answered with HTTP status \(status)."
         case .scriptTooLarge(let actual, let maximum):
             return "Bundle script at 'script' is \(actual) bytes; the maximum is \(maximum) bytes."
+        case .responseTooLarge(let maximum):
+            return "The repository sent more than the maximum of \(maximum) bytes."
         case .network:
             return "Couldn't reach the repository. Check the URL and your connection, then try again."
         case .destinationRefused(let reason):
@@ -60,11 +64,16 @@ protocol RepositoryTransport: Sendable {
 final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Sendable {
     private let fetcher: any URLSessionDataFetching
     private let destinations: HostDestinationPolicy
+    /// The index formats this app accepts. Signed repositories (2) stay off until the reader
+    /// has a way to trust a key.
+    private let supportedFormats: Set<Int>
     let sessionConfiguration: URLSessionConfiguration
 
     init(configuration: URLSessionConfiguration? = nil,
          resolver: any HostNameResolving = SystemHostResolver(),
-         fetcher: (any URLSessionDataFetching)? = nil) {
+         fetcher: (any URLSessionDataFetching)? = nil,
+         supportedFormats: Set<Int> = [1]) {
+        self.supportedFormats = supportedFormats
         self.destinations = HostDestinationPolicy(resolver: resolver)
         let base = configuration ?? Self.sessionConfiguration()
         guard let sessionConfiguration = base.copy() as? URLSessionConfiguration else {
@@ -77,9 +86,15 @@ final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Senda
         sessionConfiguration.httpCookieAcceptPolicy = .never
         sessionConfiguration.httpCookieStorage = nil
         self.sessionConfiguration = sessionConfiguration
-        self.fetcher = fetcher ?? URLSessionDataFetcher(
-            configuration: sessionConfiguration,
-            redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler)
+        self.fetcher = fetcher ?? Self.makeFetcher(configuration: sessionConfiguration)
+    }
+
+    /// Stops an endless body as it arrives. The cap is one byte past the largest allowed
+    /// script, so a script that is just over still reports its real size.
+    static func makeFetcher(configuration: URLSessionConfiguration) -> URLSessionDataFetcher {
+        URLSessionDataFetcher(configuration: configuration,
+                              redirectHandler: URLSessionDataFetcher.httpsOnlyRedirectHandler,
+                              maxResponseBytes: RepositoryFormatLimits.maximumScriptBytes + 1)
     }
 
     static func sessionConfiguration() -> URLSessionConfiguration {
@@ -101,10 +116,33 @@ final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Senda
             return .movedPermanently(to: destination)
         }
         try requireSuccess(response)
-        switch RepositoryIndexValidator.validate(json: data, indexURL: url) {
-        case .success(let index): return .index(index)
-        case .failure(let error): throw error
+        return .index(try await index(from: data, at: url))
+    }
+
+    private func index(from data: Data, at url: URL) async throws -> RepositoryIndex {
+        // A document with no readable format goes to the format-1 parser, which says why.
+        if case .success(let format) = RepositoryIndexVerifier.declaredFormat(of: data) {
+            guard supportedFormats.contains(format) else {
+                throw RepositoryIndexError.unsupportedFormat(path: "format", value: format)
+            }
+            if format == 2 {
+                let signature = try await fetchSignature(forIndexAt: url)
+                let document = try RepositoryIndexVerifier.verify(document: data, signature: signature).get()
+                return try RepositoryIndexValidator.validate(verified: document, indexURL: url).get()
+            }
         }
+        return try RepositoryIndexValidator.validate(json: data, indexURL: url).get()
+    }
+
+    /// The signature passes the same destination checks as the index, and any answer but a
+    /// direct success — a redirect included — means there is no signature.
+    private func fetchSignature(forIndexAt url: URL) async throws -> Data {
+        guard let signatureURL = RepositoryIndexVerifier.signatureURL(for: url) else {
+            throw RepositoryIndexError.addressCannotBeSigned
+        }
+        let (data, response) = try await fetch(signatureURL)
+        guard (200..<300).contains(response.statusCode) else { throw RepositoryIndexError.signatureUnavailable }
+        return data
     }
 
     func fetchScript(at url: URL) async throws -> Data {
@@ -148,6 +186,9 @@ final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Senda
             return (data, response)
         } catch let error as RepositoryTransportError {
             throw error
+        } catch let error as URLError where error.code == .dataLengthExceedsMaximum {
+            throw RepositoryTransportError.responseTooLarge(
+                maximumBytes: RepositoryFormatLimits.maximumScriptBytes)
         } catch {
             throw RepositoryTransportError.network(error.localizedDescription)
         }
