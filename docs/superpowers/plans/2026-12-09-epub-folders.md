@@ -559,3 +559,157 @@ visited set; accept a repeated spine item.
 EPUB rules non-strict; make ZIP rules strict; skip the pixel limit; skip the space check inside the
 loop; name a page file after its entry; seed the mode over an existing one; drop the skipped-page
 notice; check the extension before the bytes; rank EPUB as `Owner`.
+
+### Slice 3 — Import groundwork
+
+No new feature. It fixes what a scan would otherwise make worse, and each fix helps manual import too.
+
+**Files**
+- Create `Services/LocalImportRegistrar.swift`.
+- Modify `Services/LocalLibraryStore.swift`, `Services/LocalLibraryDeletion.swift`,
+  `Models/LocalImportViewModel.swift` and `Views/Components/LocalImportBanner.swift`.
+- Create `MangaCartaTests/LocalImportConcurrencyTests.swift`. Extend `LocalLibraryDeletionTests` and
+  `LocalImportUITests`.
+
+**Tasks**
+- [ ] Move registration out of the view model. Existing import tests must pass unedited.
+- [ ] Import gate, per-page yield, second duplicate check before the move.
+- [ ] `deleteImportedFile`.
+- [ ] Banner. The text and progress become one element: label "Importing *name*, EPUB", value "File 3 of
+  8, page 12 of 180". **Cancel** is its own button, at least 44 points high.
+- [ ] Errors and notices get a **Dismiss** button and are announced once when the batch ends, not once
+  per file. Lists use stable ids, because two files can produce the same text.
+
+| Test | Proves |
+|---|---|
+| `LocalImportConcurrencyTests/readerGetsPagesWhileAnImportRuns` | The reader is not blocked |
+| `…/twoImportsNeverOverlap`, `waitingImportCanBeCancelled` | The gate |
+| `…/sameFileTwiceYieldsOneItem` | The second duplicate check |
+| `…/failedImportReleasesTheGate` | No deadlock |
+| `LocalLibraryDeletionTests/deletingOneFileKeepsTheRestOfTheSeries` (title, cover, chapters refreshed) | Section 2 |
+| `…/deletingTheLastFileRemovesTheTitle`, `deletingOneFileKeepsHistory` | Design test 12 |
+| UI `LocalImportUITests/testImportErrorCanBeDismissed` | Banner |
+| `LocalImportBannerTests/accessibilityTextNamesFileFormatAndProgress` (pure text helper) | VoiceOver text |
+
+**Mutations:** remove the yield; remove the second duplicate check; release the gate only on success;
+leave the series item stale; delete the whole series for one member; delete history with the file;
+restore the fixed banner label; announce per file.
+
+### Slice 4 — Folder model
+
+Nothing in the app creates a folder record yet.
+
+**Files**
+- Create `Models/LocalFolderRecord.swift`, `Models/LocalFolderReconciler.swift`,
+  `Services/LocalFolderBookmarkStore.swift`, `Services/LocalFolderAccess.swift` and
+  `Services/LocalFolderScanner.swift`.
+- Create `MangaCartaTests/LocalFolderScanTests.swift` and
+  `MangaCartaTests/LocalFolderBookmarkStoreTests.swift`.
+
+**Tasks**
+- [ ] Record and store, with quarantine.
+- [ ] Access and lease. Test doubles count starts and stops.
+- [ ] Scanner over real temporary folders.
+- [ ] Reconciler as a table test first, then the function.
+
+| Test | Proves |
+|---|---|
+| `LocalFolderBookmarkStoreTests/roundTripsBookmark` | Design test 9 |
+| `…/unreadableOrNewerFileIsMovedAside`, `noAbsolutePathIsStored` | Persistence |
+| `LocalFolderScanTests/leaseStopsAccessExactlyOnce` (success, error, cancel) | Balanced access |
+| `…/staleBookmarkIsRenewed`, `revokedBookmarkIsRecoverable` | Design test 9 |
+| `…/findsNestedComicsInNaturalOrder` | Nested folders |
+| `…/ignoresHiddenPackagesAndOtherTypes` (PDF included) | Scope |
+| `…/symlinksAreNeverFollowed` (file, folder, loop) | Links |
+| `…/relativePathsSurviveAResolvedRoot` | `/var` and `/private/var` |
+| `…/iCloudPlaceholderIsReportedAsWaiting` | Question 4 |
+| `…/limitsMakeTheScanIncomplete` | Limits |
+| `…/reconcileTable` (every row of section 5.5) | Design test 10 |
+| `…/missingIsNonDestructive`, `incompleteScanMarksNothingMissing` | Design test 12 |
+| `…/deletedCopyIsNotImportedAgain`, `movedFileIsNotMissing` | Section 5.5 |
+
+**Mutations:** follow links; skip the stop on error; stop twice; mark missing after an incomplete scan;
+import unchanged files whose copy was deleted; retry failures on an automatic scan; drop the older id;
+treat a moved file as missing; overwrite an unreadable store; store an absolute path; sort paths as
+plain text.
+
+### Slice 5 — The watched folder
+
+**Files**
+- Create `Services/LocalFolderCoordinator.swift`, `Views/Components/LocalFolderSection.swift` and
+  `Views/Components/LocalFolderFilesView.swift`.
+- Modify `Services/LocalLibraryStore.swift` (a `hasRoom(for:)` check), `Services/AppComposition.swift`,
+  `MangaCartaApp.swift` and `Views/SettingsView.swift`.
+- Create `MangaCartaTests/LocalFolderCoordinatorTests.swift` and
+  `MangaCartaUITests/LocalFolderUITests.swift`.
+- **Add the UI suite to the hermetic list in `.github/workflows/ci.yml:372-384`.** Otherwise CI never
+  runs it.
+- Docs: `CLAUDE.md` current state; glossary terms *watched folder* and *imported copy*; the privacy
+  policy (a folder's name and file list are stored on the device and never sent).
+
+**Tasks**
+- [ ] Coordinator with injected access, scanner, clock and importer.
+- [ ] Before each copy, require twice the file's size plus the reserve: staging holds the copied file
+  and its pages together.
+- [ ] Re-check the resolved path against the root right before opening each file.
+- [ ] Launch, return and leave hooks (section 5.6).
+- [ ] Settings section, under **Local library**. The folder picker is attached to this section, not to
+  `SettingsView`, which already has a `.fileImporter`; two on one view can replace each other.
+- [ ] A debug-only `-uitest-local-folder` fixture: a temporary folder with real files and an access
+  object that needs no Files permission. Scanning, importing and registering are the production code.
+
+**Settings text**
+
+| State | Row | Buttons |
+|---|---|---|
+| None | "Watched folder. MangaCarta copies in comics from one folder in Files when you open the app." | Choose folder |
+| Asking | "Copy 214 files (18.2 GB) into MangaCarta? The originals stay where they are." | Copy, Not now |
+| Idle | "*Comics* · Checked 5 minutes ago · 3 new, 1 missing, 2 couldn’t be read" | Scan now, View files, Stop watching |
+| Waiting | adds "12 files are still in iCloud" | Scan now |
+| Scanning | "Copying 3 of 8, *Berserk 2*" | Cancel |
+| Lost | "MangaCarta can’t open *Comics* any more. Your imported comics are still here." | Choose folder again |
+
+- **View files** lists missing, failed, changed and removed files. Each row has the name, the format as
+  text, what happened in words, and the action that fits: **Import again** or **Delete imported copy**.
+- **Delete imported copy** asks first, names the title, and says history is kept.
+- **Stop watching** asks first and says the imported comics stay.
+- A scan shows the import banner only while it is copying. A scan that finds nothing shows nothing.
+  Failed files appear here, not as a banner on every launch.
+
+**Accessibility**
+
+- Every button names its subject for VoiceOver: "Delete imported copy of Berserk volume 2".
+- Status is one element with the full sentence. Progress is its value and is not announced per file;
+  the end of a scan the reader started is announced once.
+- No state uses colour alone. Targets are at least 44 points. Long folder names wrap at the largest text
+  size. Nothing needs a swipe or long press.
+- After a deletion, focus moves to the next row or the list title.
+
+| Test | Proves |
+|---|---|
+| `LocalFolderCoordinatorTests/firstScanCopiesNothingUntilConfirmed`, `laterFilesCopyWithoutAsking` | Question 3 |
+| `…/automaticScanSkipsICloudAndScanNowDoesNot` | Question 4 |
+| `…/reconcilesNewChangedAndFailedEntries` (real store, one corrupt file) | Design test 10 |
+| `…/launchAndReturnScanButABannerDoesNot` | Design test 11 |
+| `…/leavingTheAppRollsBackOneFileAndResumes` | Partial failure |
+| `…/readerCancelStopsAutomaticCopies` | Section 5.5 |
+| `…/relaunchAfterEachFileLosesNothing` | Saving per file |
+| `…/fullDiskStopsWithoutBlamingAFile` | Storage |
+| `…/manualImportGoesFirst`, `onlyOneScanRuns` | Order |
+| `…/fileSwappedForALinkIsRefused` | Section 4 |
+| `…/alreadyImportedFileIsLinkedNotDuplicated` | Existing imports |
+| `…/scanLeavesHistoryReadMarksAndPositionsUntouched` | Existing progress |
+| `…/stopWatchingKeepsEveryCopy`, `lostFolderKeepsEveryCopy` | Copies are independent |
+| `…/scansRecordNoAnalytics` | Section 5.6 |
+| UI `LocalFolderUITests/testConfirmScanAndRead` | The main path |
+| UI `LocalFolderUITests/testMissingFileKeepsCopyUntilDeleted` | Design test 12 |
+| UI `LocalFolderUITests/testLostFolderOffersChooseAgainAtLargestText` | Recovery, text size |
+| UI `LocalFolderUITests/testFolderScreensPassAccessibilityAudit` | Design test 14 |
+
+Four UI tests is deliberate: CI's UI job already takes 37 to 58 of its 90 minutes.
+
+**Mutations:** start copying before confirmation; ask again for later files; download from iCloud on
+launch; scan on every `.active`; keep scanning in the background; save only at the end; stop at the
+first bad file; record a full disk as a file failure; clear entries when stopping by accident of a lost
+folder; delete copies on **Stop watching**; skip the path re-check; send the analytics event; let a scan
+run beside a manual import.
