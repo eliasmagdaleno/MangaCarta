@@ -266,6 +266,27 @@ final class MangaGokuEngineTests: XCTestCase {
                               MangaGokuFixture.base + "/search?q=zzzzmangacartanoresult"])
     }
 
+    /// The site echoes the query in `<title>`, before the real marker.
+    func testSearchForAPageNumberReadsTheMarkerNotTheEchoedQuery() async throws {
+        func echoing(_ name: String) throws -> String {
+            try MangaGokuFixture.text(name).replacingOccurrences(of: "Search Results for love", with: "Search Results for Page 5")
+                .replacingOccurrences(of: "\u{201C}love\u{201D}", with: "\u{201C}Page 5\u{201D}")
+                .replacingOccurrences(of: "value=\"love\"", with: "value=\"Page 5\"")
+        }
+        let one = try echoing("search-love.html"), two = try echoing("search-love-page-2.html")
+        XCTAssertTrue(one.contains("<title>Search Results for Page 5</title>"))
+        XCTAssertTrue(two.contains("<title>Search Results for Page 5 - Page 2</title>"))
+        await host.transport.set(MangaGokuFixture.base + "/search?q=Page%205", body: one)
+        await host.transport.set(MangaGokuFixture.base + "/search?q=Page%205&page=2", body: two)
+        do {
+            let first = try await page(.search, query: "Page 5", limit: 50)
+            XCTAssertEqual((first["items"] as? [Any])?.count, 28)
+            let cursor = try XCTUnwrap(first["nextCursor"] as? String)
+            let second = try await page(.search, cursor: cursor, query: "Page 5", limit: 50)
+            XCTAssertEqual((second["items"] as? [Any])?.count, 28)
+        } catch { XCTFail("A query that looks like the page marker must still search: \(error)") }
+    }
+
     func testPopularAndNewTitlesUseDistinctFeedsAndPageTwo() async throws {
         let hot = try await source.popular(limit: 24, offset: 0)
         let hotTwo = try await source.popular(limit: 24, offset: 24)
@@ -362,6 +383,24 @@ final class MangaGokuEngineTests: XCTestCase {
         XCTAssertTrue(open["nextCursor"] is String)
         let calls = await host.transport.recorded()
         XCTAssertEqual(calls.count, 2)
+    }
+
+    /// A later page's `<title>` says "- Page 2" without the total; only the marker carries it.
+    func testLaterPageThatIsTheLastEndsWithoutAnotherRequest() async throws {
+        let captured = try MangaGokuFixture.text("hot-page-2.html")
+        let marker = "Page <!-- -->2<!-- --> / <!-- -->4123</span>"
+        XCTAssertTrue(captured.contains("- Page 2 | MangaGoku</title>"))
+        XCTAssertTrue(captured.contains(marker))
+        await host.transport.set(MangaGokuFixture.base + "/manga-list/hot-manga?page=2",
+                                 body: captured.replacingOccurrences(of: marker, with: "Page <!-- -->2<!-- --> / <!-- -->2</span>"))
+        let first = try await page(.popular, limit: 50)
+        let cursor = try XCTUnwrap(first["nextCursor"] as? String)
+        let last = try await page(.popular, cursor: cursor, limit: 50)
+        XCTAssertEqual((last["items"] as? [Any])?.count, 24)
+        XCTAssertEqual(last["exhausted"] as? Bool, true)
+        XCTAssertTrue(last["nextCursor"] is NSNull)
+        let urls = await host.transport.recorded().map(\.url)
+        XCTAssertEqual(urls, [MangaGokuFixture.base + "/manga-list/hot-manga", MangaGokuFixture.base + "/manga-list/hot-manga?page=2"])
     }
 
     func testCapturedLaterPage404EndsFeedButFirstPage404IsHTTP() async throws {
