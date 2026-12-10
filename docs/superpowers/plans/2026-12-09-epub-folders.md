@@ -710,6 +710,74 @@ Four UI tests is deliberate: CI's UI job already takes 37 to 58 of its 90 minute
 
 **Mutations:** start copying before confirmation; ask again for later files; download from iCloud on
 launch; scan on every `.active`; keep scanning in the background; save only at the end; stop at the
-first bad file; record a full disk as a file failure; clear entries when stopping by accident of a lost
-folder; delete copies on **Stop watching**; skip the path re-check; send the analytics event; let a scan
+first bad file; record a full disk as a file failure; clear the entries when access to the
+folder is lost; delete copies on **Stop watching**; skip the path re-check; send the analytics event; let a scan
 run beside a manual import.
+
+## 7. Checks only a device can do
+
+The simulator cannot prove these. They wait for the owner's testing round and do not block a merge.
+
+1. Choose a folder in **On My iPhone**. Force-quit, reopen, then restart the phone. It still scans.
+2. Choose an iCloud Drive folder with files that are not downloaded. Opening the app downloads nothing,
+   and the row counts them. **Scan now** downloads and imports them. Try iOS 17 if a device is
+   available: how waiting files appear has changed between iOS versions.
+3. Choose a folder from another provider, turn on Airplane Mode, and reopen. Imported comics still open
+   and nothing is marked missing.
+4. Delete or rename the chosen folder. Settings offers **Choose folder again**.
+5. Tap an `.epub` in Files. Books still opens it, and MangaCarta is in the share sheet.
+6. Import one EPUB made by calibre, one by Kindle Comic Converter, and one bought without DRM.
+7. With VoiceOver on, import a file and read a scan's progress.
+
+## 8. Risks
+
+- **Publisher EPUBs vary.** The page rule was checked against two tools' source code, not against bought
+  books. If a common shape is refused, the fix is one row in section 5.2 and a fixture.
+- **CSS backgrounds.** A page drawn only with a CSS background looks like a page with no picture. In a
+  declared book it is skipped and counted; a book made mostly of them is refused.
+- **Two copies on disk.** A watched folder of 18 GB costs about another 18 GB. Question 3 is the guard.
+- **A scan runs only while the app is open.** A first copy of many files may take several visits. The
+  row says how many are left.
+
+## 9. ADR text — proposed
+
+These are drafts. They become decisions only when the owner accepts them.
+
+### ADR-0026 Amendment 2 (question 1; slice 2)
+
+> ## Amendment 2 — an EPUB's page direction seeds the Work, like ComicInfo (proposed)
+>
+> **Status: proposed.**
+>
+> A fixed-layout EPUB states which way its pages turn in `page-progression-direction`. `rtl` seeds right
+> to left and `ltr` seeds left to right. `default`, or no value, seeds nothing.
+>
+> It follows ComicInfo's rule exactly: at import, only if the Work has no mode of its own, and
+> indistinguishable afterwards from one the reader chose. When the EPUB also contains a ComicInfo with a
+> usable `Manga` value, ComicInfo wins.
+>
+> An EPUB never seeds webtoon mode. The format has no settled way to say it.
+
+### ADR-0025 Amendment 1 (slice 2 for the first point, slice 5 for the rest)
+
+> ## Amendment 1 — EPUB, and a folder to import from (proposed)
+>
+> **Status: proposed. It records decisions the owner accepted with the design on 2026-11-10.**
+>
+> 1. **Fixed-layout EPUB is a local format.** Its pictures are copied out as pages. MangaCarta does not
+>    lay out text, and it refuses copy-protected books rather than trying to open them.
+> 2. **A watched folder is a place to import from, never a Source and never a live dependency.** Pages
+>    are copied. A folder that is offline, revoked or deleted affects no imported title.
+> 3. **The folder never deletes.** A file that disappears is reported; only the reader deletes a copy. A
+>    copy the reader deleted is not imported again unless they ask.
+> 4. **Scans run in the foreground only:** at launch, on return to the app, and on request. This does
+>    not change "local Listings never take part in update polling": a scan imports files and creates no
+>    update events or notifications.
+
+## 10. Out of scope
+
+- Text EPUBs, CSS layout, media overlays, two-page spread hints, and several renditions in one file.
+- PDF in the watched folder, loose pictures in folders, more than one folder, and background scans.
+- Grouping by folder name, unless the owner chooses it in question 5.
+- Cleaning up older copies of changed files automatically.
+- Matching imported EPUB titles by ISBN. The design leaves local matching to its own work.
