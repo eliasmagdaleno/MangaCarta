@@ -568,7 +568,8 @@ No new feature. It fixes what a scan would otherwise make worse, and each fix he
 - Create `Services/LocalImportRegistrar.swift`.
 - Modify `Services/LocalLibraryStore.swift`, `Services/LocalLibraryDeletion.swift`,
   `Models/LocalImportViewModel.swift` and `Views/Components/LocalImportBanner.swift`.
-- Create `MangaCartaTests/LocalImportConcurrencyTests.swift`. Extend `LocalLibraryDeletionTests` and
+- Create `MangaCartaTests/LocalImportConcurrencyTests.swift` and
+  `MangaCartaTests/LocalImportBannerTests.swift`. Extend `LocalLibraryDeletionTests` and
   `LocalImportUITests`.
 
 **Tasks**
@@ -710,8 +711,8 @@ Four UI tests is deliberate: CI's UI job already takes 37 to 58 of its 90 minute
 
 **Mutations:** start copying before confirmation; ask again for later files; download from iCloud on
 launch; scan on every `.active`; keep scanning in the background; save only at the end; stop at the
-first bad file; record a full disk as a file failure; clear the entries when access to the
-folder is lost; delete copies on **Stop watching**; skip the path re-check; send the analytics event; let a scan
+first bad file; record a full disk as a file failure; clear the entries when access to the folder is
+lost; delete copies on **Stop watching**; skip the path re-check; send the analytics event; let a scan
 run beside a manual import.
 
 ## 7. Checks only a device can do
@@ -721,7 +722,7 @@ The simulator cannot prove these. They wait for the owner's testing round and do
 1. Choose a folder in **On My iPhone**. Force-quit, reopen, then restart the phone. It still scans.
 2. Choose an iCloud Drive folder with files that are not downloaded. Opening the app downloads nothing,
    and the row counts them. **Scan now** downloads and imports them. Try iOS 17 if a device is
-   available: how waiting files appear has changed between iOS versions.
+   available: how waiting files appear may differ between iOS versions.
 3. Choose a folder from another provider, turn on Airplane Mode, and reopen. Imported comics still open
    and nothing is marked missing.
 4. Delete or rename the chosen folder. Settings offers **Choose folder again**.
