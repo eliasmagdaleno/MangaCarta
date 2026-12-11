@@ -47,10 +47,10 @@ final class LocalImportViewModel: ObservableObject {
     var importFinished: ((Int) -> Void)?
 
     private let containerRoot: URL
-    private let announce: (String) -> Void
+    private let announce: @MainActor (String) -> Void
 
     init(containerRoot: URL = URL(fileURLWithPath: NSHomeDirectory()),
-         announce: @escaping (String) -> Void = { UIAccessibility.post(notification: .announcement, argument: $0) }) {
+         announce: @escaping @MainActor (String) -> Void = { UIAccessibility.post(notification: .announcement, argument: $0) }) {
         self.containerRoot = containerRoot.standardizedFileURL
         self.announce = announce
     }
