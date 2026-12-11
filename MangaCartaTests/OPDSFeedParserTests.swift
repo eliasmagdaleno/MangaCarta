@@ -119,7 +119,7 @@ enum OPDSFixture {
 
         // Kavita binds the PSE namespace to `p5`, and declares it on the link itself.
         let series = try OPDSFixture.feed("kavita/series.xml")
-        #expect(series.title == "灯台の本")
+        #expect(series.title == "灯台の本 - Storyline")
         #expect(series.entries.map { $0.stream?.count } == [3, 4, 5])
         #expect(series.entries.first?.stream?.hrefTemplate == "/api/opds/TESTKEY0000/image?libraryId=1&seriesId=1"
             + "&volumeId=3&chapterId=3&pageNumber={pageNumber}")
