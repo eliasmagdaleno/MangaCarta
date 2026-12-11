@@ -1114,3 +1114,16 @@ installs. The privacy policy says a reader who agreed downloads the table.
 | `CoOccurrenceTransportTests.testRequestShape` (GET, path, no body, cookie, query or install id; non-200 and oversize → nil) | wrong path; a status accepted |
 | `AppCompositionTests.testNoAnalyticsHostBuildsNoCoOccurrence` | built unconditionally |
 | `RecommendationGoldenTests`: the existing golden is unchanged; a second golden has a `co` pool | `wCo` changed; `co` omitted from the agreement mean; precedence swapped |
+
+## Amendment 6 (2026-12-09): what counts as a `reader_opened`
+
+§2.3's hook, "`ReaderView` appears, at most once per chapter open", was built as once per `ReaderView`, so chapters
+reached inside the reader were not counted. The event is recorded **once per chapter opened**:
+
+1. The chapter the reader was opened at counts when `ReaderView` appears, whether or not its pages then load.
+2. Each later chapter counts when the reader has moved to it, in either direction. Going back to an earlier chapter in
+   the same reader is a new open.
+3. A retry, a failed or superseded advance, a reading-mode change and a re-render record nothing.
+
+`mode` is the reading mode in force when the event is recorded. The payload, the consent gate and the Worker are
+unchanged.

@@ -302,8 +302,11 @@ jobs:
     needs: changes
     # Same reasoning as unit-tests. Green runs took 8–14 min until 2026-09; by
     # 2026-11-30 a slow runner needed 42 min 20 s (#446) and #451 passed with
-    # seconds to spare, so the cap is 60.
-    timeout-minutes: 60
+    # seconds to spare, so the cap went to 60. On 2026-12-08 green runs of nearly the
+    # same suites took 37 min (#479) to 58 min (#477), so the cap is 90. The spread is
+    # runner speed, not a hang; if green runs near 90, split the job rather than raise
+    # it again (the job name is a required check, so a split needs a branch rule edit).
+    timeout-minutes: 90
     steps:
       - name: Check out the code
         if: needs.changes.outputs.code == 'true'
