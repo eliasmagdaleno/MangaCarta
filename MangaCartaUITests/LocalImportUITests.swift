@@ -84,6 +84,23 @@ final class LocalImportUITests: XCTestCase {
         add(attachment)
     }
 
+    func testImportErrorCanBeDismissed() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "locked.cbr",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
+        app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.encryptedRARBase64
+        app.launch()
+        let refusal = app.staticTexts["locked.cbr: Password-protected RAR archives aren’t supported."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 15))
+        let dismiss = app.buttons["localImport.dismiss"]
+        XCTAssertTrue(dismiss.isHittable)
+        XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)
+        dismiss.tap()
+        XCTAssertFalse(refusal.exists)
+        XCTAssertFalse(dismiss.exists)
+    }
+
     func testReaderModeIsPerTitle() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "deflated"]

@@ -1,0 +1,85 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "IG1",
+      "description": "Do not suspend between image pages",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "await pageYield()",
+      "new": "// No suspension between pages.",
+      "tests": ["MangaCartaTests/LocalImportConcurrencyTests"]
+    },
+    {
+      "id": "IG2",
+      "description": "Skip the duplicate check immediately before publishing image pages",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "if fm.fileExists(atPath: destination.appendingPathComponent(\"item.json\").path) {\n                try? fm.removeItem(at: staging)\n                return .duplicate(itemId: itemId)\n            }\n            try fm.moveItem(at: item, to: destination)",
+      "new": "try fm.moveItem(at: item, to: destination)",
+      "tests": ["MangaCartaTests/LocalImportConcurrencyTests"]
+    },
+    {
+      "id": "IG3",
+      "description": "Release the import permit only on success",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "} catch {\n            await importGate.release()\n            throw error",
+      "new": "} catch {\n            throw error",
+      "tests": ["MangaCartaTests/LocalImportConcurrencyTests"]
+    },
+    {
+      "id": "IG4",
+      "description": "Leave the remaining series title, cover and chapters stale after one member is deleted",
+      "file": "MangaCarta/Services/LocalImportRegistrar.swift",
+      "old": "update(mangaID: mangaID, snapshot: snapshot, allowInsert: false)",
+      "new": "return",
+      "tests": ["MangaCartaTests/LocalLibraryDeletionTests"]
+    },
+    {
+      "id": "IG5",
+      "description": "Delete the entire series instead of the selected imported file",
+      "file": "MangaCarta/Services/LocalLibraryDeletion.swift",
+      "old": "let mangaID = LocalImportRegistrar.mangaID(for: record)\n        do {\n            try await local.delete(itemId: itemId)",
+      "new": "let mangaID = LocalImportRegistrar.mangaID(for: record)\n        do {\n            try await local.delete(itemId: mangaID)",
+      "tests": ["MangaCartaTests/LocalLibraryDeletionTests"]
+    },
+    {
+      "id": "IG6",
+      "description": "Erase persisted history during deletion; reflection reaches the test's isolated defaults without adding a production history dependency",
+      "file": "MangaCarta/Services/LocalLibraryDeletion.swift",
+      "old": "let mangaID = LocalImportRegistrar.mangaID(for: record)",
+      "new": "let mangaID = LocalImportRegistrar.mangaID(for: record)\n        let defaults = Mirror(reflecting: library).children.compactMap { $0.value as? UserDefaults }.first\n        defaults?.removeObject(forKey: \"history.entries\")",
+      "tests": ["MangaCartaTests/LocalLibraryDeletionTests"]
+    },
+    {
+      "id": "IG7",
+      "description": "Replace the filename and format with the old fixed banner label",
+      "file": "MangaCarta/Models/LocalImportBannerText.swift",
+      "old": "return \"Importing \\(progress.fileName), \\(format(progress))\"",
+      "new": "return \"Importing files\"",
+      "tests": ["MangaCartaTests/LocalImportBannerTests"]
+    },
+    {
+      "id": "IG8",
+      "description": "Announce each file error instead of waiting for the batch result",
+      "file": "MangaCarta/Models/LocalImportViewModel.swift",
+      "old": "messages.append(LocalImportMessage(text: text, kind: kind))",
+      "new": "messages.append(LocalImportMessage(text: text, kind: kind))\n        announce(text)",
+      "tests": ["MangaCartaTests/LocalImportBannerTests"]
+    },
+    {
+      "id": "IG9",
+      "description": "Keep staging behind when the second duplicate check succeeds",
+      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "old": "try? fm.removeItem(at: staging)\n                return .duplicate(itemId: itemId)\n            }\n            try fm.moveItem(at: item, to: destination)",
+      "new": "return .duplicate(itemId: itemId)\n            }\n            try fm.moveItem(at: item, to: destination)",
+      "tests": ["MangaCartaTests/LocalImportConcurrencyTests"]
+    },
+    {
+      "id": "IG10",
+      "description": "Register a record after the reader has deleted its imported copy",
+      "file": "MangaCarta/Services/LocalImportRegistrar.swift",
+      "old": "guard snapshot.importedRecordExists else { return }",
+      "new": "// Allow registration even after deletion.",
+      "tests": ["MangaCartaTests/LocalLibraryDeletionTests"]
+    }
+  ]
+}
