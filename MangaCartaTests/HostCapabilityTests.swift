@@ -76,7 +76,7 @@ struct HostHTTPTests {
                     "https://192.168.1.20/cover.jpg",
                     "https://[::1]/page.jpg"] {
             let url = try #require(URL(string: raw))
-            #expect(await cache.loadImage(for: url) == nil, raw)
+            #expect(await cache.loadImage(for: url) == nil, "\(raw)")
         }
         #expect(await probe.count == 0)
     }
