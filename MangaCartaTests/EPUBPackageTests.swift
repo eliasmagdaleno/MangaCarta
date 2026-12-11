@@ -32,6 +32,65 @@ struct EPUBPackageTests {
         #expect(reader.package.pages.map(\.path) == [picture.name])
     }
 
+    @Test func repeatedPicturesUseManifestPathIndex() throws {
+        let unused = (0..<2000).map { "<item id='unused\($0)' href='unused\($0).png' media-type='image/png'/>" }.joined()
+        let documents = "<item id='d' href='p.xhtml' media-type='application/xhtml+xml'/>"
+        let body = String(repeating: EPUBFixture.img, count: 2000)
+        let reader = try read(EPUBFixture.opf(manifest: unused + documents + pictureItem, spine: "<itemref idref='d'/>"),
+                              extra: [picture, .init("OPS/p.xhtml", EPUBFixture.xhtml(body))])
+        #expect(reader.package.pages.map(\.path) == [picture.name])
+        #expect(reader.package.skippedPageCount == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func collectionRefinementsAreIndexedByTarget(sharedTarget: Bool) throws {
+        let collections = (0..<2000).map { "<meta property='belongs-to-collection' id='c\(sharedTarget ? 0 : $0)'>Set \($0)</meta>" }.joined()
+        let sets = (0..<2000).map { "<meta refines='#c\(sharedTarget ? 0 : $0)' property='collection-type'>set</meta>" }.joined()
+        let final = "<meta property='belongs-to-collection' id='chosen'>Chosen series</meta><meta refines='#chosen' property='collection-type'>series</meta><meta refines='#chosen' property='group-position'>4</meta>"
+        let metadata = try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: collections + sets + final), extra: [picture]).package.metadata
+        #expect(metadata.series == "Chosen series")
+        #expect(metadata.seriesPosition == "4")
+    }
+
+    @Test(arguments: [64, 65])
+    func fallbackTraversalHasBoundedSteps(itemCount: Int) throws {
+        let chain = (0..<(itemCount - 1)).map { "<item id='a\($0)' href='unused\($0)' media-type='application/octet-stream' fallback='\($0 == itemCount - 2 ? "pic" : "a" + String($0 + 1))'/>" }.joined()
+        let opf = EPUBFixture.opf(manifest: chain + pictureItem, spine: "<itemref idref='a0'/>")
+        if itemCount == 64 {
+            #expect(try read(opf, extra: [picture]).package.pages.map(\.path) == [picture.name])
+        } else {
+            #expect(throws: EPUBError.tooLarge) { try read(opf, extra: [picture]) }
+        }
+    }
+
+    @Test(arguments: ["https://example.test/a", "file:///tmp/a", "data:application/octet-stream,AA==", "../../escape"])
+    func unusedInvalidManifestLinksDoNotRefuseBook(href: String) throws {
+        let unused = "<item id='font' href='\(href)' media-type='font/woff'/><item id='audio' href='\(href)' media-type='audio/mpeg'/><item id='cover' href='\(href)' media-type='image/png' properties='cover-image'/>"
+        let reader = try read(EPUBFixture.opf(manifest: unused + pictureItem, spine: "<itemref idref='pic'/><itemref idref='audio' linear='no'/>"), extra: [picture])
+        #expect(reader.package.pages.map(\.path) == [picture.name])
+        #expect(reader.package.cover == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func invalidManifestLinkIsRefusedWhenUsed(inFallback: Bool) {
+        let remote = "<item id='remote' href='https://example.test/p.png' media-type='image/png'/>"
+        let first = inFallback ? "<item id='first' href='local.bin' media-type='application/octet-stream' fallback='remote'/>" : ""
+        let id = inFallback ? "first" : "remote"
+        #expect(throws: EPUBError.externalPages) { try read(EPUBFixture.opf(manifest: first + remote + pictureItem, spine: "<itemref idref='\(id)'/>"), extra: [picture]) }
+    }
+
+    @Test func undeclaredPictureIsNotInManifestPathIndex() {
+        #expect(throws: EPUBError.malformed("picture is not in manifest")) {
+            try EPUBFixture.book(documents: [EPUBFixture.xhtml("<img src='undeclared.png'/>")],
+                                 extra: [.init("OPS/undeclared.png", data: EPUBFixture.picture())])
+        }
+    }
+
+    @Test func invalidLinkInUnsupportedFallbackItemIsRefused() {
+        let remote = "<item id='remote' href='https://example.test/data.bin' media-type='application/octet-stream' fallback='pic'/>"
+        #expect(throws: EPUBError.externalPages) { try read(EPUBFixture.opf(manifest: remote + pictureItem, spine: "<itemref idref='remote'/>"), extra: [picture]) }
+    }
+
     @Test func resolvesFallbackToPicture() throws {
         let reader = try read(EPUBFixture.opf(manifest: pictureItem + "<item id='a' href='a.bin' media-type='application/octet-stream' fallback='pic'/>", spine: "<itemref idref='a'/>"), extra: [picture])
         #expect(reader.package.pages.map(\.path) == [picture.name])

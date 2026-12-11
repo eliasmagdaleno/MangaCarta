@@ -25,6 +25,7 @@ private final class PackageParser {
     private var byPath: [String: LocalArchiveEntry] = [:]
     private var manifest: [String: Item] = [:]
     private var manifestOrder: [Item] = []
+    private var rasterPaths: Set<String> = []
     private var pageDocumentBytes: UInt64 = 0
     private static let opfNS = "http://www.idpf.org/2007/opf"
     private static let dcNS = "http://purl.org/dc/elements/1.1/"
@@ -33,7 +34,7 @@ private final class PackageParser {
     private static let rasterTypes: Set<String> = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/heic"]
     private struct Item {
         let id: String
-        let path: String
+        let location: Result<String, Error>
         let media: String
         let fallback: String?
         let properties: Set<String>
@@ -87,7 +88,7 @@ private final class PackageParser {
                 if element.name == "item", parent == "manifest" {
                     guard let id = element.attributes["id"], !id.isEmpty,
                           let href = element.attributes["href"], let media = element.attributes["media-type"] else { throw EPUBError.malformed("manifest item") }
-                    let item = Item(id: id, path: try self.resolve(href, relativeTo: opfPath), media: media,
+                    let item = Item(id: id, location: Result { try self.resolve(href, relativeTo: opfPath) }, media: media,
                                     fallback: element.attributes["fallback"],
                                     properties: Set((element.attributes["properties"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)))
                     guard self.manifest.updateValue(item, forKey: id) == nil else { throw EPUBError.malformed("duplicate manifest id") }
@@ -107,6 +108,10 @@ private final class PackageParser {
             stack.removeLast()
         })
         guard sawPackage, sawManifest, sawSpine, !spine.isEmpty else { throw EPUBError.malformed("missing package structure") }
+        // One index for all document image references; never rescan the manifest per <img>.
+        rasterPaths = Set(manifestOrder.compactMap { item in
+            Self.rasterTypes.contains(item.media) ? try? item.location.get() : nil
+        })
         let declared = metadata.contains { $0.name == "meta" && $0.namespace == Self.opfNS && $0.attributes["property"] == "rendition:layout" && trimmed($0.text) == "pre-paginated" }
         var seen: Set<String> = [], pages: [LocalArchiveEntry] = []
         var skipped = 0
@@ -129,7 +134,10 @@ private final class PackageParser {
         let coverID = manifestOrder.first { $0.properties.contains("cover-image") }?.id
             ?? metadata.first { $0.name == "meta" && $0.namespace == Self.opfNS && $0.attributes["name"] == "cover" }?.attributes["content"]
         // A bad optional cover must not refuse the book. The importer validates its bytes later.
-        let cover = coverID.flatMap { manifest[$0] }.flatMap { Self.rasterTypes.contains($0.media) ? byPath[$0.path] : nil }
+        let cover = coverID.flatMap { manifest[$0] }.flatMap { item -> LocalArchiveEntry? in
+            guard Self.rasterTypes.contains(item.media), let path = try? item.location.get() else { return nil }
+            return byPath[path]
+        }
         return EPUBPackage(metadata: extractMetadata(metadata, direction: direction), pages: pages,
                            cover: cover, skippedPageCount: skipped)
     }
@@ -209,9 +217,12 @@ private final class PackageParser {
         var visited: Set<String> = []
         while true {
             guard visited.insert(current).inserted else { throw EPUBError.malformed("fallback cycle") }
+            guard visited.count <= 64 else { throw EPUBError.tooLarge }
             guard let item = manifest[current] else { throw EPUBError.malformed("missing fallback") }
-            if Self.rasterTypes.contains(item.media) { return try entry(item.path) }
-            if item.media == "application/xhtml+xml" || item.media == "image/svg+xml" { return try documentPage(item) }
+            // Even unsupported resources in a used fallback chain must have safe links.
+            let path = try item.location.get()
+            if Self.rasterTypes.contains(item.media) { return try entry(path) }
+            if item.media == "application/xhtml+xml" || item.media == "image/svg+xml" { return try documentPage(item, path: path) }
             guard let fallback = item.fallback else { throw EPUBError.notFixedLayout }
             current = fallback
         }
@@ -221,8 +232,8 @@ private final class PackageParser {
         let active: Bool
         let ignored: Bool
     }
-    private func documentPage(_ item: Item) throws -> LocalArchiveEntry? {
-        let document = try entry(item.path)
+    private func documentPage(_ item: Item, path documentPath: String) throws -> LocalArchiveEntry? {
+        let document = try entry(documentPath)
         guard document.uncompressedSize <= 1024 * 1024,
               document.uncompressedSize <= 64 * 1024 * 1024 - pageDocumentBytes else { throw EPUBError.tooLarge }
         pageDocumentBytes += document.uncompressedSize
@@ -250,8 +261,8 @@ private final class PackageParser {
             if (html && name == "img") || (svg && name == "image") {
                 let href = html ? element.attributes["src"] : (element.attributes["href"] ?? element.attributes["xlink:href"])
                 guard let href else { throw EPUBError.notFixedLayout }
-                let path = try self.resolve(href, relativeTo: item.path)
-                guard self.manifestOrder.contains(where: { $0.path == path && Self.rasterTypes.contains($0.media) }) else { throw EPUBError.malformed("picture is not in manifest") }
+                let path = try self.resolve(href, relativeTo: documentPath)
+                guard self.rasterPaths.contains(path) else { throw EPUBError.malformed("picture is not in manifest") }
                 pictures.insert(path)
             }
         }, text: { string in
@@ -269,11 +280,17 @@ private final class PackageParser {
         func dc(_ name: String) -> [String] { values.filter { $0.namespace == Self.dcNS && $0.name == name }.compactMap { nonempty($0.text) } }
         let meta = values.filter { $0.namespace == Self.opfNS && $0.name == "meta" }
         var result = EPUBMetadata(title: dc("title").first, creators: dc("creator"), summary: dc("description").first, readingMode: direction)
+        // Summarize each refinement group once. Repeated collection ids also do O(1) lookups.
+        let grouped = Dictionary(grouping: meta) { $0.attributes["refines"] ?? "" }
+        let refinementsByTarget = grouped.mapValues { refinements in
+            (type: refinements.first { $0.attributes["property"] == "collection-type" }.flatMap { nonempty($0.text) },
+             position: refinements.first { $0.attributes["property"] == "group-position" }.flatMap { nonempty($0.text) })
+        }
         for collection in meta where collection.attributes["property"] == "belongs-to-collection" {
             guard let id = collection.attributes["id"] else { continue }
-            let refinements = meta.filter { $0.attributes["refines"] == "#" + id }
-            let type = refinements.first { $0.attributes["property"] == "collection-type" }.flatMap { nonempty($0.text) }
-            let position = refinements.first { $0.attributes["property"] == "group-position" }.flatMap { nonempty($0.text) }
+            let refinement = refinementsByTarget["#" + id]
+            let type = refinement?.type
+            let position = refinement?.position
             if type == "series" || (type == nil && position != nil), let series = nonempty(collection.text) {
                 result.series = series; result.seriesPosition = position; break
             }

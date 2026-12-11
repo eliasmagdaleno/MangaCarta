@@ -145,8 +145,8 @@
       "id": "E15",
       "description": "Permit data URLs as picture references",
       "file": "MangaCarta/Services/EPUBArchiveReader.swift",
-      "old": "let path = try self.resolve(href, relativeTo: item.path)",
-      "new": "let path = href.hasPrefix(\"data:\") ? \"OPS/images/p.png\" : try self.resolve(href, relativeTo: item.path)",
+      "old": "let path = try self.resolve(href, relativeTo: documentPath)",
+      "new": "let path = href.hasPrefix(\"data:\") ? \"OPS/images/p.png\" : try self.resolve(href, relativeTo: documentPath)",
       "tests": [
         "MangaCartaTests/EPUBPackageTests"
       ]
@@ -277,6 +277,66 @@
       "file": "MangaCarta/Services/EPUBArchiveReader.swift",
       "old": "guard validRoot, !invalidResource else",
       "new": "guard validRoot else",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E29",
+      "description": "Omit raster paths from the manifest index",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "Self.rasterTypes.contains(item.media) ? try? item.location.get() : nil",
+      "new": "Optional<String>.none",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E30",
+      "description": "Index collection refinements under the wrong target",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "let refinement = refinementsByTarget[\"#\" + id]",
+      "new": "let refinement = refinementsByTarget[id]",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E31",
+      "description": "Remove fallback step ceiling",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard visited.count <= 64 else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E32",
+      "description": "Resolve every manifest link eagerly",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "location: Result { try self.resolve(href, relativeTo: opfPath) }",
+      "new": "location: .success(try self.resolve(href, relativeTo: opfPath))",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E33",
+      "description": "Accept unsafe links in used manifest items",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "let path = try item.location.get()",
+      "new": "let path = (try? item.location.get()) ?? \"OPS/images/p.png\"",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E34",
+      "description": "Accept pictures absent from the manifest index",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard self.rasterPaths.contains(path) else",
+      "new": "guard true else",
       "tests": [
         "MangaCartaTests/EPUBPackageTests"
       ]
