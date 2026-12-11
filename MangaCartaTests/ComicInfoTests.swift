@@ -21,6 +21,11 @@ struct ComicInfoParserTests {
         #expect(ComicInfo.parse(Data("<Other/>".utf8)) == nil)
     }
 
+    @Test func entityDeclarationIsIgnoredLikeMalformed() {
+        #expect(ComicInfo.parse(Data("<!DOCTYPE ComicInfo [<!ENTITY x 'secret'>]><ComicInfo><Title>&x;</Title></ComicInfo>".utf8)) == nil)
+        #expect(ComicInfo.parse(Data(("<ComicInfo>" + String(repeating: " ", count: 4 * 1024 * 1024) + "</ComicInfo>").utf8)) == nil)
+    }
+
     @Test func parsesPartialMetadata() {
         let info = ComicInfo.parse(Data("<ComicInfo><Series>Series</Series><Summary>Summary</Summary></ComicInfo>".utf8))
         #expect(info?.series == "Series")

@@ -86,6 +86,9 @@ public struct ZipArchiveReader: Sendable {
         }
         let end = start + entry.compressedSize
         let compressed = bytes[Int(start)..<Int(end)]
+        if entry.compressionMethod == 0 {
+            guard entry.compressedSize == entry.uncompressedSize else { throw ZipArchiveError.corrupt }
+        }
         if entry.uncompressedSize == 0 {
             guard entry.crc32 == CRC32.checksum(Data()) else { throw ZipArchiveError.corrupt }
             return Data()

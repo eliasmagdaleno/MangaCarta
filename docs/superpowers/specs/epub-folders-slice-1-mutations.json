@@ -1,0 +1,285 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "E01",
+      "description": "Continue after an internal entity declaration",
+      "file": "MangaCarta/Services/UntrustedXML.swift",
+      "old": "fail(UntrustedXMLError.forbiddenEntity, parser: parser)",
+      "new": "return",
+      "tests": [
+        "MangaCartaTests/UntrustedXMLTests"
+      ]
+    },
+    {
+      "id": "E02",
+      "description": "Enable external loading, including the policy and resolver",
+      "file": "MangaCarta/Services/UntrustedXML.swift",
+      "old": "        parser.shouldResolveExternalEntities = false\n        parser.externalEntityResolvingPolicy = .never\n        parser.delegate = delegate\n        let parsed = parser.parse()\n        if let error = delegate.error { throw error }\n        guard parsed else { throw UntrustedXMLError.malformed }\n    }\n\n    private final class Delegate: NSObject, XMLParserDelegate {\n        let limits: Limits\n        let start: (XMLElementStart) throws -> Void\n        let text: (String) -> Void\n        let end: (String) -> Void\n        var depth = 0\n        var elements = 0\n        var error: Error?\n\n        init(limits: Limits, start: @escaping (XMLElementStart) throws -> Void,\n             text: @escaping (String) -> Void, end: @escaping (String) -> Void) {\n            self.limits = limits; self.start = start; self.text = text; self.end = end\n        }\n        func fail(_ error: Error, parser: XMLParser) {\n            if self.error == nil { self.error = error }\n            parser.abortParsing()\n        }\n        func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {\n            fail(UntrustedXMLError.forbiddenEntity, parser: parser)\n        }\n        func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? { nil }\n",
+      "new": "        parser.shouldResolveExternalEntities = true\n        parser.externalEntityResolvingPolicy = .always\n        parser.delegate = delegate\n        let parsed = parser.parse()\n        if let error = delegate.error { throw error }\n        guard parsed else { throw UntrustedXMLError.malformed }\n    }\n\n    private final class Delegate: NSObject, XMLParserDelegate {\n        let limits: Limits\n        let start: (XMLElementStart) throws -> Void\n        let text: (String) -> Void\n        let end: (String) -> Void\n        var depth = 0\n        var elements = 0\n        var error: Error?\n\n        init(limits: Limits, start: @escaping (XMLElementStart) throws -> Void,\n             text: @escaping (String) -> Void, end: @escaping (String) -> Void) {\n            self.limits = limits; self.start = start; self.text = text; self.end = end\n        }\n        func fail(_ error: Error, parser: XMLParser) {\n            if self.error == nil { self.error = error }\n            parser.abortParsing()\n        }\n        func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {\n            fail(UntrustedXMLError.forbiddenEntity, parser: parser)\n        }\n        func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? { systemID.flatMap(URL.init(string:)).flatMap { try? Data(contentsOf: $0) } }\n",
+      "tests": [
+        "MangaCartaTests/UntrustedXMLTests"
+      ]
+    },
+    {
+      "id": "E03",
+      "description": "Remove the XML depth limit",
+      "file": "MangaCarta/Services/UntrustedXML.swift",
+      "old": "guard depth <= limits.maxDepth else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/UntrustedXMLTests"
+      ]
+    },
+    {
+      "id": "E04",
+      "description": "Accept stored ZIP entries with a dishonest output size",
+      "file": "MangaCarta/Services/ZipArchiveReader.swift",
+      "old": "guard entry.compressedSize == entry.uncompressedSize else { throw ZipArchiveError.corrupt }",
+      "new": "guard true else { throw ZipArchiveError.corrupt }",
+      "tests": [
+        "MangaCartaTests/ZipArchiveReaderTests/testStoredEntryWithMismatchedSizeIsCorrupt"
+      ]
+    },
+    {
+      "id": "E05",
+      "description": "Sort pages by ZIP ordinal instead of spine order",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "metadata: extractMetadata(metadata, direction: direction), pages: pages,",
+      "new": "metadata: extractMetadata(metadata, direction: direction), pages: pages.sorted { $0.index < $1.index },",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E06",
+      "description": "Count picture references instead of distinct pictures",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "pictures.insert(path)",
+      "new": "if pictures.contains(path) { throw EPUBError.notFixedLayout }; pictures.insert(path)",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E07",
+      "description": "Count hidden text as visible text",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "let ignored = parent?.ignored == true || hidden || ((html || svg) && ignoredNames.contains(name))",
+      "new": "let ignored = parent?.ignored == true || ((html || svg) && ignoredNames.contains(name))",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E08",
+      "description": "Count SVG title text as visible",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "[\"title\", \"desc\", \"metadata\", \"style\", \"script\"]",
+      "new": "[\"desc\", \"metadata\", \"style\", \"script\"]",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E09",
+      "description": "Ignore SVG images inside XHTML",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "if (html && name == \"img\") || (svg && name == \"image\") {",
+      "new": "if (html && name == \"img\") || (svg && name == \"image\" && item.media == \"image/svg+xml\") {",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E10",
+      "description": "Skip a page with picture and visible text",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard !visibleText else { throw EPUBError.notFixedLayout }",
+      "new": "guard !visibleText else { return nil }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E11",
+      "description": "Allow undeclared books to skip pages",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard declared else { throw EPUBError.notFixedLayout }",
+      "new": "guard true else { throw EPUBError.notFixedLayout }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E12",
+      "description": "Treat non-linear spine items as pages",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "if !linear { continue }",
+      "new": "if !linear { /* mutated: keep non-linear items */ }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E13",
+      "description": "Clamp parent links at the archive root",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard !parts.isEmpty else { throw EPUBError.malformed(\"link leaves archive\") }\n                parts.removeLast()",
+      "new": "if !parts.isEmpty { parts.removeLast() }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E14",
+      "description": "Check traversal before percent-decoding",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "for part in decoded.split(separator: \"/\") {",
+      "new": "for part in raw.split(separator: \"/\") {",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E15",
+      "description": "Permit data URLs as picture references",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "let path = try self.resolve(href, relativeTo: item.path)",
+      "new": "let path = href.hasPrefix(\"data:\") ? \"OPS/images/p.png\" : try self.resolve(href, relativeTo: item.path)",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E16",
+      "description": "Refuse every encryption file, including obfuscated fonts",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard let encryption = byPath[\"META-INF/encryption.xml\"] else { return }",
+      "new": "guard let encryption = byPath[\"META-INF/encryption.xml\"] else { return }; throw EPUBError.protected",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E17",
+      "description": "Ignore all protection metadata",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "try checkProtection()",
+      "new": "// mutated: protection checks disabled",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E18",
+      "description": "Budget a reused picture only once",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "outputBytes += page.uncompressedSize",
+      "new": "if !pages.contains(page) { outputBytes += page.uncompressedSize }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E19",
+      "description": "Skip a detected fallback cycle instead of refusing it",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard visited.insert(current).inserted else { throw EPUBError.malformed(\"fallback cycle\") }",
+      "new": "guard visited.insert(current).inserted else { return nil }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E20",
+      "description": "Accept repeated spine references",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard seen.insert(id).inserted else { throw EPUBError.malformed(\"duplicate spine reference\") }",
+      "new": "_ = seen.insert(id)",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E21",
+      "description": "Remove the page-count ceiling",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard pages.count + skipped < 10_000 else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E22",
+      "description": "Remove the total page-document budget",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "document.uncompressedSize <= 64 * 1024 * 1024 - pageDocumentBytes",
+      "new": "true",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E23",
+      "description": "Remove XML element-count limit",
+      "file": "MangaCarta/Services/UntrustedXML.swift",
+      "old": "guard elements <= limits.maxElements else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/UntrustedXMLTests"
+      ]
+    },
+    {
+      "id": "E24",
+      "description": "Remove predecode XML byte limit",
+      "file": "MangaCarta/Services/UntrustedXML.swift",
+      "old": "guard data.count <= limits.maxBytes else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/UntrustedXMLTests"
+      ]
+    },
+    {
+      "id": "E25",
+      "description": "Allow a majority of pages to be skipped",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard !pages.isEmpty, skipped <= pages.count else",
+      "new": "guard !pages.isEmpty else",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E26",
+      "description": "Ignore drawn SVG content",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "if unsupportedNames.contains(name) || (svg && shapes.contains(name)) { unsupported = true }",
+      "new": "if unsupportedNames.contains(name) { unsupported = true }",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E27",
+      "description": "Do not count skipped pages",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "skipped += 1",
+      "new": "skipped += 0",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    },
+    {
+      "id": "E28",
+      "description": "Ignore invalid earlier encrypted resources",
+      "file": "MangaCarta/Services/EPUBArchiveReader.swift",
+      "old": "guard validRoot, !invalidResource else",
+      "new": "guard validRoot else",
+      "tests": [
+        "MangaCartaTests/EPUBPackageTests"
+      ]
+    }
+  ]
+}
