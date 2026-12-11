@@ -46,7 +46,9 @@ struct EPUBPackageTests {
     func collectionRefinementsAreIndexedByTarget(sharedTarget: Bool) throws {
         let collections = (0..<2000).map { "<meta property='belongs-to-collection' id='c\(sharedTarget ? 0 : $0)'>Set \($0)</meta>" }.joined()
         let sets = (0..<2000).map { "<meta refines='#c\(sharedTarget ? 0 : $0)' property='collection-type'>set</meta>" }.joined()
-        let final = "<meta property='belongs-to-collection' id='chosen'>Chosen series</meta><meta refines='#chosen' property='collection-type'>series</meta><meta refines='#chosen' property='group-position'>4</meta>"
+        let final = "<meta property='belongs-to-collection' id='chosen'>Chosen series</meta>"
+            + "<meta refines='#chosen' property='collection-type'>series</meta>"
+            + "<meta refines='#chosen' property='group-position'>4</meta>"
         let metadata = try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: collections + sets + final), extra: [picture]).package.metadata
         #expect(metadata.series == "Chosen series")
         #expect(metadata.seriesPosition == "4")
@@ -54,7 +56,10 @@ struct EPUBPackageTests {
 
     @Test(arguments: [64, 65])
     func fallbackTraversalHasBoundedSteps(itemCount: Int) throws {
-        let chain = (0..<(itemCount - 1)).map { "<item id='a\($0)' href='unused\($0)' media-type='application/octet-stream' fallback='\($0 == itemCount - 2 ? "pic" : "a" + String($0 + 1))'/>" }.joined()
+        let chain = (0..<(itemCount - 1)).map {
+            "<item id='a\($0)' href='unused\($0)' media-type='application/octet-stream' "
+                + "fallback='\($0 == itemCount - 2 ? "pic" : "a" + String($0 + 1))'/>"
+        }.joined()
         let opf = EPUBFixture.opf(manifest: chain + pictureItem, spine: "<itemref idref='a0'/>")
         if itemCount == 64 {
             #expect(try read(opf, extra: [picture]).package.pages.map(\.path) == [picture.name])
@@ -65,7 +70,9 @@ struct EPUBPackageTests {
 
     @Test(arguments: ["https://example.test/a", "file:///tmp/a", "data:application/octet-stream,AA==", "../../escape"])
     func unusedInvalidManifestLinksDoNotRefuseBook(href: String) throws {
-        let unused = "<item id='font' href='\(href)' media-type='font/woff'/><item id='audio' href='\(href)' media-type='audio/mpeg'/><item id='cover' href='\(href)' media-type='image/png' properties='cover-image'/>"
+        let unused = "<item id='font' href='\(href)' media-type='font/woff'/>"
+            + "<item id='audio' href='\(href)' media-type='audio/mpeg'/>"
+            + "<item id='cover' href='\(href)' media-type='image/png' properties='cover-image'/>"
         let reader = try read(EPUBFixture.opf(manifest: unused + pictureItem, spine: "<itemref idref='pic'/><itemref idref='audio' linear='no'/>"), extra: [picture])
         #expect(reader.package.pages.map(\.path) == [picture.name])
         #expect(reader.package.cover == nil)
@@ -92,7 +99,9 @@ struct EPUBPackageTests {
     }
 
     @Test func resolvesFallbackToPicture() throws {
-        let reader = try read(EPUBFixture.opf(manifest: pictureItem + "<item id='a' href='a.bin' media-type='application/octet-stream' fallback='pic'/>", spine: "<itemref idref='a'/>"), extra: [picture])
+        let reader = try read(EPUBFixture.opf(
+            manifest: pictureItem + "<item id='a' href='a.bin' media-type='application/octet-stream' fallback='pic'/>",
+            spine: "<itemref idref='a'/>"), extra: [picture])
         #expect(reader.package.pages.map(\.path) == [picture.name])
     }
 
@@ -109,7 +118,9 @@ struct EPUBPackageTests {
     }
 
     @Test func textExclusionsAndCDATA() throws {
-        let body = "<div hidden='hidden'>hidden text</div><div style='DISPLAY : NONE !important'>.</div><style>body { color: red }</style><script>ignored</script><svg xmlns='http://www.w3.org/2000/svg'><metadata>ignored</metadata><desc>ignored</desc></svg>" + EPUBFixture.img
+        let body = "<div hidden='hidden'>hidden text</div><div style='DISPLAY : NONE !important'>.</div>"
+            + "<style>body { color: red }</style><script>ignored</script>"
+            + "<svg xmlns='http://www.w3.org/2000/svg'><metadata>ignored</metadata><desc>ignored</desc></svg>" + EPUBFixture.img
         #expect(try EPUBFixture.book(documents: [EPUBFixture.xhtml(body)]).package.pages.count == 1)
         #expect(throws: EPUBError.notFixedLayout) { try EPUBFixture.book(documents: [EPUBFixture.xhtml(EPUBFixture.img + "<![CDATA[caption]]>")]) }
     }
@@ -138,7 +149,9 @@ struct EPUBPackageTests {
     }
 
     @Test func nonLinearItemsAreNotPages() throws {
-        let reader = try read(EPUBFixture.opf(manifest: pictureItem + "<item id='unused' href='missing.xhtml' media-type='application/xhtml+xml'/>", spine: "<itemref idref='unused' linear='no'/><itemref idref='pic'/>"), extra: [picture])
+        let reader = try read(EPUBFixture.opf(
+            manifest: pictureItem + "<item id='unused' href='missing.xhtml' media-type='application/xhtml+xml'/>",
+            spine: "<itemref idref='unused' linear='no'/><itemref idref='pic'/>"), extra: [picture])
         #expect(reader.package.pages.count == 1)
     }
 
@@ -170,9 +183,15 @@ struct EPUBPackageTests {
         #expect(throws: EPUBError.externalPages) { try EPUBFixture.book(documents: [EPUBFixture.xhtml("<img src='\(href)'/>")]) }
     }
 
-    @Test(arguments: [EPUBFixture.Member("META-INF/encryption.xml", "<encryption xmlns='urn:oasis:names:tc:opendocument:xmlns:container'><EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'><EncryptionMethod Algorithm='http://www.w3.org/2001/04/xmlenc#aes256-cbc'/></EncryptedData></encryption>"),
+    @Test(arguments: [EPUBFixture.Member("META-INF/encryption.xml",
+        "<encryption xmlns='urn:oasis:names:tc:opendocument:xmlns:container'>"
+        + "<EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'>"
+        + "<EncryptionMethod Algorithm='http://www.w3.org/2001/04/xmlenc#aes256-cbc'/></EncryptedData></encryption>"),
         .init("META-INF/encryption.xml", "<broken>"),
-        .init("META-INF/encryption.xml", "<encryption><EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'/><EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'><EncryptionMethod Algorithm='http://www.idpf.org/2008/embedding'/></EncryptedData></encryption>"),
+        .init("META-INF/encryption.xml",
+              "<encryption><EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'/>"
+              + "<EncryptedData xmlns='http://www.w3.org/2001/04/xmlenc#'>"
+              + "<EncryptionMethod Algorithm='http://www.idpf.org/2008/embedding'/></EncryptedData></encryption>"),
         .init("META-INF/encryption.xml", "<wrong/>"), .init("META-INF/sinf.xml", ""), .init("META-INF/license.lcpl", "")])
     func protectedBooksAreRefused(member: EPUBFixture.Member) {
         #expect(throws: EPUBError.protected) { try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>"), extra: [picture, member]) }
@@ -234,8 +253,12 @@ struct EPUBPackageTests {
 
     @Test(arguments: ["rtl", "ltr", "default"])
     func seriesPositionAndDirection(direction: String) throws {
-        let metadata = "<dc:title> Title </dc:title><dc:creator>A</dc:creator><dc:creator>B</dc:creator><dc:description>Summary</dc:description><meta property='belongs-to-collection' id='s'>Series</meta><meta refines='#s' property='collection-type'>series</meta><meta refines='#s' property='group-position'>3.5</meta>"
-        let result = try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: metadata, direction: "page-progression-direction='\(direction)'"), extra: [picture]).package.metadata
+        let metadata = "<dc:title> Title </dc:title><dc:creator>A</dc:creator><dc:creator>B</dc:creator>"
+            + "<dc:description>Summary</dc:description><meta property='belongs-to-collection' id='s'>Series</meta>"
+            + "<meta refines='#s' property='collection-type'>series</meta><meta refines='#s' property='group-position'>3.5</meta>"
+        let result = try read(EPUBFixture.opf(
+            manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: metadata,
+            direction: "page-progression-direction='\(direction)'"), extra: [picture]).package.metadata
         #expect(result.title == "Title")
         #expect(result.creators == ["A", "B"])
         #expect(result.summary == "Summary")
@@ -246,7 +269,10 @@ struct EPUBPackageTests {
 
     @Test(arguments: ["", "series", "set"])
     func collectionTypeAndCalibreFallback(type: String) throws {
-        let metadata = "<meta property='belongs-to-collection' id='s'>Collection</meta><meta refines='#s' property='group-position'>2</meta>" + (type.isEmpty ? "" : "<meta refines='#s' property='collection-type'>\(type)</meta>") + "<meta name='calibre:series' content='Calibre'/><meta name='calibre:series_index' content='7'/>"
+        let metadata = "<meta property='belongs-to-collection' id='s'>Collection</meta>"
+            + "<meta refines='#s' property='group-position'>2</meta>"
+            + (type.isEmpty ? "" : "<meta refines='#s' property='collection-type'>\(type)</meta>")
+            + "<meta name='calibre:series' content='Calibre'/><meta name='calibre:series_index' content='7'/>"
         let result = try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: metadata), extra: [picture]).package.metadata
         #expect(result.series == (type == "set" ? "Calibre" : "Collection"))
         #expect(result.seriesPosition == (type == "set" ? "7" : "2"))
@@ -254,7 +280,9 @@ struct EPUBPackageTests {
 
     @Test func coverSelection() throws {
         let manifest = pictureItem + "<item id='front' href='front.png' media-type='image/png' properties='cover-image'/>"
-        let package = try read(EPUBFixture.opf(manifest: manifest, spine: "<itemref idref='pic'/>", metadata: "<meta name='cover' content='pic'/>"), extra: [picture, .init("OPS/front.png", data: EPUBFixture.picture())]).package
+        let package = try read(EPUBFixture.opf(
+            manifest: manifest, spine: "<itemref idref='pic'/>", metadata: "<meta name='cover' content='pic'/>"),
+            extra: [picture, .init("OPS/front.png", data: EPUBFixture.picture())]).package
         #expect(package.cover?.path == "OPS/front.png")
         #expect(try read(EPUBFixture.opf(manifest: pictureItem, spine: "<itemref idref='pic'/>", metadata: "<meta name='cover' content='pic'/>"), extra: [picture]).package.cover?.path == picture.name)
     }

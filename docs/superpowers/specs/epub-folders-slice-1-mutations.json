@@ -45,8 +45,8 @@
       "id": "E05",
       "description": "Sort pages by ZIP ordinal instead of spine order",
       "file": "MangaCarta/Services/EPUBArchiveReader.swift",
-      "old": "metadata: extractMetadata(metadata, direction: direction), pages: pages,",
-      "new": "metadata: extractMetadata(metadata, direction: direction), pages: pages.sorted { $0.index < $1.index },",
+      "old": "metadata: extractMetadata(opf.metadata, direction: opf.direction), pages: pages,",
+      "new": "metadata: extractMetadata(opf.metadata, direction: opf.direction), pages: pages.sorted { $0.index < $1.index },",
       "tests": [
         "MangaCartaTests/EPUBPackageTests"
       ]

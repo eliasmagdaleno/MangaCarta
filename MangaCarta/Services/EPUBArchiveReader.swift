@@ -48,12 +48,25 @@ private final class PackageParser {
     init(archive: ZIPLocalArchiveReader) { self.archive = archive }
 
     func read() throws -> EPUBPackage {
+        try indexEntries()
+        try checkProtection()
+        let opfPath = try findOPF()
+        let opf = try parseOPF(at: opfPath)
+        let (pages, skipped) = try collectSpinePages(opf.spine, metadata: opf.metadata)
+        let cover = chooseCover(metadata: opf.metadata)
+        return EPUBPackage(metadata: extractMetadata(opf.metadata, direction: opf.direction), pages: pages,
+                           cover: cover, skippedPageCount: skipped)
+    }
+
+    private func indexEntries() throws {
         for entry in archive.entries() {
             // Swift String equality is canonically equivalent, so this also catches NFC collisions.
             let normalized = entry.path.precomposedStringWithCanonicalMapping
             guard byPath.updateValue(entry, forKey: normalized) == nil else { throw EPUBError.malformed("ambiguous entry name") }
         }
-        try checkProtection()
+    }
+
+    private func findOPF() throws -> String {
         var opfPath: String?
         try xml(entry("META-INF/container.xml"), maxBytes: 64 * 1024, start: { element in
             if element.name == "rootfile", element.namespace == "urn:oasis:names:tc:opendocument:xmlns:container",
@@ -63,6 +76,16 @@ private final class PackageParser {
             }
         })
         guard let opfPath else { throw EPUBError.malformed("no package rootfile") }
+        return opfPath
+    }
+
+    private struct ParsedOPF {
+        let spine: [(String, Bool)]
+        let metadata: [Meta]
+        let direction: ReadingMode?
+    }
+
+    private func parseOPF(at opfPath: String) throws -> ParsedOPF {
         var spine: [(String, Bool)] = []
         var metadata: [Meta] = []
         var stack: [String] = []
@@ -86,33 +109,48 @@ private final class PackageParser {
                     }
                 }
                 if element.name == "item", parent == "manifest" {
-                    guard let id = element.attributes["id"], !id.isEmpty,
-                          let href = element.attributes["href"], let media = element.attributes["media-type"] else { throw EPUBError.malformed("manifest item") }
-                    let item = Item(id: id, location: Result { try self.resolve(href, relativeTo: opfPath) }, media: media,
-                                    fallback: element.attributes["fallback"],
-                                    properties: Set((element.attributes["properties"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)))
-                    guard self.manifest.updateValue(item, forKey: id) == nil else { throw EPUBError.malformed("duplicate manifest id") }
-                    self.manifestOrder.append(item)
+                    try self.indexManifestItem(element, relativeTo: opfPath)
                 }
                 if element.name == "itemref", parent == "spine" {
                     guard let id = element.attributes["idref"], !id.isEmpty else { throw EPUBError.malformed("spine idref") }
                     spine.append((id, element.attributes["linear"] != "no"))
                 }
             }
-            if parent == "metadata" { capture = Meta(name: element.name, namespace: element.namespace, attributes: element.attributes, text: "") }
+            if parent == "metadata" {
+                capture = Meta(name: element.name, namespace: element.namespace, attributes: element.attributes, text: "")
+            }
             stack.append(element.name)
-        }, text: { capture?.text += $0 }, end: { name in
+        }, text: { capture?.text += $0 }, end: { _ in
             if stack.count >= 2, stack[stack.count - 2] == "metadata", let value = capture {
                 metadata.append(value); capture = nil
             }
             stack.removeLast()
         })
         guard sawPackage, sawManifest, sawSpine, !spine.isEmpty else { throw EPUBError.malformed("missing package structure") }
+        return ParsedOPF(spine: spine, metadata: metadata, direction: direction)
+    }
+
+    private func indexManifestItem(_ element: XMLElementStart, relativeTo opfPath: String) throws {
+        guard let id = element.attributes["id"], !id.isEmpty,
+              let href = element.attributes["href"], let media = element.attributes["media-type"] else {
+            throw EPUBError.malformed("manifest item")
+        }
+        let item = Item(id: id, location: Result { try self.resolve(href, relativeTo: opfPath) }, media: media,
+                        fallback: element.attributes["fallback"],
+                        properties: Set((element.attributes["properties"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)))
+        guard manifest.updateValue(item, forKey: id) == nil else { throw EPUBError.malformed("duplicate manifest id") }
+        manifestOrder.append(item)
+    }
+
+    private func collectSpinePages(_ spine: [(String, Bool)], metadata: [Meta]) throws -> ([LocalArchiveEntry], Int) {
         // One index for all document image references; never rescan the manifest per <img>.
         rasterPaths = Set(manifestOrder.compactMap { item in
             Self.rasterTypes.contains(item.media) ? try? item.location.get() : nil
         })
-        let declared = metadata.contains { $0.name == "meta" && $0.namespace == Self.opfNS && $0.attributes["property"] == "rendition:layout" && trimmed($0.text) == "pre-paginated" }
+        let declared = metadata.contains {
+            $0.name == "meta" && $0.namespace == Self.opfNS
+                && $0.attributes["property"] == "rendition:layout" && trimmed($0.text) == "pre-paginated"
+        }
         var seen: Set<String> = [], pages: [LocalArchiveEntry] = []
         var skipped = 0
         var outputBytes: UInt64 = 0
@@ -131,19 +169,23 @@ private final class PackageParser {
             }
         }
         guard !pages.isEmpty, skipped <= pages.count else { throw EPUBError.notFixedLayout }
+        return (pages, skipped)
+    }
+
+    private func chooseCover(metadata: [Meta]) -> LocalArchiveEntry? {
         let coverID = manifestOrder.first { $0.properties.contains("cover-image") }?.id
             ?? metadata.first { $0.name == "meta" && $0.namespace == Self.opfNS && $0.attributes["name"] == "cover" }?.attributes["content"]
         // A bad optional cover must not refuse the book. The importer validates its bytes later.
-        let cover = coverID.flatMap { manifest[$0] }.flatMap { item -> LocalArchiveEntry? in
+        return coverID.flatMap { manifest[$0] }.flatMap { item -> LocalArchiveEntry? in
             guard Self.rasterTypes.contains(item.media), let path = try? item.location.get() else { return nil }
             return byPath[path]
         }
-        return EPUBPackage(metadata: extractMetadata(metadata, direction: direction), pages: pages,
-                           cover: cover, skippedPageCount: skipped)
     }
 
     private func entry(_ path: String) throws -> LocalArchiveEntry {
-        guard let entry = byPath[path.precomposedStringWithCanonicalMapping], !entry.isDirectory else { throw EPUBError.malformed("missing entry: \(path)") }
+        guard let entry = byPath[path.precomposedStringWithCanonicalMapping], !entry.isDirectory else {
+            throw EPUBError.malformed("missing entry: \(path)")
+        }
         return entry
     }
     private func xml(_ entry: LocalArchiveEntry, maxBytes: Int,
@@ -183,7 +225,7 @@ private final class PackageParser {
                           let algorithm = element.attributes["Algorithm"], allowed.contains(algorithm) else { throw EPUBError.protected }
                     methodCount += 1
                 }
-            }, end: { name in
+            }, end: { _ in
                 if encryptedDepth == depth {
                     // An encrypted resource without a declared allowed algorithm is protected.
                     if methodCount != 1 { invalidResource = true }
@@ -199,7 +241,9 @@ private final class PackageParser {
         let raw = String(href.prefix { $0 != "#" && $0 != "?" })
         guard !raw.isEmpty, !raw.lowercased().contains("%2f"), !raw.lowercased().contains("%5c"),
               let decoded = raw.removingPercentEncoding else { throw EPUBError.malformed("encoded separator") }
-        guard !decoded.hasPrefix("/"), !decoded.contains(":"), !decoded.contains("\\"), !decoded.contains("\0") else { throw EPUBError.externalPages }
+        guard !decoded.hasPrefix("/"), !decoded.contains(":"), !decoded.contains("\\"), !decoded.contains("\0") else {
+            throw EPUBError.externalPages
+        }
         var parts = document.split(separator: "/").dropLast().map(String.init)
         for part in decoded.split(separator: "/") {
             if part == "." { continue }
@@ -249,11 +293,13 @@ private final class PackageParser {
             let html = element.namespace == Self.xhtmlNS
             let parent = scopes.last
             if scopes.isEmpty {
-                validRoot = (item.media == "image/svg+xml" && svg && name == "svg") || (item.media == "application/xhtml+xml" && html && name == "html")
+                validRoot = (item.media == "image/svg+xml" && svg && name == "svg")
+                    || (item.media == "application/xhtml+xml" && html && name == "html")
             }
             let active = parent?.active == true || (html && name == "body") || (scopes.isEmpty && svg && name == "svg")
             let style = (element.attributes["style"] ?? "").lowercased().filter { !$0.isWhitespace }
-            let hidden = element.attributes["hidden"] != nil || style.split(separator: ";").contains { $0 == "display:none" || $0 == "display:none!important" }
+            let hidden = element.attributes["hidden"] != nil
+                || style.split(separator: ";").contains { $0 == "display:none" || $0 == "display:none!important" }
             let ignored = parent?.ignored == true || hidden || ((html || svg) && ignoredNames.contains(name))
             scopes.append(PageScope(active: active, ignored: ignored))
             guard active else { return }
@@ -266,7 +312,8 @@ private final class PackageParser {
                 pictures.insert(path)
             }
         }, text: { string in
-            if scopes.last?.active == true, scopes.last?.ignored == false, !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { visibleText = true }
+            if scopes.last?.active == true, scopes.last?.ignored == false,
+               !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { visibleText = true }
         }, end: { _ in scopes.removeLast() })
         guard validRoot, !unsupported, pictures.count <= 1 else { throw EPUBError.notFixedLayout }
         if let path = pictures.first {
@@ -277,9 +324,12 @@ private final class PackageParser {
     }
 
     private func extractMetadata(_ values: [Meta], direction: ReadingMode?) -> EPUBMetadata {
-        func dc(_ name: String) -> [String] { values.filter { $0.namespace == Self.dcNS && $0.name == name }.compactMap { nonempty($0.text) } }
+        func dc(_ name: String) -> [String] {
+            values.filter { $0.namespace == Self.dcNS && $0.name == name }.compactMap { nonempty($0.text) }
+        }
         let meta = values.filter { $0.namespace == Self.opfNS && $0.name == "meta" }
-        var result = EPUBMetadata(title: dc("title").first, creators: dc("creator"), summary: dc("description").first, readingMode: direction)
+        var result = EPUBMetadata(title: dc("title").first, creators: dc("creator"), summary: dc("description").first,
+                                  readingMode: direction)
         // Summarize each refinement group once. Repeated collection ids also do O(1) lookups.
         let grouped = Dictionary(grouping: meta) { $0.attributes["refines"] ?? "" }
         let refinementsByTarget = grouped.mapValues { refinements in
@@ -297,7 +347,8 @@ private final class PackageParser {
         }
         if result.series == nil {
             result.series = meta.first { $0.attributes["name"] == "calibre:series" }.flatMap { nonempty($0.attributes["content"] ?? "") }
-            result.seriesPosition = meta.first { $0.attributes["name"] == "calibre:series_index" }.flatMap { nonempty($0.attributes["content"] ?? "") }
+            result.seriesPosition = meta.first { $0.attributes["name"] == "calibre:series_index" }
+                .flatMap { nonempty($0.attributes["content"] ?? "") }
         }
         return result
     }

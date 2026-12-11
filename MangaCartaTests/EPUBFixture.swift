@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+@testable import MangaCarta
 
 /// Hermetic stored ZIP writer. Duplicate names and dishonest size fields are intentional fixtures.
 struct EPUBFixture {
@@ -55,13 +56,16 @@ struct EPUBFixture {
     }
     static func members(opf: String, extra: [Member] = []) -> [Member] {
         [.init("mimetype", "application/epub+zip"),
-         .init("META-INF/container.xml", "<container xmlns='urn:oasis:names:tc:opendocument:xmlns:container'><rootfiles><rootfile full-path='OPS/book.opf' media-type='application/oebps-package+xml'/></rootfiles></container>"),
+         .init("META-INF/container.xml",
+               "<container xmlns='urn:oasis:names:tc:opendocument:xmlns:container'><rootfiles>"
+               + "<rootfile full-path='OPS/book.opf' media-type='application/oebps-package+xml'/></rootfiles></container>"),
          .init("OPS/book.opf", opf)] + extra
     }
     static func book(documents: [String], declared: Bool = true, imageHref: String = "images/p.png",
                      extra: [Member] = [], extraItems: String = "") throws -> EPUBArchiveReader {
         let manifest = documents.indices.map { "<item id='d\($0)' href='p\($0).xhtml' media-type='application/xhtml+xml'/>" }.joined()
-            + "<item id='pic' href='\(imageHref)' media-type='image/png'/><item id='other' href='other.png' media-type='image/png'/>" + extraItems
+            + "<item id='pic' href='\(imageHref)' media-type='image/png'/>"
+            + "<item id='other' href='other.png' media-type='image/png'/>" + extraItems
         let spine = documents.indices.map { "<itemref idref='d\($0)'/>" }.joined()
         let pages = documents.enumerated().map { Member("OPS/p\($0.offset).xhtml", $0.element) }
         return try EPUBArchiveReader(zip: ZipArchiveReader(data: archive(members(
