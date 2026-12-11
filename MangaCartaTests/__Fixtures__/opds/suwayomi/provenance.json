@@ -1,0 +1,81 @@
+{
+  "server": "Suwayomi-Server v2.4.2373",
+  "artifact": "https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar",
+  "artifactSHA256": "dd05d523cc785b7acf90c9feac0bc84c53d5fb3af5ab2a33653646e2076e5217",
+  "captureMethod": "curl GET over loopback with Basic auth to a throwaway account; original generated books in the built-in Local source, no extension installed",
+  "responses": [
+    {
+      "file": "series-direct.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/series/1/chapters?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:46.858086+00:00",
+      "sha256": "f454be9847eb654af13a97dc295a230f1a1ccc615530a4082933032bd35d8e7c",
+      "bytes": 5747,
+      "transform": "none",
+      "serverSetting": "opdsSkipChapterMetadataFeed = true"
+    },
+    {
+      "file": "root.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.498107+00:00",
+      "sha256": "3af3ac57c6ecfd29295d13c14462615d58fa4051ede370d43f103dc49608c1a1",
+      "bytes": 4460,
+      "transform": "none"
+    },
+    {
+      "file": "library-series.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/library/series?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.534084+00:00",
+      "sha256": "546c08ab17867d1bb29668a1abdf08236de86fdd76ce6226339448cc527b4e8d",
+      "bytes": 13212,
+      "transform": "none"
+    },
+    {
+      "file": "series.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/series/1/chapters?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.611802+00:00",
+      "sha256": "4b5ebc382f849a7fffd998867235a4ba5dfd565506a394d61307bd6eee0408fa",
+      "bytes": 5234,
+      "transform": "none"
+    },
+    {
+      "file": "book-detail.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/series/1/chapter/1/metadata?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.654583+00:00",
+      "sha256": "ef9ee9653a141d0a229b3162b9c0ea8003762164734d430a79f5a76561fa4df6",
+      "bytes": 1987,
+      "transform": "none"
+    },
+    {
+      "file": "series-page-1.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/series/2/chapters?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.716718+00:00",
+      "sha256": "52550654a9aba44a308cb0dfeef9e9d102fa5f8f4385671087a899f55ba6fc02",
+      "bytes": 8421,
+      "transform": "none"
+    },
+    {
+      "file": "series-page-2.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/series/2/chapters?pageNumber=2&sort=number_desc&filter=all&lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.766691+00:00",
+      "sha256": "04f424e3c91f0de44914f4a9a1ba1654c4f4653d4df7cfb59d934f0e778ecdba",
+      "bytes": 5208,
+      "transform": "none"
+    },
+    {
+      "file": "opensearch.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/search?lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.806805+00:00",
+      "sha256": "b8565f73e9436d5f2d572179fc43fb043494409771c6f7f7d2408b4d51845471",
+      "bytes": 515,
+      "transform": "none"
+    },
+    {
+      "file": "search-result.xml",
+      "url": "http://127.0.0.1:4567/api/opds/v1.2/library/series?query=lantern&lang=en",
+      "capturedAtUTC": "2026-12-09T20:13:47.852845+00:00",
+      "sha256": "272525dd45f757efa9de9ea979aea612b9506949cf4a8ad09c91f6c073a74b73",
+      "bytes": 2438,
+      "transform": "none"
+    }
+  ]
+}

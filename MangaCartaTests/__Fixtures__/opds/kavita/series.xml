@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-12-09T20:17:56</updated>
+  <id>series-1</id>
+  <title>灯台の本 - Storyline</title>
+  <icon>/api/opds/TESTKEY0000/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/api/opds/TESTKEY0000/series/1" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/TESTKEY0000" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/TESTKEY0000/search" />
+  <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/series-cover?seriesId=1&amp;apiKey=TESTKEY0000" />
+  <entry>
+    <updated>2026-12-09T20:17:56</updated>
+    <id>3</id>
+    <title>⭘ 灯台の本 - Volume 1</title>
+    <summary>File Type: x-cbz - 1.07 KB     Summary: Original test pages &amp; nothing else.</summary>
+    <extent xmlns="http://purl.org/dc/terms/">1.07 KB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbz</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=3&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=3&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbz" href="/api/opds/TESTKEY0000/series/1/volume/3/chapter/3/download/%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v01.cbz" title="%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v01.cbz" p5:count="3" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/TESTKEY0000/image?libraryId=1&amp;seriesId=1&amp;volumeId=3&amp;chapterId=3&amp;pageNumber={pageNumber}" p5:count="3" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <author>
+      <name>MangaCarta Fixtures</name>
+      <uri>http://opds-spec.org/author/1</uri>
+    </author>
+  </entry>
+  <entry>
+    <updated>2026-12-09T20:17:56</updated>
+    <id>1</id>
+    <title>⭘ 灯台の本 - Volume 2</title>
+    <summary>File Type: x-cbz - 1.33 KB     Summary: Original test pages &amp; nothing else.</summary>
+    <extent xmlns="http://purl.org/dc/terms/">1.33 KB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbz</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=1&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=1&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbz" href="/api/opds/TESTKEY0000/series/1/volume/1/chapter/1/download/%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v02.cbz" title="%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v02.cbz" p5:count="4" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/TESTKEY0000/image?libraryId=1&amp;seriesId=1&amp;volumeId=1&amp;chapterId=1&amp;pageNumber={pageNumber}" p5:count="4" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <author>
+      <name>MangaCarta Fixtures</name>
+      <uri>http://opds-spec.org/author/1</uri>
+    </author>
+  </entry>
+  <entry>
+    <updated>2026-12-09T20:17:56</updated>
+    <id>2</id>
+    <title>⭘ 灯台の本 - Volume 3</title>
+    <summary>File Type: x-cbz - 1.57 KB     Summary: Original test pages &amp; nothing else.</summary>
+    <extent xmlns="http://purl.org/dc/terms/">1.57 KB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbz</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=2&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=2&amp;apiKey=TESTKEY0000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbz" href="/api/opds/TESTKEY0000/series/1/volume/2/chapter/2/download/%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v03.cbz" title="%E7%81%AF%E5%8F%B0%E3%81%AE%E6%9C%AC%20v03.cbz" p5:count="5" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/TESTKEY0000/image?libraryId=1&amp;seriesId=1&amp;volumeId=2&amp;chapterId=2&amp;pageNumber={pageNumber}" p5:count="5" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <author>
+      <name>MangaCarta Fixtures</name>
+      <uri>http://opds-spec.org/author/1</uri>
+    </author>
+  </entry>
+</feed>

@@ -15,3 +15,5 @@ uses, so adding one needs no `project.pbxproj` edit.
 | `madara/` | Real LilyManga responses, captured 2026-11-30 with the pinned iOS Safari UA. Search, both feed orders, page two, detail, POST chapter fragment, and chapter page are offline fixtures. |
 | `mangathemesia/` | Real Thunderscans pages, captured 2026-12-01 with the pinned iOS Safari UA. Listing, home updates, detail, and reader responses are offline fixtures. |
 | `mangakatana/` | Unedited public MangaKatana HTML, captured 2026-12-07 UTC with the pinned iOS Safari UA; URLs, times and SHA-256 values in `provenance.json`. Real-runtime tests use only hermetic HTTP fixtures and never execute site scripts or fetch images. |
+| `opds/suwayomi/`, `opds/komga/`, `opds/kavita/` | Real OPDS 1.2 responses from Suwayomi 2.4.2373, Komga 1.30.3 and Kavita 0.9.1.4, captured 2026-12-09 from servers run on loopback with original generated books. Read by `OPDSFeedParserTests` and `ServerSourceIDsTests`. Each directory has its own `README.md` and `provenance.json`. |
+| `opds/synthetic/` | Hand-written OPDS edge cases and hostile documents. No server produced them. |

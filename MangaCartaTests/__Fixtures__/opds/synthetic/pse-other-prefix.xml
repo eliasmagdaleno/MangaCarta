@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Binds the PSE namespace to ps, and binds pse to an unrelated namespace with its own count. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:ps="http://vaemendis.net/opds-pse/ns" xmlns:pse="urn:synthetic:other">
+  <title>Another prefix</title>
+  <entry>
+    <title>Book</title>
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/opds/book/1/pages/{pageNumber}" pse:count="999" ps:count="12"/>
+  </entry>
+</feed>

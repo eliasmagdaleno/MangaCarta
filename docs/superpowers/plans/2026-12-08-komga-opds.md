@@ -1,7 +1,7 @@
 # Komga / OPDS slice 1 — parser, ids, fixtures
 
 **Date:** 2026-12-08
-**Status:** Plan. Nothing here is built yet.
+**Status:** Plan. Slice 1 is in progress; owner answers below.
 **Spec:** [`docs/superpowers/specs/2026-11-09-komga-opds-source-design.md`](../specs/2026-11-09-komga-opds-source-design.md)
 (accepted 2026-11-10). This plan builds that spec's **slice 1** (§9) and nothing else. Where this plan
 and the spec disagree, the spec wins, except for the three points under "Spec ambiguities this plan
@@ -14,6 +14,34 @@ questions, recorded in `docs/superpowers/handoff/archive/2026-12-01-parallel-ses
 fixtures. This plan adds a `suwayomi/` fixture set beside them.
 **Evidence baseline:** `main` at `0e65c7b`. Every `file:line` below was grepped at that commit. The
 spec's line numbers were taken at `34c2257` and several have moved; use the ones here.
+
+## Owner answers for slice 1 (2026-12-09)
+
+- **Credentials** are device-only and never synchronizable (slice 2 code).
+- **No Bonjour** discovery.
+- **The real-device ATS check** (Task 6, AC 13 manual half) **moves to slice 3**.
+- **Servers may be run locally** to record fixtures, and all four fixture sets stay: `suwayomi/`,
+  `komga/`, `kavita/` and `synthetic/`.
+- **If Suwayomi's feed shape does not fit, write an adapter.** This replaces Task 0's stop condition.
+- **Hostile input:** the parser must load no external entity and must bound size and depth. Neither
+  this plan nor the spec said so before. Task 2 also refuses internal entity declarations.
+
+ADR-0029 is still Proposed. These answers do not accept it.
+
+### What the recordings changed (2026-12-09)
+
+The observations are in each fixture directory's `README.md`. These four contradict the spec or
+this plan, and slice 2 has to settle the last three:
+
+1. **Suwayomi's default series feed has no stream links.** Each book links to a one-entry feed that
+   has it. `OPDSEntry.detailHref` and `adoptingStream(from:)` are the approved adapter. Fetching
+   the detail feed is slice 2's job.
+2. **Komga's root has no `sort/new` link**, so AC 1 is tested without one. The spec's `newTitles`
+   and `homeFeedCapabilities` (§3.3) rely on that link and would be empty on Komga.
+3. **Komga and Kavita mark series links `kind=navigation`**, the same as folders. The spec's rule
+   for what counts as a series (§3.2) cannot use the link type alone.
+4. **Kavita's cover URLs contain the key.** The spec stores covers as absolute URLs in
+   `Manga.coverURL` (§3.2), which would write the key into Library and History.
 
 ## Scope
 
