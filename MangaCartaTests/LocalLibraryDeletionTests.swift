@@ -60,7 +60,7 @@ struct LocalLibraryDeletionTests {
         let xml = "<ComicInfo><Series>Series</Series><Volume>2</Volume></ComicInfo>"
         try LocalTestZip.write([("002.png", LocalTestZip.png), ("ComicInfo.xml", Data(xml.utf8))], to: source)
         let pause = ImportPagePause()
-        let local = LocalLibraryStore(root: fixture.local.root, pageYield: { await pause.pause() })
+        let local = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"), pageYield: { await pause.pause() })
         let task = Task { try await local.importArchive(at: source) }
         for _ in 0..<500 {
             if await pause.reached { break }

@@ -70,7 +70,7 @@ struct LocalImportConcurrencyTests {
         let second = Task { try await store.importArchive(at: source) }
         for _ in 0..<500 where await gate.waiterCount == 0 { await Task.yield() }
         #expect(await gate.waiterCount == 1)
-        let staged = try FileManager.default.contentsOfDirectory(atPath: store.root.appendingPathComponent(".staging").path)
+        let staged = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("library/.staging").path)
         #expect(staged.count == 1)
         await pause.release()
         _ = try await first.value
@@ -110,7 +110,7 @@ struct LocalImportConcurrencyTests {
         guard case .imported(let existing) = try await writer.importArchive(at: source) else { return }
         let task = Task { try await store.importArchive(at: source) }
         try await waitForPause(pause)
-        try FileManager.default.copyItem(at: writer.root.appendingPathComponent(existing.itemId),
+        try FileManager.default.copyItem(at: root.appendingPathComponent("writer").appendingPathComponent(existing.itemId),
                                          to: library.appendingPathComponent(existing.itemId))
         await pause.release()
         #expect(try await task.value == .duplicate(itemId: existing.itemId))
@@ -133,7 +133,7 @@ struct LocalImportConcurrencyTests {
         catch { #expect(error as? LocalImportError == .cancelled) }
         #expect(await gate.isBusy == false)
         #expect(await store.allRecords().isEmpty)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: store.root.appendingPathComponent(".staging").path).isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("library/.staging").path).isEmpty)
     }
 
     @Test func gateResumesWaitersInArrivalOrder() async throws {
