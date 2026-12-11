@@ -179,6 +179,28 @@ final class ExtensionDomainSchemaTests: XCTestCase {
         XCTAssertEqual(result.warnings.map(\.code), [.policyInvalidURL])
     }
 
+    func testOpenAssetOriginsAcceptIPLiteralPagesAndCovers() throws {
+        let open = ExtensionDomainValidator(assetOrigins: ["https://cdn.example.test"],
+                                            openAssetOrigins: true)
+        let addresses = ["127.0.0.1", "192.168.1.20", "[::1]"]
+
+        for address in addresses {
+            let page = try open.validatePages(["items": [[
+                "url": "https://\(address)/page.jpg"
+            ]], "exhausted": true])
+            let expectedHost = address.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            XCTAssertEqual(page.value.first?.url.host, expectedHost, address)
+            XCTAssertTrue(page.warnings.isEmpty, address)
+
+            let cover = try open.validateListingPage(exhaustedPage(items: [[
+                "id": "manga-\(address)", "title": "Title",
+                "coverURL": "https://\(address)/cover.jpg"
+            ]]))
+            XCTAssertEqual(cover.items.first?.coverURL?.host, expectedHost, address)
+            XCTAssertTrue(cover.warnings.isEmpty, address)
+        }
+    }
+
     /// ADR-0024: a cover is cosmetic on both readings, so a policy-invalid cover drops the
     /// field rather than erasing the feed it arrived in. The rejected URL is never loaded
     /// either way, so no boundary weakens.

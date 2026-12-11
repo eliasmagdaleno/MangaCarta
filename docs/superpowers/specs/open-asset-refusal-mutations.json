@@ -7,7 +7,7 @@
       "file": "MangaCarta/Services/HostURLPolicy.swift",
       "old": "guard addresses.allSatisfy(HostIPAddress.isPublic) else {",
       "new": "guard true else {",
-      "tests": ["MangaCartaTests/HostCapabilityTests"]
+      "tests": ["MangaCartaTests/HostHTTPTests"]
     },
     {
       "id": "OA2",
