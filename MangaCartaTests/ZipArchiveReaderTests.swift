@@ -3,6 +3,14 @@ import XCTest
 @testable import MangaCarta
 
 final class ZipArchiveReaderTests: XCTestCase {
+    func testStoredEntryWithMismatchedSizeIsCorrupt() throws {
+        for declaredSize: UInt32 in [0, 1, 4] {
+            let archive = EPUBFixture.archive([.init("p.png", data: Data([1, 2, 3]), declaredSize: declaredSize)])
+            let reader = try ZipArchiveReader(data: archive)
+            assertError({ try reader.data(for: reader.listEntries()[0]) }, equals: .corrupt)
+        }
+    }
+
     func testStoredRoundTripAndListing() throws {
         let payload = Data([0xff, 0xd8, 0xff, 1, 2, 3])
         let archive = makeArchive(name: "2.jpg", payload: payload, method: 0)
