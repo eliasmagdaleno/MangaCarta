@@ -1,30 +1,30 @@
-# Handoff: Claude coordinator running; Referer, cover Referer, CBR and the Komga plan merged (2026-12-09)
+# Handoff: work paused until the Mac is plugged in; MangaGoku fix needs proof (2026-12-10)
 
-Date: 2026-12-09 ~12:10 PST. This is the one live handoff. It supersedes `archive/2026-12-07-coordinator-running.md`;
-everything still open there is carried below. Recheck GitHub, Orca and `df -h /` before acting. The coordinator keeps its
-own, more detailed checkpoint at `.remember/remember.md` in the main checkout (git-ignored).
+Date: 2026-12-10 ~12:45 PST. This is the one live handoff. It supersedes `archive/2026-12-09-claude-coordinator.md`; everything still open there is
+carried below. Recheck GitHub, Orca, power and `df -h /` before acting. The coordinator's own, more detailed checkpoint is the **first section** of
+`.remember/remember.md` in the main checkout (git-ignored).
 
-## First things to check
+## Do first
 
-1. **Disk: 4.3 GiB free at 12:05**, while `ctx_c4a7ccb76866` was running UI tests. The coordinator was told to pause builds
-   and clean up the workers' own output. Confirm with `df -h /` that it recovered.
-2. The coordinator's mail (command below). #480 was the only open PR, and the coordinator hadn't asked for its merge yet.
-3. The CI run on `main` for `2576ad5` (#479) was still in progress. #477's own run on `main` was cancelled by the next merge,
-   and #478's passed.
+1. **Power.** The Mac was on battery at 19% at 12:41 and has been sleeping since 17:34 on 12-09, which froze the workers. Check `pmset -g batt`. Builds
+   and tests wait until it is plugged in and awake. Orca's "no progress" alerts come from the sleep.
+2. **Replace the coordinator `ctx_ababd13ebea0`.** It asked for this at 19:40 on 12-09 with its context full. The steps are below. Stopping it also stops
+   the idle MangaGoku worker `ctx_6d0ea3095ba6`; that worker's fix is committed, so the new coordinator starts a fresh one from its brief.
+3. **Ask the owner** about #486 and the five EPUB and folder choices (under "Open questions").
+4. **Codex returns today at 17:00 PST.** Afterwards Sol (medium) and Luna are available again.
 
 ## The coordinator
 
 The owner, 2026-12-04: "pass the rest of the work to codex via orca … keep going until the work is all done". On 2026-12-08,
 when Codex hit its weekly limit: "yes, move them to Claude".
 
-- **Dispatch `ctx_d9d9d5f87529`** (Claude Opus 5.5, started 2026-12-09), task `task_aab879e2e8d8`, run `run_8a54d286f1c2`,
-  workspace `~/orca/workspaces/Manga-Reader/codex-coordinator`. Earlier coordinators `ctx_ed5aa11417ad` (Codex) and
-  `ctx_643b51f557c1` (Claude, context full) are stopped.
+- **Dispatch `ctx_ababd13ebea0`** (Claude, context full, to be replaced), task `task_aab879e2e8d8`, run `run_8a54d286f1c2`, workspace
+  `~/orca/workspaces/Manga-Reader/codex-coordinator`. Earlier coordinators are stopped.
 - **Its questions arrive in Orca terminal `term_b1136b7b-ee25-4bb1-af7c-8cd2575c4457`, never in a desktop chat:**
   - Read (this consumes them, so print full bodies): `orca orchestration check --terminal term_b1136b7b-… --run run_8a54d286f1c2 --json`
   - Answer: `orca orchestration reply --id <msg> --from term_b1136b7b-… --body …` (no `--run`)
-  - Send: `orca orchestration send --to dispatch:ctx_d9d9d5f87529 --run run_8a54d286f1c2 --from term_b1136b7b-… --subject … --body …`
-  - Status: `orca orchestration worker-show --dispatch ctx_d9d9d5f87529 --json`
+  - Send: `orca orchestration send --to dispatch:ctx_ababd13ebea0 --run run_8a54d286f1c2 --from term_b1136b7b-… --subject … --body …`
+  - Status: `orca orchestration worker-show --dispatch ctx_ababd13ebea0 --json`
 - **When it reports that its context is nearly full, replace it at once.** It sat idle from 18:24 on 12-08 to about noon on 12-09
   waiting for that. Use `worker-stop --dispatch <old>`, then `worker-start --task task_aab879e2e8d8 --retry-of <old> --agent claude
   --from term_b1136b7b-… --run run_8a54d286f1c2`, then send it to `.remember/remember.md`. Stopping a coordinator also stops
@@ -33,10 +33,6 @@ when Codex hit its weekly limit: "yes, move them to Claude".
 - **Effort** (owner, 2026-12-08): "next time dont use high on sol unless you deem it necessary". Medium by default.
 - There is no `gpt-6.2-sol`; the newest Sol is `gpt-6.1-sol`.
 - Quote the owner verbatim when relaying a decision. Orca's automatic "decide it yourself" fallback is not owner approval.
-
-**Live workers at 12:05**
-- `ctx_c4a7ccb76866`, workspace `reader-opened`: `reader_opened` fires once per chapter. It was in its UI test run.
-- `ctx_b41e0620af6f`, workspace `format2-plan`: the repository format 2 plan.
 
 ## Done since the last handoff
 
@@ -48,9 +44,12 @@ when Codex hit its weekly limit: "yes, move them to Claude".
 | #477 | CBR/RAR import | `ed78050` |
 | #478 | Komga/OPDS slice 1 plan, ADR-0029 **Proposed** | `c8afdd5` |
 | #479 | Opt-in cover Referer (Host API 1.7, ADR-0003 Am. 16) | `2576ad5` |
+| #480 | Hermetic UI job cap raised to 90 minutes | `f8f0493` |
+| #481 | Repository format 2 plan | `ed23ee1` |
+| #482 | Handoff | `e3d6d52` |
+| #483 | `reader_opened` once per chapter | `08b4cf1` |
 
-- All were merged at the owner's word. Remote branches of #469, #471–#478 are deleted. **#479's, `eliasmagdaleno/cover-referer`, remains:
-  delete it only on the owner's word.**
+- All were merged at the owner's word, and the remote branches of #469 and #471–#483 are deleted.
 - **#442 stays open.** #475's rule prevents the flaky combination but doesn't prove that its cause is gone.
 - **#477's named gaps** (the owner declined installing a RAR creator): no real-archive fixture for image CBRs, solid archives
   or link entries. Worst-case decoder memory is documented but not proved by a test.
@@ -71,27 +70,27 @@ when Codex hit its weekly limit: "yes, move them to Claude".
 - **Komga slice 1** may start. Credentials are device-only and never synced; no Bonjour; the real-device ATS check moves to slice 3;
   workers may run Suwayomi, Komga and Kavita locally to record fixtures; all four fixture sets stay; write an adapter if
   Suwayomi's feed shape doesn't fit.
-- **CI:** raise the Hermetic UI job's 60-minute limit or split the job. It took 58 minutes on #477.
+- **Format 2, all three approved** ("yes to all three"): (1) the index carries a signed, increasing sequence number, before slice 1 merges;
+  (2) a manual update that changes a Source's adult class shows the age sheet, for today's unsigned repositories too, before slice 3;
+  (3) the live index switches to format 2 only once every device the owner supports has a build with all four slices.
+- **Simulator copies:** the owner approved deleting one stale copy, `70CC58F0`, and said to keep the others.
 
 ## The queue
 
-1. **Hermetic UI job headroom:** PR #480 is open (raises the cap to 90 minutes). It needs green CI and the owner's word.
-2. **`reader_opened` once per chapter** (in flight).
-3. **MangaGoku.** The engine is in `~/mangacarta-sources-mangagoku` at `14a5068` (proxy-link, **unpublished**, needs Host API 1.7), built
-   before the three hosts were approved. App tests are in workspace `mangagoku-app` at `32846a9`. Add the hosts, merge current `main`, run
-   the gates, open the app PR, then ask the owner about publishing.
-4. **Komga/OPDS slice 1** (`docs/superpowers/plans/2026-12-08-komga-opds.md`). Slice 2 is blocked on the questions below.
-5. **Repository format 2** (plan in flight).
-6. **Fixed-layout EPUB and folders** (2026-11-09 local-formats design).
-7. **MangaThemesia engine:** unpublished, branch `mangathemesia-engine` in `~/mangacarta-sources-mangathemesia`; merge engines `main` in first.
-8. Widgets and sync, only if they don't need the paid membership.
-9. **Worthwhile follow-up:** a host-side test that private, IP-literal and userinfo URLs are refused under `openAssetOrigins`. Nobody has
-   checked yet whether one exists.
-10. **Owner and device testing comes last:** a live read on an installed Source, the MangaDex report endpoint, Cubari, MangaKatana, Referer
-    reading, and CBR on a device.
+Briefs are in `.remember/briefs/` in the main checkout. Worktrees are under `~/orca/workspaces/Manga-Reader/`.
 
-The coordinator's checkpoint records the local matching remote-Listing link slice (design Amendment 3) as delivered in #472, so it is
-no longer queued.
+1. **MangaGoku, #485 (draft),** worktree `mangagoku-app`. The coordinator's review found a bug; the fix is committed as app `d5edc65` (pushed) and engine
+   `3c9d228` in `~/mangacarta-sources-mangagoku` (**local only, unpublished**). Left: the focused tests, the full suite, all 23 mutations, the PR
+   text and a review of the new diff. Then ask the owner to merge, and separately to publish.
+2. **Komga/OPDS slice 1,** worktree `komga-slice1`, brief `KOMGA-CONTINUE-BRIEF.local.md` there. Slice 2 is blocked on the questions below.
+3. **Format 2 slice 1,** worktree `format2-slice1`, pushed at `97f0961`. Never built in Xcode, not reviewed, no PR. Slices 2–4 follow.
+4. **EPUB and watched folders.** The plan is #486. Slice 1 needs answer 2 below, slice 2 needs answer 1 and an ADR-0026 amendment, and slice 4 needs
+   answers 3–5. Slice 3 needs no answer.
+5. **Small test-only PR:** under `openAssetOrigins`, IP-literal URLs are refused, and so are covers with userinfo. Details are in the checkpoint.
+6. **MangaThemesia engine:** unpublished, branch `mangathemesia-engine` in `~/mangacarta-sources-mangathemesia`; merge engines `main` in first.
+7. Widgets and sync, only if they don't need the paid membership.
+8. **Owner and device testing comes last:** a live read on an installed Source, the MangaDex report endpoint, Cubari, MangaKatana, Referer reading, and
+   CBR on a device.
 
 ## Gates (ask the owner)
 
@@ -104,6 +103,13 @@ no longer queued.
 
 ## Open questions for the owner
 
+- **Merge #486?** Docs only, all recommendations below come from it, and the coordinator's review found nothing.
+- **Five EPUB and folder choices** (coordinator's recommendation in brackets):
+  1. An EPUB sets the title's reading direction if none is set. [yes]
+  2. Pages with no picture in a fixed-layout EPUB are skipped and counted, not refused. [yes]
+  3. Ask once, with file count and size, before the first copy from a watched folder. [yes]
+  4. Automatic scans download files that are still in iCloud. [no, only "Scan now"]
+  5. Untagged files in one subfolder are grouped as a series. [no, each stays its own title]
 - **Before Komga slice 2:** accept ADR-0029? Does the adult-gate exemption for a reader's own server hold for Suwayomi, which can proxy
   third-party sites, and is that recorded in ADR-0029 or as an ADR-0022 amendment? Demo server or screen recording for App Review? Name
   Suwayomi in the App Store listing? What should search show on a server without OpenSearch?
