@@ -18,13 +18,21 @@ final class LocalLibraryDeletion {
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // The staged copy may already have been removed externally; the catalog and
             // Work still need to converge on the user's requested deletion.
+            await local.refreshAuthoritativeChapterSnapshot()
         }
-        if let item = library.item(for: itemId) {
-            let manga = Manga(id: item.id, sourceId: item.sourceId ?? LegacySourceID.unattributed, title: item.title,
-                              description: "", status: "completed", year: nil, coverURL: item.coverURL,
-                              malId: nil, altTitles: nil, contentRating: nil)
-            if library.contains(manga) { library.toggle(manga) }
+        await LocalImportRegistrar(library: library, works: works, readingModes: nil)
+            .refreshAfterDeletion(mangaID: itemId, in: local)
+    }
+
+    func deleteImportedFile(itemId: String) async throws {
+        guard let record = await local.record(itemId: itemId) else { return }
+        let mangaID = LocalImportRegistrar.mangaID(for: record)
+        do {
+            try await local.delete(itemId: itemId)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            await local.refreshAuthoritativeChapterSnapshot()
         }
-        works.removeListing(ListingKey(sourceId: LocalSource.sourceID, mangaId: itemId))
+        await LocalImportRegistrar(library: library, works: works, readingModes: nil)
+            .refreshAfterDeletion(mangaID: mangaID, in: local)
     }
 }
