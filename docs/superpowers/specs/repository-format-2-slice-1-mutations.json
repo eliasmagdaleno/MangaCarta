@@ -1,0 +1,287 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "F1",
+      "description": "verify re-encoded JSON instead of the received bytes",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "key.verifies(signature, over: document)",
+      "new": "key.verifies(signature, over: (try? JSONEncoder().encode(json)) ?? document)",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignedIndexVerifiesOverExactServedBytes"
+      ]
+    },
+    {
+      "id": "F2",
+      "description": "every signature verifies",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "        return key.isValidSignature(signature.raw, for: message)",
+      "new": "        _ = key.isValidSignature(signature.raw, for: message)\n        return true",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testOneChangedByteAnywhereIsRefused",
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignatureFromAnotherKeyIsRefused"
+      ]
+    },
+    {
+      "id": "F3",
+      "description": "read the sequence before verifying",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "            guard key.verifies(signature, over: document) else { throw RepositoryIndexError.invalidSignature }",
+      "new": "            _ = try RepositoryIndexValidator.positiveInteger(root, key: \"sequence\", at: \"\", kind: .sequence)\n            guard key.verifies(signature, over: document) else { throw RepositoryIndexError.invalidSignature }",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testBadSignatureReportsSignatureNotParserError"
+      ]
+    },
+    {
+      "id": "F4",
+      "description": "accept non-canonical base64",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "        guard encode(data) == text else { return nil }",
+      "new": "        _ = encode(data) == text",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testMalformedSignaturesAreRefused",
+        "MangaCartaTests/RepositoryIndexSignatureTests/testPublicKeysMustBeCanonicalUnpaddedBase64url"
+      ]
+    },
+    {
+      "id": "F5",
+      "description": "drop the small-order key check",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "              !Self.isSmallOrder(raw),\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSmallOrderPublicKeysAreRefused"
+      ]
+    },
+    {
+      "id": "F6",
+      "description": "compare small-order keys without clearing the sign bit",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "        bytes[31] &= 0x7f",
+      "new": "        bytes[31] &= 0xff",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSmallOrderPublicKeysAreRefused"
+      ]
+    },
+    {
+      "id": "F7",
+      "description": "append .sig after the query",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "        components.percentEncodedPath += \".sig\"",
+      "new": "        if let query = components.percentEncodedQuery { components.percentEncodedQuery = query + \".sig\" } else { components.percentEncodedPath += \".sig\" }",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignatureURLKeepsQueryAndDropsFragment"
+      ]
+    },
+    {
+      "id": "F8",
+      "description": "drop the query from the signature address",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "        components.fragment = nil",
+      "new": "        components.fragment = nil\n        components.query = nil",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignatureURLKeepsQueryAndDropsFragment"
+      ]
+    },
+    {
+      "id": "F9",
+      "description": "keep the fragment in the signature address",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "        components.fragment = nil\n",
+      "new": "",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignatureURLKeepsQueryAndDropsFragment"
+      ]
+    },
+    {
+      "id": "F10",
+      "description": "sign a directory address",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "              !components.percentEncodedPath.hasSuffix(\"/\") else",
+      "new": "              true else",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testSignatureURLRefusesDirectoryPath"
+      ]
+    },
+    {
+      "id": "F11",
+      "description": "accept a redirected signature",
+      "file": "MangaCarta/Services/RepositoryTransport.swift",
+      "old": "        guard (200..<300).contains(response.statusCode) else { throw RepositoryIndexError.signatureUnavailable }",
+      "new": "        guard (200..<400).contains(response.statusCode) else { throw RepositoryIndexError.signatureUnavailable }",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testMissingOrRedirectedSignatureRefusesTheIndex"
+      ]
+    },
+    {
+      "id": "F12",
+      "description": "remove the streamed byte cap",
+      "file": "MangaCarta/Services/RepositoryTransport.swift",
+      "old": "maxResponseBytes: RepositoryFormatLimits.maximumScriptBytes + 1)",
+      "new": "maxResponseBytes: nil)",
+      "tests": [
+        "MangaCartaTests/URLSessionRepositoryTransportTests/testABodyPastTheScriptLimitIsCutOff"
+      ]
+    },
+    {
+      "id": "F13",
+      "description": "cap the stream at the script limit itself, losing the real size",
+      "file": "MangaCarta/Services/RepositoryTransport.swift",
+      "old": "maxResponseBytes: RepositoryFormatLimits.maximumScriptBytes + 1)",
+      "new": "maxResponseBytes: RepositoryFormatLimits.maximumScriptBytes)",
+      "tests": [
+        "MangaCartaTests/URLSessionRepositoryTransportTests/testScriptAtLimitIsAcceptedAndOneByteOverIsRefused"
+      ]
+    },
+    {
+      "id": "F14",
+      "description": "swap the two keys in the rotation payload",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "\\\"publicKey\\\":\" + Self.jsonString(previousKey.encoded)\n            + \",\\\"replacement\\\":\" + Self.jsonString(replacement.encoded)",
+      "new": "\\\"publicKey\\\":\" + Self.jsonString(replacement.encoded)\n            + \",\\\"replacement\\\":\" + Self.jsonString(previousKey.encoded)",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testRotationPayloadMatchesSharedVector"
+      ]
+    },
+    {
+      "id": "F15",
+      "description": "write control characters with uppercase hex",
+      "file": "MangaCarta/Models/RepositorySigning.swift",
+      "old": "String(scalar.value, radix: 16)",
+      "new": "String(scalar.value, radix: 16, uppercase: true)",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testRotationPayloadEscapesEveryControlCharacter"
+      ]
+    },
+    {
+      "id": "F16",
+      "description": "accept a statement that leads to another key",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "        guard replacement == indexKey else {",
+      "new": "        guard replacement == indexKey || true else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F17",
+      "description": "accept a statement without a valid signature",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "              previousKey.verifies(signature, over: statement.signedPayload) else {",
+      "new": "              previousKey.verifies(signature, over: statement.signedPayload) || true else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F18",
+      "description": "verify the statement with the new key",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "              previousKey.verifies(signature,",
+      "new": "              replacement.verifies(signature,",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testValidRotationStatementsAreCarriedByTheIndex"
+      ]
+    },
+    {
+      "id": "F19",
+      "description": "accept two statements for one old key",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "            guard seen.insert(statement.previousKey).inserted else {",
+      "new": "            guard seen.insert(statement.previousKey).inserted || true else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F20",
+      "description": "allow nine statements",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "maximumRotations = 8",
+      "new": "maximumRotations = 9",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F21",
+      "description": "accept an untrimmed reason",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "reason == reason.trimmingCharacters(in: .whitespacesAndNewlines),",
+      "new": "true,",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F22",
+      "description": "allow a 201-scalar reason",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "maximumReasonScalars = 200",
+      "new": "maximumReasonScalars = 201",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F23",
+      "description": "treat sequence as optional",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "            let sequence = try RepositoryIndexValidator",
+      "new": "            let sequence = root[\"sequence\"] == nil ? 1 : try RepositoryIndexValidator",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryFormat2RootKeyRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "F24",
+      "description": "let the unsigned parser accept format 2",
+      "file": "MangaCarta/Models/RepositoryIndex.swift",
+      "old": "        guard format == (signing == nil ? 1 : 2) else {",
+      "new": "        guard format == 1 || format == 2 else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexValidatorTests"
+      ]
+    },
+    {
+      "id": "F25",
+      "description": "accept the signed root keys in format 1",
+      "file": "MangaCarta/Models/RepositoryIndex.swift",
+      "old": "signing == nil ? topLevelKeys : signedTopLevelKeys",
+      "new": "signedTopLevelKeys",
+      "tests": [
+        "MangaCartaTests/RepositoryFormat1CompatibilityTests/testFormat1RefusalsAreUnchanged"
+      ]
+    },
+    {
+      "id": "F26",
+      "description": "turn format 2 on by default",
+      "file": "MangaCarta/Services/RepositoryTransport.swift",
+      "old": "supportedFormats: Set<Int> = [1])",
+      "new": "supportedFormats: Set<Int> = [1, 2])",
+      "tests": [
+        "MangaCartaTests/RepositoryFormat1CompatibilityTests/testDefaultTransportStillRefusesFormat2"
+      ]
+    },
+    {
+      "id": "F27",
+      "description": "ask for a signature for format 1 too",
+      "file": "MangaCarta/Services/RepositoryTransport.swift",
+      "old": "            if format == 2 {",
+      "new": "            if format == 1 { _ = try await fetchSignature(forIndexAt: url) }\n            if format == 2 {",
+      "tests": [
+        "MangaCartaTests/RepositoryFormat1CompatibilityTests/testFormat1MakesOneRequestAndHasNoSigning"
+      ]
+    },
+    {
+      "id": "F28",
+      "description": "drop the index size limit",
+      "file": "MangaCarta/Models/RepositoryIndex.swift",
+      "old": "        guard data.count <= RepositoryFormatLimits.maximumIndexBytes else {",
+      "new": "        guard data.count <= RepositoryFormatLimits.maximumScriptBytes else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testOversizedSignatureAndIndexBodiesAreRefused"
+      ]
+    }
+  ]
+}

@@ -1050,3 +1050,57 @@ and says "pages and covers" when the flag is set. No other UX is added.
 library, browse and detail surfaces show no art. Making the opt-in explicit keeps the existing
 "covers are header-free" default for every other Source, and keeps covers inside the same
 disclosed, exact-destination bound rather than creating a second, wider one.
+
+## Amendment 17 — signed automatic Source updates (recording decisions of 2026-11-09 and 2026-12-09)
+
+**This records decisions the owner made on 2026-11-09 and signed off on 2026-11-10, and three more
+made on 2026-12-09.** The design is
+[repository format 2](../superpowers/specs/2026-11-09-repository-format-2-design.md), which owns the
+wire format and the mechanics. Its text calls this "Amendment 11"; that number had been used by the
+time it was built.
+
+It changes Amendment 4. Decision 5 deferred signing and said updates are offered, never applied
+automatically. Decision 7 made updates reader-confirmed and index refresh foreground-only. Both
+still hold for format 1.
+
+**Decisions of 2026-11-09**
+
+1. **Trust is explicit at first add.** A valid signature is not enough. The reader must choose
+   **Trust this key** before anything is saved. The key becomes an attribute of the existing
+   repository UUID, as Amendment 4 decision 2 provided; it is not the repository's identity.
+2. **Automatic updates are on by default for signed, low-risk format-2 updates.** A per-device
+   **Automatically update Sources** switch turns them off. The existing scheduler and foreground
+   activation drive the checks.
+3. **The old signing key is kept for a seven-day transition window**, after the new key has been
+   served for at least one normal background refresh interval. The app accepts the old key only for
+   the single signed transition.
+
+**Decisions of 2026-12-09** (owner: "yes to all three")
+
+4. **A signed index carries an increasing sequence number.** The app refuses an index older than one
+   it has already accepted from that repository. A signature proves who wrote an index, not that it
+   is the latest; without this, a web host that does not hold the key could keep serving an old one.
+5. **A manual update that changes a Source's adult class shows the age sheet, for format-1
+   repositories too.** Before this, tapping Update could turn a general Source into an adult one
+   without saying so. It is the only change to how format-1 updates behave.
+6. **The live index switches to format 2 only once every device the owner supports has a build with
+   all four slices of the plan.** An older build refuses format 2: its installed Sources keep
+   working, but it can no longer refresh or install.
+
+**What stays reader-confirmed.** An update that adds image-load reports or changes a Source's adult
+class waits for the existing acknowledgement sheet. Format-1 repositories stay unsigned and
+reader-confirmed.
+
+**Later amendments.** Amendments 13, 15 and 16 were written after this decision. Each already
+requires the reader's acknowledgement before its update is saved: opening asset origins, or adding or
+changing the image Referer policy, including `covers`. An automatic update has no reader present, so
+those updates wait too. This follows from those amendments and is not a new decision. The installer
+derives it from the same consent rule the manual path uses, so a later disclosure is covered the same
+way.
+
+**What signing does not do.** Pinned keys, digest checks, all-or-nothing updates and the rotation
+notice reduce the risk. They do not make a stolen key safe: whoever holds it can sign a malicious
+update or a valid rotation. The notice makes a rotation visible and pauses automatic updates until
+the reader acknowledges it. A signature says who published a Source, not that MangaCarta reviewed it.
+
+**Why on by default.** Security and engine fixes otherwise reach only readers who watch Settings.

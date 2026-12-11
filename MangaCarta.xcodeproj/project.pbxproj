@@ -99,6 +99,7 @@
 		A9E6DF9E93224044899401CA /* WeebCentralPortTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B398D290C56B3F36F76D25 /* WeebCentralPortTests.swift */; };
 		ABBDBEB601A3A309A43965B9 /* AnalyticsUploaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821F3803D03B4EBB777CA3CD /* AnalyticsUploaderTests.swift */; };
 		ABBE9D120DB19C0C465AAE46 /* UpdateStateStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC3FBA0CCEE925AC3AA1038 /* UpdateStateStoreTests.swift */; };
+		ACA645A635C40A4BE728C32A /* RepositoryFormat1CompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB4CBD2F3680CCAAF411123 /* RepositoryFormat1CompatibilityTests.swift */; };
 		AD1157092EA0000200CF2434 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1157092EA0000100CF2434 /* HistoryView.swift */; };
 		AD5501012E0000010000000A /* RecommendationGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5501012E0000010000000B /* RecommendationGoldenTests.swift */; };
 		AD5501022E0000010000000A /* AniListAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5501022E0000010000000B /* AniListAPITests.swift */; };
@@ -129,6 +130,7 @@
 		B6789B3D65FC89884B2C4DB2 /* UpgradeAttemptMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDBB47532459A9B7F65F5D3 /* UpgradeAttemptMemoryTests.swift */; };
 		B721539FF3DEA8C6BEC340B3 /* LocalMatchingCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7B67E178841AE8F7BF0DA6 /* LocalMatchingCoordinatorTests.swift */; };
 		B9FC94DA7454BA51009BF098 /* AdultContentFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B0B08B21E70C6502707BF4 /* AdultContentFilterTests.swift */; };
+		BB716FB4096B143D5CCEF370 /* RepositoryIndexSignatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E3E132DCED614706374C9E /* RepositoryIndexSignatureTests.swift */; };
 		BC018C076EC33F82D33B47C5 /* LocalMatchViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B703DDC2B46E268C13D4F34 /* LocalMatchViewModelTests.swift */; };
 		BF0D50CF07C99D0717A2D054 /* MALCredentialStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E70158C296EAD62B78AD1B /* MALCredentialStoreTests.swift */; };
 		BF0DD594C54D3FDC6CD4D253 /* HostCapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F08AAE21C8BB7FAC3D0373 /* HostCapabilityTests.swift */; };
@@ -225,9 +227,11 @@
 		1B431589E89C2AACBC8D7C3A /* WorkSourcesCoordinatorMigrateTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = WorkSourcesCoordinatorMigrateTests.swift; path = WorkSourcesCoordinatorMigrateTests.swift; sourceTree = "<group>"; };
 		25BBABC580DD506283C995BE /* ReadingPositionTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; path = ReadingPositionTests.swift; sourceTree = "<group>"; };
 		25F4731A8944E45ED19460F9 /* LocalImportSlice2Tests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = LocalImportSlice2Tests.swift; path = LocalImportSlice2Tests.swift; sourceTree = "<group>"; };
+		26E3E132DCED614706374C9E /* RepositoryIndexSignatureTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = RepositoryIndexSignatureTests.swift; path = RepositoryIndexSignatureTests.swift; sourceTree = "<group>"; };
 		28F0E06D7EC96A13D6FC582B /* MALAccountPresentationTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALAccountPresentationTests.swift; path = MALAccountPresentationTests.swift; sourceTree = "<group>"; };
 		2B1DC8D1ABB8F639591D5ABE /* RepositoryIndexValidatorTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = RepositoryIndexValidatorTests.swift; path = RepositoryIndexValidatorTests.swift; sourceTree = "<group>"; };
 		2B8E52AC087252234D841E5A /* UpdatesView.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = UpdatesView.swift; path = UpdatesView.swift; sourceTree = "<group>"; };
+		2EB4CBD2F3680CCAAF411123 /* RepositoryFormat1CompatibilityTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = RepositoryFormat1CompatibilityTests.swift; path = RepositoryFormat1CompatibilityTests.swift; sourceTree = "<group>"; };
 		2F9FC4B547ADDA6CD59F471F /* MALHubAdultTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALHubAdultTests.swift; path = MALHubAdultTests.swift; sourceTree = "<group>"; };
 		318CB85638AEB7E5B966E92E /* BundledWeebCentralCutoverTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = BundledWeebCentralCutoverTests.swift; path = BundledWeebCentralCutoverTests.swift; sourceTree = "<group>"; };
 		31D44D6CB883252957F8F20F /* LocalAcknowledgementsTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = LocalAcknowledgementsTests.swift; path = LocalAcknowledgementsTests.swift; sourceTree = "<group>"; };
@@ -629,6 +633,8 @@
 				991562F6DCFB3825D4657B6A /* LocalItemFormatTests.swift */,
 				31D44D6CB883252957F8F20F /* LocalAcknowledgementsTests.swift */,
 				808DA1B9240E1BF332E0FA02 /* ImageRefererTests.swift */,
+				26E3E132DCED614706374C9E /* RepositoryIndexSignatureTests.swift */,
+				2EB4CBD2F3680CCAAF411123 /* RepositoryFormat1CompatibilityTests.swift */,
 			);
 			path = MangaCartaTests;
 			sourceTree = "<group>";
@@ -980,6 +986,8 @@
 				C71465E3FA7BE66D9E93322C /* LocalItemFormatTests.swift in Sources */,
 				26BEF55E5A0E44D53AD1EC5C /* LocalAcknowledgementsTests.swift in Sources */,
 				F4618B1CD6B2BE0972EFF5D5 /* ImageRefererTests.swift in Sources */,
+				BB716FB4096B143D5CCEF370 /* RepositoryIndexSignatureTests.swift in Sources */,
+				ACA645A635C40A4BE728C32A /* RepositoryFormat1CompatibilityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

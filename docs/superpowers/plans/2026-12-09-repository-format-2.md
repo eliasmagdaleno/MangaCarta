@@ -6,7 +6,8 @@
 **Design:** [repository format 2](../specs/2026-11-09-repository-format-2-design.md), owner-accepted
 2026-11-10. The design owns the behaviour. This plan says how to build it, what has changed since,
 and which gaps had to be closed first.
-**Status:** plan only. No production code, build or simulator run has happened.
+**Status:** owner questions answered 2026-12-09 (section 1). Slice 1 is being built; slices 2–4 have
+not started.
 
 **Goal.** The reader adds a signed repository once and confirms its key. After that, low-risk Source
 updates arrive on their own. Anything the app would ask the reader about still waits for the reader.
@@ -18,26 +19,26 @@ manual update and automatic update. An update becomes visible through one atomic
 **Slices.** Four pull requests, each mergeable alone. Nothing applies automatically until the last
 commit of slice 3.
 
-## 1. Owner questions
+## 1. Owner questions — answered
 
-Three questions need the owner. The rest is settled by the design, or resolved in section 3.
+**Answered by the owner, 2026-12-09: "merge 481, yes to all three".** ADR-0003 Amendment 17 records
+the decisions, and the design has a dated amendment for what they change in it.
 
-1. **Add a signed, increasing `sequence` number to the index? Recommended: yes. Needed before slice 1 merges.**
+1. **Add a signed, increasing `sequence` number to the index? Yes, in slice 1.**
    A signature proves who wrote an index, not that it is the latest one. Someone who controls the
    web host but not the key can serve an older index that was validly signed. Installed Sources never
    go backwards, but a reader could be held on an old version, or given an old, broken engine on a
    new install. With `sequence`, the app refuses anything older than it has already accepted. The
-   parser rejects unknown keys, so adding this after publication would need a format 3. If the answer
-   is no, drop `sequence`, `lastSequence` and their tests; nothing else depends on them.
+   parser rejects unknown keys, so adding this after publication would need a format 3. Slice 1 parses
+   the number; slice 2 stores it and refuses an older one.
 2. **When a manual update changes a Source's adult class, show the age sheet for format-1
-   repositories too? Recommended: yes. Needed before slice 3.** Today it does not: a Source can go
-   from general to adult-only when the reader taps Update, with no sheet. The design requires the
-   sheet for signed repositories, but also says format-1 updates behave "exactly as before". This
-   plan leaves format 1 alone unless the owner says yes, which is a one-line change.
-3. **When may the live `index.json` switch to format 2? Recommended: only once a build with all four
-   slices is on every device the owner supports.** An older build refuses format 2. Its installed
-   Sources keep working, but it can no longer refresh or install. Switching in place is the path the
-   design describes; a second URL would need every reader to use Change URL.
+   repositories too? Yes, in slice 3.** Today it does not: a Source can go from general to adult-only
+   when the reader taps Update, with no sheet. This is the one exception to "format-1 updates behave
+   exactly as before".
+3. **When may the live `index.json` switch to format 2? Only once every device the owner supports has
+   a build with all four slices.** An older build refuses format 2. Its installed Sources keep working,
+   but it can no longer refresh or install. Switching in place is the path the design describes; a
+   second URL would need every reader to use Change URL.
 
 ## 2. What drifted since the design
 
@@ -45,7 +46,7 @@ Three questions need the owner. The rest is settled by the design, or resolved i
 |---|---|---|
 | "ADR-0003 Amendment 11" | 11–16 are on main | Use **Amendment 17**. Draft in section 9. |
 | Never auto-apply added reports or a changed adult class | Two disclosures were added later: open asset origins (Am. 13) and image Referer (Am. 15, with `covers` in Am. 16) | Derive the rule from one shared consent function (section 5.3) |
-| The "existing adult acknowledgement path" covers updates | **It does not.** `needsPolicyAcknowledgement` (`ExtensionInstaller.swift:459`) checks reports, open origins and Referer, never the adult class | The shared function adds it for signed repositories. See question 2. |
+| The "existing adult acknowledgement path" covers updates | **It does not.** `needsPolicyAcknowledgement` (`ExtensionInstaller.swift:459`) checks reports, open origins and Referer, never the adult class | The shared function adds it, for both formats (question 2). |
 | Pending consent reuses the existing sheet | For an adult class that drops to `none`, that sheet would have no text and the title "Image-load reports" | Slice 3 adds the previous class and its copy |
 | Line numbers | Moved | Re-cited below |
 | — | Sources can have a reader-chosen language (Am. 14) | No conflict. Nothing asks for consent on a language change: the picker is the reader's own gesture, and an update that drops the chosen language already falls back. |
@@ -133,7 +134,7 @@ small-order encodings.
 | **Downgrade to format 1.** The host drops the signature and serves an unsigned index. | Once a key is bound, format 1 is refused on refresh, Change URL, redirect confirmation and re-adding a removed repository. The bound key survives removal and goes away only with Erase data. | `RepositoryTrustTests` (slice 2) |
 | **Another repository's signed index, different key** | Bound repository: refused. New add: the sheet shows the typed URL, the index's name and the key. Trusting it pins the *other* maintainer's key, so this host can only mirror that maintainer, never forge. | Same |
 | **Replay between two repositories sharing one key** | The signature does not cover a URL, so this would pass. The engines repo rule is one key per repository. The app also refuses to bind a key already bound to another active repository, and points to Change URL. | Same |
-| **Replay of an older signed index** | `sequence` lower than the last accepted is refused (question 1). Regardless of that answer, an equal or lower bundle version is never applied. | Same, and `AutomaticSourceUpdateTests` |
+| **Replay of an older signed index** | `sequence` lower than the last accepted is refused. Separately, an equal or lower bundle version is never applied. | Same, and `AutomaticSourceUpdateTests` |
 | **Freeze: the host keeps serving the current index** | Not detected. An expiry date would break repositories whose maintainer is merely quiet. | Documented |
 | **Key swap at the bound URL** | Refused, with no prompt. Change URL to the *same* URL counts as a refresh, so it cannot be used to reach the trust sheet. | `RepositoryTrustTests` |
 | **Old key after rotation** | Refused, because the pin moved. | `RepositoryKeyRotationTests` |
@@ -197,7 +198,7 @@ New file `MangaCarta/Models/RepositoryIndexVerifier.swift`:
 struct RepositoryIndexSigning: Equatable, Sendable {
     let key: RepositoryPublicKey
     let rotations: [RepositoryRotationStatement]
-    let sequence: Int                      // question 1
+    let sequence: Int
     fileprivate init(...)
 }
 
@@ -229,7 +230,8 @@ the index's `publicKey`; `reason` already trimmed, 1–200 Unicode scalars; ever
 bad entry rejects the index.
 
 New `RepositoryIndexError` cases: `signatureUnavailable`, `malformedSignature`, `invalidSignature`,
-`invalidPublicKey(path:)`, `invalidRotation(path:reason:)`, `addressCannotBeSigned`.
+`invalidPublicKey(path:)`, `invalidRotation(path:reason:)`, `invalidSequence(path:value:)`,
+`addressCannotBeSigned`.
 
 ### 5.2 Trust decision (slice 2)
 
@@ -289,7 +291,7 @@ enum SourceDisclosure: String, CaseIterable, Sendable {
 }
 
 struct SourceConsentDelta: Equatable, Sendable {
-    let asks: Set<SourceDisclosure>    // what a reader-started action shows today
+    let asks: Set<SourceDisclosure>    // what a reader-started action shows
     let holds: Set<SourceDisclosure>   // automatic apply needs this empty; contains `asks`
 }
 
@@ -303,9 +305,9 @@ enum SourceConsentPolicy {
 This replaces the condition at `ExtensionInstaller.swift:385-386` and all of
 `needsPolicyAcknowledgement`. Each rule is an exhaustive `switch` over `SourceDisclosure`.
 
-| Disclosure | Held from automatic apply | Asked today on manual update |
+| Disclosure | Held from automatic apply | Asked on manual update |
 |---|---|---|
-| Adult class | any change, in either direction | never (question 2) |
+| Adult class | any change, in either direction | never today; from slice 3, the same as held (question 2) |
 | Open asset origins | off → on | off → on |
 | Image Referer | added, or any change to the normalized policy | same |
 | Image-load reports | added, or any change to endpoint or origins | added only (Am. 10) |
@@ -314,7 +316,8 @@ This replaces the condition at `ExtensionInstaller.swift:385-386` and all of
   not ask.
 - If the installed declaration no longer validates, every disclosure in the new one is held.
 - A manual update from a **signed** repository shows the sheet for `holds`, so a held update always
-  gets its sheet. A format-1 manual update shows it for `asks`, exactly as today.
+  gets its sheet. A format-1 manual update shows it for `asks`: what it asks today, plus a changed
+  adult class.
 - `ImageRefererPolicy` is compared as a whole, so `covers` (Am. 16) is covered without naming it.
 
 **Why a future disclosure is covered.** The three paths share this function, and the automatic path
@@ -619,7 +622,7 @@ Then: fetch the script, check its digest, and follow section 5.4.
 | `testRepeatedChecksKeepOnePendingItem`, `testDeclineKeepsOldBundleAndPendingItem` | 6 |
 | `testAcceptingShowsTheSheetAndApplies` | 6 |
 | `testRemovedDisclosureAppliesAutomatically` | 6 |
-| `testFormat1ManualUpdateAsksExactlyAsBefore` | 2, 6 |
+| `testFormat1ManualUpdateAsksAsBeforePlusAdultClassChange` | 2, 6 |
 | `testEveryDeclarationFieldIsClassified` | 6 |
 | `testDigestMismatchKeepsEverything`, `testDeclarationRefusalKeepsEverything` | 7 |
 | `testSaveFailureKeepsScriptRecordsAndRegistry`, `testRegistryRefusalSavesNothing` | 7 |
@@ -806,10 +809,10 @@ Never use one key for two repositories.
 
 Add this in slice 1, after Amendment 16.
 
-> ## Amendment 17 — signed automatic Source updates (recording decisions of 2026-11-09)
+> ## Amendment 17 — signed automatic Source updates (recording decisions of 2026-11-09 and 2026-12-09)
 >
-> **This records decisions the owner made on 2026-11-09 and signed off on 2026-11-10.** It adds no new
-> ones. The design is
+> **This records decisions the owner made on 2026-11-09 and signed off on 2026-11-10, and three more
+> made on 2026-12-09.** The design is
 > [repository format 2](../superpowers/specs/2026-11-09-repository-format-2-design.md), which owns the
 > wire format and the mechanics. Its text calls this "Amendment 11"; that number had been used by the
 > time it was built.
@@ -818,7 +821,7 @@ Add this in slice 1, after Amendment 16.
 > automatically. Decision 7 made updates reader-confirmed and index refresh foreground-only. Both
 > still hold for format 1.
 >
-> **Decisions**
+> **Decisions of 2026-11-09**
 >
 > 1. **Trust is explicit at first add.** A valid signature is not enough. The reader must choose
 >    **Trust this key** before anything is saved. The key becomes an attribute of the existing
@@ -829,6 +832,18 @@ Add this in slice 1, after Amendment 16.
 > 3. **The old signing key is kept for a seven-day transition window**, after the new key has been
 >    served for at least one normal background refresh interval. The app accepts the old key only for
 >    the single signed transition.
+>
+> **Decisions of 2026-12-09** (owner: "yes to all three")
+>
+> 4. **A signed index carries an increasing sequence number.** The app refuses an index older than one
+>    it has already accepted from that repository. A signature proves who wrote an index, not that it
+>    is the latest; without this, a web host that does not hold the key could keep serving an old one.
+> 5. **A manual update that changes a Source's adult class shows the age sheet, for format-1
+>    repositories too.** Before this, tapping Update could turn a general Source into an adult one
+>    without saying so. It is the only change to how format-1 updates behave.
+> 6. **The live index switches to format 2 only once every device the owner supports has a build with
+>    all four slices of the plan.** An older build refuses format 2: its installed Sources keep
+>    working, but it can no longer refresh or install.
 >
 > **What stays reader-confirmed.** An update that adds image-load reports or changes a Source's adult
 > class waits for the existing acknowledgement sheet. Format-1 repositories stay unsigned and
@@ -847,9 +862,6 @@ Add this in slice 1, after Amendment 16.
 > the reader acknowledges it. A signature says who published a Source, not that MangaCarta reviewed it.
 >
 > **Why on by default.** Security and engine fixes otherwise reach only readers who watch Settings.
-
-If the owner answers questions 1 or 2 with yes, record those as separate, dated decisions. They are
-not part of the 2026-11-09 set.
 
 ## 10. Out of scope
 
