@@ -1,0 +1,21 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "OA1",
+      "description": "image destination rejects private IP literals before fetch",
+      "file": "MangaCarta/Services/HostURLPolicy.swift",
+      "old": "guard addresses.allSatisfy(HostIPAddress.isPublic) else {",
+      "new": "guard true else {",
+      "tests": ["MangaCartaTests/HostHTTPTests"]
+    },
+    {
+      "id": "OA2",
+      "description": "open-origin cover URLs reject embedded credentials",
+      "file": "MangaCarta/Models/ExtensionDomainSchemas.swift",
+      "old": "guard components.user == nil,\n              components.password == nil,\n              let origin = Self.normalizedOrigin(raw) else {",
+      "new": "guard let origin = Self.normalizedOrigin(raw) else {",
+      "tests": ["MangaCartaTests/ExtensionDomainSchemaTests"]
+    }
+  ]
+}
