@@ -63,6 +63,24 @@ struct HostHTTPTests {
         #expect(await publicProbe.count == 1)
     }
 
+    @Test("ImageCache refuses IP-literal page and cover URLs before fetching")
+    func imageCacheRejectsIPLiteralAssets() async throws {
+        let probe = FetchProbe()
+        let directory = TestDirectory("HostCapabilityTests")
+        defer { directory.remove() }
+        let cache = ImageCache(directory: directory.url.appendingPathComponent(UUID().uuidString), fetcher: { url in
+            await probe.bump()
+            return Data(url.absoluteString.utf8)
+        })
+        for raw in ["https://127.0.0.1/page.jpg",
+                    "https://192.168.1.20/cover.jpg",
+                    "https://[::1]/page.jpg"] {
+            let url = try #require(URL(string: raw))
+            #expect(await cache.loadImage(for: url) == nil, raw)
+        }
+        #expect(await probe.count == 0)
+    }
+
     @Test("Connected loopback peers are refused on the real URLSession path")
     func realURLSessionRefusesLoopbackPeer() async throws {
         let server = try LoopbackHTTPServer()
