@@ -1,0 +1,218 @@
+{
+  "captureMethod": "curl 8.7.1 GET, --compressed; no cookies, redirects not followed, no page scripts executed, no challenge solved; page and cover image bodies were hashed then deleted and are not committed",
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+  "responses": [
+    {
+      "file": "search.html",
+      "url": "https://www.mangagoku.com/search?q=one%20piece",
+      "capturedAtUTC": "2026-12-08T20:25:46Z",
+      "status": 200,
+      "sha256": "228763d0c9f1e25c6be0b8ea7122cea2ebe04137d757969bed0c70033c5eeaa2",
+      "bytes": 104343,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "search-love.html",
+      "url": "https://www.mangagoku.com/search?q=love",
+      "capturedAtUTC": "2026-12-09T00:14:57Z",
+      "status": 200,
+      "sha256": "66edd8459c9c0c702c7fd301587931e9af4e9bb38a04a682a252f54367408025",
+      "bytes": 171995,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "search-love-page-2.html",
+      "url": "https://www.mangagoku.com/search?q=love&page=2",
+      "capturedAtUTC": "2026-12-09T00:15:02Z",
+      "status": 200,
+      "sha256": "de358f252a023b50c1b92582613b368c97fd4e77c88ec13e0f22b682597c5fde",
+      "bytes": 169817,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "search-empty.html",
+      "url": "https://www.mangagoku.com/search?q=zzzzmangacartanoresult",
+      "capturedAtUTC": "2026-12-09T00:15:07Z",
+      "status": 200,
+      "sha256": "4362866c86499896cd46961cfbd829f94c6803aed3ef7f85d125fd88bda19570",
+      "bytes": 72843,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "hot.html",
+      "url": "https://www.mangagoku.com/manga-list/hot-manga",
+      "capturedAtUTC": "2026-12-08T20:25:19Z",
+      "status": 200,
+      "sha256": "b1be144af50be61750bf6d80990b3aaa3b7d842306a132ab99529396c60343fd",
+      "bytes": 146455,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "hot-page-2.html",
+      "url": "https://www.mangagoku.com/manga-list/hot-manga?page=2",
+      "capturedAtUTC": "2026-12-09T00:15:11Z",
+      "status": 200,
+      "sha256": "69a5c944bb820c45533ead21a1f2d5d3cfd76fa39d3fdd007665d08618c74ee5",
+      "bytes": 148681,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "hot-beyond.html",
+      "url": "https://www.mangagoku.com/manga-list/hot-manga?page=999999",
+      "capturedAtUTC": "2026-12-09T00:15:25Z",
+      "status": 404,
+      "sha256": "78f62fd8590d6e9d12d75792c527e54f4d05cae9f088e21f28af9a3dcb3defc5",
+      "bytes": 38336,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "new.html",
+      "url": "https://www.mangagoku.com/manga-list/new-manga",
+      "capturedAtUTC": "2026-12-09T00:15:16Z",
+      "status": 200,
+      "sha256": "6158eb61414b7be08eda98cf81725e252d17ea4cab0644e2a84dd552960e776a",
+      "bytes": 151251,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "new-page-2.html",
+      "url": "https://www.mangagoku.com/manga-list/new-manga?page=2",
+      "capturedAtUTC": "2026-12-09T00:15:21Z",
+      "status": 200,
+      "sha256": "7cd75bb13026fa5b2f76d9c38d05fa748dce05bd87b98b3e70bb66ebf67a8cd7",
+      "bytes": 154465,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "detail.html",
+      "url": "https://www.mangagoku.com/manga/one-piece",
+      "capturedAtUTC": "2026-12-08T20:26:00Z",
+      "status": 200,
+      "sha256": "4c07b7459c63b096f6ff441cd6a02d4a9ece121667a743388fda32bdea04befc",
+      "bytes": 166127,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "detail-short.html",
+      "url": "https://www.mangagoku.com/manga/love-algebra",
+      "capturedAtUTC": "2026-12-08T20:25:24Z",
+      "status": 200,
+      "sha256": "4a13150b8905e1cc51516e71fe622794a472e7371f3c899854553c95aa292c68",
+      "bytes": 156167,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "detail-missing.html",
+      "url": "https://www.mangagoku.com/manga/zzzz-mangacarta-no-such-title",
+      "capturedAtUTC": "2026-12-09T00:15:39Z",
+      "status": 404,
+      "sha256": "e5ac564abbd331f00cdb079bf27871d45159afdaf223020104052c61ea503516",
+      "bytes": 38715,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "chapters.json",
+      "url": "https://www.mangagoku.com/api/manga/one-piece/chapters?limit=-1",
+      "capturedAtUTC": "2026-12-08T20:26:50Z",
+      "status": 200,
+      "sha256": "c672460f1d76c4633d04b7f1056204e29f07e43c83de49c2016008b6dc0a79a8",
+      "bytes": 177292,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "chapters-short.json",
+      "url": "https://www.mangagoku.com/api/manga/love-algebra/chapters?limit=-1",
+      "capturedAtUTC": "2026-12-09T00:15:30Z",
+      "status": 200,
+      "sha256": "1ebbf901659e0c945de8db96c0c8b5623e7ece26d0154b98e6ee9a6f6134316e",
+      "bytes": 1147,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "chapter.html",
+      "url": "https://www.mangagoku.com/manga/one-piece/chapter-1201",
+      "capturedAtUTC": "2026-12-08T20:27:00Z",
+      "status": 200,
+      "sha256": "bc0dc08137e8ca684baca848196419dcacac8d5e672a7c5e0e357c00ac4ec77a",
+      "bytes": 140630,
+      "transform": "none (decompressed body)"
+    },
+    {
+      "file": "chapter-decimal.html",
+      "url": "https://www.mangagoku.com/manga/one-piece/chapter-1200-5",
+      "capturedAtUTC": "2026-12-09T00:15:34Z",
+      "status": 200,
+      "sha256": "b1cc74be5b2578c317e4ee4aa8b0661fa98dcd790e054d6dfa631f3e3267a2e3",
+      "bytes": 142334,
+      "transform": "none (decompressed body)"
+    }
+  ],
+  "imageEvidence": [
+    {
+      "url": "https://img-r1.2xstorage.com/one-piece/1201/0.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://img-r1.2xstorage.com/one-piece/1201/0.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://img-r1.2xstorage.com/thumb/one-piece.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://img-r1.2xstorage.com/thumb/one-piece.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://img-r2.2xstorage.com/thumb/jujutsu-kaisen.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://img-r2.2xstorage.com/thumb/jujutsu-kaisen.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://imgs-2.2xstorage.com/thumb/tower-of-god.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://imgs-2.2xstorage.com/thumb/tower-of-god.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://storage.waitst.com/thumb/the-great-mage-returns-after-4000-years.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://storage.waitst.com/thumb/the-great-mage-returns-after-4000-years.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    {
+      "url": "https://storage4.waitst.com/thumb/one-piece-official-colored.webp",
+      "referer": null,
+      "status": 403
+    },
+    {
+      "url": "https://storage4.waitst.com/thumb/one-piece-official-colored.webp",
+      "referer": "https://www.mangagoku.com/",
+      "status": 200,
+      "contentType": "image/webp"
+    }
+  ]
+}
