@@ -35,6 +35,9 @@ protocol MangaSource {
     /// screen renders tappable genre chips only when this is true. Optional capability;
     /// defaults to false. Must be a protocol requirement so overrides dispatch through
     /// `any MangaSource` (see the NOTE below).
+    var supportsSearch: Bool { get }
+    var participatesInExternalMatching: Bool { get }
+    var admitsUnratedTitlesForDiscovery: Bool { get }
     var supportsTagBrowse: Bool { get }
     /// A genre/tag browse feed matching the given tag display name (as surfaced in
     /// `MangaDetail.tags`). Optional capability. Bridge-friendly: String/Int in, value out.
@@ -130,6 +133,9 @@ enum SourceError: LocalizedError {
 /// a "new titles" or "latest updates" feed simply doesn't implement these and callers get
 /// a clear `SourceError.unsupported` instead of a crash. MangaDex overrides all of them.
 extension MangaSource {
+    var supportsSearch: Bool { true }
+    var participatesInExternalMatching: Bool { participatesInUpdates }
+    var admitsUnratedTitlesForDiscovery: Bool { false }
     var isBrowsable: Bool { true }
     var participatesInUpdates: Bool { true }
     var pageImagePolicy: PageImagePolicy? { nil }

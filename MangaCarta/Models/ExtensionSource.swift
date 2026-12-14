@@ -192,6 +192,7 @@ final class ExtensionSource: MangaSource {
     var id: String { declaration.qualifiedId.rawValue }
     var name: String { declaration.name }
 
+    var supportsSearch: Bool { declaration.capabilities.supports(.search) }
     var supportsTagBrowse: Bool { declaration.capabilities.supports(.tagBrowse) }
 
     var publishesExternalIds: Bool { declaration.externalIds.contains("mal") }
