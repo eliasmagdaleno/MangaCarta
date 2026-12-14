@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A complete feed, then broken markup. The error arrives after the root has closed. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Complete but followed by junk</title>
+</feed>
+<broken

@@ -1,7 +1,6 @@
 # ADR-0029 — A reader's own server is a compiled Source
 
-- **Status:** Proposed (draft, 2026-12-08). **Not accepted.** The owner accepts ADRs; until then
-  nothing here is a decision, and slice 2 of the server Source must not merge (design §9).
+- **Status:** Accepted (2026-12-14, by the owner).
 - **Related:** ADR-0001, ADR-0003 (Amendments 2, 4, 6, 7, 9, 13), ADR-0004, ADR-0021, ADR-0022
   (Amendment 6), ADR-0025, ADR-0027
 - **Design:** [`docs/superpowers/specs/2026-11-09-komga-opds-source-design.md`](../superpowers/specs/2026-11-09-komga-opds-source-design.md)
@@ -64,7 +63,7 @@ reader adds it.
   posture (Paperback, "An Ad-Free Komga client for iOS"), and the most direct route for a reader to
   read content they host.
 
-## Decision (proposed)
+## Decision
 
 **Option A.** A server the reader runs themselves is served by a compiled `ServerSource`, one per
 configured server, with id `server:<uuid>`.
@@ -131,3 +130,21 @@ These are left for the owner; the draft does not settle them.
    is the design's choice. It needs no entitlement or paid membership, and it means a server's
    password does not follow the reader to a new device through iCloud Keychain or the ADR-0028 sync.
    Confirm, or choose a synchronizable item, which interacts with ADR-0028.
+
+## Amendment 1 — slice 2 owner answers (2026-12-14)
+
+The owner accepted this ADR and the recommendations below on 2026-12-14.
+
+- **Adult content:** decision 5 and the adult-gate open points above are superseded by
+  [ADR-0022 Amendment 8](0022-no-adult-source-in-the-release-build.md#amendment-8--the-adult-content-switch-applies-to-the-readers-own-server-2026-12-14).
+- **Public wording:** in-app text and the App Store listing say "OPDS servers such as Komga and
+  Kavita" and do not name Suwayomi. Listing text lives in
+  [the submission copy](../app-store/submission-copy.md#3-listing-copy).
+- **Search:** hide search for a server without OpenSearch. Do not fall back to filtering titles
+  already loaded.
+- **App Review:** provide a demo server with public-domain books, kept running by the owner.
+  This settles the earlier server-or-recording choice. Hosting and cost remain open and go back
+  to the owner before anything is paid for or set up.
+
+The earlier Keychain open point was answered in the
+[slice 1 owner answers](../superpowers/plans/2026-12-08-komga-opds.md#owner-answers-for-slice-1-2026-12-09).
