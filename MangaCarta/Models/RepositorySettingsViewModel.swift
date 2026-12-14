@@ -28,6 +28,15 @@ final class RepositorySettingsViewModel: ObservableObject {
     }
 
     @Published var pendingAcknowledgement: PendingAcknowledgement?
+    @Published var pendingTrust: RepositoryTrustRequest?
+
+    private var trustAnswer: CheckedContinuation<Bool, Never>?
+
+    func answerTrust(_ accepted: Bool) {
+        pendingTrust = nil
+        trustAnswer?.resume(returning: accepted)
+        trustAnswer = nil
+    }
     @Published var storeUnreadable = false
     @Published var availableSources: [UUID: [RepositoryListing.Entry]] = [:]
 
@@ -42,6 +51,14 @@ final class RepositorySettingsViewModel: ObservableObject {
         self.composition = composition
         self.listingCounts = listingCounts
         self.defaults = defaults
+        composition.repositoryTrust.present = { [weak self] request in
+            guard let self else { return false }
+            return await withCheckedContinuation { continuation in
+                self.trustAnswer?.resume(returning: false)
+                self.pendingTrust = request
+                self.trustAnswer = continuation
+            }
+        }
         composition.adultAcknowledgement.present = { [weak self] acknowledgement in
             guard let self else { return false }
             let asksForAge = acknowledgement.classification != .none

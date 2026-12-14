@@ -22,6 +22,29 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         return RepositorySettingsViewModel(composition: try XCTUnwrap(composition.extensions), defaults: defaults)
     }
 
+    func testTrustHandleDeclinesWithoutScreenAndSheetAnswersAreExplicit() async throws {
+        let index = try RepositoryTrustTests.signed()
+        let request = RepositoryTrustRequest(repositoryName: index.name, url: RepositorySigningFixture.indexURL,
+                                             key: try XCTUnwrap(index.signing?.key), reason: .firstAdd)
+        let unattached = RepositoryTrustHandle()
+        let defaultAnswer = await unattached.confirm(request)
+        XCTAssertFalse(defaultAnswer)
+        let model = try makeModel()
+        let first = Task { await model.composition.repositoryTrust.confirm(request) }
+        for _ in 0..<100 where model.pendingTrust == nil { await Task.yield() }
+        XCTAssertEqual(model.pendingTrust, request)
+        model.answerTrust(false)
+        let declined = await first.value
+        XCTAssertFalse(declined)
+        let second = Task { await model.composition.repositoryTrust.confirm(request) }
+        for _ in 0..<100 where model.pendingTrust == nil { await Task.yield() }
+        XCTAssertEqual(model.pendingTrust, request)
+        model.answerTrust(true)
+        let accepted = await second.value
+        XCTAssertTrue(accepted)
+        XCTAssertNil(model.pendingTrust)
+    }
+
     func testBadURLIsAReaderFacingSentence() throws {
         let model = try makeModel()
         model.addRepository("http://example.test/index.json")

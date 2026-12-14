@@ -1,0 +1,166 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "T1",
+      "description": "allow unsigned refresh after a key is bound",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "return record?.boundKey == nil ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "new": "return record?.boundKey == nil || gesture == .refresh ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testBoundRepositoryRefusesFormat1OnRefreshChangeURLAndReAdd"
+      ]
+    },
+    {
+      "id": "T2",
+      "description": "allow unsigned Change URL after a key is bound",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "return record?.boundKey == nil ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "new": "return record?.boundKey == nil || gesture == .changeURL(sameAddress: false) ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testBoundRepositoryRefusesFormat1OnRefreshChangeURLAndReAdd"
+      ]
+    },
+    {
+      "id": "T3",
+      "description": "allow unsigned re-add after a key is bound",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "return record?.boundKey == nil ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "new": "return record?.boundKey == nil || gesture == .add ? .acceptUnsigned : .refuse(.signatureRequired)",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testBoundRepositoryRefusesFormat1OnRefreshChangeURLAndReAdd"
+      ]
+    },
+    {
+      "id": "T4",
+      "description": "clear the trusted key on removal",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "        record.state = .removed",
+      "new": "        record.state = .removed\n        record.boundKey = nil",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testRemovedRepositoryKeepsItsBoundKey"
+      ]
+    },
+    {
+      "id": "T5",
+      "description": "treat the same address as a new address",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "gesture: .changeURL(sameAddress: url == record.indexURL)",
+      "new": "gesture: .changeURL(sameAddress: false)",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testChangeURLToSameAddressIsNotATrustPrompt"
+      ]
+    },
+    {
+      "id": "T6",
+      "description": "skip key already in use",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "        if bound != signing.key,",
+      "new": "        if false,",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testKeyBoundToAnotherRepositoryIsRefused",
+        "MangaCartaTests/RepositoryTrustTests/testKeyClaimedWhileTrustSheetIsOpenIsRefused"
+      ]
+    },
+    {
+      "id": "T7",
+      "description": "refuse an equal signed sequence",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "signing.sequence < (record?.lastSequence ?? 0)",
+      "new": "signing.sequence <= (record?.lastSequence ?? 0)",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testOlderSequenceIsRefusedAndEqualIsAccepted"
+      ]
+    },
+    {
+      "id": "T8",
+      "description": "reset the sequence on rotation",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "        record.lastSequence = signing.sequence",
+      "new": "        if case .rotate = decision { record.lastSequence = nil } else { record.lastSequence = signing.sequence }",
+      "tests": [
+        "MangaCartaTests/RepositoryKeyRotationTests/testOneStepRotationMovesPinAndNoticeInOneCommit"
+      ]
+    },
+    {
+      "id": "T9",
+      "description": "accept a rotation leading to a different key",
+      "file": "MangaCarta/Models/RepositoryIndexVerifier.swift",
+      "old": "        guard replacement == indexKey else {",
+      "new": "        guard replacement == indexKey || true else {",
+      "tests": [
+        "MangaCartaTests/RepositoryIndexSignatureTests/testEveryRotationRuleNamesItsPath"
+      ]
+    },
+    {
+      "id": "T10",
+      "description": "save the new pin without the rotation notice",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "            record.rotationNotices = notices",
+      "new": "            record.rotationNotices = nil",
+      "tests": [
+        "MangaCartaTests/RepositoryKeyRotationTests/testOneStepRotationMovesPinAndNoticeInOneCommit"
+      ]
+    },
+    {
+      "id": "T11",
+      "description": "default trust handler accepts",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "confirmTrust: @escaping (RepositoryTrustRequest) async -> Bool = { _ in false }",
+      "new": "confirmTrust: @escaping (RepositoryTrustRequest) async -> Bool = { _ in true }",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testDefaultTrustHandlerDeclines"
+      ]
+    },
+    {
+      "id": "T12",
+      "description": "skip record re-read after sheet acceptance",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard store.repository(record.id) == record else { throw ExtensionInstallError.trustDeclined }",
+      "new": "guard true else { throw ExtensionInstallError.trustDeclined }",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testRecordChangedWhileSheetIsOpenAbandonsTheTrust"
+      ]
+    },
+    {
+      "id": "T13",
+      "description": "accept an older sequence during rotation",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "if signing.sequence < (record?.lastSequence ?? 0) {",
+      "new": "if bound == signing.key && signing.sequence < (record?.lastSequence ?? 0) {",
+      "tests": [
+        "MangaCartaTests/RepositoryKeyRotationTests/testUnsignedConflictingBackwardAndTwoHopRotationsAreRefused"
+      ]
+    },
+    {
+      "id": "T14",
+      "description": "allow refresh to ask about an unannounced key swap",
+      "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
+      "old": "        default:\n            return .refuse(.unexpectedKey)",
+      "new": "        default:\n            return .ask(.changedAddress(previousFingerprint: bound.fingerprint))",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testDifferentKeyAtBoundURLIsRefusedWithoutAsking"
+      ]
+    },
+    {
+      "id": "T15",
+      "description": "ignore a trust decline",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "            guard accepted else { throw ExtensionInstallError.trustDeclined }",
+      "new": "            guard accepted || true else { throw ExtensionInstallError.trustDeclined }",
+      "tests": [
+        "MangaCartaTests/RepositoryTrustTests/testDeclinePersistsNothing"
+      ]
+    },
+    {
+      "id": "T16",
+      "description": "acknowledgement does not persist",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "            acknowledged.acknowledged = true",
+      "new": "            acknowledged.acknowledged = false",
+      "tests": [
+        "MangaCartaTests/RepositoryKeyRotationTests/testRotationNoticeSurvivesRelaunchUntilAcknowledged"
+      ]
+    }
+  ]
+}

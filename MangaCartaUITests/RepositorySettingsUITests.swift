@@ -3,6 +3,38 @@ import XCTest
 final class RepositorySettingsUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
+    func testSignedRepositoryTrustSheetAtLargestTextSize() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-signed",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let field = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("https://fixture.invalid/index.json")
+        app.buttons["repositorySettings.add"].tap()
+        let fingerprint = app.staticTexts["repositoryTrust.fingerprint"]
+        XCTAssertTrue(fingerprint.waitForExistence(timeout: 5))
+        XCTAssertTrue(fingerprint.label.contains("24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"))
+        let copy = app.buttons["repositoryTrust.copy"]
+        for _ in 0..<8 where !copy.isHittable { app.swipeUp() }
+        XCTAssertTrue(copy.isHittable)
+        XCTAssertGreaterThanOrEqual(copy.frame.height, 44)
+        copy.tap()
+        let accept = app.buttons["repositoryTrust.accept"]
+        for _ in 0..<8 where !accept.isHittable { app.swipeUp() }
+        XCTAssertTrue(accept.isHittable)
+        XCTAssertGreaterThanOrEqual(accept.frame.height, 44)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Repository trust at largest text size"
+        shot.lifetime = .keepAlways
+        add(shot)
+        accept.tap()
+        XCTAssertTrue(fingerprint.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["repositorySettings.install.fixture"].waitForExistence(timeout: 5))
+    }
+
     func testInvalidRepositoryURLIsExplainedWithoutNetworkAccess() {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
