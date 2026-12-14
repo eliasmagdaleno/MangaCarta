@@ -33,5 +33,35 @@ import Testing
         #expect(registry.source(id: record.sourceID) == nil)
         #expect(try await credentials.load(serverID: record.id) == nil)
         #expect(try await ServerStore(directory: directory).knownServerIDs() == [record.id])
+        let relaunched = SourceRegistry(sources: [LocalSource()], defaults: defaults.defaults)
+        let restored = ServerSourceRegistrar(store: ServerStore(directory: directory), credentials: credentials,
+            registry: relaunched) { _ in throw ServerError.unreachable }
+        try await restored.sync()
+        relaunched.setInstalledSources([])
+        relaunched.setKnownSourceIDs([])
+        let removed = ServerTestFeed.manga(ServerTestFeed.source(transport: ServerFixtureTransport([:])))
+        let listing = Manga(id: removed.id, sourceId: record.sourceID, title: "Saved", description: "",
+                            status: "unknown", year: nil, coverURL: nil, malId: nil)
+        #expect(relaunched.source(for: listing) == nil)
+        #expect(!relaunched.permitsExternalMatching(sourceID: record.sourceID))
+    }
+
+    @Test func failedDiscoveryRetainsUnavailableRecord() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = TestDefaults("failed-server-discovery"); defer { suite.remove() }
+        let store = ServerStore(directory: directory)
+        let record = ServerRecord(name: "Unreachable", catalogURL: URL(string: "https://offline.local/opds")!)
+        try await store.upsert(record)
+        let credentials = ServerCredentialStore(dataStore: ServerTestSecrets(),
+            markerStore: MALInMemoryInstallationMarkerStore(marker: "installed"))
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        let registrar = ServerSourceRegistrar(store: store, credentials: credentials, registry: registry) { _ in
+            throw ServerError.unreachable
+        }
+        await #expect(throws: ServerError.unreachable) { try await registrar.sync() }
+        #expect(try await store.records() == [record])
+        #expect(registry.source(id: record.sourceID) == nil)
+        #expect(!registry.permitsExternalMatching(sourceID: record.sourceID))
     }
 }

@@ -96,6 +96,23 @@ extension ServerSourceTests {
         let chapters = try await source(["/series": first, "/second": second]).chapters(mangaId: mangaID)
         #expect(chapters.map(\.number) == ["1", "1.2", "1.1"])
         #expect(Set(chapters.map(\.id)).count == 3)
+
+        let recordedFirst = try OPDSFixture.feed("suwayomi/series-page-1.xml")
+        let recordedSecond = try OPDSFixture.feed("suwayomi/series-page-2.xml")
+        let next = try #require(recordedFirst.link(rel: "next")?.href)
+        var replies = ["/series": try OPDSFixture.data("suwayomi/series-page-1.xml"),
+                       next: try OPDSFixture.data("suwayomi/series-page-2.xml")]
+        // Only one book-detail recording exists. Supply synthetic per-book streams at
+        // the twelve recorded detail routes without changing either captured listing.
+        for (index, entry) in (recordedFirst.entries + recordedSecond.entries).enumerated() {
+            let href = try #require(entry.detailHref)
+            let path = try #require(URL(string: href)?.path)
+            replies[path] = feed(book(index + 1))
+        }
+        let recorded = try await source(replies).chapters(mangaId: mangaID)
+        #expect(recorded.count == 12)
+        #expect(Set(recorded.map(\.id)).count == 12)
+        #expect(recorded.map(\.number) == (1...12).reversed().map(String.init))
     }
 
     @Test func chapterPaginationStopsAtFiftyAndReportsIncomplete() async throws {
@@ -155,5 +172,50 @@ extension ServerSourceTests {
         let visible = ServerSource(record: base.record, catalog: base.catalog, transport: base.transport,
             redactedHref: base.redactedHref, contentPolicy: policy, showAdultContent: { true })
         #expect(try await visible.newTitles(limit: 1, offset: 0).count == 1)
+    }
+
+    @Test func listingPagesFollowNextWithoutWholeLibraryFetch() async throws {
+        func entry(_ title: String, id: Int) -> String {
+            "<entry><title>\(title)</title><link rel=\"subsection\" href=\"/series/\(id)\"/></entry>"
+        }
+        let first = feed(entry("Adult", id: 1) + entry("Visible", id: 2), next: "/page?cursor=zero-based-server-value")
+        let second = feed(entry("Third", id: 3))
+        let transport = ServerFixtureTransport(["/new": first, "/page?cursor=zero-based-server-value": second])
+        let base = source(latest: URL(string: "https://server.local/new")!)
+        let policy = ServerContentPolicy(isNSFW: false, declaresAdultTitles: true, rating: {
+            $0.title == "Adult" ? "pornographic" : nil
+        })
+        let adapter = ServerSource(record: base.record, catalog: base.catalog, transport: transport,
+            redactedHref: base.redactedHref, contentPolicy: policy, showAdultContent: { false })
+        #expect(try await adapter.newTitles(limit: 1, offset: 0).isEmpty)
+        #expect(await transport.requests.count == 1)
+        #expect(try await adapter.newTitles(limit: 1, offset: 1).map(\.title) == ["Visible"])
+        let beforeNext = await transport.requests.count
+        #expect(try await adapter.newTitles(limit: 1, offset: 2).map(\.title) == ["Third"])
+        #expect(await transport.requests.count == beforeNext + 1)
+        #expect(await transport.requests.last?.query == "cursor=zero-based-server-value")
+        await #expect(throws: ServerError.incomplete) { try await adapter.newTitles(limit: 1, offset: 10) }
+    }
+
+    @Test func cancellationBetweenChapterPagesStopsFurtherRequests() async throws {
+        let base = source()
+        let transport = CancellingServerTransport(first: feed(book(1), next: "/next"))
+        let adapter = ServerSource(record: base.record, catalog: base.catalog, transport: transport,
+            redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly)
+        let raw = mangaID
+        let task = Task { try await adapter.chapters(mangaId: raw) }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(await transport.requests == 1)
+    }
+}
+
+private actor CancellingServerTransport: ServerTransport {
+    let first: Data
+    private(set) var requests = 0
+    init(first: Data) { self.first = first }
+    func get(_ url: URL) throws -> Data {
+        requests += 1
+        withUnsafeCurrentTask { $0?.cancel() }
+        return first
     }
 }
