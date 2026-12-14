@@ -223,6 +223,23 @@ final class RepositoryTrustTests: XCTestCase {
         XCTAssertEqual(harness.store.repositories.count, 1)
     }
 
+    func testReconnectingAnOldIdentityCannotDuplicateAnActiveKey() async throws {
+        let harness = try TrustHarness()
+        defer { harness.clean() }
+        harness.offer(try Self.signed())
+        harness.offer(try Self.signed(), at: harness.otherURL)
+        let installer = harness.installer()
+        let original = try await installer.addRepository(at: Fixture.indexURL)
+        try installer.removeRepository(original.id)
+        let replacement = try await installer.addRepository(at: Fixture.indexURL, reconnectRemoved: false)
+        _ = try await installer.changeRepositoryURL(replacement.id, to: harness.otherURL)
+        await harness.expect(.trust(.keyInUse(repositoryID: replacement.id, url: harness.otherURL))) {
+            _ = try await installer.addRepository(at: Fixture.indexURL)
+        }
+        XCTAssertEqual(harness.store.repository(original.id)?.state, .removed)
+        XCTAssertEqual(harness.store.repositories.filter { $0.state == .active }.count, 1)
+    }
+
     func testOlderSequenceIsRefusedAndEqualIsAccepted() async throws {
         let harness = try TrustHarness()
         defer { harness.clean() }

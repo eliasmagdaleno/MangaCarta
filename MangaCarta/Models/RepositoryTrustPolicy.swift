@@ -37,8 +37,7 @@ enum RepositoryTrustPolicy {
             return record?.boundKey == nil ? .acceptUnsigned : .refuse(.signatureRequired)
         }
         let bound = record?.boundKey.flatMap(RepositoryPublicKey.init(encoded:))
-        if bound != signing.key,
-           let other = repositories.first(where: {
+        if let other = repositories.first(where: {
                $0.state == .active && $0.id != record?.id && $0.boundKey == signing.key.encoded
            }) {
             return .refuse(.keyInUse(repositoryID: other.id, url: other.indexURL))

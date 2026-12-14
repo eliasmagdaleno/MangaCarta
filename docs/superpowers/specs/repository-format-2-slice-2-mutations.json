@@ -55,11 +55,12 @@
       "id": "T6",
       "description": "skip key already in use",
       "file": "MangaCarta/Models/RepositoryTrustPolicy.swift",
-      "old": "        if bound != signing.key,",
-      "new": "        if false,",
+      "old": "$0.state == .active && $0.id != record?.id && $0.boundKey == signing.key.encoded",
+      "new": "$0.state == .active && false",
       "tests": [
         "MangaCartaTests/RepositoryTrustTests/testKeyBoundToAnotherRepositoryIsRefused",
-        "MangaCartaTests/RepositoryTrustTests/testKeyClaimedWhileTrustSheetIsOpenIsRefused"
+        "MangaCartaTests/RepositoryTrustTests/testKeyClaimedWhileTrustSheetIsOpenIsRefused",
+        "MangaCartaTests/RepositoryTrustTests/testReconnectingAnOldIdentityCannotDuplicateAnActiveKey"
       ]
     },
     {
