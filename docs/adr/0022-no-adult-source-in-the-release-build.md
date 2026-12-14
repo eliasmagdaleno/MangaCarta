@@ -382,3 +382,14 @@ are recorded here so they do not live only in a handoff:
    further pages until one passes the filter has no upper bound against a Source whose catalogue
    is mostly adult. The limit is pinned by `testAFullyFilteredPageEndsTheFeed_acceptedByADR0022A6`,
    so a change to it has to be deliberate.
+
+## Amendment 8 — the adult-content switch applies to the reader's own server (2026-12-14)
+
+Owner's decision, 2026-12-14. **"Show adult content" filters adult titles from a reader's own
+server too**, including titles a Suwayomi server proxies from other sites. Amendment 6's rules
+apply to server Sources as well; owning the server is no exemption. This supersedes the
+outside-the-gate premise in ADR-0029 decision 5 and the Komga design's §3.3 and §10 decision 5.
+
+The design and slice 1 plan define no mechanism for knowing that a server title is adult: the
+design's §3.3 specifies `contentRating: nil` and both adult flags as `false`. This amendment sets
+the rule; slice 2 must specify how server titles are classified and how the existing gate applies.

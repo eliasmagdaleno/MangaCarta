@@ -9,6 +9,13 @@ questions at the end. For current implementation state, see `CLAUDE.md` and the 
 
 ## Purpose and ownership
 
+**2026-12-14 note:** [ADR-0029 Amendment 1](../../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14)
+supersedes §10 decision 9's listing wording and server-or-recording choice, and settles search
+presentation left open in §3.3 and assumed in §3.8.
+[ADR-0022 Amendment 8](../../adr/0022-no-adult-source-in-the-release-build.md#amendment-8--the-adult-content-switch-applies-to-the-readers-own-server-2026-12-14)
+supersedes the adult-gate exemption in §3.3 and §10 decision 5; §3.3's unrated-title mapping needs
+the slice 2 classification mechanism that amendment leaves open. The original design remains below.
+
 The local import design names a home-server client as "the next 'legitimate purpose', fitting the
 same Source-shaped seam" (`docs/superpowers/specs/2026-09-22-local-import-design.md:318`; also its
 non-goals at :22 and :11, where it notes Paperback is on the store as a Komga client). ADR-0025's
