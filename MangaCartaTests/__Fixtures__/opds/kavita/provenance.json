@@ -1,0 +1,40 @@
+{
+  "server": "Kavita v0.9.1.4",
+  "artifact": "https://github.com/Kareadita/Kavita/releases/download/v0.9.1.4/kavita-osx-arm64.tar.gz",
+  "artifactSHA256": "cde8ca6f3d331d35bd7fb828a2bda39a5e361913ab3f1913c73361b644ac386e",
+  "captureMethod": "curl GET over loopback; the throwaway account's key is in the path; library of original generated CBZ files",
+  "responses": [
+    {
+      "file": "root.xml",
+      "url": "http://127.0.0.1:5099/api/opds/TESTKEY0000",
+      "capturedAtUTC": "2026-12-09T20:17:56.222001+00:00",
+      "sha256": "54a10a05f4b74b1613e849da54d254782ca9769f5a31186e8e576836529022f3",
+      "bytes": 2937,
+      "transform": "catalog key replaced by TESTKEY0000 (10 places)"
+    },
+    {
+      "file": "library.xml",
+      "url": "http://127.0.0.1:5099/api/opds/TESTKEY0000/libraries/1",
+      "capturedAtUTC": "2026-12-09T20:17:56.437742+00:00",
+      "sha256": "3299ea96b82a3fed261ec8ef818c391c0b0f029bf944131b54aa249f595e2dd8",
+      "bytes": 2528,
+      "transform": "catalog key replaced by TESTKEY0000 (10 places)"
+    },
+    {
+      "file": "series.xml",
+      "url": "http://127.0.0.1:5099/api/opds/TESTKEY0000/series/1",
+      "capturedAtUTC": "2026-12-09T20:17:56.705948+00:00",
+      "sha256": "a12ac401af3e04a9691b3f31d7420c9f089e07350131382948ab36ee1038ac1a",
+      "bytes": 4997,
+      "transform": "catalog key replaced by TESTKEY0000 (17 places)"
+    },
+    {
+      "file": "opensearch.xml",
+      "url": "http://127.0.0.1:5099/api/opds/TESTKEY0000/search",
+      "capturedAtUTC": "2026-12-09T20:17:56.906732+00:00",
+      "sha256": "5d8bdb69495d17920fe5428b94e0c53790330059e999f35c9f0c0481cdfb60bf",
+      "bytes": 624,
+      "transform": "catalog key replaced by TESTKEY0000 (1 places)"
+    }
+  ]
+}

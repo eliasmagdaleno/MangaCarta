@@ -1,0 +1,56 @@
+{
+  "server": "Komga 1.30.3",
+  "artifact": "https://github.com/gotson/komga/releases/download/1.30.3/komga-1.30.3.jar",
+  "artifactSHA256": "d24bd97ef38fa3ce12d1afac321433a496c462bce28964f33346df366b578c69",
+  "captureMethod": "curl GET over loopback with Basic auth to a throwaway account; library of original generated CBZ files and one original EPUB",
+  "responses": [
+    {
+      "file": "root.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/catalog",
+      "capturedAtUTC": "2026-12-09T20:15:02.937290+00:00",
+      "sha256": "0237918758639db1d4226ed20b1104a9f26f9a9dbafe91fac0eb07f310062242",
+      "bytes": 3335,
+      "transform": "none"
+    },
+    {
+      "file": "latest-series-page-1.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/series/latest",
+      "capturedAtUTC": "2026-12-09T20:15:03.106485+00:00",
+      "sha256": "a2cad39e40e34b18f6e560fa9272a0e93fd0ea2cfd0ec0131a9489c0d755d81a",
+      "bytes": 6039,
+      "transform": "none"
+    },
+    {
+      "file": "latest-series-page-2.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/series/latest?page=1",
+      "capturedAtUTC": "2026-12-09T20:15:03.303480+00:00",
+      "sha256": "8cfbf8e8b4332e1542ba14da326caa85ef52093cd12bcab2e9eaab3c23c35b45",
+      "bytes": 1188,
+      "transform": "none"
+    },
+    {
+      "file": "series.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/series/0SFW2MTKPSV2P",
+      "capturedAtUTC": "2026-12-09T20:15:03.488068+00:00",
+      "sha256": "1db92e44eb94298fc46be7f6d8aa1db2aa4eda8e0fce0c58896f1857c5d4d56e",
+      "bytes": 2848,
+      "transform": "none"
+    },
+    {
+      "file": "opensearch.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/search",
+      "capturedAtUTC": "2026-12-09T20:15:03.634191+00:00",
+      "sha256": "61e980cc263d50b5ddc9556944cb3f7609a12899379e028c772ba9df93f75d0d",
+      "bytes": 383,
+      "transform": "none"
+    },
+    {
+      "file": "search-result.xml",
+      "url": "http://127.0.0.1:25600/opds/v1.2/series?search=lantern",
+      "capturedAtUTC": "2026-12-09T20:15:03.932798+00:00",
+      "sha256": "0f868178f28146128cf424b946ca6a0af17fe84656b52f48a680af77fd72d0ed",
+      "bytes": 787,
+      "transform": "none"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Text the XML parser delivers in pieces: CJK, an entity, and CDATA followed by plain text. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>漫画 &amp; コミック</title>
+  <entry>
+    <title>第1巻 &#8212; はじまり &lt;特別版&gt;</title>
+    <summary>前半<![CDATA[ <b>太字</b> & ]]>後半</summary>
+  </entry>
+</feed>

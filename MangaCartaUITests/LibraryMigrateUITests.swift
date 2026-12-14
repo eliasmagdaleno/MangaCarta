@@ -166,8 +166,10 @@ final class LibraryMigrateUITests: XCTestCase {
     }
 
     private func openSameEntryDetail(_ app: XCUIApplication) {
-        let close = app.buttons["Done"]
-        if close.exists { close.tap() }
+        // Callers have already closed the sheet. Its button stays in the hierarchy while it
+        // animates away, so wait for it to go; tapping it again here raced the animation.
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 10))
         let card = app.staticTexts["Same Entry Title"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         card.tap()

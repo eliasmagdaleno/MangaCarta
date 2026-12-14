@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "name": "MangaGoku fixture",
+  "bundles": [
+    {
+      "id": "mangagoku",
+      "version": 1,
+      "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangagoku/engine.js",
+      "scriptSHA256": "178d173c0f129e1001c4492f964ba3748d0fd1d1919a2c0ca0fc60c0aa748f2c",
+      "sources": [
+        {
+          "localId": "mangagoku",
+          "name": "MangaGoku",
+          "engine": "mangaGoku",
+          "adult": "mixed",
+          "capabilities": {
+            "search": true,
+            "popular": true,
+            "newTitles": true,
+            "detail": true,
+            "chapters": true,
+            "pages": true,
+            "webURL": true
+          },
+          "languages": {
+            "mode": "fixed",
+            "values": [
+              "en"
+            ]
+          },
+          "network": {
+            "httpOrigins": [
+              "https://www.mangagoku.com"
+            ],
+            "browserOrigins": [
+              "https://www.mangagoku.com"
+            ],
+            "assetOrigins": [
+              "https://img-r1.2xstorage.com",
+              "https://img-r2.2xstorage.com",
+              "https://imgs-2.2xstorage.com",
+              "https://storage.waitst.com",
+              "https://storage4.waitst.com"
+            ],
+            "imageReferer": {
+              "origin": "https://www.mangagoku.com",
+              "destinations": [
+                "https://img-r1.2xstorage.com",
+                "https://img-r2.2xstorage.com",
+                "https://imgs-2.2xstorage.com",
+                "https://storage.waitst.com",
+                "https://storage4.waitst.com"
+              ],
+              "covers": true
+            }
+          },
+          "presentation": {
+            "feeds": {
+              "popular": {
+                "eyebrow": "Hot Manga"
+              },
+              "newTitles": {
+                "eyebrow": "New manga"
+              }
+            }
+          },
+          "hostAPI": {
+            "minimum": "1.7",
+            "maximumExclusive": "2.0"
+          },
+          "configuration": {
+            "baseURL": "https://www.mangagoku.com",
+            "assetOrigins": [
+              "https://img-r1.2xstorage.com",
+              "https://img-r2.2xstorage.com",
+              "https://imgs-2.2xstorage.com",
+              "https://storage.waitst.com",
+              "https://storage4.waitst.com"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
