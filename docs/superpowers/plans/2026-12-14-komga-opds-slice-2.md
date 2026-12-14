@@ -2,12 +2,18 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Date:** 2026-12-14  
-**Status:** Plan for review; field mappings and the other owner questions below are not decisions. The owner confirmed on 2026-12-14 that unrated server titles remain visible and only clearly adult-marked titles filter.  
-**Goal:** Build the stored, authenticated server Source behind injected test registration, proving design AC 5–8, 10–12 and 14–16.  
-**Architecture:** A compiled `ServerSource` consumes slice 1's pure OPDS values and opaque ids through a same-origin transport. Separate server and installed registry segments preserve identity; explicit search and external-matching capabilities describe what callers may do. Classification plugs into the existing discovery gate only after the owner chooses its field/value evidence; unrated server titles remain visible.  
-**Tech Stack:** Foundation, Security/Keychain, URLSession, Swift Testing; no third-party dependencies.  
-**Spec:** [Komga / OPDS design](../specs/2026-11-09-komga-opds-source-design.md), whole document including its 2026-12-14 note. Read alongside [slice 1's plan](2026-12-08-komga-opds.md), [ADR-0029 Amendment 1](../../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14), [ADR-0022 Amendments 6–8](../../adr/0022-no-adult-source-in-the-release-build.md#amendment-6--a-mixed-source-is-visible-the-gate-hides-adult-titles-not-the-source), and [the glossary](../../glossary.md). ADRs supersede the design's original adult exemption and search presentation.  
+**Date:** 2026-12-14
+
+**Status:** Plan for review; field mappings and the other owner questions below are not decisions. The owner confirmed on 2026-12-14 that unrated server titles remain visible and only clearly adult-marked titles filter.
+
+**Goal:** Build the stored, authenticated server Source behind injected test registration, proving design AC 5–8, 10–12 and 14–16.
+
+**Architecture:** A compiled `ServerSource` consumes slice 1's pure OPDS values and opaque ids through a same-origin transport. Separate server and installed registry segments preserve identity; explicit search and external-matching capabilities describe what callers may do. Classification plugs into the existing discovery gate only after the owner chooses its field/value evidence; unrated server titles remain visible.
+
+**Tech Stack:** Foundation, Security/Keychain, URLSession, Swift Testing; no third-party dependencies.
+
+**Spec:** [Komga / OPDS design](../specs/2026-11-09-komga-opds-source-design.md), whole document including its 2026-12-14 note. Read alongside [slice 1's plan](2026-12-08-komga-opds.md), [ADR-0029 Amendment 1](../../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14), [ADR-0022 Amendments 6–8](../../adr/0022-no-adult-source-in-the-release-build.md#amendment-6--a-mixed-source-is-visible-the-gate-hides-adult-titles-not-the-source), and [the glossary](../../glossary.md). ADRs supersede the design's original adult exemption and search presentation.
+
 **Evidence baseline:** `origin/main` at `885d98b`, after parser/id PR #488. File names and member names below were checked at this baseline; historical line numbers in the design are not current.
 
 ## Global constraints
