@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A catalog root with no search link: the server cannot be searched. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:synthetic:root</id>
+  <title>No search here</title>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/opds/root"/>
+  <entry>
+    <title>All series</title>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/opds/series"/>
+  </entry>
+</feed>

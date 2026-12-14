@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Page 1 of a broken server: its next link points at page 2, which points back here. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Loop page 1</title>
+  <link rel="next" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/opds/loop?page=2"/>
+  <entry>
+    <title>Book 1</title>
+  </entry>
+</feed>
