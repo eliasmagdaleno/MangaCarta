@@ -4,6 +4,27 @@ import Testing
 
 @MainActor @Suite("SourceRegistryTests")
 struct SourceRegistryTests {
+    @Test func serverSourcesSurviveInstalledSourceChanges() {
+        let suite = TestDefaults("server-segment"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        registry.setKnownServerSourceIDs(["server:a", "server:b"])
+        registry.setServerSources([StubSource(id: "server:a"), StubSource(id: "server:b")])
+        registry.activeSourceID = "server:b"
+        registry.setInstalledSources([StubSource(id: "installed")])
+        registry.setKnownSourceIDs(["installed"])
+        registry.setInstalledSources([])
+        #expect(registry.sources.map(\.id) == ["local", "server:a", "server:b"])
+        #expect(registry.active?.id == "server:b")
+        registry.setServerSources([StubSource(id: "server:a")])
+        let removed = Manga(id: "listing", sourceId: "server:b", title: "Private", description: "",
+                            status: "unknown", year: nil, coverURL: nil, malId: nil)
+        #expect(registry.source(for: removed) == nil)
+        registry.setKnownSourceIDs([])
+        #expect(registry.source(for: removed) == nil)
+        registry.setServerSources([StubSource(id: "server:a"), StubSource(id: "server:b")])
+        #expect(registry.active?.id == "server:b")
+    }
+
     @Test func activeChoicePersistsThroughTheInjectedSuite() {
         let suite = TestDefaults("SourceRegistryTests")
         defer { suite.remove() }

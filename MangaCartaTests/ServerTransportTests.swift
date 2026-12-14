@@ -36,7 +36,8 @@ import Testing
         let key = "a/b&+?#%"
         let request = try ServerRequestPolicy.authorizedRequest(for: url, record: record,
             credential: ServerCredential(password: nil, pathKey: key))
-        let components = try #require(URLComponents(url: try #require(request.url), resolvingAgainstBaseURL: true))
+        let destination = try #require(request.url)
+        let components = try #require(URLComponents(url: destination, resolvingAgainstBaseURL: true))
         #expect(components.queryItems?.first?.value == key)
         #expect(components.percentEncodedPath.contains("a%2Fb%26%2B%3F%23%25"))
         #expect(!url.absoluteString.contains("a%2F"))

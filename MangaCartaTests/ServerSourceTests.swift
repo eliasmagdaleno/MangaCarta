@@ -55,3 +55,82 @@ import Testing
         #expect(result.skippedBooks == 1)
     }
 }
+
+
+extension ServerSourceTests {
+    private func feed(_ entries: String, next: String? = nil) -> Data {
+        let link = next.map { "<link rel=\"next\" href=\"\($0)\"/>" } ?? ""
+        return Data("<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:pse=\"http://vaemendis.net/opds-pse/ns\"><title>Series</title>\(link)\(entries)</feed>".utf8)
+    }
+    private func book(_ id: Int, title: String? = nil) -> String {
+        "<entry><title>\(title ?? "Chapter \(id)")</title><link rel=\"http://vaemendis.net/opds-pse/stream\" href=\"/pages/\(id)/{pageNumber}\" pse:count=\"2\"/></entry>"
+    }
+    private var mangaID: String { "11111111-1111-1111-1111-111111111111|/series" }
+
+    @Test func chaptersPaginateAndNumber() async throws {
+        let first = feed(book(1, title: "Saga 2024 Chapter 1") + book(2, title: "Ch. 1"), next: "/second")
+        let second = feed(book(1) + book(3, title: "Ch. 1.1"))
+        let chapters = try await source(["/series": first, "/second": second]).chapters(mangaId: mangaID)
+        #expect(chapters.map(\.number) == ["1", "1.2", "1.1"])
+        #expect(Set(chapters.map(\.id)).count == 3)
+    }
+
+    @Test func chapterPaginationStopsAtFiftyAndReportsIncomplete() async throws {
+        var replies: [String: Data] = [:]
+        for page in 0..<51 { replies[page == 0 ? "/series" : "/p\(page)"] = feed(book(page), next: page < 50 ? "/p\(page + 1)" : nil) }
+        let transport = ServerFixtureTransport(replies)
+        let base = source()
+        let adapter = ServerSource(record: base.record, catalog: base.catalog, transport: transport,
+            redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly)
+        await #expect(throws: ServerError.incomplete) { try await adapter.chapters(mangaId: mangaID) }
+        #expect(await transport.requests.count == 50)
+        await #expect(throws: ServerError.unreachable) {
+            try await source(["/series": feed(book(1), next: "/missing")]).chapters(mangaId: mangaID)
+        }
+        await #expect(throws: ServerError.incomplete) {
+            try await source(["/series": feed(book(1), next: "/series")]).chapters(mangaId: mangaID)
+        }
+    }
+
+    @Test func suwayomiBookDetailsSupplyStreams() async throws {
+        let listed = "<entry><title>Chapter 3</title><link rel=\"subsection\" type=\"application/atom+xml;type=entry\" href=\"/detail\"/></entry>"
+        let chapters = try await source(["/series": feed(listed), "/detail": feed(book(3))]).chapters(mangaId: mangaID)
+        #expect(chapters.count == 1)
+        #expect(chapters.first?.id == "2|/pages/3/{pageNumber}")
+        await #expect(throws: ServerError.incomplete) {
+            try await source(["/series": feed(listed), "/detail": feed(book(3) + book(4))]).chapters(mangaId: mangaID)
+        }
+        await #expect(throws: ServerError.unreachable) { try await source(["/series": feed(listed)]).chapters(mangaId: mangaID) }
+        await #expect(throws: ServerError.noStreamableBooks) {
+            try await source(["/series": feed("<entry><id>/book/1</id><title>EPUB</title></entry>")]).chapters(mangaId: mangaID)
+        }
+    }
+
+    @Test func allConversionPathsStampIdentityAndRedactKeys() async throws {
+        let entry = "<entry><title>Private title</title><link rel=\"subsection\" href=\"/api/opds/TESTKEY0000/series/1\"/><link rel=\"http://opds-spec.org/image/thumbnail\" href=\"/cover?apiKey=TESTKEY0000\"/></entry>"
+        let adapter = source(["/new": feed(entry), "/api/opds/{key}/series/1": feed("")], latest: URL(string: "https://server.local/new")!)
+        let results = try await adapter.newTitles(limit: 1, offset: 0)
+        let manga = try #require(results.first)
+        #expect(manga.sourceId == adapter.id)
+        #expect(!manga.id.contains("TESTKEY0000"))
+        #expect(manga.coverURL?.absoluteString.contains("TESTKEY0000") == false)
+        #expect(manga.coverURL?.query?.contains("apiKey=") == true)
+        let recovered = try await adapter.manga(id: manga.id)
+        #expect(recovered?.sourceId == adapter.id)
+    }
+
+    @Test func adultSwitchFiltersDiscoveryOnly() async throws {
+        let entry = "<entry><title>Adult</title><link rel=\"subsection\" href=\"/series/1\"/></entry>"
+        let base = source(["/new": feed(entry), "/series/1": feed(book(1))], latest: URL(string: "https://server.local/new")!)
+        let policy = ServerContentPolicy(isNSFW: false, declaresAdultTitles: true, rating: { _ in "erotica" })
+        let filtered = ServerSource(record: base.record, catalog: base.catalog, transport: base.transport,
+            redactedHref: base.redactedHref, contentPolicy: policy, showAdultContent: { false })
+        #expect(try await filtered.newTitles(limit: 1, offset: 0).isEmpty)
+        let id = "11111111-1111-1111-1111-111111111111|/series/1"
+        #expect(try await filtered.manga(id: id)?.title == "Series")
+        #expect(try await filtered.chapters(mangaId: id).count == 1)
+        let visible = ServerSource(record: base.record, catalog: base.catalog, transport: base.transport,
+            redactedHref: base.redactedHref, contentPolicy: policy, showAdultContent: { true })
+        #expect(try await visible.newTitles(limit: 1, offset: 0).count == 1)
+    }
+}

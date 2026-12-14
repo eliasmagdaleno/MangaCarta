@@ -128,6 +128,34 @@ final class MetadataUpgradeQueueTests: XCTestCase {
             metadataEligibility: metadataEligibility)
     }
 
+    @MainActor func testMixedWorkEvidenceExcludesPrivateServerTitles() async throws {
+        let privateListing = listing("private", source: "server:private", title: "Private spelling")
+        let publicListing = listing("public", source: "extension", title: "Public spelling")
+        let works = makeStore()
+        let id = works.mint(from: privateListing)
+        _ = works.linkListing(publicListing, to: id)
+        let work = try XCTUnwrap(works.work(id))
+        let evidence = try await MetadataUpgradeQueue.matchingEvidence(for: work, listingParticipates: {
+            $0.sourceId == "extension"
+        }, listing: { key in
+            XCTAssertEqual(key.sourceId, "extension")
+            return publicListing
+        })
+        XCTAssertEqual(evidence?.knownTitles, ["Public spelling"])
+        XCTAssertEqual(evidence?.displayTitle, "Public spelling")
+        XCTAssertEqual(evidence?.listings, [ListingKey(publicListing)])
+    }
+
+    @MainActor func testServerListingNotMatchedExternally() async {
+        let works = makeStore()
+        _ = works.mint(from: listing("server", source: "server:private", title: "Private spelling"))
+        let queue = makeQueue(works: works,
+            resolver: makeResolver(search: { _ in XCTFail("Private title reached provider"); return [] }),
+            listingParticipates: { _ in false })
+        let step = await queue.drainOnce(now: noon)
+        XCTAssertEqual(step, .idle)
+    }
+
     // MARK: - The upgrade path
 
     @MainActor func testLocalOnlyWorkIsNeverEnqueued() async {

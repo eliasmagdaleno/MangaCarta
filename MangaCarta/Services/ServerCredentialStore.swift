@@ -78,8 +78,8 @@ struct ServerKeychainDataStore: ServerCredentialDataStore {
     private let write: Write
 
     init(service: String = Bundle.main.bundleIdentifier ?? "MangaCarta",
-         copy: @escaping Copy = ServerKeychainDataStore.copyItem,
-         write: @escaping Write = ServerKeychainDataStore.writeItem) {
+         copy: @escaping Copy = { try ServerKeychainDataStore.copyItem($0) },
+         write: @escaping Write = { try ServerKeychainDataStore.writeItem($0, $1) }) {
         self.service = service
         self.copy = copy
         self.write = write

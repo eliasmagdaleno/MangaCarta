@@ -28,6 +28,9 @@ final class SourceRegistry: ObservableObject {
     /// The set this registry was constructed with. Installed sources are appended to it
     /// and never displace it.
     private let builtIn: [MangaSource]
+    private var servers: [MangaSource] = []
+    private var installed: [MangaSource] = []
+    private var knownServerSourceIDs: Set<String> = []
 
     private let defaults: UserDefaults
 
@@ -106,7 +109,23 @@ final class SourceRegistry: ObservableObject {
     /// can show. A stored choice is restored only while it can be browsed, by the same rule
     /// as `init` and `active`; otherwise the picker would highlight nothing.
     func setInstalledSources(_ installed: [MangaSource]) {
-        sources = builtIn + installed
+        self.installed = installed
+        recomposeSources()
+    }
+
+    func setServerSources(_ servers: [MangaSource]) {
+        self.servers = servers
+        recomposeSources()
+    }
+
+    func setKnownServerSourceIDs(_ ids: Set<String>) {
+        knownServerSourceIDs = ids
+    }
+
+    private func recomposeSources() {
+        sources = builtIn + servers + installed
+        let retainedChoice = chosenSourceID
+        defer { chosenSourceID = retainedChoice }
         if let chosen = chosenSourceID, chosen != activeSourceID,
            let stored = source(id: chosen), isBrowsableNow(stored) {
             activeSourceID = chosen
@@ -173,7 +192,8 @@ final class SourceRegistry: ObservableObject {
         if source.isNSFW && !show { return false }
         return AdultContentFilter.admits(rating: manga.contentRating,
                                          sourceDeclaresAdultTitles: source.declaresAdultTitles,
-                                         showAdultContent: show)
+                                         showAdultContent: show,
+                                         admitsUnratedTitles: source.admitsUnratedTitlesForDiscovery)
     }
 
     /// The source a given manga came from. Legacy records with an unknown id retain the
@@ -181,7 +201,7 @@ final class SourceRegistry: ObservableObject {
     /// registered return nil so callers cannot ask another Source for their listing.
     func source(for manga: Manga) -> MangaSource? {
         if let source = source(id: manga.sourceId) { return source }
-        let known = knownSourceIDs.contains(manga.sourceId) || Self.retiredSourceIDs.contains(manga.sourceId)
+        let known = knownServerSourceIDs.contains(manga.sourceId) || knownSourceIDs.contains(manga.sourceId) || Self.retiredSourceIDs.contains(manga.sourceId)
         return known ? nil : active
     }
 
