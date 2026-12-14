@@ -16,6 +16,16 @@
 
 **Evidence baseline:** `origin/main` at `885d98b`, after parser/id PR #488. File names and member names below were checked at this baseline; historical line numbers in the design are not current.
 
+## Owner answers (2026-12-14)
+
+The owner approved proceeding with the recommendations after merging #496:
+
+1. Use OPDS evidence only for classification; the recorded feeds remain unrated and visible. Native-API rating adapters are deferred beside slice 6. See [ADR-0022 Amendment 8](../../adr/0022-no-adult-source-in-the-release-build.md#amendment-8--the-adult-content-switch-applies-to-the-readers-own-server-2026-12-14).
+2. Recognize recorded Komga latest-series and Kavita recently-added URL shapes, without localized labels or recursive crawling. No usable feed means no Home rail.
+3. Disable Suwayomi page-load progress writes, including prefetch; see [ADR-0029 Amendment 2](../../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-2--page-loads-do-not-write-progress-2026-12-14).
+4. A PSE `{maxWidth}` template with unknown original dimensions is unsupported at original quality; never guess a width.
+5. Reserve every real chapter number first, then assign duplicates the first unused decimal in feed order: `[1, 1, 1.1]` becomes `[1, 1.2, 1.1]`.
+
 ## Global constraints
 
 - iOS 17.5; no package manager or additional dependency.
