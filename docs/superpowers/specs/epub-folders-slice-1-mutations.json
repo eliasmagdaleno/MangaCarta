@@ -19,7 +19,8 @@
       "new": "        parser.shouldResolveExternalEntities = true\n        parser.externalEntityResolvingPolicy = .always\n        parser.delegate = delegate\n        let parsed = parser.parse()\n        if let error = delegate.error { throw error }\n        guard parsed else { throw UntrustedXMLError.malformed }\n    }\n\n    private final class Delegate: NSObject, XMLParserDelegate {\n        let limits: Limits\n        let start: (XMLElementStart) throws -> Void\n        let text: (String) -> Void\n        let end: (String) -> Void\n        var depth = 0\n        var elements = 0\n        var error: Error?\n\n        init(limits: Limits, start: @escaping (XMLElementStart) throws -> Void,\n             text: @escaping (String) -> Void, end: @escaping (String) -> Void) {\n            self.limits = limits; self.start = start; self.text = text; self.end = end\n        }\n        func fail(_ error: Error, parser: XMLParser) {\n            if self.error == nil { self.error = error }\n            parser.abortParsing()\n        }\n        func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {\n            fail(UntrustedXMLError.forbiddenEntity, parser: parser)\n        }\n        func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? { systemID.flatMap(URL.init(string:)).flatMap { try? Data(contentsOf: $0) } }\n",
       "tests": [
         "MangaCartaTests/UntrustedXMLTests"
-      ]
+      ],
+      "equivalent": "On the required iOS 26.5 target, XMLParser did not resolve the local external general entity even when both external-resolution settings were enabled and the resolver returned the referenced file's bytes; externalEntityIsNeverLoaded() still observed no marker."
     },
     {
       "id": "E03",
