@@ -1,7 +1,8 @@
 # Repository format 2 — signed indexes and automatic Source updates
 
 **Date:** 2026-11-09  
-**Status:** Accepted — owner sign-off 2026-11-10.  
+**Status:** Accepted — owner sign-off 2026-11-10. Amended 2026-12-09 (see the end); the amendment
+wins where it differs from the text above it.  
 **Slug:** `repository-format-2`
 
 ## Goal
@@ -446,3 +447,59 @@ Each slice can merge independently behind the existing format-1 behavior, with a
    secret until the new key has been served successfully for at least one normal background
    refresh interval plus seven days, then revoke it; the app itself accepts the old key only for
    the single signed transition.
+
+## Amendment — 2026-12-09
+
+The [implementation plan](../plans/2026-12-09-repository-format-2.md) put three questions to the
+owner, who answered "yes to all three" on 2026-12-09.
+[ADR-0003 Amendment 17](../../adr/0003-extension-substrate.md#amendment-17--signed-automatic-source-updates-recording-decisions-of-2026-11-09-and-2026-12-09)
+records the decisions and why. It is the ADR amendment this document calls "Amendment 11"; that
+number was used before this work started. This section says what the answers change here.
+
+### A1. `sequence` — a new required root key (changes sections 1 and 2)
+
+Format 2 has one more required root key, next to `publicKey`:
+
+```json
+"sequence": 12
+```
+
+- It is an integer from 1 to 9007199254740991, the same range as a bundle version. Anything else
+  rejects the index.
+- The maintainer raises it every time a changed index is published. It is inside the signed bytes.
+- The app stores the last accepted `sequence` per repository. It refuses a lower one under the same
+  key or after a signed rotation, and keeps the last good listing. An equal one is accepted,
+  because fetching the same index again is normal.
+- A key the reader accepts through the trust sheet starts a new sequence.
+
+`sequence` orders whole indexes. A bundle's own `version` still decides whether a Source update is
+offered or applied.
+
+### A2. Format-1 updates and the adult class (changes criterion 2 and section 4)
+
+Criterion 2 says format-1 repositories and their reader-confirmed updates "behave exactly as before".
+There is now **one exception**. When the reader taps Update and the new bundle changes a Source's
+declared adult class, in either direction, the age sheet is shown before anything is saved, for
+format-1 repositories as well as signed ones. Declining keeps the whole old bundle. Everything else
+about format 1 is unchanged, and format 1 never updates automatically.
+
+### A3. Going live (adds to section 7 and the engines repository contract)
+
+The live `index.json` switches to format 2 only once every device the owner supports has a build with
+all four slices. An older build refuses format 2: its installed Sources keep working, but it can no
+longer refresh or install. Until then the engines repository keeps publishing format 1.
+
+### A4. Wire details settled by the plan
+
+The plan's section 3 closes gaps in this document. Three of them are part of the wire contract, so
+they are stated here for the engines repository:
+
+- Each `previousKeys` entry has a fourth required key, `signature`: the old key's 64-byte signature
+  over the section 3 payload, as unpadded base64url. It is not part of that payload. The list holds at
+  most 8 entries, and one bad entry rejects the index.
+- `.sig` is appended to the **path** of the index URL. A query is kept and a fragment is dropped, so
+  `https://h/index.json?ref=main` is signed at `https://h/index.json.sig?ref=main`. An address whose
+  path is empty or ends in `/` cannot be signed. The file is exactly the 86 characters, with no
+  newline.
+- Control characters in a rotation payload that have no short escape are written with **lowercase**
+  hex digits, for example `\u001f`.
