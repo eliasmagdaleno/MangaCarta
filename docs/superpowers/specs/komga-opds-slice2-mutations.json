@@ -13,10 +13,10 @@
     },
     {
       "id": "S2-ST2",
-      "description": "ST2 regression",
+      "description": "Removal erases the retained server identity",
       "file": "MangaCarta/Services/ServerStore.swift",
       "old": "envelope.knownServerIDs.insert(id)",
-      "new": "_ = id",
+      "new": "envelope.knownServerIDs.remove(id)",
       "tests": [
         "MangaCartaTests/ServerStoreTests"
       ]
