@@ -2,6 +2,29 @@ import Foundation
 import Testing
 @testable import MangaCarta
 
+enum ServerTestFeed {
+    static func data(_ numbers: [String], next: String? = nil) -> Data {
+        let nextLink = next.map { "<link rel=\"next\" href=\"\($0)\"/>" } ?? ""
+        let books = numbers.map {
+            "<entry><title>Chapter \($0)</title><link rel=\"http://vaemendis.net/opds-pse/stream\" href=\"/pages/\($0)/{pageNumber}\" pse:count=\"2\"/></entry>"
+        }.joined()
+        return Data("<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:pse=\"http://vaemendis.net/opds-pse/ns\"><title>Series</title>\(nextLink)\(books)</feed>".utf8)
+    }
+
+    static func source(transport: ServerFixtureTransport) -> ServerSource {
+        let record = ServerRecord(name: "Private server", catalogURL: URL(string: "https://private.local/opds")!)
+        return ServerSource(record: record, catalog: ServerCatalog(search: nil, searchBaseURL: nil, newTitlesURL: nil),
+            transport: transport, redactedHref: {
+                try ServerRequestPolicy.redactedHref($0, record: record, pathKey: nil)
+            }, contentPolicy: .opdsEvidenceOnly)
+    }
+
+    static func manga(_ source: ServerSource) -> Manga {
+        Manga(id: "\(source.record.id.uuidString.lowercased())|/series", sourceId: source.id,
+              title: "Private title", description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil)
+    }
+}
+
 @Suite struct ServerSourceTests {
     private func source(_ replies: [String: Data] = [:], search: ServerOpenSearch? = nil,
                         latest: URL? = nil) -> ServerSource {

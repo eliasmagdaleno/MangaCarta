@@ -6,6 +6,7 @@ actor ServerFixtureTransport: ServerTransport {
     var replies: [String: Data]
     private(set) var requests: [URL] = []
     init(_ replies: [String: Data]) { self.replies = replies }
+    func set(_ data: Data?, for path: String) { replies[path] = data }
     func get(_ url: URL) throws -> Data {
         requests.append(url)
         guard let data = replies[url.path + (url.query.map { "?" + $0 } ?? "")] ?? replies[url.path] else {

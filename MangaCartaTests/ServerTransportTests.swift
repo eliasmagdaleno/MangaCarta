@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import MangaCarta
 
-@Suite struct ServerTransportTests {
+@Suite(.serialized) struct ServerTransportTests {
     @Test func basicAndNoneAuth() throws {
         var record = ServerRecord(name: "LAN", catalogURL: URL(string: "https://server.local/opds")!,
                                   authMode: .basic, username: "reader")
@@ -60,4 +60,74 @@ import Testing
             }
         }
     }
+
+    @Test func redirectDelegateRefusesOriginChangesAndBoundsHops() throws {
+        let record = ServerRecord(name: "Home", catalogURL: URL(string: "https://server.local/opds")!,
+                                  authMode: .basic, username: "reader")
+        let delegate = ServerDataLoad(record: record, credential: ServerCredential(password: "secret", pathKey: nil))
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let task = session.dataTask(with: record.catalogURL)
+        let response = HTTPURLResponse(url: record.catalogURL, statusCode: 302, httpVersion: nil, headerFields: nil)!
+        for _ in 0..<5 {
+            delegate.urlSession(session, task: task, willPerformHTTPRedirection: response,
+                newRequest: URLRequest(url: URL(string: "https://server.local:443/next")!)) { request in
+                #expect(request?.value(forHTTPHeaderField: "Authorization") != nil)
+            }
+        }
+        delegate.urlSession(session, task: task, willPerformHTTPRedirection: response,
+            newRequest: URLRequest(url: record.catalogURL)) { #expect($0 == nil) }
+        let other = ServerDataLoad(record: record, credential: nil)
+        other.urlSession(session, task: task, willPerformHTTPRedirection: response,
+            newRequest: URLRequest(url: URL(string: "https://evil.local/next")!)) { #expect($0 == nil) }
+    }
+
+    @Test func errorsAndLimitsAreBounded() async throws {
+        let record = ServerRecord(name: "Home", catalogURL: URL(string: "https://server.local/opds")!)
+        let credentials = ServerCredentialStore(dataStore: ServerTestSecrets(),
+            markerStore: MALInMemoryInstallationMarkerStore(marker: "installed"))
+        let transport = URLSessionServerTransport(record: record, credentials: credentials, configuration: {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [ServerWireProtocol.self]
+            return config
+        })
+        for (status, headers, expected) in [
+            (401, [:], ServerError.unauthorized), (403, [:], .unauthorized),
+            (404, ["WWW-Authenticate": "Basic realm=server"], .unauthorized),
+            (404, [:], .httpStatus(404))
+        ] {
+            ServerWireProtocol.state.set(status: status, headers: headers)
+            await #expect(throws: expected) { try await transport.get(record.catalogURL) }
+        }
+        ServerWireProtocol.state.set(status: 200, bytes: Data(repeating: 32, count: OPDSFeedParser.maximumBytes + 1))
+        await #expect(throws: ServerError.tooLarge) { try await transport.get(record.catalogURL) }
+        ServerWireProtocol.state.set(status: 200, error: URLError(.cannotConnectToHost))
+        await #expect(throws: ServerError.unreachable) { try await transport.get(record.catalogURL) }
+        ServerWireProtocol.state.set(status: 200, error: URLError(.serverCertificateUntrusted))
+        await #expect(throws: ServerError.certificateUntrusted) { try await transport.get(record.catalogURL) }
+    }
+}
+
+private final class ServerWireState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var response = (200, [String: String](), Data(), Optional<URLError>.none)
+    func set(status: Int, headers: [String: String] = [:], bytes: Data = Data(), error: URLError? = nil) {
+        lock.withLock { response = (status, headers, bytes, error) }
+    }
+    func get() -> (Int, [String: String], Data, URLError?) { lock.withLock { response } }
+}
+
+private final class ServerWireProtocol: URLProtocol {
+    static let state = ServerWireState()
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let (status, headers, bytes, error) = Self.state.get()
+        if let error { client?.urlProtocol(self, didFailWithError: error); return }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: bytes)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

@@ -107,7 +107,8 @@ enum ServerRequestPolicy {
                 || octets[0] == 172 && (16...31).contains(octets[1])
                 || octets[0] == 169 && octets[1] == 254
         }
-        return host.hasSuffix(".local") || !host.contains(".") && !host.contains(":") && UInt64(host) == nil
+        let unqualified = host.range(of: "^[a-z][a-z0-9-]*$", options: .regularExpression) != nil
+        return host.hasSuffix(".local") || unqualified
     }
 }
 
@@ -144,7 +145,7 @@ struct URLSessionServerTransport: ServerTransport {
 
 /// One delegate per operation; URLSession serializes all its callbacks. The lock protects
 /// cancellation racing setup/completion, not callback ordering.
-private final class ServerDataLoad: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+final class ServerDataLoad: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let record: ServerRecord
     private let credential: ServerCredential?
     private let lock = NSLock()

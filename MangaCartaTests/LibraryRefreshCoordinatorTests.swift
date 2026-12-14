@@ -4,6 +4,32 @@ import Testing
 
 @Suite("Library refresh coordinator")
 struct LibraryRefreshCoordinatorTests {
+    @MainActor @Test func serverListingRefreshesAndBacksOffWhenUnreachable() async throws {
+        let transport = ServerFixtureTransport(["/series": ServerTestFeed.data(["1"])])
+        let source = ServerTestFeed.source(transport: transport)
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let fixture = Fixture(sources: [source], clock: { clock })
+        defer { fixture.suite.remove() }
+        let manga = ServerTestFeed.manga(source)
+        let workID = fixture.mint(manga.id, source: source.id)
+        let key = ListingKey(manga)
+        _ = await fixture.coordinator.run(budget: .foreground)
+        await transport.set(ServerTestFeed.data(["1", "2"]), for: "/series")
+        clock = clock.addingTimeInterval(UpdateTuning.freshWindow + 1)
+        let events = await fixture.coordinator.run(budget: .foreground)
+        #expect(events.count == 1)
+        #expect(events.first?.newChapterCount == 1)
+        let frontier = fixture.updates.state(for: workID)?.frontier
+        await transport.set(nil, for: "/series")
+        clock = clock.addingTimeInterval(UpdateTuning.freshWindow + 1)
+        let failed = await fixture.coordinator.run(budget: .foreground)
+        #expect(failed.isEmpty)
+        let state = try #require(fixture.updates.state(for: workID)?.listings[key])
+        #expect(state.consecutiveFailures == 1)
+        #expect((state.blockedUntil ?? .distantPast) > clock)
+        #expect(fixture.updates.state(for: workID)?.frontier == frontier)
+    }
+
     @MainActor
     @Test("Matched local Work is never content refreshed")
     func matchedLocalWorkIsNeverContentRefreshed() async {
@@ -326,9 +352,10 @@ private final class Fixture {
 
     deinit { testDirectory.remove() }
 
-    init(sources: [StubSource],
+    init(sources: [MangaSource],
          now: Date = Date(timeIntervalSince1970: 1_000),
-         cancelAfterFirst: Bool = false) {
+         cancelAfterFirst: Bool = false,
+         clock: (() -> Date)? = nil) {
         let directory = testDirectory.url
         self.now = now
         suite = TestDefaults("LibraryRefreshCoordinatorTests")
@@ -342,7 +369,7 @@ private final class Fixture {
         var processed = 0
         coordinator = LibraryRefreshCoordinator(
             works: works, library: library, history: history,
-            updates: updates, registry: registry, now: { now },
+            updates: updates, registry: registry, now: clock ?? { now },
             didProcessWork: { _ in
                 processed += 1
                 if cancelAfterFirst, processed == 1 {

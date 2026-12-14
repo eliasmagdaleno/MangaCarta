@@ -156,6 +156,30 @@ final class MetadataUpgradeQueueTests: XCTestCase {
         XCTAssertEqual(step, .idle)
     }
 
+    @MainActor func testComposedServerMatchingGateFailsClosedAfterRemoval() async {
+        let suite = TestDefaults("server-metadata-composition"); defer { suite.remove() }
+        let directory = makeTestDirectory("server-metadata-composition").appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        let transport = ServerFixtureTransport([:])
+        let source = ServerTestFeed.source(transport: transport)
+        registry.setKnownServerSourceIDs([source.id])
+        registry.setServerSources([source])
+        let composition = AppComposition(defaults: suite.defaults, directory: directory,
+            anilist: anilist(Self.mediaJSON()),
+            malResolver: makeResolver(search: { _ in XCTFail("Private server title reached provider"); return [] }),
+            registry: registry)
+        _ = composition.works.mint(from: ServerTestFeed.manga(source))
+        let first = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(first, .idle)
+        registry.setServerSources([])
+        let removed = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(removed, .idle)
+        let requests = await transport.requests
+        XCTAssertTrue(requests.isEmpty)
+        composition.queue.stop()
+    }
+
     // MARK: - The upgrade path
 
     @MainActor func testLocalOnlyWorkIsNeverEnqueued() async {
