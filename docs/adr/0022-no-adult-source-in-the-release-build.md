@@ -394,7 +394,6 @@ The design and slice 1 plan define no mechanism for knowing that a server title 
 design's §3.3 specifies `contentRating: nil` and both adult flags as `false`. This amendment sets
 the rule; slice 2 must specify how server titles are classified and how the existing gate applies.
 
-
 ### Slice 2 evidence decision (2026-12-14)
 
 The owner chose OPDS evidence only: honor an explicit, documented OPDS adult rating, and

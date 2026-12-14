@@ -149,7 +149,6 @@ The owner accepted this ADR and the recommendations below on 2026-12-14.
 The earlier Keychain open point was answered in the
 [slice 1 owner answers](../superpowers/plans/2026-12-08-komga-opds.md#owner-answers-for-slice-1-2026-12-09).
 
-
 ## Amendment 2 — Page loads do not write progress (2026-12-14)
 
 The owner approved disabling Suwayomi PSE `updateProgress=true`: the adapter changes it to

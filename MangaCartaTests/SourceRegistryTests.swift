@@ -4,6 +4,24 @@ import Testing
 
 @MainActor @Suite("SourceRegistryTests")
 struct SourceRegistryTests {
+    @Test func unregisteredNonServerStillParticipatesInExternalMatching() {
+        let suite = TestDefaults("unknown-external-matching"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        registry.setKnownSourceIDs(["disabled-extension"])
+        #expect(registry.permitsExternalMatching(sourceID: "mangadex"))
+        #expect(registry.permitsExternalMatching(sourceID: "disabled-extension"))
+        #expect(registry.permitsExternalMatching(sourceID: "unknown-legacy"))
+        #expect(!registry.permitsExternalMatching(sourceID: "local"))
+    }
+
+    @Test func unregisteredKnownServerDoesNotParticipateInExternalMatching() {
+        let suite = TestDefaults("removed-server-external-matching"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        registry.setKnownServerSourceIDs(["server:removed"])
+        registry.setKnownSourceIDs([])
+        #expect(!registry.permitsExternalMatching(sourceID: "server:removed"))
+    }
+
     @Test func serverSourcesSurviveInstalledSourceChanges() {
         let suite = TestDefaults("server-segment"); defer { suite.remove() }
         let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)

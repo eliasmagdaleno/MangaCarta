@@ -175,6 +175,10 @@ final class MetadataUpgradeQueueTests: XCTestCase {
         registry.setServerSources([])
         let removed = await composition.queue.drainOnce(now: noon)
         XCTAssertEqual(removed, .idle)
+        let legacyID = composition.works.mint(from: listing("legacy", source: "mangadex", malId: 121_496))
+        _ = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(composition.works.work(legacyID)?.snapshot?.provider, .anilist,
+                       "Dormant non-server Listings retain their existing metadata upgrades")
         let requests = await transport.requests
         XCTAssertTrue(requests.isEmpty)
         composition.queue.stop()

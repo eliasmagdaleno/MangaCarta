@@ -165,7 +165,7 @@
       "id": "S2-M1",
       "description": "M1 regression",
       "file": "MangaCarta/Services/AppComposition.swift",
-      "old": "}, listingParticipates: { [resolvedRegistry] key in\n                                                 resolvedRegistry.source(id: key.sourceId)?.participatesInExternalMatching ?? false",
+      "old": "}, listingParticipates: { [resolvedRegistry] key in\n                                                 resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)",
       "new": "}, listingParticipates: { [resolvedRegistry] key in\n                                                 resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true",
       "tests": [
         "MangaCartaTests/MetadataUpgradeQueueTests"
@@ -176,7 +176,7 @@
       "id": "S2-M2",
       "description": "M2 regression",
       "file": "MangaCarta/Services/AppComposition.swift",
-      "old": "MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in\n                                                     resolvedRegistry.source(id: key.sourceId)?.participatesInExternalMatching ?? false",
+      "old": "MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in\n                                                     resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)",
       "new": "MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in\n                                                     resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true",
       "tests": [
         "MangaCartaTests/MetadataUpgradeQueueTests"
@@ -211,6 +211,26 @@
       "new": "var admitsUnratedTitlesForDiscovery: Bool { false }",
       "tests": [
         "MangaCartaTests/ServerSourceTests"
+      ]
+    },
+    {
+      "id": "S2-M3",
+      "description": "Dormant non-server metadata eligibility lost",
+      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "old": "if knownServerSourceIDs.contains(sourceID) { return false }\n        return true",
+      "new": "if knownServerSourceIDs.contains(sourceID) { return false }\n        return false",
+      "tests": [
+        "MangaCartaTests/SourceRegistryTests"
+      ]
+    },
+    {
+      "id": "S2-M4",
+      "description": "Removed server becomes metadata eligible",
+      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "old": "if knownServerSourceIDs.contains(sourceID) { return false }",
+      "new": "if knownServerSourceIDs.contains(sourceID) { return true }",
+      "tests": [
+        "MangaCartaTests/SourceRegistryTests"
       ]
     }
   ]

@@ -173,6 +173,14 @@ final class SourceRegistry: ObservableObject {
         sources.first { $0.id == id }
     }
 
+    /// Preserve historical metadata upgrades for dormant non-server Listings. Server
+    /// tombstones retain their privacy exclusion even while the Source is unavailable.
+    func permitsExternalMatching(sourceID: String) -> Bool {
+        if let source = source(id: sourceID) { return source.participatesInExternalMatching }
+        if knownServerSourceIDs.contains(sourceID) { return false }
+        return true
+    }
+
     /// The cover policy of the Source a Listing belongs to, by its exact id. Never the
     /// active-Source fallback: a legacy or unregistered id gets no Referer (ADR-0003 Am. 16).
     func coverImagePolicy(for sourceId: String?) -> PageImagePolicy? {
