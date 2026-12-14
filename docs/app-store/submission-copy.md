@@ -13,6 +13,9 @@ to the ADRs, which are linked here rather than repeated:
 - [ADR-0025](../adr/0025-local-files-as-a-source.md) and the
   [local import spec](../superpowers/specs/2026-09-22-local-import-design.md): the first-run
   purpose is importing CBZ/ZIP/PDF.
+- [ADR-0029 Amendment 1](../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14):
+  server wording and the App Review demo-server decision. Server copy below is for the release
+  that includes server support; check it against that build before submission.
 
 **Supersedes** the "App Store answers" bullets in ADR-0022 Amendment 2. Those were written for a
 build with two content sources; ADR-0022 Amendment 5 points here. Guideline text was checked on
@@ -118,6 +121,8 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 >
 > Import CBZ, ZIP and PDF files from the Files app. MangaCarta arranges them into a library with
 > covers, chapters and your reading progress.
+>
+> Read from your own OPDS servers such as Komga and Kavita.
 >
 > READ THE WAY THE BOOK WAS MADE
 > • Right-to-left, left-to-right and vertical scroll modes
