@@ -445,3 +445,26 @@ real-archive coverage limited to the eight MIT Unrar.swift 0.5.4 decoder fixture
 
 Closing a gap needs a licensed, redistributable fixture; adding one is a test change, not a design
 change.
+
+## Amendment 1 — EPUB and folder owner answers (2026-12-10)
+
+**Status: accepted; implementation pending.** The approval record for questions 2–5 is in the
+[implementation plan](../plans/2026-12-09-epub-folders.md#1-owner-answers-2026-12-10).
+
+1. **Pages without pictures in declared fixed-layout EPUBs are skipped and counted.** Import the
+   remaining pages and report how many were omitted, rather than refusing the book for those pages.
+   This amends section 4 and acceptance criterion 8's zero-image refusal only for books declaring
+   `rendition:layout=pre-paginated`; the undeclared fallback remains strict. The parser table and
+   remaining refusal conditions are in [plan section 5.2](../plans/2026-12-09-epub-folders.md#52-epub-package-slice-1).
+2. **Ask once per watched folder before the first copy, showing the file count and total size.**
+   Files added later copy without asking again. Copies consume space beside the originals, so the
+   reader must be able to review the initial batch before committing that storage.
+3. **Automatic scans do not download iCloud files.** Skip files still in iCloud and show how many
+   are waiting; download them only on **Scan now**. Opening the app must not silently start a large
+   download. Other Files providers do not always expose whether a file is on the device, so this
+   guarantee applies to iCloud only.
+4. **Question 5 retains [section 7's grouping rule](#7-covers-grouping-errors-and-deletion).** No
+   folder-name grouping is added.
+
+Reading-mode seeding (question 1) is owned by
+[ADR-0026 Amendment 2](../../adr/0026-reading-mode-is-per-work.md#amendment-2--an-epubs-page-direction-seeds-the-work-like-comicinfo-2026-12-10).

@@ -27,39 +27,19 @@ always copied, so nothing the reader is reading depends on it.
 
 Slices 1→2 and 3→4→5 are separate chains. Slice 5 scans EPUB files only if slice 2 has merged.
 
-## 1. Questions for the owner
+## 1. Owner answers (2026-12-10)
 
-1. **Should an EPUB set the title's reading direction?** Most manga EPUBs say which way their pages
-   turn. Today only ComicInfo and Sources can set a title's mode, so an EPUB would open in the default.
-   - Yes: "right to left" and "left to right" in the file set the mode, once, if the title has none.
-   - No: the reader sets it by hand.
-   - **Recommended: yes.** Needs ADR-0026 Amendment 2 (section 9). Needed before slice 2.
-2. **What if a fixed-layout EPUB also has a few pages with no picture, such as a contents or copyright
-   page?** The app shows pictures only, so it cannot show those pages.
-   - Skip them, import the rest, and say how many were left out.
-   - Refuse the whole book.
-   - **Recommended: skip and say so**, and only for books that declare fixed layout. Needed before
-     slice 1.
-3. **Before the first copy from a chosen folder, ask with the number and size?** For example, "Copy 214
-   files (18.2 GB) into MangaCarta?" Copies take space beside the originals, and each becomes a Library
-   title.
-   - Ask once per folder. Files added later copy without asking.
-   - Copy at once.
-   - **Recommended: ask once.** Needed before slice 4.
-4. **Should an automatic scan download files that are still in iCloud?** Opening the app could
-   otherwise start a large download, possibly over mobile data.
-   - Automatic scans skip them and show how many are waiting. **Scan now** downloads them.
-   - Every scan downloads them.
-   - **Recommended: skip until Scan now.** Other providers do not always tell the app whether a file is
-     on the device, so this can be promised for iCloud only. Needed before slice 4.
-5. **Should files in a subfolder be grouped as one series when they carry no series name?** The accepted
-   design says no: each file without a `Series` is its own title. With folders that matters more. A
-   "One Piece" folder of 100 untagged CBZ files becomes 100 Library titles.
-   - Keep the rule.
-   - Use the subfolder's name as the series. Folders such as "Downloads" would then group unrelated
-     books.
-   - **Recommended: keep the rule.** A title's identity comes from its series name, so grouping later
-     would need a migration like `LocalSeriesMigration`. Say now if you want it. Needed before slice 4.
+Each question is answered. The owner said **“yes to all five”** on 2026-12-10, accepting each
+recommended answer (including the recommendations to skip automatic downloads and keep the grouping
+rule). The decisions live in the documents linked below; this plan remains unbuilt.
+
+| # | Question | Answer record | Owning decision |
+|---|---|---|---|
+| 1 | Should an EPUB set the title’s reading direction? | Answered 2026-12-10: “yes to all five” | [ADR-0026 Amendment 2](../../adr/0026-reading-mode-is-per-work.md#amendment-2--an-epubs-page-direction-seeds-the-work-like-comicinfo-2026-12-10); needed for slice 2 |
+| 2 | What about pages with no picture in a fixed-layout EPUB? | Answered 2026-12-10: “yes to all five” | [Local-formats design Amendment 1, point 1](../specs/2026-11-09-local-formats-cbr-epub-folders-design.md#amendment-1--epub-and-folder-owner-answers-2026-12-10); needed for slice 1 |
+| 3 | Ask with the count and size before the first folder copy? | Answered 2026-12-10: “yes to all five” | [Local-formats design Amendment 1, point 2](../specs/2026-11-09-local-formats-cbr-epub-folders-design.md#amendment-1--epub-and-folder-owner-answers-2026-12-10); needed for slice 4 |
+| 4 | Should automatic scans download files still in iCloud? | Answered 2026-12-10: “yes to all five” | [Local-formats design Amendment 1, point 3](../specs/2026-11-09-local-formats-cbr-epub-folders-design.md#amendment-1--epub-and-folder-owner-answers-2026-12-10); needed for slice 4 |
+| 5 | Group untagged files by subfolder? | Answered 2026-12-10: “yes to all five” | [Local-formats design Amendment 1, point 4](../specs/2026-11-09-local-formats-cbr-epub-folders-design.md#amendment-1--epub-and-folder-owner-answers-2026-12-10); needed for slice 4 |
 
 **Already settled, so not asked.** Copies, not references. One folder. Scans only at launch, on return
 to the app, and on **Scan now**. A file that disappears from the folder keeps its copy until the reader
@@ -86,7 +66,7 @@ Paths are relative to `MangaCarta/` unless they say otherwise.
 | Corrupt archives get stable error text | A ZIP that fails *while reading a page* throws a raw `ZipArchiveError`, which `message(for:)` does not handle (`Models/LocalImportViewModel.swift:181-192`), so the reader sees system text | Slice 2 maps it to the existing "Not a supported archive" |
 | XHTML pages are `body → img[src]` with no other text | **Refuses common real files.** See the next section. | Corrected rule in section 5.2 |
 | XHTML has "exactly one raster image reference" | KCC's Panel View repeats the same picture on the page | Count *distinct* pictures |
-| Title and cover from the OPF; ComicInfo wins | Reading direction and protected EPUBs are not mentioned | Question 1; section 4 |
+| Title and cover from the OPF; ComicInfo wins | Reading direction and protected EPUBs are not mentioned | [ADR-0026 Amendment 2](#9-adr-records); section 4 |
 | OPF "series/number/volume" | A series position stored as `number` would count as a **chapter** for read state and MyAnimeList (`Services/LocalLibraryStore.swift:509-512`, `Services/HistoryStore.swift:198-204`). Finishing volume 3 would report chapter 3. | Store it as **volume** only |
 | Declare `com.mangacarta.epub` | iOS already has `UTType.epub`, `org.idpf.epub-container`. It conforms to `public.data` and `public.composite-content`, not ZIP. | Use the system type. Declare nothing. |
 | `bookmarkData(options: .withSecurityScope)` | **Not available on iOS** (`NSURL.h:758`) | Plain bookmark options |
@@ -197,14 +177,14 @@ struct EPUBMetadata: Equatable, Sendable {
     var summary: String?
     var series: String?
     var seriesPosition: String?
-    var readingMode: ReadingMode?        // question 1
+    var readingMode: ReadingMode?        // ADR-0026 Amendment 2
 }
 
 struct EPUBPackage: Equatable, Sendable {
     let metadata: EPUBMetadata
     let pages: [LocalArchiveEntry]       // spine order; an entry may repeat
     let cover: LocalArchiveEntry?
-    let skippedPageCount: Int            // question 2
+    let skippedPageCount: Int            // answered question 2
 }
 
 struct EPUBArchiveReader: LocalArchiveReading {
@@ -260,8 +240,8 @@ manifest `fallback` chain when the item is neither. In a document, look only ins
 
 **Metadata.** `dc:title`, `dc:creator`, `dc:description`. Series comes from an EPUB 3
 `belongs-to-collection` whose type is `series`, or which has a position and no type; then from
-calibre's `calibre:series` and `calibre:series_index`. `page-progression-direction` gives the mode:
-`rtl`, `ltr`, and nothing for `default` or absent. Cover: the manifest item with `cover-image`, else the
+calibre's `calibre:series` and `calibre:series_index`. Parse `page-progression-direction` under
+[ADR-0026 Amendment 2](#9-adr-records). Cover: the manifest item with `cover-image`, else the
 EPUB 2 `<meta name="cover">`.
 
 ### 5.3 Import (slice 2)
@@ -332,7 +312,7 @@ struct LocalFolderRecord: Codable, Equatable, Sendable {
     let id: UUID
     var bookmark: Data
     var displayName: String
-    var importsConfirmed: Bool           // question 3
+    var importsConfirmed: Bool           // answered question 3
     var lastScanAt: Date?
     var entries: [LocalFolderEntry]
 }
@@ -519,12 +499,13 @@ visited set; accept a repeated spine item.
   `Views/HomeView.swift:276`, `Views/BookmarksView.swift:62` and `Info.plist`.
 - Create `MangaCartaTests/EPUBImportTests.swift`. Extend `LocalItemFormatTests`, `ReadingModeTests` and
   `MangaCartaUITests/LocalImportUITests.swift`.
-- Docs: ADR-0026 Amendment 2 and ADR-0025 Amendment 1 (section 9); `CLAUDE.md` (overview and current
-  state); `README.md`; `docs/app-store/privacy-policy.md:25` and `docs/app-store/submission-copy.md`,
+- Docs: ADR-0026 Amendment 2 is recorded; ADR-0025 Amendment 1 remains to record (section 9);
+  `CLAUDE.md` (overview and current state); `README.md`; `docs/app-store/privacy-policy.md:25` and `docs/app-store/submission-copy.md`,
   whose format lists also miss RAR. The owner reviews the App Store text.
 
 **Tasks**
-- [ ] Commit the ADR amendments first, if the owner accepts them.
+- [x] Record the accepted ADR-0026 Amendment 2 (2026-12-10; section 9).
+- [ ] Record the separate ADR-0025 Amendment 1 draft from section 9.
 - [ ] `LocalItemFormat.epub`, import rules, metadata merge, cover order, error mapping.
 - [ ] Refuse a directory before copying.
 - [ ] `allowedContentTypes` adds `.epub`. `Info.plist` adds `org.idpf.epub-container` as `Alternate`, so
@@ -740,24 +721,14 @@ The simulator cannot prove these. They wait for the owner's testing round and do
 - **A scan runs only while the app is open.** A first copy of many files may take several visits. The
   row says how many are left.
 
-## 9. ADR text — proposed
+## 9. ADR records
 
-These are drafts. They become decisions only when the owner accepts them.
+### ADR-0026 Amendment 2 (answered question 1; slice 2)
 
-### ADR-0026 Amendment 2 (question 1; slice 2)
+Accepted and recorded in [ADR-0026 Amendment 2](../../adr/0026-reading-mode-is-per-work.md#amendment-2--an-epubs-page-direction-seeds-the-work-like-comicinfo-2026-12-10).
+Implementation remains part of slice 2; the decision text is owned by the ADR.
 
-> ## Amendment 2 — an EPUB's page direction seeds the Work, like ComicInfo (proposed)
->
-> **Status: proposed.**
->
-> A fixed-layout EPUB states which way its pages turn in `page-progression-direction`. `rtl` seeds right
-> to left and `ltr` seeds left to right. `default`, or no value, seeds nothing.
->
-> It follows ComicInfo's rule exactly: at import, only if the Work has no mode of its own, and
-> indistinguishable afterwards from one the reader chose. When the EPUB also contains a ComicInfo with a
-> usable `Manga` value, ComicInfo wins.
->
-> An EPUB never seeds webtoon mode. The format has no settled way to say it.
+The separate ADR-0025 text below remains a draft; the five answers do not change its status.
 
 ### ADR-0025 Amendment 1 (slice 2 for the first point, slice 5 for the rest)
 
@@ -779,6 +750,6 @@ These are drafts. They become decisions only when the owner accepts them.
 
 - Text EPUBs, CSS layout, media overlays, two-page spread hints, and several renditions in one file.
 - PDF in the watched folder, loose pictures in folders, more than one folder, and background scans.
-- Grouping by folder name, unless the owner chooses it in question 5.
+- Grouping by folder name (answered question 5; see section 1).
 - Cleaning up older copies of changed files automatically.
 - Matching imported EPUB titles by ISBN. The design leaves local matching to its own work.
