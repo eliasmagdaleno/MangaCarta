@@ -53,3 +53,18 @@ differences that follow from where it arrives:
   `WorkStore.noteListingTags`). A hint for an unminted title is held in memory, keyed by the
   Listing. The reader opens in it, and the first page turn's mint makes it the Work's own.
   A hint staged and never read is lost at relaunch, and the next detail load stages it again.
+
+## Amendment 2 — an EPUB's page direction seeds the Work, like ComicInfo (2026-12-10)
+
+**Status: accepted; implementation pending.** Owner approval is recorded in the
+[EPUB and folder plan, question 1](../superpowers/plans/2026-12-09-epub-folders.md#1-owner-answers-2026-12-10).
+
+A fixed-layout EPUB's `page-progression-direction` seeds the Work's own mode: `rtl` means right
+to left and `ltr` means left to right. `default`, or no value, seeds nothing. This lets a comic
+open in its declared direction without requiring the reader to set it by hand.
+
+It follows ComicInfo's rule exactly: at import, only if the Work has no mode of its own, and
+indistinguishable afterwards from one the reader chose. When the EPUB also contains a ComicInfo
+with a usable `Manga` value, ComicInfo wins. An existing Work mode is never overwritten.
+
+An EPUB never seeds webtoon mode. The format has no settled way to say it.
