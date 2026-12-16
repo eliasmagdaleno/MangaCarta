@@ -1,6 +1,6 @@
 import Foundation
 
-/// Explicitly invoked by tests in slice 2. Production composition constructs no registrar.
+/// Mirrors saved servers into the graph; removal changes no Library or History record.
 @MainActor final class ServerSourceRegistrar {
     private let store: ServerStore
     private let credentials: ServerCredentialStore

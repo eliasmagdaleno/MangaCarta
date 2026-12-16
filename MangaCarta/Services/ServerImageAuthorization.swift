@@ -23,16 +23,20 @@ struct NoServerImageAuthorization: ServerRequestAuthorizing {
 actor ServerImageAuthorization: ServerRequestAuthorizing {
     private let readRecords: @Sendable () async throws -> [ServerRecord]
     private let credentials: ServerCredentialStore
+    private let stateChanged: @Sendable (UUID) async -> Void
     private(set) var needsSignIn: Set<UUID> = []
 
-    init(store: ServerStore, credentials: ServerCredentialStore) {
+    init(store: ServerStore, credentials: ServerCredentialStore,
+         stateChanged: @escaping @Sendable (UUID) async -> Void = { _ in }) {
         self.readRecords = { try await store.records() }
         self.credentials = credentials
+        self.stateChanged = stateChanged
     }
 
     init(readRecords: @escaping @Sendable () async throws -> [ServerRecord], credentials: ServerCredentialStore) {
         self.readRecords = readRecords
         self.credentials = credentials
+        self.stateChanged = { _ in }
     }
 
     func authorization(for url: URL, sourceID: QualifiedSourceID?) async -> ServerImageAuthorizationDecision {
@@ -53,6 +57,7 @@ actor ServerImageAuthorization: ServerRequestAuthorizing {
         } catch {
             if error is ServerCredentialError || (error as? ServerError) == .unauthorized {
                 needsSignIn.insert(record.id)
+                await stateChanged(record.id)
             }
             return .refused
         }
@@ -62,5 +67,6 @@ actor ServerImageAuthorization: ServerRequestAuthorizing {
         guard let raw = sourceID?.rawValue, raw.hasPrefix("server:"),
               let id = UUID(uuidString: String(raw.dropFirst("server:".count))) else { return }
         needsSignIn.insert(id)
+        await stateChanged(id)
     }
 }

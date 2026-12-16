@@ -174,6 +174,7 @@ struct AppComposition {
     /// The graph's image cache. Views read it from the environment (`\.imageCache`);
     /// `ImageCache.shared` survives only as that key's default for previews.
     let imageCache: ImageCache
+    let serverSettings: ServerSettingsViewModel
     let malDetailStore: MALDetailStore
     let malSourceChoiceStore: MALSourceChoiceStore
     let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
@@ -192,6 +193,7 @@ struct AppComposition {
         let repositoryTrust: RepositoryTrustHandle
         let migrationDirectory: URL
         let migrationDefaults: UserDefaults
+        var updates: RepositoryUpdateCoordinator?
 
         func legacyDataID(for record: InstalledSourceRecord) -> String? {
             guard let legacyID = InstalledSourceIDMigration.legacyID(for: record.localId),
@@ -440,6 +442,10 @@ struct AppComposition {
          registry: SourceRegistry? = nil,
          imageCache injectedImageCache: ImageCache? = nil,
          serverImageAuthorizer: (any ServerRequestAuthorizing)? = nil,
+         serverCredentials: ServerCredentialStore? = nil,
+         serverTransport: ServerSettingsViewModel.TransportFactory? = nil,
+         serverSavedTransport: (@Sendable (ServerRecord) -> any ServerTransport)? = nil,
+         serverImageFetcher: (any URLSessionDataFetching)? = nil,
          repositoryTransport: (any RepositoryTransport)? = nil,
          notifications: NotificationScheduling? = nil,
          malSourceChoiceStore: MALSourceChoiceStore? = nil,
@@ -536,9 +542,11 @@ struct AppComposition {
         }, handleAction: { action, info, completion in
             actionHandler.handle(actionIdentifier: action, userInfo: info, completion: completion)
         })
+        let repositoryUpdates = RepositoryUpdateHandle()
         let updateScheduler = UpdateScheduler(
             coordinator: refreshCoordinator,
             notifier: updateNotifier,
+            refreshRepositories: { deadline in await repositoryUpdates.coordinator?.run(deadline: deadline) },
             flushStores: {
                 updateState.flush()
                 wk.flush()
@@ -692,11 +700,19 @@ struct AppComposition {
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
+        let serverStore = ServerStore(directory: directory.appendingPathComponent("Servers", isDirectory: true))
+        let serverCredentials = serverCredentials ?? ServerCredentialStore(dataStore: ServerKeychainDataStore(),
+            markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker"))
+        let serverState = ServerConnectionState()
+        self.serverSettings = ServerSettingsViewModel(store: serverStore, credentials: serverCredentials,
+            registry: resolvedRegistry, connectionState: serverState,
+            makeTransport: serverTransport ?? { ServerDraftTransport(record: $0, credential: $1) },
+            savedTransport: serverSavedTransport)
         let serverAuthorization = serverImageAuthorizer ?? ServerImageAuthorization(
-            store: ServerStore(directory: directory),
-            credentials: ServerCredentialStore(dataStore: ServerKeychainDataStore(),
-                markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker")))
+            store: serverStore, credentials: serverCredentials,
+            stateChanged: { await serverState.update($0, state: .needsSignIn) })
         self.imageCache = injectedImageCache ?? ImageCache(serverAuthorizer: serverAuthorization,
+                                                         serverSessionFetcher: serverImageFetcher,
                                                          reporter: self.imageLoadReporter)
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
@@ -713,6 +729,7 @@ struct AppComposition {
                                                    registry: self.registry,
                                                    rateLimiters: self.hostRateLimiters)
         self.extensions = extensionResult.composition
+        repositoryUpdates.coordinator = self.extensions?.updates
         self.extensions?.installer.installed = { [weak analytics] adult in
             analytics?.sourceInstalled(adult)
         }
@@ -844,6 +861,7 @@ struct AppComposition {
             return (nil, "Installed Sources could not be read. Nothing was removed.")
         }
         let repositories = RepositoryStore(directory: directory)
+        repositories.cleanupScripts()
         let lifecycle = SourceLifecycleRegistry()
         let acknowledgement = AdultInstallAcknowledgementHandle()
         let trust = RepositoryTrustHandle()
@@ -862,7 +880,9 @@ struct AppComposition {
                                                adultAcknowledgement: acknowledgement,
                                                repositoryTrust: trust,
                                                migrationDirectory: directory,
-                                               migrationDefaults: defaults)
+                                               migrationDefaults: defaults,
+                                               updates: RepositoryUpdateCoordinator(installer: installer,
+                                                   isEnabled: { RepositoryUpdateCoordinator.isEnabled(in: defaults) }))
         // Before any view reads the registry, so the withdrawn package is never browsable.
         return (composition, composition.retireBundledSources())
     }

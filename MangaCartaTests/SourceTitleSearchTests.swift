@@ -45,6 +45,12 @@ final class SourceTitleSearchTests {
             .search(spellings: ["Title"])
         #expect(Date().timeIntervalSince(start) >= 0.12)
         guard case .timedOut = outcomes[0].result else { Issue.record("expected timeout"); return }
+        // search() returns without joining the abandoned task, so give that task a bounded
+        // moment to observe its cancellation. Without a cancel it would sleep for 30 s.
+        let limit = ContinuousClock.now + .seconds(5)
+        while await !source.cancelled, ContinuousClock.now < limit {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         #expect(await source.cancelled)
     }
 

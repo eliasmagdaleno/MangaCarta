@@ -39,9 +39,9 @@ sense as the reader, not an exception to the amendment.
 - `MangaSource` gains a declared "participates in updates" capability, defaulting to true.
 - Matching local Works to external metadata, and a Komga/OPDS client, are future decisions.
 
-## Amendment 1 — EPUB, and a folder to import from (proposed)
+## Amendment 1 — EPUB, and a folder to import from (accepted 2026-12-15)
 
-**Status: proposed. It records decisions the owner accepted with the design on 2026-11-10.**
+**Status: accepted 2026-12-15, when the owner approved merging #503. It records decisions the owner accepted with the design on 2026-11-10.**
 
 1. **Fixed-layout EPUB is a local format.** Its pictures are copied out as pages. MangaCarta does not
    lay out text, and it refuses copy-protected books rather than trying to open them.

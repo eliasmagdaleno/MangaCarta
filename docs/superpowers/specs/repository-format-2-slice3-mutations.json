@@ -1,0 +1,255 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "C1",
+      "description": "Ignore automatic update switch",
+      "file": "MangaCarta/Services/RepositoryUpdateCoordinator.swift",
+      "old": "    func run(deadline: Date?) async {\n        guard Self.isAvailable, isEnabled(), !isRunning, !Task.isCancelled else { return }\n        isRunning = true\n        defer { isRunning = false }\n        let repositories = installer.store.repositories.sorted { $0.id.uuidString < $1.id.uuidString }\n        for repository in repositories {\n            guard !Task.isCancelled, isEnabled(), hasTime(until: deadline) else { return }\n            guard !installer.isBusy(repository.id), repository.state == .active, repository.boundKey != nil,\n                  !(repository.rotationNotices ?? []).contains(where: { !$0.acknowledged }) else { continue }\n            if let attempt = repository.lastAutomaticCheckAt,\n               now().timeIntervalSince(attempt) < UpdateTuning.repositoryCheckInterval { continue }\n            do {\n                // Persist before contacting the repository: failures count towards the cooldown.\n                try installer.store.commit {\n                    $0.repositories[repository.id]?.lastAutomaticCheckAt = now()\n                    $0.repositories[repository.id]?.lastAutomaticError = nil\n                }\n                if case .movedPermanently(let destination) = try await installer.refresh(repository.id) {\n                    throw ExtensionInstallError.indexMoved(from: repository.indexURL, to: destination)\n                }\n                guard !Task.isCancelled else { return }\n                let bundles = installer.store.snapshot.bundles.values\n                    .filter { $0.repositoryID == repository.id }.map(\\.bundleId).sorted()\n                for bundle in bundles {\n                    guard !Task.isCancelled, isEnabled(), hasTime(until: deadline) else { return }\n                    _ = await installer.applyAutomaticUpdate(bundle, in: repository.id)\n                }\n            } catch is CancellationError {\n                return\n            } catch {\n                guard !Task.isCancelled else { return }\n                let message = Self.failureMessage(for: error)\n                try? installer.store.commit { $0.repositories[repository.id]?.lastAutomaticError = message }\n            }\n        }\n    }\n\n",
+      "new": "    func run(deadline: Date?) async {\n        guard Self.isAvailable, true, !isRunning, !Task.isCancelled else { return }\n        isRunning = true\n        defer { isRunning = false }\n        let repositories = installer.store.repositories.sorted { $0.id.uuidString < $1.id.uuidString }\n        for repository in repositories {\n            guard !Task.isCancelled, true, hasTime(until: deadline) else { return }\n            guard !installer.isBusy(repository.id), repository.state == .active, repository.boundKey != nil,\n                  !(repository.rotationNotices ?? []).contains(where: { !$0.acknowledged }) else { continue }\n            if let attempt = repository.lastAutomaticCheckAt,\n               now().timeIntervalSince(attempt) < UpdateTuning.repositoryCheckInterval { continue }\n            do {\n                // Persist before contacting the repository: failures count towards the cooldown.\n                try installer.store.commit {\n                    $0.repositories[repository.id]?.lastAutomaticCheckAt = now()\n                    $0.repositories[repository.id]?.lastAutomaticError = nil\n                }\n                if case .movedPermanently(let destination) = try await installer.refresh(repository.id) {\n                    throw ExtensionInstallError.indexMoved(from: repository.indexURL, to: destination)\n                }\n                guard !Task.isCancelled else { return }\n                let bundles = installer.store.snapshot.bundles.values\n                    .filter { $0.repositoryID == repository.id }.map(\\.bundleId).sorted()\n                for bundle in bundles {\n                    guard !Task.isCancelled, true, hasTime(until: deadline) else { return }\n                    _ = await installer.applyAutomaticUpdate(bundle, in: repository.id)\n                }\n            } catch is CancellationError {\n                return\n            } catch {\n                guard !Task.isCancelled else { return }\n                let message = Self.failureMessage(for: error)\n                try? installer.store.commit { $0.repositories[repository.id]?.lastAutomaticError = message }\n            }\n        }\n    }\n\n",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "C2",
+      "description": "Ignore signing key binding",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "repository.boundKey == signing.key.encoded else",
+      "new": "true else",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "C3",
+      "description": "Ignore rotation acknowledgement",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard !(repository.rotationNotices ?? []).contains(where: { !$0.acknowledged }) else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "C4",
+      "description": "Ignore newer bundle version gate",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "bundle.version > installed.version else { return .skipped(.notNewer) }",
+      "new": "true else { return .skipped(.notNewer) }",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "C5",
+      "description": "Allow installed Sources missing from the offered bundle",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard !records.isEmpty, records.allSatisfy({ record in\n            listing.entry(localId: record.localId)?.bundleId == bundleId\n        }) else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "C6",
+      "description": "Skip declaration validation and update rules",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "staged: try stagedUpdates(from: listing, bundleId: bundleId, repositoryID: repositoryID))",
+      "new": "staged: [])",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "C7",
+      "description": "Ignore held disclosures",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard holds.isEmpty else {",
+      "new": "guard true else {",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "C8",
+      "description": "Ignore repository operation exclusion",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard !operations.contains(repositoryID) else { return .skipped(.busy) }",
+      "new": "guard true else { return .skipped(.busy) }",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "D1",
+      "description": "Do not disclose adult reclassification",
+      "file": "MangaCarta/Models/SourceConsentPolicy.swift",
+      "old": "ask = old.adult != new.adult",
+      "new": "ask = false",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "D2",
+      "description": "Do not disclose open origins",
+      "file": "MangaCarta/Models/SourceConsentPolicy.swift",
+      "old": "ask = !old.network.openAssetOrigins && new.network.openAssetOrigins",
+      "new": "ask = false",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "D3",
+      "description": "Do not disclose Referer changes including covers",
+      "file": "MangaCarta/Models/SourceConsentPolicy.swift",
+      "old": "ask = new.network.imageReferer != nil && old.network.imageReferer != new.network.imageReferer",
+      "new": "ask = false",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "D4",
+      "description": "Do not hold changed image-load reports",
+      "file": "MangaCarta/Models/SourceConsentPolicy.swift",
+      "old": "hold = new.network.imageLoadReports != nil && old.network.imageLoadReports != new.network.imageLoadReports",
+      "new": "hold = false",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "V1",
+      "description": "Accept equal automatic bundle version",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "bundle.version > installed.version else { return .skipped(.notNewer) }",
+      "new": "bundle.version >= installed.version else { return .skipped(.notNewer) }",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "T1",
+      "description": "Persist before preparing registry transitions",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "        let batch = try registry.prepare(transaction.staged.map {\n            SourceLifecycleRegistry.Transition(declaration: $0.declaration, state: $0.record.state)\n        })\n        try store.writeScript(script, for: bundle.id, in: id, digest: bundle.scriptSHA256)\n        try persist { snapshot in\n            snapshot.bundles[InstalledBundleKey(repositoryID: id, bundleId: bundle.id)] = InstalledBundleRecord(\n                repositoryID: id, bundleId: bundle.id, version: bundle.version, scriptSHA256: bundle.scriptSHA256)\n            for item in transaction.staged {\n                var record = item.record\n                record.declaration = item.rawDeclaration\n                record.updatedAt = now()\n                snapshot.sources[record.qualifiedId] = record\n            }\n            Self.setStatus(BundleUpdateStatus(repositoryID: id, bundleId: bundle.id, offeredVersion: bundle.version,\n                kind: \"updated\", disclosures: [], message: \"\", declined: false, date: now()), in: &snapshot)\n        }\n",
+      "new": "        try store.writeScript(script, for: bundle.id, in: id, digest: bundle.scriptSHA256)\n        try persist { snapshot in\n            snapshot.bundles[InstalledBundleKey(repositoryID: id, bundleId: bundle.id)] = InstalledBundleRecord(\n                repositoryID: id, bundleId: bundle.id, version: bundle.version, scriptSHA256: bundle.scriptSHA256)\n            for item in transaction.staged {\n                var record = item.record\n                record.declaration = item.rawDeclaration\n                record.updatedAt = now()\n                snapshot.sources[record.qualifiedId] = record\n            }\n            Self.setStatus(BundleUpdateStatus(repositoryID: id, bundleId: bundle.id, offeredVersion: bundle.version,\n                kind: \"updated\", disclosures: [], message: \"\", declined: false, date: now()), in: &snapshot)\n        }\n        let batch = try registry.prepare(transaction.staged.map {\n            SourceLifecycleRegistry.Transition(declaration: $0.declaration, state: $0.record.state)\n        })\n",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "T2",
+      "description": "Skip staged record recheck after download",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "guard store.repository(id) == transaction.repository,\n              store.bundle(bundle.id, in: id) == transaction.installedBundle,\n              store.sources(inBundle: bundle.id, repositoryID: id) == transaction.records,\n              listings[id] == transaction.listing else { throw ExtensionInstallError.changedDuringUpdate }",
+      "new": "guard true else { throw ExtensionInstallError.changedDuringUpdate }",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "T3",
+      "description": "Read corrupt digest-named script",
+      "file": "MangaCarta/Services/RepositoryStore.swift",
+      "old": "guard let data = try? Data(contentsOf: named), Self.digest(data) == record.scriptSHA256 else { return nil }",
+      "new": "guard let data = try? Data(contentsOf: named) else { return nil }",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "T4",
+      "description": "Clean scripts after unreadable store",
+      "file": "MangaCarta/Services/RepositoryStore.swift",
+      "old": "guard loadedSuccessfully, loadError == nil else { return }",
+      "new": "guard loaded else { return }",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "T5",
+      "description": "Count cooldown only after success",
+      "file": "MangaCarta/Services/RepositoryUpdateCoordinator.swift",
+      "old": "$0.repositories[repository.id]?.lastAutomaticCheckAt = now()",
+      "new": "$0.repositories[repository.id]?.lastAutomaticCheckAt = nil",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateTests"
+      ]
+    },
+    {
+      "id": "T6",
+      "description": "Download a held script before consent decision",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "        let holds = transaction.staged.reduce(into: Set<SourceDisclosure>()) {\n            $0.formUnion(SourceConsentPolicy.update(from: $1.record, to: $1.declaration).holds)\n        }\n        guard holds.isEmpty else {\n            try recordStatus(bundleId, in: repositoryID, version: bundle.version, kind: \"pending\", disclosures: holds)\n            return .needsApproval(holds)\n        }\n        let script = try await fetchVerifiedScript(for: bundle)\n",
+      "new": "        let script = try await fetchVerifiedScript(for: bundle)\n        let holds = transaction.staged.reduce(into: Set<SourceDisclosure>()) {\n            $0.formUnion(SourceConsentPolicy.update(from: $1.record, to: $1.declaration).holds)\n        }\n        guard holds.isEmpty else {\n            try recordStatus(bundleId, in: repositoryID, version: bundle.version, kind: \"pending\", disclosures: holds)\n            return .needsApproval(holds)\n        }\n",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "T7",
+      "description": "Prompt during automatic checks",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "return try await automaticUpdate(bundleId, in: repositoryID)",
+      "new": "_ = await acknowledgeAdult(AdultInstallAcknowledgement(sourceName: bundleId, repositoryName: \"Repository\", classification: .none))\n            return try await automaticUpdate(bundleId, in: repositoryID)",
+      "tests": [
+        "MangaCartaTests/AutomaticSourceUpdateConsentTests"
+      ]
+    },
+    {
+      "id": "T8",
+      "description": "Run repositories before notifications",
+      "file": "MangaCarta/Services/UpdateScheduler.swift",
+      "old": "            if !events.isEmpty { await notify(events) }\n            if !Task.isCancelled, deadline.timeIntervalSince(now()) >= 5 {\n                await refreshRepositories(deadline)\n            }",
+      "new": "            if !Task.isCancelled, deadline.timeIntervalSince(now()) >= 5 {\n                await refreshRepositories(deadline)\n            }\n            if !events.isEmpty { await notify(events) }",
+      "tests": [
+        "MangaCartaTests/UpdateSchedulerTests"
+      ]
+    },
+    {
+      "id": "G5",
+      "description": "Allow different script digest at same version",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "installedBundle.version == bundle.version, installedBundle.scriptSHA256 != bundle.scriptSHA256",
+      "new": "installedBundle.version == bundle.version, false",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "I500A",
+      "description": "Inherit removed key when adding as new",
+      "file": "MangaCarta/Services/ExtensionInstaller.swift",
+      "old": "authorize(index, record: removed, url: url, gesture: .add)",
+      "new": "authorize(index, record: retained, url: url, gesture: .add)",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "I500B",
+      "description": "Choose removed record before active record sharing URL",
+      "file": "MangaCarta/Services/RepositoryStore.swift",
+      "old": "return matches.first { $0.state == .active } ?? matches.sorted { $0.id.uuidString < $1.id.uuidString }.first",
+      "new": "return matches.first { $0.state == .removed } ?? matches.first",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    },
+    {
+      "id": "T4b",
+      "description": "Treat missing store after quarantine as a successful load",
+      "file": "MangaCarta/Services/RepositoryStore.swift",
+      "old": "guard FileManager.default.fileExists(atPath: fileURL.path) else { return }",
+      "new": "guard FileManager.default.fileExists(atPath: fileURL.path) else { loadedSuccessfully = true; return }",
+      "tests": [
+        "MangaCartaTests/ExtensionInstallerRollbackTests"
+      ]
+    }
+  ]
+}
