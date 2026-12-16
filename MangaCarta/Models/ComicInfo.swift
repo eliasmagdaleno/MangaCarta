@@ -20,9 +20,12 @@ struct ComicInfo: Codable, Equatable, Sendable {
 
     static func parse(_ data: Data) -> ComicInfo? {
         let delegate = Parser()
-        let parser = XMLParser(data: data)
-        parser.delegate = delegate
-        guard parser.parse(), delegate.rootIsComicInfo else { return nil }
+        do {
+            try UntrustedXML.parse(data, limits: .init(maxBytes: 4 * 1024 * 1024), namespaces: false,
+                                   start: { delegate.start($0) }, text: { delegate.text($0) },
+                                   end: { delegate.end($0) })
+        } catch { return nil }
+        guard delegate.rootIsComicInfo else { return nil }
         func value(_ value: String?) -> String? {
             let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return trimmed.isEmpty ? nil : trimmed
@@ -48,7 +51,7 @@ struct ComicInfo: Codable, Equatable, Sendable {
         }
     }
 
-    private final class Parser: NSObject, XMLParserDelegate {
+    private final class Parser {
         var rootIsComicInfo = false
         var values: [String: String] = [:]
         var frontCoverPageIndex: Int?
@@ -56,8 +59,8 @@ struct ComicInfo: Codable, Equatable, Sendable {
         private var buffer = ""
         private var depth = 0
 
-        func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
-                    qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        func start(_ element: XMLElementStart) {
+            let name = element.name, attributeDict = element.attributes
             depth += 1
             if depth == 1 { rootIsComicInfo = name.caseInsensitiveCompare("ComicInfo") == .orderedSame }
             current = name
@@ -67,9 +70,9 @@ struct ComicInfo: Codable, Equatable, Sendable {
                let image = Int(attributeDict["Image"] ?? "") { frontCoverPageIndex = image }
         }
 
-        func parser(_ parser: XMLParser, foundCharacters string: String) { buffer += string }
+        func text(_ string: String) { buffer += string }
 
-        func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName qName: String?) {
+        func end(_ name: String) {
             if depth == 2, ["Series", "Title", "Number", "Volume", "Summary", "Writer", "Genre", "Manga"].contains(name) {
                 values[name, default: ""] += buffer
             }
