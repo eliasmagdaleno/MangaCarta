@@ -14,7 +14,7 @@ enum AutomaticUpdateResult: Equatable {
 @MainActor
 final class RepositoryUpdateCoordinator {
     // Enabled only by the final commit of slice 3.
-    static let isAvailable = false
+    static let isAvailable = true
     static let settingsKey = "settings.automaticSourceUpdates"
 
     static func isEnabled(in defaults: UserDefaults) -> Bool {
