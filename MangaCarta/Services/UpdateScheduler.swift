@@ -63,6 +63,7 @@ final class UpdateScheduler {
     private let backgroundTasks: BackgroundTaskScheduling
     private let runRefresh: RefreshRun
     private let notify: Notify
+    private let refreshRepositories: (Date) async -> Void
     private let flushStores: () -> Void
     private let now: () -> Date
     private var isRegistered = false
@@ -70,11 +71,13 @@ final class UpdateScheduler {
     init(backgroundTasks: BackgroundTaskScheduling? = nil,
          coordinator: LibraryRefreshCoordinator,
          notifier: UpdateNotifier,
+         refreshRepositories: @escaping (Date) async -> Void = { _ in },
          flushStores: @escaping () -> Void,
          now: @escaping () -> Date = Date.init) {
         self.backgroundTasks = backgroundTasks ?? BGTaskSchedulerAdapter()
         runRefresh = { await coordinator.run(budget: $0) }
         notify = { await notifier.schedule($0) }
+        self.refreshRepositories = refreshRepositories
         self.flushStores = flushStores
         self.now = now
     }
@@ -82,11 +85,13 @@ final class UpdateScheduler {
     init(backgroundTasks: BackgroundTaskScheduling,
          runRefresh: @escaping RefreshRun,
          notify: @escaping Notify,
+         refreshRepositories: @escaping (Date) async -> Void = { _ in },
          flushStores: @escaping () -> Void = {},
          now: @escaping () -> Date = Date.init) {
         self.backgroundTasks = backgroundTasks
         self.runRefresh = runRefresh
         self.notify = notify
+        self.refreshRepositories = refreshRepositories
         self.flushStores = flushStores
         self.now = now
     }
@@ -113,13 +118,16 @@ final class UpdateScheduler {
     func handle(_ backgroundTask: BGTaskLike) -> Task<Void, Never> {
         scheduleNext(from: now())
         let deadline = now().addingTimeInterval(UpdateTuning.backgroundRunDeadline)
-        let runTask = Task { @MainActor [runRefresh, notify, flushStores] in
+        let runTask = Task { @MainActor [runRefresh, notify, refreshRepositories, flushStores, now] in
             let events = await runRefresh(.background(
                 deadline: deadline,
                 maxWorks: UpdateTuning.backgroundMaxWorks
             ))
             let succeeded = !Task.isCancelled
             if !events.isEmpty { await notify(events) }
+            if !Task.isCancelled, deadline.timeIntervalSince(now()) >= 5 {
+                await refreshRepositories(deadline)
+            }
             flushStores()
             backgroundTask.setTaskCompleted(success: succeeded)
         }

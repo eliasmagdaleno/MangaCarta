@@ -89,6 +89,40 @@ final class SourceLifecycleRegistry {
     /// which state.
     var didChange: (() -> Void)?
 
+    struct Transition {
+        let declaration: SourceDeclaration
+        let state: State
+    }
+
+    struct PreparedBatch {
+        fileprivate let transitions: [Transition]
+        fileprivate init(_ transitions: [Transition]) { self.transitions = transitions }
+    }
+
+    /// Additional validation seam for hosts/tests; only preparation is allowed to fail.
+    var validateTransition: ((Transition) throws -> Void)?
+
+    func prepare(_ transitions: [Transition]) throws -> PreparedBatch {
+        for transition in transitions {
+            let next = transition.declaration
+            if let previous = entries[next.qualifiedId]?.declaration,
+               let error = SourceDeclarationValidator.validateUpdate(from: previous, to: next) {
+                throw SourceLifecycleError.declarationInvalid(error)
+            }
+            try validateTransition?(transition)
+        }
+        return PreparedBatch(transitions)
+    }
+
+    /// Synchronous and infallible: publish every declaration and state before notifying.
+    func apply(_ batch: PreparedBatch) {
+        for transition in batch.transitions {
+            entries[transition.declaration.qualifiedId] = Entry(declaration: transition.declaration,
+                                                               state: transition.state)
+        }
+        didChange?()
+    }
+
     init() {}
 
     /// Registers a Source for the first time under `declaration.qualifiedId`.

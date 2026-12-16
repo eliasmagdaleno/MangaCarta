@@ -26,6 +26,7 @@
 //  record as a side effect of anything else.
 //
 
+import CryptoKit
 import Foundation
 
 // MARK: - Records
@@ -53,6 +54,20 @@ struct RepositoryRecord: Codable, Equatable, Identifiable, Sendable {
     var boundKey: String?
     var lastSequence: Int?
     var rotationNotices: [KeyRotationNotice]?
+    var lastAutomaticCheckAt: Date?
+    var lastAutomaticError: String?
+}
+
+/// Strings intentionally tolerate statuses introduced by a newer app version.
+struct BundleUpdateStatus: Codable, Equatable, Sendable {
+    let repositoryID: UUID
+    let bundleId: String
+    let offeredVersion: Int
+    var kind: String
+    var disclosures: [String]
+    var message: String
+    var declined: Bool
+    var date: Date
 }
 
 struct KeyRotationNotice: Codable, Equatable, Sendable {
@@ -117,6 +132,7 @@ final class RepositoryStore: ObservableObject {
         var repositories: [UUID: RepositoryRecord] = [:]
         var bundles: [InstalledBundleKey: InstalledBundleRecord] = [:]
         var sources: [QualifiedSourceID: InstalledSourceRecord] = [:]
+        var updateStatuses: [BundleUpdateStatus]?
     }
 
     enum StoreError: Error, Equatable {
@@ -151,7 +167,8 @@ final class RepositoryStore: ObservableObject {
     /// Any record — active or removed — whose stored URL is `url`. Used by "Add" to offer
     /// the reconnect the design's identity table describes for a removed repository.
     func repository(at url: URL) -> RepositoryRecord? {
-        snapshot.repositories.values.first { $0.indexURL == url }
+        let matches = snapshot.repositories.values.filter { $0.indexURL == url }
+        return matches.first { $0.state == .active } ?? matches.sorted { $0.id.uuidString < $1.id.uuidString }.first
     }
 
     func bundle(_ bundleId: String, in repositoryID: UUID) -> InstalledBundleRecord? {
@@ -190,26 +207,77 @@ final class RepositoryStore: ObservableObject {
     // MARK: Script files
 
     func scriptFileURL(for bundleId: String, in repositoryID: UUID) -> URL {
+        scriptFileURL(for: bundleId, in: repositoryID, digest: bundle(bundleId, in: repositoryID)?.scriptSHA256)
+    }
+
+    private func scriptFileURL(for bundleId: String, in repositoryID: UUID, digest: String?) -> URL {
         scriptsDirectory
             .appendingPathComponent(repositoryID.uuidString.lowercased(), isDirectory: true)
-            .appendingPathComponent("\(bundleId).js", isDirectory: false)
+            .appendingPathComponent(digest.map { "\(bundleId).\($0).js" } ?? "\(bundleId).js", isDirectory: false)
     }
 
     func scriptData(for bundleId: String, in repositoryID: UUID) -> Data? {
-        try? Data(contentsOf: scriptFileURL(for: bundleId, in: repositoryID))
+        if let record = bundle(bundleId, in: repositoryID) {
+            let named = scriptFileURL(for: bundleId, in: repositoryID, digest: record.scriptSHA256)
+            if FileManager.default.fileExists(atPath: named.path) {
+                guard let data = try? Data(contentsOf: named), Self.digest(data) == record.scriptSHA256 else { return nil }
+                return data
+            }
+        }
+        // Pre-G5 records may describe a sibling's old digest. Keep legacy bytes runnable.
+        return try? Data(contentsOf: scriptFileURL(for: bundleId, in: repositoryID, digest: nil))
     }
 
-    /// Writes a script where its bundle record will point. A script file with no record
-    /// is invisible to the reader, which is why the installer writes it *before* the
-    /// record and deletes it again if the record's commit fails.
-    func writeScript(_ data: Data, for bundleId: String, in repositoryID: UUID) throws {
-        let url = scriptFileURL(for: bundleId, in: repositoryID)
+    /// The installer always supplies the verified digest. The nil form retains the legacy
+    /// path for callers seeding pre-format-2 data; readers prefer the digest-named file.
+    func writeScript(_ data: Data, for bundleId: String, in repositoryID: UUID, digest: String? = nil) throws {
+        let url = scriptFileURL(for: bundleId, in: repositoryID, digest: digest)
+        let temporary = url.deletingLastPathComponent().appendingPathComponent("\(UUID().uuidString).tmp")
+        defer { try? FileManager.default.removeItem(at: temporary) }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
-            try data.write(to: url, options: .atomic)
+            try data.write(to: temporary)
+            let handle = try FileHandle(forWritingTo: temporary)
+            do { try handle.synchronize(); try handle.close() }
+            catch { try? handle.close(); throw error }
+            if FileManager.default.fileExists(atPath: url.path) {
+                _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+            } else {
+                try FileManager.default.moveItem(at: temporary, to: url)
+            }
         } catch {
             throw StoreError.write("The engine script could not be saved: \(error.localizedDescription)")
+        }
+    }
+
+    private static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Explicit launch step, after migrations. Never infer an empty library from a failed load.
+    func cleanupScripts() {
+        guard loaded, loadError == nil else { return }
+        let manager = FileManager.default
+        let folders = (try? manager.contentsOfDirectory(at: scriptsDirectory, includingPropertiesForKeys: nil)) ?? []
+        for folder in folders {
+            guard let id = UUID(uuidString: folder.lastPathComponent) else { continue }
+            let records = snapshot.bundles.values.filter { $0.repositoryID == id }
+            // No deletion, even of temporary files, until every referenced replacement verifies.
+            guard records.allSatisfy({ record in
+                let named = scriptFileURL(for: record.bundleId, in: id, digest: record.scriptSHA256)
+                guard let data = try? Data(contentsOf: named) else { return false }
+                return Self.digest(data) == record.scriptSHA256
+            }) else { continue }
+            let retained = Set(records.map { record -> URL in
+                let named = scriptFileURL(for: record.bundleId, in: id, digest: record.scriptSHA256)
+                return manager.fileExists(atPath: named.path) ? named
+                    : scriptFileURL(for: record.bundleId, in: id, digest: nil)
+            })
+            for file in (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            where !retained.contains(file) {
+                try? manager.removeItem(at: file)
+            }
         }
     }
 
@@ -232,7 +300,8 @@ final class RepositoryStore: ObservableObject {
             repositories: staged.repositories.values.sorted { $0.addedAt < $1.addedAt },
             bundles: staged.bundles.values.sorted { ($0.repositoryID.uuidString, $0.bundleId)
                 < ($1.repositoryID.uuidString, $1.bundleId) },
-            sources: staged.sources.values.sorted { $0.qualifiedId.rawValue < $1.qualifiedId.rawValue }
+            sources: staged.sources.values.sorted { $0.qualifiedId.rawValue < $1.qualifiedId.rawValue },
+            updateStatuses: staged.updateStatuses
         )
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -246,7 +315,11 @@ final class RepositoryStore: ObservableObject {
         if let loadError { throw loadError }
         guard !loaded else { return }
         loaded = true
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            loadError = .unreadable
+            throw StoreError.unreadable
+        }
         let payload: RepositoryStorePersisted
         do {
             payload = try JSONDecoder().decode(RepositoryStorePersisted.self, from: data)
@@ -269,6 +342,7 @@ final class RepositoryStore: ObservableObject {
                                                       bundleId: record.bundleId)] = record
         }
         for record in payload.sources { loadedSnapshot.sources[record.qualifiedId] = record }
+        loadedSnapshot.updateStatuses = payload.updateStatuses
         snapshot = loadedSnapshot
     }
 }
@@ -277,4 +351,5 @@ private struct RepositoryStorePersisted: Codable {
     let repositories: [RepositoryRecord]
     let bundles: [InstalledBundleRecord]
     let sources: [InstalledSourceRecord]
+    let updateStatuses: [BundleUpdateStatus]?
 }

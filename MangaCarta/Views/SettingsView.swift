@@ -381,6 +381,7 @@ struct SettingsView: View {
 }
 
 private struct RepositorySettingsSection: View {
+    @AppStorage("settings.automaticSourceUpdates") private var automaticUpdates = true
     @StateObject private var model: RepositorySettingsViewModel
     @ObservedObject private var repositories: RepositoryStore
     @State private var repositoryURL = ""
@@ -396,6 +397,9 @@ private struct RepositorySettingsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             InkSectionHeader("Repositories", eyebrow: "Extensions")
+            Toggle(RepositorySettingsViewModel.automaticUpdatesTitle, isOn: $automaticUpdates)
+                .padding(.horizontal, Gutter.page)
+                .accessibilityIdentifier("repositorySettings.automaticUpdates")
             HStack {
                 TextField("https://example.org/index.json", text: $repositoryURL)
                     .textInputAutocapitalization(.never)
@@ -424,6 +428,21 @@ private struct RepositorySettingsSection: View {
                         if !notice.acknowledged {
                             RepositoryRotationNoticeView(notice: notice) {
                                 model.run { try model.composition.installer.acknowledgeKeyRotation(repository.id) }
+                            }
+                        }
+                    }
+                    if let error = repository.lastAutomaticError {
+                        Text(RepositorySettingsViewModel.updateFailureCopy(error))
+                            .font(.caption).foregroundStyle(Ink.secondary)
+                    }
+                    ForEach((repositories.snapshot.updateStatuses ?? []).filter { $0.repositoryID == repository.id },
+                            id: \.bundleId) { status in
+                        HStack {
+                            Text(RepositorySettingsViewModel.updateStatusCopy(status))
+                                .font(.caption).foregroundStyle(Ink.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if status.kind == "pending" || status.kind == "failed" {
+                                Button(RepositorySettingsViewModel.reviewUpdateTitle) { model.reviewUpdate(status) }
                             }
                         }
                     }
@@ -526,9 +545,10 @@ private struct RepositorySettingsSection: View {
                              set: { if $0 == nil { model.answerAgeGate(false) } })) { item in
             VStack(spacing: 16) {
                 let title = item.asksForAge ? "Confirm your age"
-                    : (item.acknowledgement.classification != .none ? "Adult Source"
+                    : (item.acknowledgement.previousClassification != nil ? RepositorySettingsViewModel.classificationChangedTitle
+                        : (item.acknowledgement.classification != .none ? "Adult Source"
                         : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins"
-                            : (item.acknowledgement.imageReferer != nil ? "Image Referer" : "Image-load reports")))
+                            : (item.acknowledgement.imageReferer != nil ? "Image Referer" : "Image-load reports"))))
                 Text(title).font(.title2.weight(.semibold))
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {

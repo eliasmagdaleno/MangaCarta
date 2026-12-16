@@ -107,6 +107,40 @@ final class RepositorySettingsViewModel: ObservableObject {
     static let openAssetOriginsCopy = "This Source loads images from any website a series points to. "
         + "Those sites see your IP address and which pages you open. MangaCarta checks each address "
         + "but cannot vet the sites."
+    static let automaticUpdatesTitle = "Automatically update Sources"
+    static let reviewUpdateTitle = "Review update"
+    static let classificationChangedTitle = "Source classification changed"
+    static let classificationChangedCopy = "{repository} changed {source} from {old} to {new}."
+
+    static func classificationName(_ value: AdultClassification) -> String {
+        switch value {
+        case .none: return "general content"
+        case .mixed: return "mixed adult and general content"
+        case .adultOnly: return "adult-only"
+        }
+    }
+
+    static func updateStatusCopy(_ status: BundleUpdateStatus) -> String {
+        switch status.kind {
+        case "pending": return status.declined ? "Update needs your approval — declined" : "Update needs your approval"
+        case "failed": return updateFailureCopy(status.message)
+        case "updated": return "Updated to version \(status.offeredVersion)"
+        default: return ""
+        }
+    }
+
+    static func updateFailureCopy(_ message: String) -> String { "Update failed: \(message)" }
+
+    func reviewUpdate(_ status: BundleUpdateStatus) {
+        run {
+            let outcome = try await self.composition.installer.refresh(status.repositoryID)
+            if case .movedPermanently(let destination) = outcome {
+                let original = self.composition.repositories.repository(status.repositoryID)?.indexURL ?? destination
+                throw ExtensionInstallError.indexMoved(from: original, to: destination)
+            }
+            try await self.composition.installer.updateBundle(status.bundleId, in: status.repositoryID)
+        }
+    }
 
     static func shouldShowAdultSourcesToggle(isConfirmed: Bool, hasRegisteredAdultSource: Bool) -> Bool {
         isConfirmed && hasRegisteredAdultSource
@@ -120,7 +154,13 @@ final class RepositorySettingsViewModel: ObservableObject {
     static func ageConfirmationCopy(for acknowledgement: AdultInstallAcknowledgement,
                                     asksForAge: Bool = true, includeRefererAddresses: Bool = true) -> String {
         var sentences: [String] = []
-        if acknowledgement.classification != .none {
+        if let previous = acknowledgement.previousClassification, previous != acknowledgement.classification {
+            sentences.append(classificationChangedCopy
+                .replacingOccurrences(of: "{repository}", with: acknowledgement.repositoryName)
+                .replacingOccurrences(of: "{source}", with: acknowledgement.sourceName)
+                .replacingOccurrences(of: "{old}", with: classificationName(previous))
+                .replacingOccurrences(of: "{new}", with: classificationName(acknowledgement.classification)))
+        } else if acknowledgement.classification != .none {
             let classification: String = switch acknowledgement.classification {
             case .adultOnly: "adult-only"
             case .mixed: "mixed adult and general content"

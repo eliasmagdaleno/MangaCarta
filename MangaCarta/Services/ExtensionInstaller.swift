@@ -50,10 +50,12 @@ struct AdultInstallAcknowledgement: Equatable, Sendable {
     let loadsFromOpenOrigins: Bool
     let imageReferer: ImageRefererPolicy?
     let isUpdate: Bool
+    let previousClassification: AdultClassification?
 
     init(sourceName: String, repositoryName: String, classification: AdultClassification,
          sendsImageLoadReports: Bool = false, loadsFromOpenOrigins: Bool = false,
-         imageReferer: ImageRefererPolicy? = nil, isUpdate: Bool = false) {
+         imageReferer: ImageRefererPolicy? = nil, isUpdate: Bool = false,
+         previousClassification: AdultClassification? = nil) {
         self.sourceName = sourceName
         self.repositoryName = repositoryName
         self.classification = classification
@@ -61,6 +63,7 @@ struct AdultInstallAcknowledgement: Equatable, Sendable {
         self.loadsFromOpenOrigins = loadsFromOpenOrigins
         self.imageReferer = imageReferer
         self.isUpdate = isUpdate
+        self.previousClassification = previousClassification
     }
 }
 
@@ -110,6 +113,9 @@ enum RepositoryRefreshOutcome: Equatable {
 // MARK: - Errors
 
 enum ExtensionInstallError: Error, Equatable {
+    case operationInProgress
+    case changedDuringUpdate
+    case sameVersionDifferentDigest
     case trustDeclined
     case trust(RepositoryTrustRefusal)
     case unknownRepository(UUID)
@@ -140,6 +146,9 @@ enum ExtensionInstallError: Error, Equatable {
     /// The sentence the reader sees (Phase 4 acceptance criterion 10).
     var message: String {
         switch self {
+        case .operationInProgress: return "A repository update is already running. Try again when it finishes."
+        case .changedDuringUpdate: return "The installed Sources changed during the update. Refresh and try again."
+        case .sameVersionDifferentDigest: return "The repository changed an engine without raising its version. The installed engine was kept."
         case .trustDeclined:
             return "Repository trust was cancelled. Nothing changed."
         case .trust(let refusal):
@@ -209,6 +218,14 @@ final class ExtensionInstaller {
 
     let store: RepositoryStore
     let registry: SourceLifecycleRegistry
+
+    private var operations: Set<UUID> = []
+
+    func isBusy(_ id: UUID) -> Bool { operations.contains(id) }
+
+    private func beginOperation(_ id: UUID) throws {
+        guard operations.insert(id).inserted else { throw ExtensionInstallError.operationInProgress }
+    }
 
     private let transport: any RepositoryTransport
     private let dataEraser: any SourceDataErasing
@@ -315,6 +332,8 @@ final class ExtensionInstaller {
         // Provisional until the index is accepted; discarded on any rejection.
         let repositoryID = removed?.id ?? requestedID ?? UUID()
 
+        try beginOperation(repositoryID)
+        defer { operations.remove(repositoryID) }
         let index: RepositoryIndex
         switch try await transport.fetchIndex(at: url) {
         case .index(let fetched):
@@ -323,8 +342,9 @@ final class ExtensionInstaller {
             throw ExtensionInstallError.indexMoved(from: url, to: destination)
         }
         let listing = try makeListing(index, repositoryID: repositoryID)
-        let decision = try await authorize(index, record: retained, url: url, gesture: .add)
-        guard store.repository(at: url) == retained,
+        let decision = try await authorize(index, record: removed, url: url, gesture: .add)
+        guard store.repositories.first(where: { $0.indexURL == url && $0.state == .active }) == nil,
+              (!reconnectRemoved || store.repository(at: url) == retained),
               store.repository(repositoryID) == removed else { throw ExtensionInstallError.trustDeclined }
 
         let timestamp = now()
@@ -353,6 +373,8 @@ final class ExtensionInstaller {
     /// listing in place; a permanent redirect applies nothing until confirmed.
     @discardableResult
     func refresh(_ repositoryID: UUID) async throws -> RepositoryRefreshOutcome {
+        try beginOperation(repositoryID)
+        defer { operations.remove(repositoryID) }
         let record = try activeRepository(repositoryID)
         return try await applyIndex(fetchedFrom: record.indexURL, to: record, gesture: .refresh)
     }
@@ -364,6 +386,8 @@ final class ExtensionInstaller {
     /// also how a permanent redirect is confirmed.
     @discardableResult
     func changeRepositoryURL(_ repositoryID: UUID, to url: URL) async throws -> RepositoryRefreshOutcome {
+        try beginOperation(repositoryID)
+        defer { operations.remove(repositoryID) }
         let record = try activeRepository(repositoryID)
         return try await applyIndex(fetchedFrom: url, to: record,
                                     gesture: .changeURL(sameAddress: url == record.indexURL))
@@ -410,7 +434,7 @@ final class ExtensionInstaller {
             guard accepted else { throw ExtensionInstallError.trustDeclined }
             if let record {
                 guard store.repository(record.id) == record else { throw ExtensionInstallError.trustDeclined }
-            } else if store.repository(at: url) != nil {
+            } else if store.repositories.contains(where: { $0.indexURL == url && $0.state == .active }) {
                 throw ExtensionInstallError.trustDeclined
             }
             // Another repository may have bound this key while the sheet was open.
@@ -442,10 +466,13 @@ final class ExtensionInstaller {
     /// Installs one Source the most recent refresh listed as installable.
     @discardableResult
     func install(localId: String, from repositoryID: UUID) async throws -> InstalledSourceRecord {
+        try beginOperation(repositoryID)
+        defer { operations.remove(repositoryID) }
         let repository = try activeRepository(repositoryID)
         let (entry, bundle) = try installableEntry(localId: localId, in: repositoryID)
         let qualifiedId = Self.qualifiedID(repositoryID: repositoryID, localId: localId)
         let existing = store.source(qualifiedId)
+        let previousBundle = store.bundle(bundle.id, in: repositoryID)
         if let existing, existing.state != .uninstalled {
             throw ExtensionInstallError.alreadyInstalled(qualifiedId)
         }
@@ -458,8 +485,7 @@ final class ExtensionInstaller {
         let declaration = try validated(entry.rawDeclaration, localId: localId, as: qualifiedId)
 
         // §7.1: the acknowledgement comes before anything is persisted or registered.
-        if declaration.adult != .none || declaration.network.imageLoadReports != nil
-            || declaration.network.openAssetOrigins || declaration.network.imageReferer != nil {
+        if !SourceConsentPolicy.install(declaration).asks.isEmpty {
             let acknowledgement = AdultInstallAcknowledgement(sourceName: declaration.name,
                                                               repositoryName: repository.name,
                                                               classification: declaration.adult,
@@ -471,17 +497,16 @@ final class ExtensionInstaller {
             }
         }
 
-        // Step 3, checked before anything is written so the registry cannot refuse after
-        // persistence: a reconnect goes through `validateUpdate`; a first registration
-        // has nothing to refuse.
-        let reconnecting = registry.state(for: qualifiedId) != nil
-        if reconnecting, let remembered = registry.declaration(for: qualifiedId),
-           let refusal = SourceDeclarationValidator.validateUpdate(from: remembered, to: declaration) {
-            throw ExtensionInstallError.lifecycle(.declarationInvalid(refusal))
+        try Task.checkCancellation()
+        guard store.repository(repositoryID) == repository, store.source(qualifiedId) == existing,
+              store.bundle(bundle.id, in: repositoryID) == previousBundle else {
+            throw ExtensionInstallError.changedDuringUpdate
         }
+        let reconnecting = registry.state(for: qualifiedId) != nil
+        let batch = try registry.prepare([SourceLifecycleRegistry.Transition(declaration: declaration, state: .registered)])
 
-        // Step 4: persist — script file first (invisible without a record), then the
-        // records in one commit; the file is removed again if the commit fails.
+        // The record is the journal: an unreferenced script is invisible and launch
+        // cleanup removes it if the record write fails.
         let timestamp = now()
         let record = InstalledSourceRecord(qualifiedId: qualifiedId,
                                            repositoryID: repositoryID,
@@ -493,32 +518,18 @@ final class ExtensionInstaller {
                                            installedAt: existing?.installedAt ?? timestamp,
                                            updatedAt: timestamp)
         let bundleKey = InstalledBundleKey(repositoryID: repositoryID, bundleId: bundle.id)
-        let bundleWasInstalled = store.bundle(bundle.id, in: repositoryID) != nil
-        try store.writeScript(script, for: bundle.id, in: repositoryID)
-        do {
-            try persist { snapshot in
-                snapshot.sources[qualifiedId] = record
-                if snapshot.bundles[bundleKey] == nil {
-                    snapshot.bundles[bundleKey] = InstalledBundleRecord(repositoryID: repositoryID,
-                                                                        bundleId: bundle.id,
-                                                                        version: bundle.version,
-                                                                        scriptSHA256: bundle.scriptSHA256)
-                }
+        try store.writeScript(script, for: bundle.id, in: repositoryID, digest: bundle.scriptSHA256)
+        try persist { snapshot in
+            snapshot.sources[qualifiedId] = record
+            if snapshot.bundles[bundleKey] == nil {
+                snapshot.bundles[bundleKey] = InstalledBundleRecord(repositoryID: repositoryID,
+                                                                    bundleId: bundle.id,
+                                                                    version: bundle.version,
+                                                                    scriptSHA256: bundle.scriptSHA256)
             }
-        } catch {
-            if !bundleWasInstalled { store.deleteScript(for: bundle.id, in: repositoryID) }
-            throw error
         }
 
-        do {
-            if reconnecting {
-                try registry.reinstall(declaration)
-            } else {
-                try registry.register(declaration)
-            }
-        } catch let error as SourceLifecycleError {
-            throw ExtensionInstallError.lifecycle(error)
-        }
+        registry.apply(batch)
         launchRefusals[qualifiedId] = nil
         notifyInstall(declaration, reconnecting: reconnecting)
         return record
@@ -530,18 +541,6 @@ final class ExtensionInstaller {
         if declaration.network.openAssetOrigins { return .openAssetOriginsDeclined(localId: localId) }
         if declaration.network.imageReferer != nil { return .imageRefererDeclined(localId: localId) }
         return .imageLoadReportsDeclined(localId: localId)
-    }
-
-    private static func needsPolicyAcknowledgement(for record: InstalledSourceRecord,
-                                                   to new: SourceDeclaration) -> Bool {
-        let oldNetwork = record.declaration.objectValue?["network"]?.objectValue ?? [:]
-        let addedReports = oldNetwork["imageLoadReports"] == nil && new.network.imageLoadReports != nil
-        let addedOpenOrigins = oldNetwork["openAssetOrigins"] != .bool(true) && new.network.openAssetOrigins
-        let previous = try? SourceDeclarationValidator.validate(json: record.declaration,
-                                                                 qualifiedId: record.qualifiedId).get()
-        let changedReferer = new.network.imageReferer != nil
-            && previous?.network.imageReferer != new.network.imageReferer
-        return addedReports || addedOpenOrigins || changedReferer
     }
 
     private func notifyInstall(_ declaration: SourceDeclaration, reconnecting: Bool) {
@@ -570,6 +569,10 @@ final class ExtensionInstaller {
                                                             installed: installedBundle.version,
                                                             offered: bundle.version)
         }
+        if let installedBundle = store.bundle(bundle.id, in: repositoryID),
+           installedBundle.version == bundle.version, installedBundle.scriptSHA256 != bundle.scriptSHA256 {
+            throw ExtensionInstallError.sameVersionDifferentDigest
+        }
         return (entry, bundle)
     }
 
@@ -580,71 +583,143 @@ final class ExtensionInstaller {
     /// that no longer validates, or `validateUpdate` — ends the update with the registry,
     /// the records and the script file untouched (Phase 4 acceptance criterion 5).
     func updateBundle(_ bundleId: String, in repositoryID: UUID) async throws {
-        _ = try activeRepository(repositoryID)
-        guard let listing = listings[repositoryID] else {
-            throw ExtensionInstallError.notRefreshed(repositoryID)
+        try beginOperation(repositoryID)
+        defer { operations.remove(repositoryID) }
+        let transaction = try stageTransaction(bundleId, in: repositoryID)
+        for item in transaction.staged {
+            let delta = SourceConsentPolicy.update(from: item.record, to: item.declaration)
+            let disclosures = transaction.listing.index.signing == nil ? delta.asks : delta.holds
+            guard !disclosures.isEmpty else { continue }
+            let previous = try? SourceDeclarationValidator.validate(json: item.record.declaration,
+                                                                     qualifiedId: item.record.qualifiedId).get()
+            let acknowledgement = AdultInstallAcknowledgement(
+                sourceName: item.declaration.name, repositoryName: transaction.repository.name,
+                classification: item.declaration.adult,
+                sendsImageLoadReports: item.declaration.network.imageLoadReports != nil,
+                loadsFromOpenOrigins: item.declaration.network.openAssetOrigins,
+                imageReferer: item.declaration.network.imageReferer, isUpdate: true,
+                previousClassification: previous?.adult != item.declaration.adult ? previous?.adult : nil)
+            guard await acknowledgeAdult(acknowledgement) else {
+                try recordStatus(bundleId, in: repositoryID, version: transaction.bundle.version,
+                                 kind: "pending", disclosures: delta.holds, declined: true)
+                throw Self.acknowledgementDeclined(localId: item.record.localId, declaration: item.declaration)
+            }
+            try Task.checkCancellation()
         }
-        guard let offered = listing.availableUpdates[bundleId],
-              let bundle = listing.index.bundles.first(where: { $0.id == bundleId }),
-              let installedBundle = store.bundle(bundleId, in: repositoryID),
-              offered > installedBundle.version else {
+        let script = try await fetchVerifiedScript(for: transaction.bundle)
+        try commitTransaction(transaction, script: script)
+    }
+
+    /// No prompt closure is reachable from this path. Check the index before downloading.
+    func applyAutomaticUpdate(_ bundleId: String, in repositoryID: UUID) async -> AutomaticUpdateResult {
+        guard !operations.contains(repositoryID) else { return .skipped(.busy) }
+        do {
+            try beginOperation(repositoryID)
+            defer { operations.remove(repositoryID) }
+            return try await automaticUpdate(bundleId, in: repositoryID)
+        } catch is CancellationError {
+            return .failed("The update was cancelled. The installed version was kept.")
+        } catch {
+            let message = RepositoryUpdateCoordinator.failureMessage(for: error)
+            let version = listings[repositoryID]?.index.bundles.first { $0.id == bundleId }?.version ?? 0
+            try? recordStatus(bundleId, in: repositoryID, version: version, kind: "failed", message: message)
+            return .failed(message)
+        }
+    }
+
+    private func automaticUpdate(_ bundleId: String, in repositoryID: UUID) async throws -> AutomaticUpdateResult {
+        let repository = try activeRepository(repositoryID)
+        guard let listing = listings[repositoryID], let signing = listing.index.signing,
+              repository.boundKey == signing.key.encoded else { return .skipped(.notSigned) }
+        guard !(repository.rotationNotices ?? []).contains(where: { !$0.acknowledged }) else {
+            return .skipped(.keyNoticePending)
+        }
+        guard let bundle = listing.index.bundles.first(where: { $0.id == bundleId }),
+              let installed = store.bundle(bundleId, in: repositoryID),
+              bundle.version > installed.version else { return .skipped(.notNewer) }
+        let records = store.sources(inBundle: bundleId, repositoryID: repositoryID).filter { $0.state != .uninstalled }
+        guard !records.isEmpty, records.allSatisfy({ record in
+            listing.entry(localId: record.localId)?.bundleId == bundleId
+        }) else { return .skipped(.sourceMissing) }
+        let transaction = try stageTransaction(bundleId, in: repositoryID)
+        let holds = transaction.staged.reduce(into: Set<SourceDisclosure>()) {
+            $0.formUnion(SourceConsentPolicy.update(from: $1.record, to: $1.declaration).holds)
+        }
+        guard holds.isEmpty else {
+            try recordStatus(bundleId, in: repositoryID, version: bundle.version, kind: "pending", disclosures: holds)
+            return .needsApproval(holds)
+        }
+        let script = try await fetchVerifiedScript(for: bundle)
+        try commitTransaction(transaction, script: script)
+        return .applied(version: bundle.version)
+    }
+
+    private struct UpdateTransaction {
+        let repository: RepositoryRecord
+        let installedBundle: InstalledBundleRecord
+        let bundle: RepositoryBundle
+        let listing: RepositoryListing
+        let records: [InstalledSourceRecord]
+        let staged: [StagedUpdate]
+    }
+
+    private func stageTransaction(_ bundleId: String, in repositoryID: UUID) throws -> UpdateTransaction {
+        let repository = try activeRepository(repositoryID)
+        guard let listing = listings[repositoryID] else { throw ExtensionInstallError.notRefreshed(repositoryID) }
+        guard let bundle = listing.index.bundles.first(where: { $0.id == bundleId }),
+              let installed = store.bundle(bundleId, in: repositoryID), bundle.version > installed.version else {
             throw ExtensionInstallError.noUpdateAvailable(bundleId: bundleId)
         }
+        return UpdateTransaction(repository: repository, installedBundle: installed, bundle: bundle, listing: listing,
+                                 records: store.sources(inBundle: bundleId, repositoryID: repositoryID),
+                                 staged: try stagedUpdates(from: listing, bundleId: bundleId, repositoryID: repositoryID))
+    }
 
-        // Step 1.
-        let script = try await fetchVerifiedScript(for: bundle)
-
-        // Step 2: nothing is touched until every installed Source has passed.
-        let staged = try stagedUpdates(from: listing, bundleId: bundleId, repositoryID: repositoryID)
-
-        for item in staged where Self.needsPolicyAcknowledgement(for: item.record, to: item.declaration) {
-            let acknowledgement = AdultInstallAcknowledgement(sourceName: item.declaration.name,
-                                                              repositoryName: try activeRepository(repositoryID).name,
-                                                              classification: item.declaration.adult,
-                                                              sendsImageLoadReports: item.declaration.network.imageLoadReports != nil,
-                                                              loadsFromOpenOrigins: item.declaration.network.openAssetOrigins,
-                                                              imageReferer: item.declaration.network.imageReferer,
-                                                              isUpdate: true)
-            guard await acknowledgeAdult(acknowledgement) else {
-                throw Self.acknowledgementDeclined(localId: item.record.localId,
-                                                   declaration: item.declaration)
+    private func commitTransaction(_ transaction: UpdateTransaction, script: Data) throws {
+        try Task.checkCancellation()
+        let id = transaction.repository.id
+        let bundle = transaction.bundle
+        guard store.repository(id) == transaction.repository,
+              store.bundle(bundle.id, in: id) == transaction.installedBundle,
+              store.sources(inBundle: bundle.id, repositoryID: id) == transaction.records,
+              listings[id] == transaction.listing else { throw ExtensionInstallError.changedDuringUpdate }
+        let batch = try registry.prepare(transaction.staged.map {
+            SourceLifecycleRegistry.Transition(declaration: $0.declaration, state: $0.record.state)
+        })
+        try store.writeScript(script, for: bundle.id, in: id, digest: bundle.scriptSHA256)
+        try persist { snapshot in
+            snapshot.bundles[InstalledBundleKey(repositoryID: id, bundleId: bundle.id)] = InstalledBundleRecord(
+                repositoryID: id, bundleId: bundle.id, version: bundle.version, scriptSHA256: bundle.scriptSHA256)
+            for item in transaction.staged {
+                var record = item.record
+                record.declaration = item.rawDeclaration
+                record.updatedAt = now()
+                snapshot.sources[record.qualifiedId] = record
             }
+            Self.setStatus(BundleUpdateStatus(repositoryID: id, bundleId: bundle.id, offeredVersion: bundle.version,
+                kind: "updated", disclosures: [], message: "", declined: false, date: now()), in: &snapshot)
         }
+        registry.apply(batch)
+        for item in transaction.staged { launchRefusals[item.record.qualifiedId] = nil }
+        listings[id] = try makeListing(transaction.listing.index, repositoryID: id)
+    }
 
-        // Step 3: persist, then reconnect each through the registry.
-        let previousScript = store.scriptData(for: bundleId, in: repositoryID)
-        let timestamp = now()
-        try store.writeScript(script, for: bundleId, in: repositoryID)
-        do {
-            try persist { snapshot in
-                let key = InstalledBundleKey(repositoryID: repositoryID, bundleId: bundleId)
-                snapshot.bundles[key] = InstalledBundleRecord(repositoryID: repositoryID,
-                                                              bundleId: bundleId,
-                                                              version: bundle.version,
-                                                              scriptSHA256: bundle.scriptSHA256)
-                for item in staged {
-                    var record = item.record
-                    record.declaration = item.rawDeclaration
-                    record.updatedAt = timestamp
-                    snapshot.sources[record.qualifiedId] = record
-                }
-            }
-        } catch {
-            if let previousScript { try? store.writeScript(previousScript, for: bundleId, in: repositoryID) }
-            throw error
+    func recordStatus(_ bundleId: String, in repositoryID: UUID, version: Int, kind: String,
+                      disclosures: Set<SourceDisclosure> = [], message: String = "", declined: Bool = false) throws {
+        let prior = store.snapshot.updateStatuses?.first { $0.repositoryID == repositoryID && $0.bundleId == bundleId }
+        let keepDecline = prior?.kind == kind && prior?.offeredVersion == version && prior?.declined == true
+        try persist { snapshot in
+            Self.setStatus(BundleUpdateStatus(repositoryID: repositoryID, bundleId: bundleId, offeredVersion: version,
+                kind: kind, disclosures: disclosures.map(\.rawValue).sorted(), message: message,
+                declined: declined || keepDecline, date: now()), in: &snapshot)
         }
+    }
 
-        for item in staged {
-            do {
-                try registry.reinstall(item.declaration)
-                // `reinstall` lands on `.registered`; a Source the reader disabled stays
-                // disabled through an update.
-                if item.record.state == .disabled { try registry.disable(item.record.qualifiedId) }
-            } catch let error as SourceLifecycleError {
-                throw ExtensionInstallError.lifecycle(error)
-            }
-            launchRefusals[item.record.qualifiedId] = nil
-        }
+    private static func setStatus(_ status: BundleUpdateStatus, in snapshot: inout RepositoryStore.Snapshot) {
+        var statuses = snapshot.updateStatuses ?? []
+        statuses.removeAll { $0.repositoryID == status.repositoryID && $0.bundleId == status.bundleId }
+        statuses.append(status)
+        snapshot.updateStatuses = statuses
     }
 
     private struct StagedUpdate {
@@ -662,9 +737,10 @@ final class ExtensionInstaller {
         var staged: [StagedUpdate] = []
         for record in store.sources(inBundle: bundleId, repositoryID: repositoryID)
         where record.state != .uninstalled {
-            guard let entry = listing.entry(localId: record.localId) else { continue }
+            guard let entry = listing.entry(localId: record.localId), entry.bundleId == bundleId else { continue }
             let next = try validated(entry.rawDeclaration, localId: record.localId, as: record.qualifiedId)
-            if let previous = registry.declaration(for: record.qualifiedId),
+            if let previous = registry.declaration(for: record.qualifiedId)
+                ?? (try? SourceDeclarationValidator.validate(json: record.declaration, qualifiedId: record.qualifiedId).get()),
                let refusal = updateRule(previous, next) {
                 throw ExtensionInstallError.updateRefused(localId: record.localId, refusal)
             }
@@ -881,6 +957,7 @@ final class ExtensionInstaller {
 
     private func fetchVerifiedScript(for bundle: RepositoryBundle) async throws -> Data {
         let script = try await transport.fetchScript(at: bundle.scriptURL)
+        try Task.checkCancellation()
         let digest = SHA256.hash(data: script).map { String(format: "%02x", $0) }.joined()
         guard digest == bundle.scriptSHA256 else {
             throw ExtensionInstallError.scriptDigestMismatch(expected: bundle.scriptSHA256, actual: digest)

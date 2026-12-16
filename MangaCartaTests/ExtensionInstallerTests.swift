@@ -1247,7 +1247,7 @@ final class ExtensionInstallerTests: XCTestCase {
 
         XCTAssertEqual(installer.store.sources(in: repository.id).map(\.bundleId), ["engine", "engine"])
         let folder = installer.store.scriptFileURL(for: "engine", in: repository.id).deletingLastPathComponent()
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["engine.js"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["engine.\(sha256(scriptV1)).js"])
     }
 }
 

@@ -192,6 +192,7 @@ struct AppComposition {
         let repositoryTrust: RepositoryTrustHandle
         let migrationDirectory: URL
         let migrationDefaults: UserDefaults
+        var updates: RepositoryUpdateCoordinator?
 
         func legacyDataID(for record: InstalledSourceRecord) -> String? {
             guard let legacyID = InstalledSourceIDMigration.legacyID(for: record.localId),
@@ -536,9 +537,11 @@ struct AppComposition {
         }, handleAction: { action, info, completion in
             actionHandler.handle(actionIdentifier: action, userInfo: info, completion: completion)
         })
+        let repositoryUpdates = RepositoryUpdateHandle()
         let updateScheduler = UpdateScheduler(
             coordinator: refreshCoordinator,
             notifier: updateNotifier,
+            refreshRepositories: { deadline in await repositoryUpdates.coordinator?.run(deadline: deadline) },
             flushStores: {
                 updateState.flush()
                 wk.flush()
@@ -713,6 +716,7 @@ struct AppComposition {
                                                    registry: self.registry,
                                                    rateLimiters: self.hostRateLimiters)
         self.extensions = extensionResult.composition
+        repositoryUpdates.coordinator = self.extensions?.updates
         self.extensions?.installer.installed = { [weak analytics] adult in
             analytics?.sourceInstalled(adult)
         }
@@ -844,6 +848,7 @@ struct AppComposition {
             return (nil, "Installed Sources could not be read. Nothing was removed.")
         }
         let repositories = RepositoryStore(directory: directory)
+        repositories.cleanupScripts()
         let lifecycle = SourceLifecycleRegistry()
         let acknowledgement = AdultInstallAcknowledgementHandle()
         let trust = RepositoryTrustHandle()
@@ -862,7 +867,9 @@ struct AppComposition {
                                                adultAcknowledgement: acknowledgement,
                                                repositoryTrust: trust,
                                                migrationDirectory: directory,
-                                               migrationDefaults: defaults)
+                                               migrationDefaults: defaults,
+                                               updates: RepositoryUpdateCoordinator(installer: installer,
+                                                   isEnabled: { RepositoryUpdateCoordinator.isEnabled(in: defaults) }))
         // Before any view reads the registry, so the withdrawn package is never browsable.
         return (composition, composition.retireBundledSources())
     }
