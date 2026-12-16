@@ -27,7 +27,7 @@ enum ServerSettingsCopy {
 @MainActor final class ServerSettingsViewModel: ObservableObject {
     typealias TransportFactory = @Sendable (ServerRecord, ServerCredential) -> any ServerTransport
     @Published private(set) var records: [ServerRecord] = []
-    @Published var address = ""
+    @Published var address = "" { didSet { guardStoredPassword() } }
     @Published var name = ""
     @Published var authMode: ServerAuthMode = .basic
     @Published var username = ""
@@ -44,6 +44,10 @@ enum ServerSettingsCopy {
     private let makeTransport: TransportFactory
     private var original: ServerRecord?
     private var existingKey: String?
+    /// The saved password prefilled by `beginEdit`, and whether it is hidden because the address
+    /// now names another origin. Stored secrets belong to the saved origin only.
+    private var storedPassword: String?
+    private var hidesStoredPassword = false
     private var session = UUID()
     private var failedDraft: Draft?
 
@@ -104,11 +108,13 @@ enum ServerSettingsCopy {
             let credential = try await credentials.load(serverID: record.id)
             guard token == session else { return }
             password = credential?.password ?? ""; existingKey = credential?.pathKey
+            storedPassword = credential?.password; hidesStoredPassword = false
+            guardStoredPassword()
         } catch { errorMessage = ServerSettingsCopy.message(error, name: record.name) }
     }
 
     func cancel() {
-        session = UUID(); password = ""; existingKey = nil
+        session = UUID(); password = ""; existingKey = nil; storedPassword = nil; hidesStoredPassword = false
         errorMessage = nil; resultMessage = nil; failedDraft = nil; showsLocalNetworkHint = false
     }
 
@@ -122,7 +128,8 @@ enum ServerSettingsCopy {
         do {
             let typed = try ServerAddress.normalized(address)
             let separated = ServerAddress.separatingKey(typed)
-            let credential = ServerCredential(password: authMode == .basic ? password : nil, pathKey: separated.key ?? existingKey)
+            let credential = ServerCredential(password: authMode == .basic ? password : nil,
+                                              pathKey: separated.key ?? storedKey(for: separated.url))
             var lastError: Error = ServerError.unreachable
             for candidate in ServerAddress.candidates(separated.url) {
                 try Task.checkCancellation()
@@ -160,7 +167,7 @@ enum ServerSettingsCopy {
         let separated = ServerAddress.separatingKey(typed)
         let record = makeRecord(url: separated.url)
         return await persist(record, credential: ServerCredential(password: authMode == .basic ? password : nil,
-                                                                   pathKey: separated.key ?? existingKey))
+                                                                   pathKey: separated.key ?? storedKey(for: separated.url)))
     }
 
     func remove(_ record: ServerRecord) async -> Bool {
@@ -172,6 +179,26 @@ enum ServerSettingsCopy {
             records = try await store.records()
             return true
         } catch { errorMessage = ServerSettingsCopy.message(error, name: record.name); return false }
+    }
+
+    private func isSavedOrigin(_ url: URL?) -> Bool {
+        guard let original else { return true }
+        guard let url else { return false }
+        return ServerRequestPolicy.sameOrigin(url, original.catalogURL)
+    }
+
+    private func storedKey(for url: URL) -> String? { isSavedOrigin(url) ? existingKey : nil }
+
+    /// Clears an untouched prefilled password while the address names another origin, and puts it
+    /// back if the address returns. A password the reader typed is never touched.
+    private func guardStoredPassword() {
+        guard let storedPassword else { return }
+        if isSavedOrigin(try? ServerAddress.normalized(address)) {
+            if hidesStoredPassword && password.isEmpty { password = storedPassword }
+            hidesStoredPassword = false
+        } else if !hidesStoredPassword && password == storedPassword {
+            password = ""; hidesStoredPassword = true
+        }
     }
 
     private func makeRecord(url: URL) -> ServerRecord {
@@ -205,7 +232,7 @@ enum ServerSettingsCopy {
             }
             try await registrar.sync()
             records = try await store.records()
-            password = ""; existingKey = nil; failedDraft = nil
+            password = ""; existingKey = nil; storedPassword = nil; hidesStoredPassword = false; failedDraft = nil
             return true
         } catch { errorMessage = ServerSettingsCopy.message(error, name: record.name); return false }
     }

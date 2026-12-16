@@ -292,6 +292,93 @@ import Testing
         #expect(state.value(for: id) == "Sign in again")
     }
 
+    @Test func savedServerShowsNoStatusUntilContactedAfterLaunch() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        let checked = try #require(model.records.first)
+        let failing = harness.model(Probe(replies: [:]))
+        failing.beginAdd(); failing.address = "https://offline.local"; failing.authMode = .none
+        #expect(!(await failing.testAndSave()))
+        #expect(await failing.saveAnyway())
+        let unchecked = try #require(try await harness.store.records().first { $0.id != checked.id })
+        // A relaunch starts with a fresh connection state and never probes on restore.
+        let relaunched = harness.model(Probe(replies: [:]))
+        await relaunched.load()
+        let state = relaunched.connectionState
+        #expect(state.value(for: checked) == "")
+        #expect(state.value(for: checked.id) == "")
+        #expect(state.value(for: unchecked) == "Can't reach")
+        state.update(unchecked.id, state: .reachable)
+        #expect(state.value(for: unchecked) == "Reachable")
+        state.update(checked.id, state: .unreachable)
+        #expect(state.value(for: checked) == "Can't reach")
+        state.update(checked.id, state: .needsSignIn)
+        #expect(state.value(for: checked) == "Sign in again")
+    }
+
+    @Test func editToAnotherOriginNeverSendsOrKeepsStoredSecrets() async throws {
+        for moved in ["https://evil.example/api/opds/{key}", "https://nas.local:8443/api/opds/{key}",
+                      "http://nas.local/api/opds/{key}"] {
+            let harness = Harness(); defer { harness.clean() }
+            let log = CredentialLog()
+            let saved = try await harness.savedKavita(log: log)
+            let model = harness.model(Probe(replies: [:]), log: log)
+            await model.beginEdit(saved)
+            #expect(model.password == "OLD_SECRET")
+            await log.reset()
+            model.address = moved
+            #expect(model.password.isEmpty)
+            #expect(!(await model.testAndSave()))
+            #expect(await model.saveAnyway())
+            let sent = await log.credentials
+            #expect(!sent.isEmpty)
+            #expect(sent.allSatisfy { $0.password != "OLD_SECRET" && $0.pathKey != "KEY_SECRET" })
+            let stored = try await harness.credentials.load(serverID: saved.id)
+            #expect(stored?.password != "OLD_SECRET")
+            #expect(stored?.pathKey != "KEY_SECRET")
+        }
+    }
+
+    @Test(arguments: [false, true]) func typedPasswordIsUsedAtAnotherOrigin(typedFirst: Bool) async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let log = CredentialLog()
+        let saved = try await harness.savedKavita(log: log)
+        let model = harness.model(Probe(replies: ["": root]), log: log)
+        await model.beginEdit(saved)
+        if typedFirst { model.password = "NEW_SECRET" }
+        model.address = "https://moved.example"
+        if !typedFirst { model.password = "NEW_SECRET" }
+        #expect(model.password == "NEW_SECRET")
+        await log.reset()
+        #expect(await model.testAndSave())
+        #expect(await log.credentials.map(\.password) == ["NEW_SECRET"])
+        let stored = try await harness.credentials.load(serverID: saved.id)
+        #expect(stored == ServerCredential(password: "NEW_SECRET", pathKey: nil))
+    }
+
+    @Test func sameOriginEditKeepsStoredSecretsWithoutRetyping() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let log = CredentialLog()
+        let saved = try await harness.savedKavita(log: log)
+        let model = harness.model(Probe(replies: ["/api/opds/{key}": kavitaRoot]), log: log)
+        await model.beginEdit(saved)
+        // Passing through another origin while typing hides the password; returning restores it.
+        model.address = "https://nas.loca/api/opds/{key}"
+        #expect(model.password.isEmpty)
+        model.address = ""
+        #expect(model.password.isEmpty)
+        model.address = "HTTPS://NAS.local:443/api/opds/{key}"
+        #expect(model.password == "OLD_SECRET")
+        model.name = "Renamed"
+        await log.reset()
+        #expect(await model.testAndSave())
+        #expect(await log.credentials == [ServerCredential(password: "OLD_SECRET", pathKey: "KEY_SECRET")])
+        #expect(try await harness.credentials.load(serverID: saved.id)
+            == ServerCredential(password: "OLD_SECRET", pathKey: "KEY_SECRET"))
+    }
+
     @MainActor private final class Harness {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let defaults = TestDefaults("server-settings")
@@ -305,6 +392,42 @@ import Testing
             ServerSettingsViewModel(store: store, credentials: credentials, registry: registry,
                                     makeTransport: { _, _ in transport })
         }
+        func model(_ transport: any ServerTransport, log: CredentialLog) -> ServerSettingsViewModel {
+            ServerSettingsViewModel(store: store, credentials: credentials, registry: registry,
+                                    makeTransport: { _, credential in
+                                        LoggingTransport(transport: transport, credential: credential, log: log)
+                                    })
+        }
+        /// A Kavita-style server saved with a password and a path key.
+        func savedKavita(log: CredentialLog) async throws -> ServerRecord {
+            let model = model(Probe(replies: ["/api/opds/{key}": kavitaRoot]), log: log)
+            model.beginAdd(); model.address = "https://nas.local/api/opds/KEY_SECRET"; model.password = "OLD_SECRET"
+            #expect(await model.testAndSave())
+            let record = try #require(model.records.first)
+            #expect(try await credentials.load(serverID: record.id) == ServerCredential(password: "OLD_SECRET", pathKey: "KEY_SECRET"))
+            return record
+        }
+    }
+}
+
+private let kavitaRoot = Data("""
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Kavita</title></feed>
+""".utf8)
+
+private actor CredentialLog {
+    private(set) var credentials: [ServerCredential] = []
+    func append(_ credential: ServerCredential) { credentials.append(credential) }
+    func reset() { credentials = [] }
+}
+
+/// Records the credential each request is made with, then delegates.
+private struct LoggingTransport: ServerTransport {
+    let transport: any ServerTransport
+    let credential: ServerCredential
+    let log: CredentialLog
+    func get(_ url: URL) async throws -> Data {
+        await log.append(credential)
+        return try await transport.get(url)
     }
 }
 

@@ -4,7 +4,13 @@ import Foundation
     enum State: String { case reachable = "Reachable", unreachable = "Can't reach", needsSignIn = "Sign in again" }
     @Published private var states: [UUID: State] = [:]
     private var answered: Set<UUID> = []
-    func value(for id: UUID) -> String { (states[id] ?? .unreachable).rawValue }
+    /// Empty until the app has heard from the server since launch: no status is not "Can't reach".
+    func value(for id: UUID) -> String { states[id]?.rawValue ?? "" }
+    /// A server saved without a successful check ("Save anyway") has no catalog snapshot,
+    /// so it reads "Can't reach" until a request succeeds, including after a relaunch.
+    func value(for record: ServerRecord) -> String {
+        states[record.id]?.rawValue ?? (record.catalog == nil ? State.unreachable.rawValue : "")
+    }
     func hasAnswered(_ id: UUID) -> Bool { answered.contains(id) }
     func update(_ id: UUID, state: State) {
         states[id] = state

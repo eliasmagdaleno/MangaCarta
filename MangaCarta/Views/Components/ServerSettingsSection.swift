@@ -79,11 +79,12 @@ struct ServerSettingsSection: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.name).font(.headline)
-                Text(state.value(for: record.id)).font(.subheadline).foregroundStyle(Ink.secondary)
+                let status = state.value(for: record)
+                if !status.isEmpty { Text(status).font(.subheadline).foregroundStyle(Ink.secondary) }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(record.name)
-            .accessibilityValue(state.value(for: record.id))
+            .accessibilityValue(state.value(for: record))
             .accessibilityIdentifier("serverSettings.row.\(record.name)")
             HStack(spacing: Gutter.rail) {
                 Button("Edit") { edit(record) }
