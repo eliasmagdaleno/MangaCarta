@@ -55,19 +55,19 @@ private struct SearchScreen: View {
                         }
                     }
 
-                    SearchResults(
+                    if source.supportsSearch { SearchResults(
                         loader: vm.loader,
                         hasSearched: vm.hasSearched,
                         sourceName: source.name,
                         onRetry: { vm.retry() }
-                    )
+                    ) }
                 }
                 .padding(.top, 4)
                 .padding(.bottom, 32)
             }
             .background(Ink.background)
             .navigationTitle("Search")
-            .searchable(text: $query, prompt: "Search titles")
+            .modifier(SearchAvailability(enabled: source.supportsSearch, query: $query))
             .onChange(of: query) { _, newValue in
                 vm.queryChanged(newValue)
             }
@@ -91,6 +91,15 @@ private struct SearchScreen: View {
             }
             .onAppear { vm.searchStarted = analytics.searchUsed }
         }
+    }
+}
+
+private struct SearchAvailability: ViewModifier {
+    let enabled: Bool
+    @Binding var query: String
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.searchable(text: $query, prompt: "Search titles") }
+        else { content }
     }
 }
 

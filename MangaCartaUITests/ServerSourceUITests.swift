@@ -1,0 +1,132 @@
+import XCTest
+
+final class ServerSourceUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    func testAddBrowseReadRemove() throws {
+        let app = try launch()
+        addServer(app)
+        attach(app, name: "server-added")
+        app.tabBars.buttons["Home"].tap()
+        let source = app.buttons["Browse Home Komga"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        source.tap()
+        attach(app, name: "server-home-picker")
+        let series = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Public Domain Series")).firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 15))
+        series.tap()
+        XCTAssertTrue(app.buttons["Add to Library"].waitForExistence(timeout: 10))
+        app.buttons["Add to Library"].tap()
+        attach(app, name: "server-series-detail")
+        let start = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Start Reading'")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Page 1 of 2"].waitForExistence(timeout: 10))
+        attach(app, name: "server-page-one")
+        app.swipeLeft()
+        XCTAssertTrue(app.descendants(matching: .any)["Page 2 of 2"].waitForExistence(timeout: 10))
+        attach(app, name: "server-page-end")
+        app.buttons["Close reader"].tap()
+        let read = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ AND label ENDSWITH %@", "Chapter 1", ", Read")).firstMatch
+        reveal(read, in: app)
+        XCTAssertTrue(read.exists)
+        attach(app, name: "server-chapter-read")
+        app.tabBars.buttons["Settings"].tap()
+        let remove = app.buttons["serverSettings.remove.Home Komga"]
+        reveal(remove, in: app)
+        remove.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+            "Library entries and reading history are kept.")).firstMatch.exists)
+        app.alerts.buttons["Remove"].tap()
+        app.tabBars.buttons["Library"].tap()
+        let card = app.buttons["libraryCoverCard"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        attach(app, name: "server-removed-library-kept")
+        card.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+            "No source is available for this title.")).firstMatch.waitForExistence(timeout: 10))
+        attach(app, name: "server-removed-unavailable")
+    }
+
+    func testNoOpenSearchHidesSearchFieldAndEditKeepsServer() throws {
+        let app = try launch()
+        addServer(app)
+        let edit = app.buttons["serverSettings.edit.Home Komga"]
+        reveal(edit, in: app); edit.tap()
+        let name = app.textFields["serverSettings.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.press(forDuration: 1)
+        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Renamed server")
+        let save = app.buttons["serverSettings.testAndSave"]
+        reveal(save, in: app); save.tap()
+        XCTAssertTrue(app.buttons["serverSettings.edit.Renamed server"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Search"].tap()
+        XCTAssertFalse(app.searchFields.firstMatch.exists)
+    }
+
+    private func launch() throws -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-server-fixture", "komga"]
+        // External overrides reach the runner through TEST_RUNNER_MANGACARTA_UI_SERVER_FIXTURE_BASE64.
+        let override = ProcessInfo.processInfo.environment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"]
+        app.launchEnvironment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"] = try override ?? fixture()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Settings"].tap()
+        return app
+    }
+
+    private func addServer(_ app: XCUIApplication) {
+        let add = app.buttons["serverSettings.add"]
+        reveal(add, in: app); add.tap()
+        let address = app.textFields["serverSettings.address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap(); address.typeText("http://127.0.0.1:25600/opds/v1.2/catalog")
+        app.segmentedControls.buttons["None"].tap()
+        let save = app.buttons["serverSettings.testAndSave"]
+        reveal(save, in: app)
+        attach(app, name: "server-resolved-address")
+        save.tap()
+        XCTAssertTrue(app.buttons["serverSettings.edit.Home Komga"].waitForExistence(timeout: 10))
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+    }
+
+    private func attach(_ app: XCUIApplication, name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name; screenshot.lifetime = .keepAlways; add(screenshot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + "-tree"; tree.lifetime = .keepAlways; add(tree)
+    }
+
+    private func fixture() throws -> String {
+        let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let paths = [
+            "/opds/v1.2/catalog": """
+            <feed xmlns="http://www.w3.org/2005/Atom"><title>Home Komga</title>
+            <link rel="http://opds-spec.org/sort/new" href="/latest"/></feed>
+            """,
+            "/latest": """
+            <feed xmlns="http://www.w3.org/2005/Atom"><title>Latest series</title>
+            <entry><title>Public Domain Series</title><link rel="subsection" href="/series/1"/></entry></feed>
+            """,
+            "/series/1": """
+            <feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns">
+            <title>Public Domain Series</title><entry><id>book1</id><title>Chapter 1</title>
+            <link rel="http://vaemendis.net/opds-pse/stream" href="/pages/{pageNumber}" pse:count="2"/>
+            </entry></feed>
+            """,
+            "/pages/0": png, "/pages/1": png
+        ]
+        return try JSONEncoder().encode(paths).base64EncodedString()
+    }
+}

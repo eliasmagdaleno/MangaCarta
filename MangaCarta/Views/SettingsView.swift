@@ -21,6 +21,7 @@ struct SettingsView: View {
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var readingModes: ReadingModeStore
     @Environment(\.extensionComposition) private var extensionComposition
+    @Environment(\.serverSettings) private var serverSettings
     @Environment(\.listingCountCache) private var listingCountCache
     @Environment(\.extensionStorageError) private var extensionStorageError
     @Environment(\.openURL) private var openURL
@@ -228,6 +229,8 @@ struct SettingsView: View {
                         PreferredSourcePicker(sources: registry.visibleSources(
                             includeAdult: showAdultSources))
                     }
+
+                    if let serverSettings { ServerSettingsSection(model: serverSettings) }
 
                     if let extensionComposition {
                         RepositorySettingsSection(composition: extensionComposition,

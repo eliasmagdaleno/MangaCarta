@@ -77,6 +77,13 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your library is empty"].waitForExistence(timeout: 10))
     }
 
+    /// The banner can exist before a slow runner has settled it enough to tap, so one
+    /// immediate `isHittable` check is a race.
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
+    }
+
     private func attach(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
@@ -110,7 +117,7 @@ final class LocalImportUITests: XCTestCase {
         app.launch()
         let refusal = app.staticTexts["Protected.epub: This EPUB is copy-protected, so MangaCarta can’t import it."]
         XCTAssertTrue(refusal.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["localImport.dismiss"].isHittable)
+        XCTAssertTrue(waitUntilHittable(app.buttons["localImport.dismiss"]))
         attach(app, name: "epub-protected-large-type")
     }
 
@@ -124,7 +131,7 @@ final class LocalImportUITests: XCTestCase {
         let refusal = app.staticTexts["locked.cbr: Password-protected RAR archives aren’t supported."]
         XCTAssertTrue(refusal.waitForExistence(timeout: 15))
         let dismiss = app.buttons["localImport.dismiss"]
-        XCTAssertTrue(dismiss.isHittable)
+        XCTAssertTrue(waitUntilHittable(dismiss))
         XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)
         dismiss.tap()
         XCTAssertFalse(refusal.exists)

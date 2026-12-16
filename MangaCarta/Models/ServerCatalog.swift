@@ -1,9 +1,28 @@
 import Foundation
 
-struct ServerCatalog: Sendable {
+struct ServerCatalog: Codable, Equatable, Sendable {
     let search: ServerOpenSearch?
     let searchBaseURL: URL?
     let newTitlesURL: URL?
+
+    static let empty = ServerCatalog(search: nil, searchBaseURL: nil, newTitlesURL: nil)
+
+    func redacted(record: ServerRecord, pathKey: String?) throws -> ServerCatalog {
+        func safeURL(_ url: URL?) throws -> URL? {
+            try url.map {
+                let href = try ServerRequestPolicy.redactedHref($0.absoluteString, record: record, pathKey: pathKey)
+                return try ServerRequestPolicy.resolve(href, relativeTo: record.catalogURL, record: record)
+            }
+        }
+        var safeSearch = search
+        if let search {
+            let resolved = try ServerRequestPolicy.resolve(search.template, relativeTo: searchBaseURL ?? record.catalogURL, record: record)
+            let href = try ServerRequestPolicy.redactedHref(resolved.absoluteString, record: record, pathKey: pathKey)
+            safeSearch = ServerOpenSearch(template: href
+                .replacingOccurrences(of: "%7BsearchTerms%7D", with: "{searchTerms}", options: .caseInsensitive))
+        }
+        return try ServerCatalog(search: safeSearch, searchBaseURL: safeURL(searchBaseURL), newTitlesURL: safeURL(newTitlesURL))
+    }
 
     static func discover(record: ServerRecord, transport: any ServerTransport) async throws -> ServerCatalog {
         let root = try OPDSFeedParser.parse(await transport.get(record.catalogURL))
