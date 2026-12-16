@@ -2,7 +2,8 @@
 //  RepositoryIndex.swift
 //  MangaCarta
 //
-//  Format-1 repository index parsing. This is deliberately a data-only boundary:
+//  Repository index parsing, for unsigned format 1 and for format-2 documents whose signature
+//  `RepositoryIndexVerifier` has already checked. This is deliberately a data-only boundary:
 //  it parses repository and bundle metadata, but it does not execute an engine or
 //  turn a declaration into a SourceDeclaration before the installer has minted the
 //  repository-qualified identity.
@@ -30,6 +31,15 @@ enum RepositoryIndexError: Error, Equatable, Sendable {
     case emptySources(path: String)
     case duplicateLocalID(localID: String, firstPath: String, secondPath: String)
     case exceedsSizeLimit(path: String, actualBytes: Int, maximumBytes: Int)
+    /// The index says it is signed, but its `.sig` file was missing or not served directly.
+    case signatureUnavailable
+    case malformedSignature
+    case invalidSignature
+    case invalidPublicKey(path: String)
+    case invalidRotation(path: String, reason: String)
+    case invalidSequence(path: String, value: Int)
+    /// The address ends in a directory, so there is no file name to append `.sig` to.
+    case addressCannotBeSigned
 
     enum TextRejectionReason: Equatable, Sendable {
         case empty
@@ -78,6 +88,22 @@ extension RepositoryIndexError {
         case .exceedsSizeLimit(let path, let actualBytes, let maximumBytes):
             return "Payload at '" + path + "' is " + String(actualBytes) + " bytes; the maximum is "
                 + String(maximumBytes) + " bytes."
+        case .signatureUnavailable:
+            return "This repository is signed, but its signature file could not be loaded. "
+                + "If it was just updated, try again in a few minutes."
+        case .malformedSignature:
+            return "This repository's signature file is not a valid signature."
+        case .invalidSignature:
+            return "This repository's signature does not match its index. If it was just updated, "
+                + "try again in a few minutes."
+        case .invalidPublicKey(let path):
+            return "Key '" + path + "' is not a usable Ed25519 public key."
+        case .invalidRotation(let path, let reason):
+            return "The key rotation statement at '" + path + "' is not valid: " + reason + "."
+        case .invalidSequence(let path, let value):
+            return "Key '" + path + "' must be a safe positive integer; got " + String(value) + "."
+        case .addressCannotBeSigned:
+            return "A signed repository's address must name a file, such as index.json."
         }
     }
 
@@ -124,11 +150,20 @@ struct RepositoryBundle: Equatable, Sendable {
     let sources: [RepositorySourceRecord]
 }
 
-/// The accepted format-1 repository document.
+/// An accepted repository document.
 struct RepositoryIndex: Equatable, Sendable {
     let format: Int
     let name: String
     let bundles: [RepositoryBundle]
+    /// Who signed it. `nil` for format 1, which is unsigned.
+    let signing: RepositoryIndexSigning?
+
+    init(format: Int, name: String, bundles: [RepositoryBundle], signing: RepositoryIndexSigning? = nil) {
+        self.format = format
+        self.name = name
+        self.bundles = bundles
+        self.signing = signing
+    }
 }
 
 /// Conservative format bounds. They are tunables pending the profiling corpus named by
@@ -145,32 +180,47 @@ enum RepositoryFormatLimits {
 enum RepositoryIndexValidator {
 
     private static let topLevelKeys: Set<String> = ["format", "name", "bundles"]
+    private static let signedTopLevelKeys = topLevelKeys.union(["publicKey", "previousKeys", "sequence"])
     private static let bundleKeys: Set<String> = ["id", "version", "script", "scriptSHA256", "sources"]
     private static let idPattern = "^[a-z0-9.-]+$"
     private static let maximumSafeInteger = 9_007_199_254_740_991
 
+    /// Format 1 only. A format-2 document is refused here: it goes through
+    /// `RepositoryIndexVerifier` and `validate(verified:indexURL:)`.
     static func validate(json: Data,
                          indexURL: URL) -> Result<RepositoryIndex, RepositoryIndexError> {
-        guard json.count <= RepositoryFormatLimits.maximumIndexBytes else {
-            return .failure(.exceedsSizeLimit(path: "<document>",
-                                              actualBytes: json.count,
-                                              maximumBytes: RepositoryFormatLimits.maximumIndexBytes))
-        }
-        let value: JSONValue
-        do {
-            value = try JSONValue(parsing: json)
-        } catch let failure as JSONValue.ParseFailure {
-            return .failure(.malformedJSON(failure.reason))
-        } catch {
-            return .failure(.malformedJSON(error.localizedDescription))
-        }
-        return validate(json: value, indexURL: indexURL)
+        result { try parse(json: decode(json), indexURL: indexURL, signing: nil) }
     }
 
     static func validate(json: JSONValue,
                          indexURL: URL) -> Result<RepositoryIndex, RepositoryIndexError> {
+        result { try parse(json: json, indexURL: indexURL, signing: nil) }
+    }
+
+    /// The only way to parse format 2.
+    static func validate(verified document: VerifiedRepositoryDocument,
+                         indexURL: URL) -> Result<RepositoryIndex, RepositoryIndexError> {
+        result { try parse(json: document.json, indexURL: indexURL, signing: document.signing) }
+    }
+
+    /// Size is checked before decoding.
+    static func decode(_ data: Data) throws -> JSONValue {
+        guard data.count <= RepositoryFormatLimits.maximumIndexBytes else {
+            throw RepositoryIndexError.exceedsSizeLimit(path: "<document>",
+                                                        actualBytes: data.count,
+                                                        maximumBytes: RepositoryFormatLimits.maximumIndexBytes)
+        }
         do {
-            return .success(try parse(json: json, indexURL: indexURL))
+            return try JSONValue(parsing: data)
+        } catch let failure as JSONValue.ParseFailure {
+            throw RepositoryIndexError.malformedJSON(failure.reason)
+        }
+    }
+
+    private static func result(
+        _ parse: () throws -> RepositoryIndex) -> Result<RepositoryIndex, RepositoryIndexError> {
+        do {
+            return .success(try parse())
         } catch let error as RepositoryIndexError {
             return .failure(error)
         } catch {
@@ -178,14 +228,15 @@ enum RepositoryIndexValidator {
         }
     }
 
-    private static func parse(json: JSONValue, indexURL: URL) throws -> RepositoryIndex {
+    private static func parse(json: JSONValue, indexURL: URL,
+                              signing: RepositoryIndexSigning?) throws -> RepositoryIndex {
         guard let root = json.objectValue else {
             throw RepositoryIndexError.notAnObject(path: "")
         }
-        try rejectUnknownKeys(in: root, allowed: topLevelKeys, at: "")
+        try rejectUnknownKeys(in: root, allowed: signing == nil ? topLevelKeys : signedTopLevelKeys, at: "")
 
         let format = try positiveInteger(root, key: "format", at: "", kind: .format)
-        guard format == 1 else {
+        guard format == (signing == nil ? 1 : 2) else {
             throw RepositoryIndexError.unsupportedFormat(path: "format", value: format)
         }
         let name = try repositoryName(root)
@@ -221,7 +272,7 @@ enum RepositoryIndexValidator {
             bundles.append(parsed)
         }
 
-        return RepositoryIndex(format: format, name: name, bundles: bundles)
+        return RepositoryIndex(format: format, name: name, bundles: bundles, signing: signing)
     }
 
     private static func parseBundle(_ root: [String: JSONValue],
@@ -260,9 +311,12 @@ enum RepositoryIndexValidator {
                                 scriptSHA256: digest, sources: sources)
     }
 
-    private enum IntegerKind { case format, bundleVersion }
+    // The field readers below are shared with `RepositoryIndexVerifier`, so a rule and its
+    // located error are the same on both sides of the signature check.
 
-    private static func positiveInteger(_ dictionary: [String: JSONValue],
+    enum IntegerKind { case format, bundleVersion, sequence }
+
+    static func positiveInteger(_ dictionary: [String: JSONValue],
                                         key: String,
                                         at parent: String,
                                         kind: IntegerKind) throws -> Int {
@@ -278,6 +332,7 @@ enum RepositoryIndexValidator {
             switch kind {
             case .format: error = .invalidFormat(path: path, value: integer)
             case .bundleVersion: error = .invalidBundleVersion(path: path, value: String(integer))
+            case .sequence: error = .invalidSequence(path: path, value: integer)
             }
             throw error
         }
@@ -352,11 +407,11 @@ enum RepositoryIndexValidator {
         }
     }
 
-    private static func path(_ parent: String, _ key: String) -> String {
+    static func path(_ parent: String, _ key: String) -> String {
         parent.isEmpty ? key : "\(parent).\(key)"
     }
 
-    private static func string(_ dictionary: [String: JSONValue],
+    static func string(_ dictionary: [String: JSONValue],
                                key: String,
                                at parent: String) throws -> String {
         let path = path(parent, key)
@@ -369,7 +424,7 @@ enum RepositoryIndexValidator {
         return string
     }
 
-    private static func array(_ dictionary: [String: JSONValue],
+    static func array(_ dictionary: [String: JSONValue],
                               key: String,
                               at parent: String) throws -> [JSONValue] {
         let path = path(parent, key)
@@ -382,7 +437,7 @@ enum RepositoryIndexValidator {
         return values
     }
 
-    private static func rejectUnknownKeys(in dictionary: [String: JSONValue],
+    static func rejectUnknownKeys(in dictionary: [String: JSONValue],
                                           allowed: Set<String>,
                                           at path: String) throws {
         if let unknown = dictionary.keys.filter({ !allowed.contains($0) }).sorted().first {

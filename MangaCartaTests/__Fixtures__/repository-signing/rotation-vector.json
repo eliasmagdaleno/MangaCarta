@@ -1,0 +1,11 @@
+{
+  "note": "Shared rotation vector, owned by the format 2 plan section 8.3. The seeds are public byte sequences: never use these keys for a real repository. payloadHex is the authority for the signed bytes.",
+  "oldKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "oldPublicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+  "oldFingerprint": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+  "newKeySeedHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  "newPublicKey": "Kay64UG8yvCyLhqU000LxzYeUm0L_hLIl5S8kyKWbdc",
+  "newFingerprint": "24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+  "payloadHex": "7b227075626c69634b6579223a2241364548765f504f454c3464634e3059353076416d57666b316a436270513166486479475a424a564d6267222c227265706c6163656d656e74223a224b61793634554738797643794c6871553030304c787a5965556d304c5f684c496c3553386b794b57626463222c22726561736f6e223a22706c616e6e6564205c22726f746174696f6e5c22205c5c20612f625c74c3a920e696b05c7530303031227d",
+  "signature": "NKaa8DOUC2tQfWG-YonqhqXuzx2abtaUn8ANSMjS5a6JjZWFwkl4tniBdbehwvScljnvNohgqMmv6UA-UudrBA"
+}
