@@ -10,7 +10,8 @@ enum ServerAddress {
         guard let provisional = URL(string: explicit ? trimmed : "https://" + trimmed),
               let host = provisional.host, !host.isEmpty else { throw ServerError.invalidURL }
         var components = URLComponents(url: provisional, resolvingAgainstBaseURL: true)
-        components?.scheme = components?.scheme?.lowercased()
+        let scheme = components?.scheme?.lowercased()
+        components?.scheme = scheme
         if !explicit { components?.scheme = ServerRequestPolicy.isLAN(host) ? "http" : "https" }
         guard let url = components?.url, url.fragment == nil else { throw ServerError.invalidURL }
         let record = ServerRecord(name: "", catalogURL: url, allowsCleartext: url.scheme == "http")
