@@ -8,27 +8,27 @@ D1 region to "Where it goes", recheck every claim against that build (in particu
 request logging, Workers Logs and Logpush are OFF), and update the effective date.
 -->
 
-# MangaCarta Privacy Policy
+# Etoki Privacy Policy
 
-**Effective:** 25 November 2026
+**Effective:** 16 December 2026
 
-MangaCarta is a manga reader for iPhone. This policy explains what leaves your device, who receives it,
-and how to stop it. Most of what you do in MangaCarta never leaves your device at all.
+Etoki (formerly MangaCarta) is a manga reader for iPhone. This policy explains what leaves your device, who receives it,
+and how to stop it. Most of what you do in Etoki never leaves your device at all.
 
 ## Who is responsible
 
-MangaCarta is made by **Elias Magdaleno**, who is the controller of the data described in the
+Etoki is made by **Elias Magdaleno**, who is the controller of the data described in the
 "Usage analytics" section. Contact: **eliasrmagdaleno@gmail.com**.
 
 ## What stays on your device
 
 Your library, reading history, collections, settings, and any files you import (CBZ, ZIP, CBR, RAR, EPUB, PDF) are stored
-only on your iPhone. MangaCarta has no account system of its own and does not copy these to any server.
+only on your iPhone. Etoki has no account system of its own and does not copy these to any server.
 Deleting the app deletes them.
 
 ## Usage analytics (only if you agree)
 
-MangaCarta can share a small amount of usage information to improve its recommendations. **Nothing is
+Etoki can share a small amount of usage information to improve its recommendations. **Nothing is
 recorded or sent until you agree.** The first time you open a version with analytics, a card at the top of
 Home asks you:
 
@@ -70,7 +70,7 @@ photos. **Nothing about adult-classified titles is ever sent**, whatever your ad
 
 ### Why
 
-To improve MangaCarta's recommendations — by tuning how the app weighs what you've read, and by counting
+To improve Etoki's recommendations — by tuning how the app weighs what you've read, and by counting
 which titles readers tend to save together — and to understand which features are used.
 
 Analytics is **not used for advertising, not sold, and not shared with data brokers.** It is not combined
@@ -83,7 +83,7 @@ library. If you have not agreed, the app does not download it.
 
 ### Where it goes
 
-Events are sent in batches to a server run for MangaCarta on **Cloudflare** (Cloudflare, Inc., a US company).
+Events are sent in batches to a server run for Etoki on **Cloudflare** (Cloudflare, Inc., a US company).
 **Your IP address is not stored.** The server reads only the event contents, and
 Cloudflare's request logging for this service is switched off.
 
@@ -115,9 +115,9 @@ Your consent, in every region. You can withdraw it at any time by turning analyt
 
 ## MyAnimeList sync (optional)
 
-If you sign in to MyAnimeList in Settings and turn on **Sync reading progress**, MangaCarta sends your
+If you sign in to MyAnimeList in Settings and turn on **Sync reading progress**, Etoki sends your
 reading progress to your MyAnimeList account: when you finish a chapter, it updates the number of chapters
-read for that title, and can add a title to your list as "Reading". To do this, MangaCarta reads your
+read for that title, and can add a title to your list as "Reading". To do this, Etoki reads your
 MyAnimeList username, user ID and avatar to show them in Settings.
 
 This information goes to MyAnimeList, not to the developer, and is handled under
@@ -126,7 +126,7 @@ only in your device's Keychain. You can turn sync off or sign out at any time in
 
 ## Sources you install
 
-MangaCarta comes with no manga content. You add sources from repositories you choose, and the app then
+Etoki comes with no manga content. You add sources from repositories you choose, and the app then
 fetches titles, chapters and pages directly from those sites. Those sites receive the requests your device
 makes to them, under their own policies.
 
@@ -138,12 +138,12 @@ one, sends these reports.
 
 ## Public catalogue data
 
-To show genres and recommendations, MangaCarta downloads public information from MyAnimeList and AniList.
+To show genres and recommendations, Etoki downloads public information from MyAnimeList and AniList.
 These requests do not include your library, your history, or any account.
 
 ## Children
 
-MangaCarta is rated 16+ on the App Store and is not directed to children.
+Etoki is rated 16+ on the App Store and is not directed to children.
 
 ## Changes
 

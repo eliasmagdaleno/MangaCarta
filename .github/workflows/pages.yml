@@ -31,11 +31,11 @@ jobs:
         run: |
           mkdir -p _staging/privacy
           {
-            printf -- '---\ntitle: MangaCarta Privacy Policy\n---\n\n'
+            printf -- '---\ntitle: Etoki Privacy Policy\n---\n\n'
             # Drop the leading HTML comment (maintainer notes), keep the policy.
             sed '1,/^-->$/d' docs/app-store/privacy-policy.md
           } > _staging/privacy/index.md
-          printf 'title: MangaCarta\n' > _staging/_config.yml
+          printf 'title: Etoki\n' > _staging/_config.yml
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:
