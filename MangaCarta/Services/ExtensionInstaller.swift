@@ -110,6 +110,8 @@ enum RepositoryRefreshOutcome: Equatable {
 // MARK: - Errors
 
 enum ExtensionInstallError: Error, Equatable {
+    case trustDeclined
+    case trust(RepositoryTrustRefusal)
     case unknownRepository(UUID)
     case repositoryRemoved(UUID)
     case repositoryAlreadyAdded(UUID, URL)
@@ -138,6 +140,16 @@ enum ExtensionInstallError: Error, Equatable {
     /// The sentence the reader sees (Phase 4 acceptance criterion 10).
     var message: String {
         switch self {
+        case .trustDeclined:
+            return "Repository trust was cancelled. Nothing changed."
+        case .trust(let refusal):
+            switch refusal {
+            case .signatureRequired: return "This repository requires a signed index. The previous listing was kept."
+            case .unexpectedKey: return "The repository's signing key does not match its trusted key. The previous listing was kept."
+            case .olderThanAccepted: return "This signed index is older than one already accepted. The previous listing was kept."
+            case .keyInUse(_, let url):
+                return "This key is already trusted at \(url.absoluteString). Use Change URL to move that repository."
+            }
         case .unknownRepository:
             return "That repository is not in your list."
         case .repositoryRemoved:
@@ -202,6 +214,7 @@ final class ExtensionInstaller {
     private let dataEraser: any SourceDataErasing
     private let hostAPI: HostAPISupport
     private let acknowledgeAdult: (AdultInstallAcknowledgement) async -> Bool
+    private let confirmTrust: (RepositoryTrustRequest) async -> Bool
     private let updateRule: (SourceDeclaration, SourceDeclaration) -> SourceDeclarationError?
     private let now: () -> Date
 
@@ -224,6 +237,7 @@ final class ExtensionInstaller {
          dataEraser: any SourceDataErasing,
          hostAPI: HostAPISupport = .v1,
          acknowledgeAdult: @escaping (AdultInstallAcknowledgement) async -> Bool,
+         confirmTrust: @escaping (RepositoryTrustRequest) async -> Bool = { _ in false },
          updateRule: @escaping (SourceDeclaration, SourceDeclaration) -> SourceDeclarationError?
             = SourceDeclarationValidator.validateUpdate,
          now: @escaping () -> Date = Date.init) {
@@ -233,6 +247,7 @@ final class ExtensionInstaller {
         self.dataEraser = dataEraser
         self.hostAPI = hostAPI
         self.acknowledgeAdult = acknowledgeAdult
+        self.confirmTrust = confirmTrust
         self.updateRule = updateRule
         self.now = now
     }
@@ -274,6 +289,16 @@ final class ExtensionInstaller {
 
     // MARK: Add repository (§6.1)
 
+    func acknowledgeKeyRotation(_ repositoryID: UUID) throws {
+        var record = try activeRepository(repositoryID)
+        record.rotationNotices = record.rotationNotices?.map { notice in
+            var acknowledged = notice
+            acknowledged.acknowledged = true
+            return acknowledged
+        }
+        try persist { $0.repositories[repositoryID] = record }
+    }
+
     /// Adds the repository whose index is at exactly `url`. Installs nothing.
     ///
     /// A URL matching a **removed** repository's record reconnects that identity by
@@ -285,9 +310,8 @@ final class ExtensionInstaller {
         if let existing = store.repository(at: url), existing.state == .active {
             throw ExtensionInstallError.repositoryAlreadyAdded(existing.id, url)
         }
-        let removed = reconnectRemoved
-            ? store.repositories.first { $0.indexURL == url && $0.state == .removed }
-            : nil
+        let retained = store.repositories.first { $0.indexURL == url && $0.state == .removed }
+        let removed = reconnectRemoved ? retained : nil
         // Provisional until the index is accepted; discarded on any rejection.
         let repositoryID = removed?.id ?? requestedID ?? UUID()
 
@@ -299,6 +323,9 @@ final class ExtensionInstaller {
             throw ExtensionInstallError.indexMoved(from: url, to: destination)
         }
         let listing = try makeListing(index, repositoryID: repositoryID)
+        let decision = try await authorize(index, record: retained, url: url, gesture: .add)
+        guard store.repository(at: url) == retained,
+              store.repository(repositoryID) == removed else { throw ExtensionInstallError.trustDeclined }
 
         let timestamp = now()
         var record = removed ?? RepositoryRecord(id: repositoryID,
@@ -314,6 +341,7 @@ final class ExtensionInstaller {
         record.format = index.format
         record.lastRefreshedAt = timestamp
         record.state = .active
+        bind(index, decision: decision, to: &record, at: timestamp)
         try persist { $0.repositories[repositoryID] = record }
         listings[repositoryID] = listing
         return record
@@ -326,7 +354,7 @@ final class ExtensionInstaller {
     @discardableResult
     func refresh(_ repositoryID: UUID) async throws -> RepositoryRefreshOutcome {
         let record = try activeRepository(repositoryID)
-        return try await applyIndex(fetchedFrom: record.indexURL, to: record)
+        return try await applyIndex(fetchedFrom: record.indexURL, to: record, gesture: .refresh)
     }
 
     // MARK: Change repository URL (§6.6)
@@ -337,11 +365,13 @@ final class ExtensionInstaller {
     @discardableResult
     func changeRepositoryURL(_ repositoryID: UUID, to url: URL) async throws -> RepositoryRefreshOutcome {
         let record = try activeRepository(repositoryID)
-        return try await applyIndex(fetchedFrom: url, to: record)
+        return try await applyIndex(fetchedFrom: url, to: record,
+                                    gesture: .changeURL(sameAddress: url == record.indexURL))
     }
 
     private func applyIndex(fetchedFrom url: URL,
-                            to record: RepositoryRecord) async throws -> RepositoryRefreshOutcome {
+                            to record: RepositoryRecord,
+                            gesture: RepositoryTrustGesture) async throws -> RepositoryRefreshOutcome {
         let index: RepositoryIndex
         switch try await transport.fetchIndex(at: url) {
         case .index(let fetched):
@@ -350,15 +380,61 @@ final class ExtensionInstaller {
             return .movedPermanently(to: destination)
         }
         let listing = try makeListing(index, repositoryID: record.id)
+        let decision = try await authorize(index, record: record, url: url, gesture: gesture)
 
         var updated = record
         updated.indexURL = url
         updated.name = index.name
         updated.format = index.format
         updated.lastRefreshedAt = now()
+        bind(index, decision: decision, to: &updated, at: updated.lastRefreshedAt ?? now())
         try persist { $0.repositories[record.id] = updated }
         listings[record.id] = listing
         return .refreshed(listing)
+    }
+
+    /// The document is held across the answer; it is never fetched again. Every suspension
+    /// is followed by a record check, so an older request cannot overwrite a newer gesture.
+    private func authorize(_ index: RepositoryIndex, record: RepositoryRecord?, url: URL,
+                           gesture: RepositoryTrustGesture) async throws -> RepositoryTrustDecision {
+        if let record, store.repository(record.id) != record { throw ExtensionInstallError.trustDeclined }
+        let decision = RepositoryTrustPolicy.decide(record: record, signing: index.signing,
+                                                    gesture: gesture, repositories: store.repositories)
+        switch decision {
+        case .refuse(let refusal): throw ExtensionInstallError.trust(refusal)
+        case .ask(let reason):
+            guard let signing = index.signing else { throw ExtensionInstallError.trust(.signatureRequired) }
+            let accepted = await confirmTrust(RepositoryTrustRequest(repositoryName: index.name, url: url,
+                                                                     key: signing.key, reason: reason))
+            try Task.checkCancellation()
+            guard accepted else { throw ExtensionInstallError.trustDeclined }
+            if let record {
+                guard store.repository(record.id) == record else { throw ExtensionInstallError.trustDeclined }
+            } else if store.repository(at: url) != nil {
+                throw ExtensionInstallError.trustDeclined
+            }
+            // Another repository may have bound this key while the sheet was open.
+            if case .refuse(let refusal) = RepositoryTrustPolicy.decide(
+                record: record, signing: index.signing, gesture: gesture, repositories: store.repositories) {
+                throw ExtensionInstallError.trust(refusal)
+            }
+        default: break
+        }
+        return decision
+    }
+
+    private func bind(_ index: RepositoryIndex, decision: RepositoryTrustDecision,
+                      to record: inout RepositoryRecord, at date: Date) {
+        guard let signing = index.signing else { return }
+        record.boundKey = signing.key.encoded
+        record.lastSequence = signing.sequence
+        if case .rotate(let old) = decision {
+            var notices = record.rotationNotices ?? []
+            notices.append(KeyRotationNotice(oldFingerprint: old.fingerprint,
+                                             newFingerprint: signing.key.fingerprint,
+                                             acceptedAt: date, acknowledged: false))
+            record.rotationNotices = notices
+        }
     }
 
     // MARK: Install (§6.3)

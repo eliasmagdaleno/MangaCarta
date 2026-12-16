@@ -1371,7 +1371,7 @@ extension ExtensionInstallerTests {
         XCTAssertEqual(installer.store.scriptData(for: "engine", in: repository.id), scriptV2)
         let newAdapter = try XCTUnwrap(sources.source(id: record.qualifiedId.rawValue) as? ExtensionSource)
         XCTAssertFalse(newAdapter === oldAdapter)
-        XCTAssertEqual(newAdapter.pageImagePolicy?.referer.destinations, ["https://cdn.example.test"])
+        XCTAssertEqual(newAdapter.pageImagePolicy?.referer?.destinations, ["https://cdn.example.test"])
 
     }
 }

@@ -88,7 +88,7 @@ protocol MangaSource {
     var isBrowsable: Bool { get }
     /// Whether refresh, metadata upgrades, and external progress sync may query it.
     var participatesInUpdates: Bool { get }
-    /// Validated Source-qualified authority for page images, or nil. Covers do not receive it.
+    /// Source-qualified image authority, or nil. Cover authority is derived below.
     var pageImagePolicy: PageImagePolicy? { get }
     /// Where this Source wants its page-image loads reported, or `nil` for no reports
     /// (ADR-0003 Amendment 9). A value the host computes, not a call across the bridge.
@@ -139,8 +139,8 @@ extension MangaSource {
     var isBrowsable: Bool { true }
     var participatesInUpdates: Bool { true }
     var pageImagePolicy: PageImagePolicy? { nil }
-    /// The same validated policy, for covers of this Source's Listings, only when it opted
-    /// covers in (ADR-0003 Amendment 16). Derived from `pageImagePolicy`, never separate authority.
+    /// Derived authority for covers: server identity is retained; an Extension Referer
+    /// requires explicit cover opt-in (ADR-0003 Amendment 16).
     var coverImagePolicy: PageImagePolicy? { pageImagePolicy?.coverPolicy }
     var imageLoadReportTarget: ImageLoadReportTarget? { nil }
     var isNSFW: Bool { false }

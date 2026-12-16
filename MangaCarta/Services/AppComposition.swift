@@ -189,6 +189,7 @@ struct AppComposition {
         let registrar: ExtensionSourceRegistrar
         /// Where S5's acknowledgement sheet plugs in. Declines until then.
         let adultAcknowledgement: AdultInstallAcknowledgementHandle
+        let repositoryTrust: RepositoryTrustHandle
         let migrationDirectory: URL
         let migrationDefaults: UserDefaults
 
@@ -336,6 +337,7 @@ struct AppComposition {
         var includesReportingSource = false
         var includesRefererSource = false
         var includesLongRefererSource = false
+        var includesSignedIndex = false
 
         private var index: RepositoryIndex {
             var sources = [RepositorySourceRecord(rawJSON: Self.declaration, localID: "fixture")]
@@ -355,7 +357,28 @@ struct AppComposition {
             ])
         }
 
-        func fetchIndex(at url: URL) async throws -> RepositoryIndexFetchOutcome { .index(index) }
+        func fetchIndex(at url: URL) async throws -> RepositoryIndexFetchOutcome {
+            guard includesSignedIndex else { return .index(index) }
+            // A public deterministic test seed; this key must never sign a real repository.
+            let key = try Curve25519.Signing.PrivateKey(rawRepresentation: Data(32..<64))
+            func encoded(_ data: Data) -> String {
+                data.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+                    .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+            }
+            let root = JSONValue.object([
+                "format": .int(2), "name": .string(index.name), "sequence": .int(1),
+                "publicKey": .string(encoded(key.publicKey.rawRepresentation)),
+                "bundles": .array([.object([
+                    "id": .string("fixture-engine"), "version": .int(1), "script": .string("engine.js"),
+                    "scriptSHA256": .string(index.bundles[0].scriptSHA256),
+                    "sources": .array(index.bundles[0].sources.map(\.rawJSON))
+                ])])
+            ])
+            let bytes = try JSONEncoder().encode(root)
+            let document = try RepositoryIndexVerifier.verify(document: bytes,
+                signature: Data(encoded(try key.signature(for: bytes)).utf8)).get()
+            return .index(try RepositoryIndexValidator.validate(verified: document, indexURL: url).get())
+        }
         func fetchScript(at url: URL) async throws -> Data { Self.script }
     }
 
@@ -416,6 +439,7 @@ struct AppComposition {
          },
          registry: SourceRegistry? = nil,
          imageCache injectedImageCache: ImageCache? = nil,
+         serverImageAuthorizer: (any ServerRequestAuthorizing)? = nil,
          repositoryTransport: (any RepositoryTransport)? = nil,
          notifications: NotificationScheduling? = nil,
          malSourceChoiceStore: MALSourceChoiceStore? = nil,
@@ -668,7 +692,12 @@ struct AppComposition {
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
-        self.imageCache = injectedImageCache ?? ImageCache(reporter: self.imageLoadReporter)
+        let serverAuthorization = serverImageAuthorizer ?? ServerImageAuthorization(
+            store: ServerStore(directory: directory),
+            credentials: ServerCredentialStore(dataStore: ServerKeychainDataStore(),
+                markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker")))
+        self.imageCache = injectedImageCache ?? ImageCache(serverAuthorizer: serverAuthorization,
+                                                         reporter: self.imageLoadReporter)
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
         self.malDetailFetch = malDetailFetch
@@ -817,18 +846,21 @@ struct AppComposition {
         let repositories = RepositoryStore(directory: directory)
         let lifecycle = SourceLifecycleRegistry()
         let acknowledgement = AdultInstallAcknowledgementHandle()
+        let trust = RepositoryTrustHandle()
         let installer = ExtensionInstaller(
             store: repositories,
             registry: lifecycle,
-            transport: transport ?? URLSessionRepositoryTransport(),
+            transport: transport ?? URLSessionRepositoryTransport(supportedFormats: [1, 2]),
             dataEraser: InstalledSourceDataEraser(storage: host.storageRepository),
-            acknowledgeAdult: { await acknowledgement.acknowledge($0) })
+            acknowledgeAdult: { await acknowledgement.acknowledge($0) },
+            confirmTrust: { await trust.confirm($0) })
         installer.restoreInstalledSources()
         let registrar = ExtensionSourceRegistrar(store: repositories, lifecycle: lifecycle,
                                                  host: host, registry: registry)
         let composition = ExtensionComposition(repositories: repositories, installer: installer,
                                                host: host, registrar: registrar,
                                                adultAcknowledgement: acknowledgement,
+                                               repositoryTrust: trust,
                                                migrationDirectory: directory,
                                                migrationDefaults: defaults)
         // Before any view reads the registry, so the withdrawn package is never browsable.
@@ -891,5 +923,14 @@ final class AdultInstallAcknowledgementHandle {
 
     func acknowledge(_ acknowledgement: AdultInstallAcknowledgement) async -> Bool {
         await present?(acknowledgement) ?? false
+    }
+}
+
+@MainActor
+final class RepositoryTrustHandle {
+    var present: ((RepositoryTrustRequest) async -> Bool)?
+
+    func confirm(_ request: RepositoryTrustRequest) async -> Bool {
+        await present?(request) ?? false
     }
 }
