@@ -13,9 +13,9 @@ import Foundation
 enum AdultContentFilter {
     static let adultRatings: Set<String> = ["erotica", "pornographic"]
 
-    static func admits(rating: String?, sourceDeclaresAdultTitles: Bool, showAdultContent: Bool) -> Bool {
+    static func admits(rating: String?, sourceDeclaresAdultTitles: Bool, showAdultContent: Bool, admitsUnratedTitles: Bool = false) -> Bool {
         if showAdultContent { return true }
-        guard let rating else { return !sourceDeclaresAdultTitles }
+        guard let rating else { return admitsUnratedTitles || !sourceDeclaresAdultTitles }
         return !adultRatings.contains(rating)
     }
 }

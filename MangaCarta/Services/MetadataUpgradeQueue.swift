@@ -54,6 +54,7 @@ final class MetadataUpgradeQueue: ObservableObject {
     private let workMetadataChanged: (WorkID) -> Void
     private let listingParticipates: (ListingKey) -> Bool
     private let metadataEligibility: (Work) -> Bool
+    private let matchingEvidence: (Work) async throws -> Work?
     private var requestedWorkIDs: Set<WorkID> = []
     private var idleSleepTask: Task<Void, Error>?
     private var idleSleepWasWoken = false
@@ -67,6 +68,28 @@ final class MetadataUpgradeQueue: ObservableObject {
         return record.malID != nil || record.aniListID != nil
     }
 
+    /// Rebuild mixed-Work matcher input solely from eligible Listings. Work.knownTitles
+    /// has no per-title provenance, so filtering only the Listing keys would leak titles.
+    static func matchingEvidence(for work: Work,
+                                 listingParticipates: (ListingKey) -> Bool,
+                                 listing: (ListingKey) async throws -> Manga?) async throws -> Work? {
+        let eligible = work.listings.filter(listingParticipates)
+        if eligible.count == work.listings.count { return work }
+        var titles: [String] = []
+        for key in eligible {
+            guard let manga = try await listing(key) else { continue }
+            for title in [manga.title] + (manga.altTitles ?? []) where !titles.contains(title) {
+                titles.append(title)
+            }
+        }
+        guard let first = titles.first else { return nil }
+        var evidence = work
+        evidence.listings = eligible
+        evidence.displayTitle = first
+        evidence.knownTitles = titles
+        return evidence
+    }
+
     init(works: WorkStore,
          anilist: AniListAPI = AniListAPI(),
          rateLimiter: AniListRateLimiter = AniListRateLimiter(),
@@ -77,7 +100,8 @@ final class MetadataUpgradeQueue: ObservableObject {
          sleep: @escaping Sleep = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) },
          workMetadataChanged: @escaping (WorkID) -> Void = { _ in },
          listingParticipates: @escaping (ListingKey) -> Bool = { _ in true },
-         metadataEligibility: ((Work) -> Bool)? = nil) {
+         metadataEligibility: ((Work) -> Bool)? = nil,
+         matchingEvidence: @escaping (Work) async throws -> Work? = { $0 }) {
         self.works = works
         self.anilist = anilist
         self.rateLimiter = rateLimiter
@@ -88,6 +112,7 @@ final class MetadataUpgradeQueue: ObservableObject {
         self.sleep = sleep
         self.workMetadataChanged = workMetadataChanged
         self.listingParticipates = listingParticipates
+        self.matchingEvidence = matchingEvidence
         self.metadataEligibility = metadataEligibility ?? { work in
             work.listings.contains(where: listingParticipates)
         }
@@ -188,7 +213,8 @@ final class MetadataUpgradeQueue: ObservableObject {
             } else if work.externalIds.anilist != nil {
                 resolved = MALEntityResolver.WorkResolution(malId: nil, harvestedTitles: [])
             } else {
-                resolved = try await resolver.resolve(work)
+                guard let evidence = try await matchingEvidence(work) else { return fail(work.id) }
+                resolved = try await resolver.resolve(evidence)
             }
         } catch let error where permanentStatus(of: error) != nil {
             // An *answer*, not an outage. Recorded as `.unmatched` because that is exactly

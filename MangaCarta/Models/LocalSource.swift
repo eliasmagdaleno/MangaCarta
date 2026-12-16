@@ -5,6 +5,7 @@ struct LocalSource: MangaSource, VectorPageProviding {
     let id = sourceID
     let name = "Local"
     let store: LocalLibraryStore
+    var supportsSearch: Bool { false }
     var isBrowsable: Bool { false }
     var participatesInUpdates: Bool { false }
     var publishesExternalIds: Bool { false }
