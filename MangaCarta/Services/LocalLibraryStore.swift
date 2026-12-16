@@ -106,6 +106,9 @@ actor LocalLibraryStore {
     private let availableCapacity: @Sendable (URL) throws -> UInt64
     private let rarReader: @Sendable (URL) throws -> any LocalArchiveReading
     private let rarGate: RARDecodeGate
+    private let importGate: LocalImportGate
+    private let pageYield: @Sendable () async -> Void
+    nonisolated let catalogRevision = LocalCatalogRevision()
 
     /// `rarDriver` and `rarReader` are test seams: the default reads RAR through Cunrar, and
     /// `rarReader`, when given, replaces the whole reader (it wins over `rarDriver`).
@@ -113,11 +116,15 @@ actor LocalLibraryStore {
          availableCapacity: @escaping @Sendable (URL) throws -> UInt64 = LocalLibraryStore.filesystemCapacity,
          rarDriver: RARArchiveDriver = CunrarArchiveDriver(),
          rarReader: (@Sendable (URL) throws -> any LocalArchiveReading)? = nil,
-         rarGate: RARDecodeGate = .shared) {
+         rarGate: RARDecodeGate = .shared,
+         importGate: LocalImportGate = LocalImportGate(),
+         pageYield: @escaping @Sendable () async -> Void = { await Task.yield() }) {
         self.root = root
         self.availableCapacity = availableCapacity
         self.rarReader = rarReader ?? { try RARArchiveReader(url: $0, driver: rarDriver) }
         self.rarGate = rarGate
+        self.importGate = importGate
+        self.pageYield = pageYield
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".staging")
         try? fm.removeItem(at: staging)
@@ -127,6 +134,7 @@ actor LocalLibraryStore {
 
     func refreshAuthoritativeChapterSnapshot() {
         authoritativeChapterSnapshot.replace(with: Self.authoritativeChapterIDs(at: root))
+        catalogRevision.advance()
     }
 
     nonisolated private static func authoritativeChapterIDs(at root: URL) -> Set<String> {
@@ -169,6 +177,20 @@ actor LocalLibraryStore {
     }
 
     func importArchive(at source: URL, progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
+        do { try await importGate.acquire() }
+        catch is CancellationError { throw LocalImportError.cancelled }
+        do {
+            let result = try await importExclusively(at: source, progress: progress)
+            await importGate.release()
+            return result
+        } catch {
+            await importGate.release()
+            throw error
+        }
+    }
+
+    private func importExclusively(at source: URL,
+                                   progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
         let staging = root.appendingPathComponent(".staging").appendingPathComponent(UUID().uuidString)
         let archive = staging.appendingPathComponent("archive")
         let item = staging.appendingPathComponent("item")
@@ -201,7 +223,7 @@ actor LocalLibraryStore {
                 await gate.acquire()
                 do {
                     try Task.checkCancellation()
-                    let result = try importImages(reader: try openRAR(at: archive), format: .rar, source: source,
+                    let result = try await importImages(reader: try openRAR(at: archive), format: .rar, source: source,
                                                   archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
                                                   hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
                                                   progress: progress)
@@ -213,7 +235,7 @@ actor LocalLibraryStore {
                     throw error
                 }
             }
-            return try importImages(reader: try openArchive(at: archive), format: .zip, source: source,
+            return try await importImages(reader: try openArchive(at: archive), format: .zip, source: source,
                                     archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
                                     hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
                                     progress: progress)
@@ -228,7 +250,7 @@ actor LocalLibraryStore {
     private func importImages(reader: any LocalArchiveReading, format: LocalItemFormat, source: URL, archive: URL,
                               item: URL, destination: URL, staging: URL, itemId: String, hash: String, byteSize: Int,
                               filenameTitle: String,
-                              progress: (@Sendable (LocalImportProgress) -> Void)?) throws -> LocalImportResult {
+                              progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
             let isRAR = format == .rar
             var remaining = isRAR ? try mapRAR { try reader.entries().reduce(UInt64(0)) { $0 + $1.uncompressedSize } } : 0
             if isRAR { try ensureCapacity(for: remaining) }
@@ -261,6 +283,7 @@ actor LocalLibraryStore {
                     progress?(LocalImportProgress(fileName: source.lastPathComponent,
                                                   completed: pageIndex + 1,
                                                   total: group.1.count, format: isRAR ? .rar : nil))
+                    await pageYield()
                     try Task.checkCancellation()
                 }
                 let chapterTitle = Self.chapterLabel(for: comicInfo, fallback: group.0 == "Root" ? title : group.0,
@@ -289,6 +312,10 @@ actor LocalLibraryStore {
             try encoded.write(to: item.appendingPathComponent("item.json"), options: .atomic)
             try? fm.removeItem(at: archive)
             try Task.checkCancellation()
+            if fm.fileExists(atPath: destination.appendingPathComponent("item.json").path) {
+                try? fm.removeItem(at: staging)
+                return .duplicate(itemId: itemId)
+            }
             try fm.moveItem(at: item, to: destination)
             try? fm.removeItem(at: staging)
             refreshAuthoritativeChapterSnapshot()

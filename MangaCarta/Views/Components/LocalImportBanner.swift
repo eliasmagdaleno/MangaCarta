@@ -7,35 +7,55 @@ struct LocalImportBanner: View {
     var body: some View {
         if model.isImporting {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Importing \(model.completedFiles + 1) of \(model.totalFiles)")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Button("Cancel", action: onCancel)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Ink.seal)
+                progress
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                if let progress = model.current {
-                    Text(progress.format == .rar ? "\(progress.fileName) · RAR" : progress.fileName)
-                        .font(.footnote).foregroundStyle(Ink.secondary)
-                    ProgressView(value: Double(progress.completed), total: Double(max(progress.total, 1)))
-                        .tint(Ink.seal)
-                } else {
-                    ProgressView().tint(Ink.seal)
-                }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Ink.seal)
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.hairline))
             .padding(.horizontal, Gutter.page)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Importing files")
-        } else if !model.errors.isEmpty {
+        } else if !model.messages.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(model.errors, id: \.self) { Text($0).font(.footnote) }
+                ForEach(model.messages) { message in
+                    Text(message.text)
+                        .font(.footnote)
+                        .foregroundStyle(message.kind == .error ? Ink.seal : Ink.primary)
+                }
+                Button(action: model.dismissMessages) {
+                    Text("Dismiss")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Ink.seal)
+                    .accessibilityIdentifier("localImport.dismiss")
             }
-            .foregroundStyle(Ink.seal)
             .padding(.horizontal, Gutter.page)
         }
+    }
+
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Importing \(model.completedFiles + 1) of \(model.totalFiles)")
+                .font(.subheadline.weight(.semibold))
+            if let progress = model.current {
+                Text("\(progress.fileName) · \(LocalImportBannerText.format(progress))")
+                    .font(.footnote).foregroundStyle(Ink.secondary)
+                ProgressView(value: Double(progress.completed), total: Double(max(progress.total, 1)))
+                    .tint(Ink.seal)
+            } else {
+                ProgressView().tint(Ink.seal)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LocalImportBannerText.label(model.current))
+        .accessibilityValue(LocalImportBannerText.value(model.current, completedFiles: model.completedFiles,
+                                                      totalFiles: model.totalFiles))
     }
 }
