@@ -8,10 +8,14 @@
 
 ## Steps
 
-- [ ] Write `ServerImageAuthorizationTests` first, register with xcp, run red (missing interface), then implement the authorizer and ImageCache integration; run behavioral green.
-- [ ] Cover AC 9, Basic/none, path/query substitution, missing/inaccessible credentials, sign-in responses, origin/port/scheme mismatch, secret-free memory/disk/peek/prefetch/report behavior, Referer isolation, byte/pixel limits, cookies and redirect delegate behavior. Exercise composition injection and the production plist dictionary.
-- [ ] Add only `NSAppTransportSecurity/NSAllowsLocalNetworking = YES` and the design’s `NSLocalNetworkUsageDescription`. No Bonjour or arbitrary-load exemption.
-- [ ] Commit clean mutation targets; validate and run `docs/superpowers/specs/komga-opds-slice3-mutations.json`. Mutate authorization lookup, public fallback denial, request selection, cache identity, reporting suppression, byte/pixel checks, peer enforcement, redirects, cookies, sign-in notification, and plist keys. Each mutation names the declared Swift test type.
-- [ ] Run focused suites, full MangaCartaTests, all mutations and SwiftLint (zero errors); review diff, commit, push and open/update PR with proof table and deviations.
+- [x] Write `ServerImageAuthorizationTests` first, register with xcp, run red (missing interface), then implement the authorizer and ImageCache integration; run behavioral green.
+- [x] Cover AC 9, Basic/none, path/query substitution, missing/inaccessible credentials, sign-in responses, origin/port/scheme mismatch, secret-free memory/disk/peek/prefetch/report behavior, Referer isolation, byte/pixel limits, cookies and redirect delegate behavior. Exercise composition injection and the production plist dictionary.
+- [x] Add only `NSAppTransportSecurity/NSAllowsLocalNetworking = YES` and the design’s `NSLocalNetworkUsageDescription`. No Bonjour or arbitrary-load exemption.
+- [x] Commit clean mutation targets; validate and run `docs/superpowers/specs/komga-opds-slice3-mutations.json`. Mutate authorization lookup, public fallback denial, request selection, cache identity, reporting suppression, byte/pixel checks, peer enforcement, redirects, cookies, sign-in notification, and plist keys. Each mutation names the declared Swift test type.
+- [x] Run focused suites, full MangaCartaTests, all mutations and SwiftLint (zero errors); review diff, commit, push and open/update PR with proof table and deviations.
 
 **Definition of done:** All named tests pass; every mutation is killed or documented equivalent; no unresolved errors/survivors; no secrets outside request construction and Keychain; existing public-image and Referer tests pass. PR records exact counts and leaves the real-device HTTP/ATS check (AC 13 manual half) owed to the owner. Never merge.
+
+## Verification (2026-12-15)
+
+Final iPhone 17 Pro / iOS 26.5 runs: focused suites 47 passed, 0 failed; full MangaCartaTests 2,188 passed, 6 skipped, 0 failed (2,194 total). SwiftLint: zero errors; mutation manifest --check passes. [Mutation proof](../specs/komga-opds-slice3-mutation-report.md): all 23 killed, no survivors, equivalents or remaining errors. Author self-review found no further changes required; independent review and CI remain separate gates. The real-device ATS check remains owed to the owner.
