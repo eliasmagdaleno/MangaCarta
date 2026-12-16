@@ -104,7 +104,7 @@ struct LocalFolderScanner: Sendable {
     }
 
     private static func naturalLess(_ lhs: String, _ rhs: String) -> Bool {
-        let order = lhs.compare(rhs, options: [.numeric, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        let order = lhs.compare(rhs, options: [.numeric, .caseInsensitive])
         return order == .orderedSame ? lhs < rhs : order == .orderedAscending
     }
 }
