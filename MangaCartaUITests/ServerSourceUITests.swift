@@ -45,7 +45,8 @@ final class ServerSourceUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         attach(app, name: "server-removed-library-kept")
         card.tap()
-        XCTAssertTrue(app.staticTexts["Source unavailable"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+            "No source is available for this title.")).firstMatch.waitForExistence(timeout: 10))
         attach(app, name: "server-removed-unavailable")
     }
 
