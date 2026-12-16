@@ -102,7 +102,7 @@ declared-age gate (4.7.5), which covers content above 16+.
 Constraints from ADR-0003 A6: no site names, no "free manga", no copyrighted titles or art.
 Guideline 2.3.7 also bars trademarked terms and other apps' names from metadata and subtitles.
 
-**Name:** Etoki: Manga & Comic Reader (26 / 30)
+**Name:** Etoki: Manga & Comic Reader (27 / 30)
 
 **Subtitle** (owner decision 5, 2026-09-24): `CBZ, ZIP & PDF comic reader` (27 / 30). PDF import
 shipped in #235. It states what the app does, which is the 4.2
