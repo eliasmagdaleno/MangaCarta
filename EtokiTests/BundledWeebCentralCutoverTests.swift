@@ -1,6 +1,6 @@
 //
 //  BundledWeebCentralCutoverTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The WeebCentral package that ADR-0003 Amendment 5 bundled is withdrawn by Amendment 6.
 //  Four classes so each clause's mutation can be run alone: retiring the bundled record on
@@ -10,7 +10,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Retiring the bundled record (Amendment 6)
 
@@ -410,7 +410,7 @@ final class BundledWeebCentralStructureTests: XCTestCase {
         XCTAssertNil(Bundle.main.url(forResource: "index", withExtension: "json",
                                      subdirectory: "BundledRepositories/weebcentral"))
         XCTAssertFalse(FileManager.default.fileExists(
-            atPath: repositoryRoot.appendingPathComponent("MangaCarta/Resources/BundledRepositories").path))
+            atPath: repositoryRoot.appendingPathComponent("Etoki/Resources/BundledRepositories").path))
     }
 }
 

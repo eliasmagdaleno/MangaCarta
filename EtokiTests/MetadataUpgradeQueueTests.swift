@@ -1,6 +1,6 @@
 //
 //  MetadataUpgradeQueueTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0010. Everything decidable lives in `drainOnce`, which has no sleeps of its
 //  own — the 2s pacing is injected as a zero interval and the 429 retry is
@@ -13,7 +13,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class MetadataUpgradeQueueTests: XCTestCase {
 

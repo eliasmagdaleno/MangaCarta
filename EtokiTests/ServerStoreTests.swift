@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite struct ServerStoreTests {
     @Test func roundTripsAndRefusesUnknownVersion() async throws {

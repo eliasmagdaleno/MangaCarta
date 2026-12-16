@@ -1,6 +1,6 @@
 //
 //  ManifestValidationCodeFreeTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Acceptance criterion 2 of the Host API design: "manifest validation and Source
 //  registration execute no Extension code."
@@ -19,7 +19,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ManifestValidationCodeFreeTests: XCTestCase {
 
@@ -28,10 +28,10 @@ final class ManifestValidationCodeFreeTests: XCTestCase {
     /// only for renames; the list is the definition of the boundary and is meant to be
     /// edited deliberately.
     private static let subsystemFiles = [
-        "MangaCarta/Models/JSONValue.swift",
-        "MangaCarta/Models/HostAPIVersion.swift",
-        "MangaCarta/Models/SourceDeclaration.swift",
-        "MangaCarta/Models/SourceDeclarationValidator.swift"
+        "Etoki/Models/JSONValue.swift",
+        "Etoki/Models/HostAPIVersion.swift",
+        "Etoki/Models/SourceDeclaration.swift",
+        "Etoki/Models/SourceDeclarationValidator.swift"
     ]
 
     /// Tokens that would mean the subsystem can reach a JavaScript evaluator, a browser,
@@ -44,7 +44,7 @@ final class ManifestValidationCodeFreeTests: XCTestCase {
 
     private var repositoryRoot: URL {
         URL(fileURLWithPath: "\(#filePath)")
-            .deletingLastPathComponent()   // MangaCartaTests
+            .deletingLastPathComponent()   // EtokiTests
             .deletingLastPathComponent()   // repository root
     }
 
@@ -96,7 +96,7 @@ final class ManifestValidationCodeFreeTests: XCTestCase {
     /// that widens `fileprivate` back to internal goes red here instead of silently
     /// reopening the gap #161 closed.
     func testSourceDeclarationInitialiserIsFilePrivateToTheValidator() throws {
-        let validator = try source(of: "MangaCarta/Models/SourceDeclarationValidator.swift")
+        let validator = try source(of: "Etoki/Models/SourceDeclarationValidator.swift")
         XCTAssertTrue(validator.contains("struct SourceDeclaration:"),
                       "SourceDeclaration must be declared in the validator's file — fileprivate "
                       + "is Swift's only way to scope an initialiser to one other type")
@@ -111,7 +111,7 @@ final class ManifestValidationCodeFreeTests: XCTestCase {
     func testNoFileOutsideTheValidatorConstructsADeclaration() throws {
         // Spelled in two halves so this file does not match its own scan.
         let construction = "SourceDeclaration" + "("
-        let roots = ["MangaCarta", "MangaCartaTests", "MangaCartaUITests"]
+        let roots = ["Etoki", "EtokiTests", "EtokiUITests"]
         var offenders: [String] = []
         for root in roots {
             let directory = repositoryRoot.appendingPathComponent(root)

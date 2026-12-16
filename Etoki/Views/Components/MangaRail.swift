@@ -1,6 +1,6 @@
 //
 //  MangaRail.swift
-//  MangaCarta
+//  Etoki
 //
 //  A horizontal, scrollable rail of cover cards. Expects `Manga` to already
 //  carry `coverURL`. Generous gutters keep it breathing like a printed spread.

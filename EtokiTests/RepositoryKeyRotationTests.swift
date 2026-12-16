@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class RepositoryKeyRotationTests: XCTestCase {

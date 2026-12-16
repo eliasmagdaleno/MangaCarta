@@ -1,6 +1,6 @@
 //
 //  WebViewService.swift
-//  MangaCarta
+//  Etoki
 //
 //  The Cloudflare-clearing HTML-extraction engine behind WebView-based sources
 //  (WeebCentral now; more sources in later phases). Loads a page in a shared

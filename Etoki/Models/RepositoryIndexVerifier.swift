@@ -1,6 +1,6 @@
 //
 //  RepositoryIndexVerifier.swift
-//  MangaCarta
+//  Etoki
 //
 //  The signature check in front of the format-2 parser. Verification is a type: only this
 //  file can create a `VerifiedRepositoryDocument`, and

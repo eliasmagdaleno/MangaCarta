@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("LocalLibraryStoreTests")
 struct LocalLibraryStoreTests {

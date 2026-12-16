@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 /// Hermetic stored ZIP writer. Duplicate names and dishonest size fields are intentional fixtures.
 struct EPUBFixture {

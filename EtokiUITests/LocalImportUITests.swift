@@ -210,7 +210,7 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Unrar.swift on GitHub"].exists, "upstream link missing")
     }
 
-    /// `unrar-encrypted.rar` from mtgto/Unrar.swift 0.5.4 (MIT); see MangaCartaTests/Fixtures/RAR-PROVENANCE.md.
+    /// `unrar-encrypted.rar` from mtgto/Unrar.swift 0.5.4 (MIT); see EtokiTests/Fixtures/RAR-PROVENANCE.md.
     static let encryptedRARBase64 = [
         "UmFyIRoHAM+QcwAADQAAAAAAAACyk3QklDMA0AAAAPEAAAADTWfP/T1aJVIdMwkApIEAAFJFQURNRS5tZCNSdPn+ChEg",
         "AMCnS5A3CVgExghBm5/fTRiNWowLiDv2h9l4AHpDMn/Ek/HBrhorL5w2iWOjBavjxTwPkagH0v8z+3DFupLdzHBGICog",

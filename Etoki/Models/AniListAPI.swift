@@ -1,6 +1,6 @@
 //
 //  AniListAPI.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 1 of ADR-0007: the AniList GraphQL client. AniList is a *metadata
 //  provider*, not a Source — it tells you about a manga, it never serves pages.

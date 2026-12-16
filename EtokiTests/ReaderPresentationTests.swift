@@ -1,6 +1,6 @@
 //
 //  ReaderPresentationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0012. `ReaderPresentation` is a pure function of four scalars, so the state
 //  space is small enough to walk exhaustively — which is the point. The bug this
@@ -15,7 +15,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ReaderPresentationTests: XCTestCase {
 

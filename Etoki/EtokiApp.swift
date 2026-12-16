@@ -1,6 +1,6 @@
 //
-//  MangaCartaApp.swift
-//  MangaCarta
+//  EtokiApp.swift
+//  Etoki
 //
 //  Created by Elias Magdaleno on 5/31/24.
 //
@@ -10,7 +10,7 @@ import UserNotifications
 import os
 
 @main
-struct MangaCartaApp: App {
+struct EtokiApp: App {
     // Persisted appearance choice; drives the whole app's color scheme.
     @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
 

@@ -1,6 +1,6 @@
 //
 //  MALProgressCoordinatorTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The completion sink, deferred promotion, and the serial drain's reconciliation
 //  and retry policy. Every test here uses a scripted client, a deterministic clock,
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Doubles
 

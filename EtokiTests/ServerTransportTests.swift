@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite(.serialized) struct ServerTransportTests {
     @Test func basicAndNoneAuth() throws {

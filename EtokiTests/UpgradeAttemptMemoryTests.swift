@@ -1,13 +1,13 @@
 //
 //  UpgradeAttemptMemoryTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The queue's record of what already failed (ADR-0008). Each test gets its own temp
 //  directory, so the JSON file under test is never shared and never the real one.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class UpgradeAttemptMemoryTests: XCTestCase {
 

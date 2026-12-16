@@ -1,6 +1,6 @@
 //
 //  ExtensionBrowserChallengeView.swift
-//  MangaCarta
+//  Etoki
 //
 //  Presents the exact per-Source WKWebView that encountered an interactive
 //  verification challenge. The browser broker, not this view, owns policy.

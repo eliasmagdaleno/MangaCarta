@@ -1,6 +1,6 @@
 //
 //  DetailSectionPicker.swift
-//  MangaCarta
+//  Etoki
 //
 
 import SwiftUI

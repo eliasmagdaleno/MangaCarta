@@ -1,6 +1,6 @@
 //
-//  MangaCartaUITests.swift
-//  MangaCartaUITests
+//  EtokiUITests.swift
+//  EtokiUITests
 //
 //  Created by Elias Magdaleno on 5/31/24.
 //
@@ -32,7 +32,7 @@ import XCTest
 // Moving a test out of this file into the hermetic set is a claim that it makes no network
 // request. Moving one in is a claim that it cannot be written without live data.
 
-final class MangaCartaUITests: XCTestCase {
+final class EtokiUITests: XCTestCase {
 
     /// No remote Source ships in the app (ADR-0003 Amendment 6), so every test here that
     /// browses installs the published repository first, through the real installer
@@ -224,9 +224,9 @@ final class MangaCartaUITests: XCTestCase {
         // strips before handing it to the runner process. A bare `MAL_LIVE_WRITE=1` in the
         // shell does *not* reach `ProcessInfo` and the test silently skips:
         //
-        //     TEST_RUNNER_MAL_LIVE_WRITE=1 xcodebuild -scheme MangaCarta \
+        //     TEST_RUNNER_MAL_LIVE_WRITE=1 xcodebuild -scheme Etoki \
         //       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-        //       test -only-testing:MangaCartaUITests/MangaCartaUITests/\
+        //       test -only-testing:EtokiUITests/EtokiUITests/\
         //     testLiveHorimiyaCompletionPushesProgress
         //
         // Verified 2026-08-24 with both `test` and `test-without-building`. An Xcode scheme's
@@ -574,7 +574,7 @@ final class MangaCartaUITests: XCTestCase {
     // meaning anything once its refusal aged out (~2026-08-23): the seeded simulator now has
     // Wind Breaker in the library, so "Add to Library" never appears. Decision 3 stays covered
     // by `UpgradeAttemptMemoryTests.testAnUnmatchedWorkIsReopenedByLearningAnAuthoritativeId`.
-    // Recover it from `git show 62301f9:MangaCartaUITests/MangaCartaUITests.swift`.
+    // Recover it from `git show 62301f9:EtokiUITests/EtokiUITests.swift`.
 
     /// **The seeding control for the ADR-0019 Amendment 1 run**, not a CI test.
     ///
@@ -1120,11 +1120,11 @@ final class MangaCartaUITests: XCTestCase {
 // 2. `-uitest-mal-offline` swaps the authenticated client's transport for one that always
 //    fails, so no request leaves the process at all.
 //
-// They are not gated: CI runs `-only-testing:MangaCartaTests`, so this target never runs
+// They are not gated: CI runs `-only-testing:EtokiTests`, so this target never runs
 // there, and every other live UI test in this file is ungated for the same reason. Each drives
 // the real reader over the network, so run them by name rather than as part of a whole-target
 // sweep.
-extension MangaCartaUITests {
+extension EtokiUITests {
 
     /// **Signed-out reading is unchanged** (MAL plan, Task 12).
     ///

@@ -1,6 +1,6 @@
 //
 //  TagVocabularyStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 1 of ADR-0011: AniList's 425-tag vocabulary, cached.
 //

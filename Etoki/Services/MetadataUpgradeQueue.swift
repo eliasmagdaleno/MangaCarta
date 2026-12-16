@@ -1,6 +1,6 @@
 //
 //  MetadataUpgradeQueue.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0008 (policy), ADR-0009 (construction), ADR-0010 (the loop and its wiring).
 //

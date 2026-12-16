@@ -1,6 +1,6 @@
 //
 //  TasteProfileGoldenTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  A golden-file harness for **profile construction** — the layer
 //  `RecommendationGoldenTests` deliberately does not cover.
@@ -22,16 +22,16 @@
 //  is what makes the diff meaningful when the gate comes out.
 //
 //  REGENERATING
-//      TEST_RUNNER_REGENERATE_GOLDENS=1 xcodebuild -scheme MangaCarta \
+//      TEST_RUNNER_REGENERATE_GOLDENS=1 xcodebuild -scheme Etoki \
 //        -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO \
-//        test -only-testing:MangaCartaTests/TasteProfileGoldenTests
+//        test -only-testing:EtokiTests/TasteProfileGoldenTests
 //
 //  The `TEST_RUNNER_` prefix is required; a bare `REGENERATE_GOLDENS=1` is silently dropped.
 //  Read the diff before committing it.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class TasteProfileGoldenTests: XCTestCase {
 

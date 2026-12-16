@@ -1,6 +1,6 @@
 //
 //  MangaDetailViewModel.swift
-//  MangaCarta
+//  Etoki
 //
 //  Created by Elias Magdaleno on 11/13/25.
 //

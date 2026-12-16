@@ -1,6 +1,6 @@
 //
 //  RepositorySigning.swift
-//  MangaCarta
+//  Etoki
 //
 //  The key, signature and rotation-statement values of a signed (format 2) repository.
 //  The repository format 2 design owns the wire shapes. Nothing here decides whether a key

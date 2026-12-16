@@ -1,6 +1,6 @@
 //
 //  TagVocabularyStoreTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 1 of ADR-0011: the cached AniList tag vocabulary. Category is a property of a
 //  *tag name*, globally — never a fact about a Work — so it lives here and is looked up
@@ -9,7 +9,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class TagVocabularyStoreTests: XCTestCase {
 

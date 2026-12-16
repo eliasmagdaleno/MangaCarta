@@ -1,10 +1,10 @@
 //
 //  AppComposition.swift
-//  MangaCarta
+//  Etoki
 //
 //  The app's object graph, built in one place.
 //
-//  Extracted out of `MangaCartaApp.init` on 2026-08-08 for one reason: the wiring had no
+//  Extracted out of `EtokiApp.init` on 2026-08-08 for one reason: the wiring had no
 //  test. Several of the claims this file makes are *by construction* — "one owner of the
 //  rate limiter", "one owner of the attempt records" — and a claim by construction is only
 //  true while the construction says so. Deleting an argument here breaks none of the 433
@@ -105,7 +105,7 @@ extension EnvironmentValues {
 /// The app-wide stores, the upgrade queue and the recommendation engine, wired together.
 ///
 /// A `struct` of `let`s rather than an object: it has no behaviour of its own, and the
-/// lifetimes that matter are the ones inside it (`@StateObject` in `MangaCartaApp`, and
+/// lifetimes that matter are the ones inside it (`@StateObject` in `EtokiApp`, and
 /// the two actors below, which must outlive a rail build).
 @MainActor
 struct AppComposition {
@@ -467,7 +467,7 @@ struct AppComposition {
                                                      noticeSuppressed: analyticsNoticeSuppressed)
         let coStore = CoOccurrenceStore(directory: coOccurrenceDirectory ?? CoOccurrenceStore.cachesDirectory())
         // Withdrawing consent deletes the downloaded table. The store holds the observation:
-        // this struct is gone once `MangaCartaApp` has copied the fields it keeps.
+        // this struct is gone once `EtokiApp` has copied the fields it keeps.
         analyticsConsent.observe { consent in
             if consent != .granted { Task { await coStore.clear() } }
         }

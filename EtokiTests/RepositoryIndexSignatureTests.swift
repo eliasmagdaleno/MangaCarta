@@ -1,6 +1,6 @@
 //
 //  RepositoryIndexSignatureTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Format-2 acceptance criterion 1: an index and its detached Ed25519 signature verify over
 //  the exact served bytes before anything is parsed. The repository format 2 design owns the
@@ -12,7 +12,7 @@
 import CryptoKit
 import Network
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Fixtures
 

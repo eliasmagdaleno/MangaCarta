@@ -1,13 +1,13 @@
 //
 //  RepositoryFormat1CompatibilityTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Format-2 acceptance criterion 2: unsigned repositories, and what is already saved about
 //  them, keep working while signing is added around them.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class RepositoryFormat1CompatibilityTests: XCTestCase {
     private typealias Fixture = RepositorySigningFixture

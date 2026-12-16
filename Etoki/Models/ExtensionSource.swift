@@ -1,6 +1,6 @@
 //
 //  ExtensionSource.swift
-//  MangaCarta
+//  Etoki
 //
 //  An installed Source as a `MangaSource` — the adapter that makes installation mean
 //  something. One validated `SourceDeclaration` plus its bundle script, served through

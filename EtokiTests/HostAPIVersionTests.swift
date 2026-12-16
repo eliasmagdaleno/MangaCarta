@@ -1,6 +1,6 @@
 //
 //  HostAPIVersionTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Host API version grammar, ordering, and range intersection — the "Versions and
 //  feature negotiation" section of the Host API design. The spec shows `"1.0"` and
@@ -10,7 +10,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class HostAPIVersionTests: XCTestCase {
 

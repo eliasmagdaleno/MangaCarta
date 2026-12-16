@@ -1,6 +1,6 @@
 //
 //  HostStorageJSCapability.swift
-//  MangaCarta
+//  Etoki
 //
 //  Installs `context.host.storage` over the typed HostStorage.
 //

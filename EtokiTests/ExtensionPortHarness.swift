@@ -1,6 +1,6 @@
 //
 //  ExtensionPortHarness.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The offline site harness the S6 port tests run against.
 //
@@ -20,7 +20,7 @@
 
 import Foundation
 import WebKit
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Fixture routing
 

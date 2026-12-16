@@ -1,6 +1,6 @@
 //
 //  ListingCountCacheTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0004's counts: "cache with a ~24h TTL". Disposable by construction — losing
 //  the file costs one recount, so it lives in `Caches/` rather than beside the
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class ListingCountCacheTests: XCTestCase {

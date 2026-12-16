@@ -1,6 +1,6 @@
 //
 //  HostHTTPJSCapability.swift
-//  MangaCarta
+//  Etoki
 //
 //  Installs `context.host.http` over the typed HostHTTPClient.
 //

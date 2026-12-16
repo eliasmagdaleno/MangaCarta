@@ -3,7 +3,7 @@ import PDFKit
 import SwiftUI
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 struct PDFPageGeometryTests {

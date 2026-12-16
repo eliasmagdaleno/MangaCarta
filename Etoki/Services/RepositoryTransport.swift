@@ -1,6 +1,6 @@
 //
 //  RepositoryTransport.swift
-//  MangaCarta
+//  Etoki
 //
 //  The network the installer does not own. `RepositoryIndex` and its parser are S2's,
 //  in `Models/RepositoryIndex.swift`; this file is only the boundary the installer

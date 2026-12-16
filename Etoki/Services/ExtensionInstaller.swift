@@ -1,6 +1,6 @@
 //
 //  ExtensionInstaller.swift
-//  MangaCarta
+//  Etoki
 //
 //  The path from a URL the reader types to a Source in `SourceLifecycleRegistry`, and
 //  every gesture after that: refresh, install, update, disable, uninstall, remove, erase,

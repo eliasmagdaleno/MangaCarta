@@ -1,6 +1,6 @@
 //
 //  JSONValue.swift
-//  MangaCarta
+//  Etoki
 //
 //  The inert JSON value a Source declaration is read from. The Host API design's
 //  "Envelope and value rules" section says only JSON-compatible values cross the

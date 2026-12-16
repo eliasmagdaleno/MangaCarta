@@ -10,11 +10,11 @@ instructions, replace the symlink with a real file at that point — not before.
 ## Overview
 
 Native SwiftUI iOS app (a MangaDex reader client). SwiftUI + Foundation, with Unrar.swift through Swift Package Manager for RAR decoding.
-Xcode project: `MangaCarta.xcodeproj`.
+Xcode project: `Etoki.xcodeproj`.
 
-- Scheme / target: `MangaCarta`
+- Scheme / target: `Etoki`
 - Deployment target: iOS 17.5 (some UI branches on `#available(iOS 18.0, *)`)
-- Test targets: `MangaCartaTests` (unit), `MangaCartaUITests` (UI)
+- Test targets: `EtokiTests` (unit), `EtokiUITests` (UI)
 
 ## Commands
 
@@ -40,11 +40,11 @@ One non-obvious requirement applies to **every** `xcodebuild` invocation here:
 Run a single test class or method (Swift Testing / XCTest via `xcodebuild`):
 
 ```sh
-xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
-  test -only-testing:MangaCartaTests/MangaCartaTests/<testMethod>
+xcodebuild -scheme Etoki -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+  test -only-testing:EtokiTests/EtokiTests/<testMethod>
 ```
 
-For interactive work, opening `MangaCarta.xcodeproj` in Xcode and using ⌘B / ⌘U is
+For interactive work, opening `Etoki.xcodeproj` in Xcode and using ⌘B / ⌘U is
 usually faster than the CLI.
 
 ### Mutation testing
@@ -61,9 +61,9 @@ python3 -I scripts/mutate.py my-mutations.json --report mutations.md
 { "runner": "swift",
   "mutations": [
     { "id": "S1", "description": "ordinals listed oldest first",
-      "file": "MangaCarta/Models/UpdatesTimeline.swift",
+      "file": "Etoki/Models/UpdatesTimeline.swift",
       "old": "ordinals.sorted(by: >)", "new": "ordinals.sorted(by: <)",
-      "tests": ["MangaCartaTests/UpdatesPresentationTests"] } ] }
+      "tests": ["EtokiTests/UpdatesPresentationTests"] } ] }
 ```
 
 The script runs a green baseline first. It refuses to start if a target file is dirty, and
@@ -108,10 +108,10 @@ adapter talks to a content site directly.
 `Models/`, `Services/`, and `Components/` are Xcode 16 **synchronized groups**
 (`PBXFileSystemSynchronizedRootGroup`) — new files dropped in them are compiled
 automatically. Note `Components/` is synchronized but lives **nested under `Views/`** on
-disk (`MangaCarta/Views/Components/`), so a shared UI component goes there and needs no
+disk (`Etoki/Views/Components/`), so a shared UI component goes there and needs no
 `project.pbxproj` edit.
 
-**`Views/` and `MangaCartaTests/` are NOT synchronized** — they are plain `PBXGroup`s, so
+**`Views/` and `EtokiTests/` are NOT synchronized** — they are plain `PBXGroup`s, so
 a new file in either needs four `project.pbxproj` entries: a `PBXFileReference`, a
 `PBXBuildFile`, a child entry in the group, and an entry in the target's `Sources` build
 phase.
@@ -120,12 +120,12 @@ Use **`xcp`** (`brew install xcp` — XcodeProjectCLI) rather than editing by ha
 all four:
 
 ```sh
-xcp add-file "$PWD/MangaCarta.xcodeproj" \
-  --file "$PWD/MangaCartaTests/NewTests.swift" --targets MangaCartaTests
+xcp add-file "$PWD/Etoki.xcodeproj" \
+  --file "$PWD/EtokiTests/NewTests.swift" --targets EtokiTests
 ```
 
 `xcp delete-file` reverses it, and **also deletes the file from disk** unless you pass
-`--project-only`. `xcp list-targets MangaCarta.xcodeproj` is a safe read-only check.
+`--project-only`. `xcp list-targets Etoki.xcodeproj` is a safe read-only check.
 Verified 2026-07-26 with xcp 1.2.1: the added file compiled and its test ran.
 
 **Caveat:** any `xcp` write reformats the three `PBXFileSystemSynchronizedRootGroup` entries

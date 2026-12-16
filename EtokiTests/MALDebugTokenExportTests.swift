@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 private struct ExportPayload: Decodable {
     let accessToken: String?
@@ -28,9 +28,9 @@ struct MALDebugTokenExportTests {
 
     @Test("runs only when the flag is passed")
     func requestedOnlyByFlag() {
-        #expect(MALDebugTokenExport.isRequested(arguments: ["MangaCarta", "-debug-export-mal-token"]))
-        #expect(!MALDebugTokenExport.isRequested(arguments: ["MangaCarta"]))
-        #expect(!MALDebugTokenExport.isRequested(arguments: ["MangaCarta", "-uitest-mal-offline"]))
+        #expect(MALDebugTokenExport.isRequested(arguments: ["Etoki", "-debug-export-mal-token"]))
+        #expect(!MALDebugTokenExport.isRequested(arguments: ["Etoki"]))
+        #expect(!MALDebugTokenExport.isRequested(arguments: ["Etoki", "-uitest-mal-offline"]))
     }
 
     @Test("writes the token the manager hands out")

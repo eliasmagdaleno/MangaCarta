@@ -1,6 +1,6 @@
 //
 //  UnmatchedTitleNotice.swift
-//  MangaCarta
+//  Etoki
 //
 //  The per-title half of ADR-0015's absent-rail problem, and ADR-0005's first implied
 //  requirement — *failures must become visible*.

@@ -1,13 +1,13 @@
 //
 //  MALAccountPresentationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  What the Settings section renders for each account state. Pure mapping, so every
 //  branch the design specifies is asserted here rather than through a simulator.
 //
 
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("MAL account presentation")
 struct MALAccountPresentationTests {

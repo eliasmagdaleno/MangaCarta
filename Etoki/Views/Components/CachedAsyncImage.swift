@@ -1,6 +1,6 @@
 //
 //  CachedAsyncImage.swift
-//  MangaCarta
+//  Etoki
 //
 //  A drop-in replacement for `AsyncImage(url:content:)` that resolves through
 //  `ImageCache` (memory → disk → network) instead of re-fetching every time the

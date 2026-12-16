@@ -1,6 +1,6 @@
 //
 //  MALReverseResolverTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The cache-write discipline `MALReverseResolver` exists to keep single. Until the
 //  extraction these lines lived as a private method on `MoreLikeThisProvider` calling
@@ -14,7 +14,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class MALReverseResolverTests: XCTestCase {

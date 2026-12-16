@@ -1,6 +1,6 @@
 //
 //  AniListRateLimiter.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0007: AniList is the app's first rate-limited resource, and the budget is
 //  *global* — 30 requests/minute, measured live (`x-ratelimit-limit: 30`, not the

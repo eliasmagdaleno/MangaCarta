@@ -14,7 +14,7 @@ import XCTest
 ///   suites that were synchronized before removal, and to ~290 per full unit run.
 ///
 /// So `remove()` is best effort, and the guarantee is the sweep: every suite is named
-/// `MangaCartaTests.<prefix>.<UUID>`, and the first `TestDefaults` a test process creates deletes
+/// `EtokiTests.<prefix>.<UUID>`, and the first `TestDefaults` a test process creates deletes
 /// the ones earlier processes left behind. The litter is bounded by one run instead of growing.
 ///
 /// In an `XCTestCase`, use `makeTestDefaults(_:)`, which registers the removal as a teardown
@@ -23,7 +23,7 @@ struct TestDefaults: @unchecked Sendable {
     let suiteName: String
     let defaults: UserDefaults
 
-    /// A fresh suite named `MangaCartaTests.<prefix>.<UUID>`.
+    /// A fresh suite named `EtokiTests.<prefix>.<UUID>`.
     init(_ prefix: String) {
         _ = Self.sweepEarlierRuns
         suiteName = "\(Self.namePrefix)\(prefix).\(UUID().uuidString)"
@@ -37,7 +37,7 @@ struct TestDefaults: @unchecked Sendable {
 
     /// Every suite's name starts with this, so the sweep (and `scripts/seed-simulator.sh`) can
     /// find them without touching anything else in `Library/Preferences`.
-    static let namePrefix = "MangaCartaTests."
+    static let namePrefix = "EtokiTests."
 
     private static let preferences = URL(fileURLWithPath: NSHomeDirectory())
         .appendingPathComponent("Library/Preferences", isDirectory: true)

@@ -1,11 +1,11 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class LibraryMigrationModelTests: XCTestCase {
     private func fixture(_ entries: [(String, Int?, [Manga])], bAvailable: Bool = true,
                          concurrency: Int = 4, gate: SearchGate? = nil, mintWork: Bool = true,
-                         registerA: Bool = true, extraLibraryItems: [MangaCarta.LibraryItem] = []) -> Fixture {
+                         registerA: Bool = true, extraLibraryItems: [Etoki.LibraryItem] = []) -> Fixture {
         Fixture(entries: entries, bAvailable: bAvailable, concurrency: concurrency, gate: gate,
                 mintWork: mintWork, registerA: registerA, directory: makeTestDirectory("LibraryMigration"),
                 defaults: makeTestDefaults("LibraryMigration"), extraLibraryItems: extraLibraryItems)
@@ -299,7 +299,7 @@ private final class Fixture {
 
     init(entries: [(String, Int?, [Manga])], bAvailable: Bool, concurrency: Int,
          gate: SearchGate?, mintWork: Bool, registerA: Bool, directory: URL, defaults: UserDefaults,
-         extraLibraryItems: [MangaCarta.LibraryItem]) {
+         extraLibraryItems: [Etoki.LibraryItem]) {
         self.directory = directory; self.defaults = defaults
         let workStore = WorkStore(directory: directory)
         works = workStore

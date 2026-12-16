@@ -1,6 +1,6 @@
 //
 //  CloudflareChallengeView.swift
-//  MangaCarta
+//  Etoki
 //
 //  Sheet content that puts WebViewService's shared browser on screen while a
 //  Cloudflare interactive challenge needs a human tap. Purely presentational:

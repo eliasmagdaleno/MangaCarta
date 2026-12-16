@@ -1,6 +1,6 @@
 //
 //  RecommendationGoldenTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  A golden-file harness for the "For You" blend.
 //
@@ -35,9 +35,9 @@
 //  that property or the golden will flake.
 //
 //  REGENERATING
-//      TEST_RUNNER_REGENERATE_GOLDENS=1 xcodebuild -scheme MangaCarta \
+//      TEST_RUNNER_REGENERATE_GOLDENS=1 xcodebuild -scheme Etoki \
 //        -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO \
-//        test -only-testing:MangaCartaTests/RecommendationGoldenTests
+//        test -only-testing:EtokiTests/RecommendationGoldenTests
 //
 //  The `TEST_RUNNER_` prefix is required and is not decoration: tests run in a separate process
 //  inside the simulator, and xcodebuild forwards only variables carrying that prefix, stripping
@@ -47,7 +47,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class RecommendationGoldenTests: XCTestCase {
 
@@ -419,7 +419,7 @@ final class RecommendationGoldenTests: XCTestCase {
     // MARK: - Golden file plumbing
 
     /// Goldens live next to their test file and are resolved from `#filePath`, so no Xcode
-    /// resource-bundle wiring is needed — `MangaCartaTests` is a plain PBXGroup, not a
+    /// resource-bundle wiring is needed — `EtokiTests` is a plain PBXGroup, not a
     /// synchronized one, and adding bundled resources to it would mean hand-editing pbxproj.
     private func assertMatchesGolden(_ actual: String, named name: String,
                                      file: StaticString = #filePath,

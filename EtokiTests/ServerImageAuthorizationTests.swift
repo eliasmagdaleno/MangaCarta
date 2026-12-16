@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite final class ServerImageAuthorizationTests: @unchecked Sendable {
     private let directory = TestDirectory("ServerImages")
@@ -323,7 +323,7 @@ import UIKit
 
     @Test func plistAllowsOnlyLocalNetworking() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("MangaCarta/Info.plist")
+            .appendingPathComponent("Etoki/Info.plist")
         let plist = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any])
         let ats = try #require(plist["NSAppTransportSecurity"] as? [String: Bool])
         #expect(ats == ["NSAllowsLocalNetworking": true])

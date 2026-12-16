@@ -1,6 +1,6 @@
 //
 //  ExtensionSourceRegistrar.swift
-//  MangaCarta
+//  Etoki
 //
 //  Mirrors the installed set into `SourceRegistry`. `SourceLifecycleRegistry` knows
 //  which qualified ids are registered and with what declaration; `RepositoryStore`

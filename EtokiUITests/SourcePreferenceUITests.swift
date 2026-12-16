@@ -1,6 +1,6 @@
 //
 //  SourcePreferenceUITests.swift
-//  MangaCartaUITests
+//  EtokiUITests
 //
 //  Device-level evidence for the fulfillment preference (ADR-0004 Amendment 1). There is no
 //  tap tool in this project, so the wiring — store in the environment, writes surviving a

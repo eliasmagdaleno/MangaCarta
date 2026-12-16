@@ -1,6 +1,6 @@
 //
 //  SourceContext.swift
-//  MangaCarta
+//  Etoki
 //
 //  The host-capability bundle handed to every `MangaSource` at construction. Sources
 //  that scrape HTML sites call `webView.extract(...)`; API-backed sources (MangaDex)

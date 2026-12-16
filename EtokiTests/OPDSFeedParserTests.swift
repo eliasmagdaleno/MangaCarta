@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 enum OPDSFixture {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

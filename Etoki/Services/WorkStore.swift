@@ -1,6 +1,6 @@
 //
 //  WorkStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  The local, app-owned catalog of Works (ADR-0002, shaped by ADR-0007).
 //

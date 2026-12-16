@@ -1,6 +1,6 @@
 //
 //  MALTokenManager.swift
-//  MangaCarta
+//  Etoki
 //
 //  Owns the live MAL credential: reads it from the Keychain once, hands out an access token,
 //  and refreshes proactively before expiry. Actor-isolated so the refresh is single-flight —

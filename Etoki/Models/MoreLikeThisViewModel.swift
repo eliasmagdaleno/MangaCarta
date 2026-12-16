@@ -1,6 +1,6 @@
 //
 //  MoreLikeThisViewModel.swift
-//  MangaCarta
+//  Etoki
 //
 //  Backs the detail-page "More Like This" rail. Loads once per manga via
 //  MoreLikeThisProvider; publishes the resolved MangaDex titles for MangaRail. Empty

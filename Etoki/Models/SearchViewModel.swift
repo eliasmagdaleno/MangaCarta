@@ -1,6 +1,6 @@
 //
 //  SearchViewModel.swift
-//  MangaCarta
+//  Etoki
 //
 //  Drives the Search tab: a debounced, source-scoped title search whose results
 //  page through a shared `PagedMangaLoader`. Source resolution mirrors

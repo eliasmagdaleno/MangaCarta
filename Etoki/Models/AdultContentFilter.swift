@@ -1,6 +1,6 @@
 //
 //  AdultContentFilter.swift
-//  MangaCarta
+//  Etoki
 //
 //  Whether a title may appear in discovery (ADR-0022 Amendment 6). With the switch off,
 //  `erotica` and `pornographic` titles are hidden from every Source. An unrated title

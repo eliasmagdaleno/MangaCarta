@@ -1,6 +1,6 @@
 //
 //  ForYouBasisNotice.swift
-//  MangaCarta
+//  Etoki
 //
 //  One line under the "For You" rail saying how much of the reader's history it is
 //  actually based on — `RecommendationEngine.RailState.ready(tagged:of:)`.

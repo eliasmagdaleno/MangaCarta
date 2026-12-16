@@ -1,6 +1,6 @@
 //
 //  SearchView.swift
-//  MangaCarta
+//  Etoki
 //
 
 import SwiftUI

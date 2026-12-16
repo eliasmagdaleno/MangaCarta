@@ -1,6 +1,6 @@
 //
 //  CollectionManagementView.swift
-//  MangaCarta
+//  Etoki
 //
 //  Sheet UI to manage library collections: create custom collections, toggle visibility,
 //  rename custom collections, and reorder collections.

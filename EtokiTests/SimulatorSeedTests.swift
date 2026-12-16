@@ -1,6 +1,6 @@
 //
 //  SimulatorSeedTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Builds the seeded-simulator fixture by driving the **real** stores, so the fixture
 //  cannot drift from the app's own encoders. A hand-rolled works.json would decode into
@@ -14,7 +14,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SimulatorSeedTests: XCTestCase {
 
@@ -121,7 +121,7 @@ final class SimulatorSeedTests: XCTestCase {
                                      "no library written to the defaults suite")
         // Qualified: SwiftUI ships a `LibraryItem` of its own, and `@testable import`
         // re-exports it into this file.
-        let items = try JSONDecoder().decode([MangaCarta.LibraryItem].self, from: itemData)
+        let items = try JSONDecoder().decode([Etoki.LibraryItem].self, from: itemData)
         let expectedSaved = SimulatorSeed.sampleRows.filter { $0.isSaved }.map { $0.mangaId }
         XCTAssertFalse(expectedSaved.isEmpty, "the sample rows save nothing to the library")
         XCTAssertEqual(Set(items.map { $0.id }), Set(expectedSaved))

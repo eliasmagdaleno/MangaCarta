@@ -1,6 +1,6 @@
 //
 //  RegistryInjectionTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  One claim, three view models: **a view model built against an injected registry never
 //  resolves through `SourceRegistry.shared`.**
@@ -17,7 +17,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class RegistryInjectionTests: XCTestCase {

@@ -1,7 +1,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 // All authority in these tests goes through the real declaration validator.
 func imageRefererDeclaration(source: String = "repo:site", origin: String = "https://site.test",

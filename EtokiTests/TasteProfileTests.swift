@@ -1,14 +1,14 @@
 //
 //  TasteProfileTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Profile construction once it aggregates by **Work** rather than by Listing
 //  (ADR-0007 slice 3, step 3). The older per-Listing tests live in
-//  `MangaCartaTests.swift`.
+//  `EtokiTests.swift`.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class TasteProfileTests: XCTestCase {
 

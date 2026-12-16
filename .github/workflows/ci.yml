@@ -192,7 +192,7 @@ jobs:
           export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
           xcodebuild -version
           xcrun swift --version
-          echo "Project language mode: $(grep -m1 -o 'SWIFT_VERSION = [0-9.]*' MangaCarta.xcodeproj/project.pbxproj)"
+          echo "Project language mode: $(grep -m1 -o 'SWIFT_VERSION = [0-9.]*' Etoki.xcodeproj/project.pbxproj)"
 
       # CI-only destination: iOS 26.5 does not exist under Xcode 16.4, so this job names
       # iPhone 16 Pro on iOS 18.5 and fails clearly when that runtime/device is absent,
@@ -224,17 +224,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/SourcePackages
-          key: sourcepackages-${{ runner.os }}-xcode16.4-ios-${{ hashFiles('MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: sourcepackages-${{ runner.os }}-xcode16.4-ios-${{ hashFiles('Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       # Resolution must land on the committed pin and must not rewrite the lock.
       - name: Resolve packages and check the pin
         if: needs.changes.outputs.code == 'true'
         run: |
-          xcodebuild -resolvePackageDependencies -scheme MangaCarta \
+          xcodebuild -resolvePackageDependencies -scheme Etoki \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
-          git diff --exit-code -- MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          git diff --exit-code -- Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           grep -q '"revision" : "7216007a38ac122dbdeae26cfdaf7f10775c868f"' \
-            MangaCarta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+            Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           test "$(git -C "$RUNNER_TEMP/SourcePackages/checkouts/Unrar.swift" rev-parse HEAD)" \
             = 7216007a38ac122dbdeae26cfdaf7f10775c868f
 
@@ -245,13 +245,13 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -scheme MangaCarta \
+            -scheme Etoki \
             -destination "${{ steps.sim.outputs.destination }}" \
             -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test \
-            -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar5EntriesAndBytes()" \
-            -only-testing:"MangaCartaTests/RARArchiveReaderTests/rar4AndRAR5MultibyteTrees(name:)" \
+            -only-testing:"EtokiTests/RARArchiveReaderTests/rar5EntriesAndBytes()" \
+            -only-testing:"EtokiTests/RARArchiveReaderTests/rar4AndRAR5MultibyteTrees(name:)" \
             | tee "$RUNNER_TEMP/rar-smoke.log"
           grep -E "rar5EntriesAndBytes.*passed" "$RUNNER_TEMP/rar-smoke.log"
           grep -E "rar4AndRAR5MultibyteTrees.*passed" "$RUNNER_TEMP/rar-smoke.log"
@@ -266,11 +266,11 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild \
-            -scheme MangaCarta \
+            -scheme Etoki \
             -destination "${{ steps.sim.outputs.destination }}" \
             -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-            test -only-testing:MangaCartaTests
+            test -only-testing:EtokiTests
 
       - name: Documentation only — nothing to build
         if: needs.changes.outputs.code != 'true'
@@ -289,7 +289,7 @@ jobs:
   # no network request, so they are as deterministic as the unit tests and belong in
   # the must-be-green set.
   #
-  # WHAT IS DELIBERATELY NOT: everything in `MangaCartaUITests.swift`. Those drive
+  # WHAT IS DELIBERATELY NOT: everything in `EtokiUITests.swift`. Those drive
   # the real reader against live MangaDex/MyAnimeList, and live catalogs move under
   # them — #134's second cause was a title WeebCentral simply stopped carrying. They
   # are a local, run-by-name gate; see that file's header.
@@ -344,7 +344,7 @@ jobs:
       - name: Build for testing
         run: |
           xcodebuild \
-            -scheme MangaCarta \
+            -scheme Etoki \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             build-for-testing
 
@@ -360,21 +360,21 @@ jobs:
         timeout-minutes: 10
         run: |
           xcodebuild \
-            -scheme MangaCarta \
+            -scheme Etoki \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -parallel-testing-enabled NO \
             test-without-building \
-            -only-testing:MangaCartaUITests/ColdStartWarmUpUITests
+            -only-testing:EtokiUITests/ColdStartWarmUpUITests
 
       - name: Run the hermetic UI suites
         env:
           SUITES: ${{ matrix.suites }}
         run: |
           only=()
-          for suite in $SUITES; do only+=("-only-testing:MangaCartaUITests/$suite"); done
+          for suite in $SUITES; do only+=("-only-testing:EtokiUITests/$suite"); done
           [ "${#only[@]}" -gt 0 ] || { echo "No suites in this shard"; exit 1; }
           xcodebuild \
-            -scheme MangaCarta \
+            -scheme Etoki \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -parallel-testing-enabled NO \
             test-without-building \

@@ -1,6 +1,6 @@
 //
 //  ReaderPresentation.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0012. Two small pieces the reader needs and nothing else owns:
 //

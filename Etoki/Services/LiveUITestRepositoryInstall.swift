@@ -1,8 +1,8 @@
 //
 //  LiveUITestRepositoryInstall.swift
-//  MangaCarta
+//  Etoki
 //
-//  `-uitest-install-repository <index URL>` for the live UI tests in `MangaCartaUITests.swift`.
+//  `-uitest-install-repository <index URL>` for the live UI tests in `EtokiUITests.swift`.
 //  No remote Source ships in the app (ADR-0003 Amendment 6), so a live test that browses
 //  MangaDex or WeebCentral has to install one first, and it does so through the same
 //  installer a reader's "Add repository" uses.

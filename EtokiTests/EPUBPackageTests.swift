@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 struct EPUBPackageTests {
     private func read(_ opf: String, extra: [EPUBFixture.Member] = []) throws -> EPUBArchiveReader {

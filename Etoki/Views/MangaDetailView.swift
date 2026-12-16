@@ -1,6 +1,6 @@
 //
 //  MangaDetailView.swift
-//  MangaCarta
+//  Etoki
 //
 
 import SwiftUI

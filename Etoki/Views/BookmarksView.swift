@@ -1,6 +1,6 @@
 //
 //  BookmarksView.swift
-//  MangaCarta
+//  Etoki
 //
 //  The "Library" tab: manga saved by the user organized into collections.
 //  Renders saved items as a grid filtered by selected collection tab,

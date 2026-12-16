@@ -1,6 +1,6 @@
 //
 //  AniListCandidateProvider.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 3 of ADR-0011: the third pool, generated on AniList's ranked axis.
 //

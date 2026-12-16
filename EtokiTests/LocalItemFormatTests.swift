@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import UIKit
 import UniformTypeIdentifiers
-@testable import MangaCarta
+@testable import Etoki
 
 /// Format persistence: records written before formats existed decode as `.zip`, are never
 /// rewritten, and legacy PDFs still display as PDFs.

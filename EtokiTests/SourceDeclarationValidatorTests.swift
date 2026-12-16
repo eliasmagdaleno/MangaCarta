@@ -1,6 +1,6 @@
 //
 //  SourceDeclarationValidatorTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Validation of a bundle's Source declarations, per the Host API design's
 //  "Source declaration", "Entry points", "Versions and feature negotiation",
@@ -15,7 +15,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SourceDeclarationValidatorTests: XCTestCase {
 

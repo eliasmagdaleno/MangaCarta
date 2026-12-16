@@ -1,6 +1,6 @@
 //
 //  LibraryStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  A lightweight, persisted "Library" of saved manga with multi-collection support.
 //  Stores item metadata and collection assignments, backed by UserDefaults.
@@ -89,7 +89,7 @@ final class LibraryStore: ObservableObject {
     private let defaults: UserDefaults
     /// Saving is a commitment, so it mints a Work (ADR-0007). Optional because the
     /// library predates the Work store and most tests have no interest in it; the
-    /// app wires it in `MangaCartaApp`.
+    /// app wires it in `EtokiApp`.
     private let works: WorkStore?
     /// Resolves each saved item's own source during `refresh()`. Injectable so tests can
     /// register stub sources; the app uses the shared registry.

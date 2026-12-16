@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 enum LocalTestZip {
     static let png = Data(base64Encoded:
@@ -527,7 +527,7 @@ private func localImporter(root: URL, store: LocalLibraryStore,
 
 // Files lists an app under Open With only if it opens documents in place, and makes it the
 // tap-to-open default only at Owner rank (measured on iOS 26.5, 2026-09-29; spec decision 12).
-@Test func infoPlistMakesMangaCartaTheDefaultCBZOpener() throws {
+@Test func infoPlistMakesEtokiTheDefaultCBZOpener() throws {
     let info = try #require(Bundle.main.infoDictionary)
     #expect(info["LSSupportsOpeningDocumentsInPlace"] as? Bool == true)
     let types = try #require(info["CFBundleDocumentTypes"] as? [[String: Any]])

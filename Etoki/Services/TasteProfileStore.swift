@@ -1,6 +1,6 @@
 //
 //  TasteProfileStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Persists the user's explicit "not interested" / "more like this" feedback.
 //  UserDefaults-backed, mirroring HistoryStore / LibraryStore.

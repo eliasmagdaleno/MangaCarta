@@ -1,7 +1,7 @@
 import CoreFoundation
 import Foundation
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class AnalyticsEventTests: XCTestCase {
     private let install = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!

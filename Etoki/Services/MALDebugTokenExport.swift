@@ -1,6 +1,6 @@
 //
 //  MALDebugTokenExport.swift
-//  MangaCarta
+//  Etoki
 //
 //  `-debug-export-mal-token` (issue #360), for `scripts/mal_live_write.py`. That harness
 //  records and restores a real MAL list entry around the one live write test, so it needs an

@@ -1,6 +1,6 @@
 //
 //  WebtoonGeometryTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The vertical reader's pure pieces: what a measurement means (`stripPosition`) and
 //  when it is allowed to reach the store (`recordAction`). ADR-0014 decisions 5 and 9.
@@ -10,7 +10,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class WebtoonGeometryTests: XCTestCase {
 

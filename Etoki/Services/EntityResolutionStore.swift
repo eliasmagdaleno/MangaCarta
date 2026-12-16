@@ -1,6 +1,6 @@
 //
 //  EntityResolutionStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Caches cross-source → MyAnimeList id resolutions so we don't re-run the fuzzy match
 //  (or re-hit MAL) every time a detail page opens. Hits are cached indefinitely — a

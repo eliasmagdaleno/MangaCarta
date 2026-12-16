@@ -1,6 +1,6 @@
 //
 //  Theme.swift
-//  MangaCarta
+//  Etoki
 //
 //  The "Ink & Seal" design language. Print-inspired: warm paper in light,
 //  near-black ink in dark, a single vermilion seal accent, serif titles,

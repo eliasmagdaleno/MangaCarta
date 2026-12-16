@@ -1,5 +1,5 @@
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite struct ServerContentPolicyTests {
     @Test func recordedFixturesRemainUnrated() throws {

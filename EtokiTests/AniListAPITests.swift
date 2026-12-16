@@ -1,6 +1,6 @@
 //
 //  AniListAPITests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 1 of ADR-0007. Fixtures are RECORDED from https://graphql.anilist.co
 //  (2026-07-25) using the exact query the client ships, not hand-written — so a
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class AniListAPITests: XCTestCase {
 

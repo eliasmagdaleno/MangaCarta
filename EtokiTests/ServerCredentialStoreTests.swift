@@ -1,7 +1,7 @@
 import Foundation
 import Security
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 final class ServerTestSecrets: ServerCredentialDataStore, @unchecked Sendable {
     private let lock = NSLock()

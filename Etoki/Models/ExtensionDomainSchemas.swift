@@ -1,6 +1,6 @@
 //
 //  ExtensionDomainSchemas.swift
-//  MangaCarta
+//  Etoki
 //
 //  Host API v1 domain-wire validation and adapters. These types deliberately
 //  accept `Any`: JavaScriptCore values arrive dynamically, and typed domain

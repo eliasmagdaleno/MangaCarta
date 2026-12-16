@@ -1,6 +1,6 @@
 //
 //  AniListPool.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 3 of ADR-0011: the pool's data shapes and its **pure core**.
 //

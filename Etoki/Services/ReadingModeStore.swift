@@ -1,6 +1,6 @@
 //
 //  ReadingModeStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  How each Work is read (ADR-0026). Two tiers: a Work's own mode, else the default.
 //

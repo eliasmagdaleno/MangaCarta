@@ -1,6 +1,6 @@
 //
 //  ExtensionJSBridge.swift
-//  MangaCarta
+//  Etoki
 //
 //  The value boundary between a JavaScriptCore context and the host.
 //

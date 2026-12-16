@@ -1,6 +1,6 @@
 //
 //  SourceDeclaration.swift
-//  MangaCarta
+//  Etoki
 //
 //  The parts of a validated Source declaration — the record that says "this Source uses
 //  that engine with this configuration". The Host API design's "Source declaration"

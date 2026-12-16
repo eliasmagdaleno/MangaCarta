@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 @Test func fileURLImageBypassesFetcherAndDisk() async throws {
     let root = TestDirectory("LocalImageCacheTests").url

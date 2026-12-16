@@ -1,6 +1,6 @@
 //
 //  MALOAuth.swift
-//  MangaCarta
+//  Etoki
 //
 //  Pure OAuth values for MyAnimeList: PKCE, the authorization URL, callback
 //  validation, and token-request encoding. Deliberately free of SwiftUI and of

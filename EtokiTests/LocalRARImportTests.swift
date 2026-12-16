@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 /// RAR through the production `importArchive` transaction. The C decoder is replaced at the
 /// `RARArchiveSession` seam (`FakeRARDriver`) or, for buffer/disk probes, at the reader seam;

@@ -1,6 +1,6 @@
 //
 //  ReadingResume.swift
-//  MangaCarta
+//  Etoki
 //
 //  Pure helpers for numeric chapter ordering and choosing where the "Continue"
 //  button should drop the reader. Kept free of UI / persistence so they unit-test

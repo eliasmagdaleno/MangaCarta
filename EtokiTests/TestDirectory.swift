@@ -7,7 +7,7 @@ import XCTest
 /// lands in the app's own `tmp/` — beside the seeded simulator's fixture — and one never removed
 /// stays there. On 2026-09-29 the seeded container held ~14,000 of them.
 ///
-/// Every test directory lives in one parent, `tmp/MangaCartaTests/`, as `<prefix>-<UUID>`. The
+/// Every test directory lives in one parent, `tmp/EtokiTests/`, as `<prefix>-<UUID>`. The
 /// path is not created: the code under test creates what it needs, as it did before. Removal
 /// when the test ends is the normal path; the guarantee is the sweep, as in `TestDefaults`: the
 /// first `TestDirectory` a test process creates deletes the ones earlier processes left behind
@@ -18,7 +18,7 @@ import XCTest
 struct TestDirectory: Sendable {
     let url: URL
 
-    /// A fresh path, `tmp/MangaCartaTests/<prefix>-<UUID>/`.
+    /// A fresh path, `tmp/EtokiTests/<prefix>-<UUID>/`.
     init(_ prefix: String) {
         _ = Self.sweepEarlierRuns
         url = Self.parent.appendingPathComponent("\(prefix)-\(UUID().uuidString)", isDirectory: true)
@@ -31,7 +31,7 @@ struct TestDirectory: Sendable {
     /// The one folder every test directory lives in, so the sweep (and
     /// `scripts/seed-simulator.sh`) can find them without touching anything else in `tmp/`.
     static let parent = URL(fileURLWithPath: NSTemporaryDirectory())
-        .appendingPathComponent("MangaCartaTests", isDirectory: true)
+        .appendingPathComponent("EtokiTests", isDirectory: true)
 
     /// Runs once per process, before its first directory exists. Only entries untouched for ten
     /// minutes go: two test runs can share one simulator, and the other run's live directories

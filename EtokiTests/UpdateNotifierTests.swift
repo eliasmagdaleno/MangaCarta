@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UserNotifications
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("Update notifier")
 struct UpdateNotifierTests {

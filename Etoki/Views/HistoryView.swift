@@ -1,6 +1,6 @@
 //
 //  HistoryView.swift
-//  MangaCarta
+//  Etoki
 //
 //  The "History" tab: a reverse-chronological log of chapters read, grouped by
 //  day. Tapping a row reopens that exact chapter and page.

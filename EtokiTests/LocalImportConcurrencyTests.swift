@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 /// A suspension controlled by the test, without blocking an executor thread.
 actor ImportPagePause {

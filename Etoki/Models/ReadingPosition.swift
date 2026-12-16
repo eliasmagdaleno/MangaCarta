@@ -1,6 +1,6 @@
 //
 //  ReadingPosition.swift
-//  MangaCarta
+//  Etoki
 //
 //  Where a reader is inside a chapter. See ADR-0014.
 //

@@ -1,6 +1,6 @@
 //
 //  MangaDetailRetargetTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Switching source on the detail page. ADR-0001 makes this a fulfillment change, not an
 //  identity one: the Work is the manga, a Listing is only one source's copy of it, so the
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class MangaDetailRetargetTests: XCTestCase {

@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 private struct StoreHarness {

@@ -1,6 +1,6 @@
 //
 //  ImageCache.swift
-//  MangaCarta
+//  Etoki
 //
 //  A small dependency-free image cache for reader pages: an in-memory `NSCache`
 //  of decoded images backed by a persistent on-disk byte cache, plus a prefetch

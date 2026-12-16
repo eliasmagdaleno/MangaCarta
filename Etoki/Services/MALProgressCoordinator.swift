@@ -1,6 +1,6 @@
 //
 //  MALProgressCoordinator.swift
-//  MangaCarta
+//  Etoki
 //
 //  Where a completed chapter becomes a queued MyAnimeList update, and where that queue is
 //  drained one title at a time.

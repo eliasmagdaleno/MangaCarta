@@ -1,6 +1,6 @@
 //
 //  HostJSONValueConverter.swift
-//  MangaCarta
+//  Etoki
 //
 //  JSON-compatible structured cloning for browser results and durable host storage.
 //  S4 owns the raw JSValue bridge; this converter deliberately starts at Foundation.

@@ -1,6 +1,6 @@
 //
 //  MALReadingProgress.swift
-//  MangaCarta
+//  Etoki
 //
 //  Converts source chapter labels into MyAnimeList's integer progress value.
 //

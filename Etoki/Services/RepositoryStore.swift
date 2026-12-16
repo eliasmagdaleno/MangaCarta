@@ -1,6 +1,6 @@
 //
 //  RepositoryStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  What the installer persists — the three records the repository format design's "What
 //  the installer persists" section names, plus each installed bundle's script as a file.

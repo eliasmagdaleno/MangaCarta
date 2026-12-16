@@ -1,6 +1,6 @@
 //
 //  SourcePickerPresentation.swift
-//  MangaCarta
+//  Etoki
 //
 //  The detail page's answer to "where am I reading this from, and what else is
 //  there?" — ADR-0004's picker, as a value the view renders without deciding

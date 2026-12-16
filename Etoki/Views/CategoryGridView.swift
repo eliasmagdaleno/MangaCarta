@@ -1,6 +1,6 @@
 //
 //  CategoryGridView.swift
-//  MangaCarta
+//  Etoki
 //
 //  A full-screen 3-wide grid for a Home category (e.g. "Popular"), pushed onto
 //  the Home navigation stack when the user taps "See all". Reuses

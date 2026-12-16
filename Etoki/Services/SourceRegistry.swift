@@ -1,6 +1,6 @@
 //
 //  SourceRegistry.swift
-//  MangaCarta
+//  Etoki
 //
 //  The single place that knows which manga sources exist and which one is "active" for
 //  browsing. ViewModels and Services resolve their source through here instead of

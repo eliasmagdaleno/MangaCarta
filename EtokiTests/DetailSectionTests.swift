@@ -1,10 +1,10 @@
 //
 //  DetailSectionTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class DetailSectionTests: XCTestCase {
     func testChaptersIsAlwaysFirstAndAlwaysPresent() {

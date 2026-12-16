@@ -1,6 +1,6 @@
 //
 //  SourceLifecycleRegistry.swift
-//  MangaCarta
+//  Etoki
 //
 //  The Host API design's "Identity lifecycle" (§11): disabling or uninstalling an
 //  installed Source unregisters it, but must preserve Listings, pins, and bounded

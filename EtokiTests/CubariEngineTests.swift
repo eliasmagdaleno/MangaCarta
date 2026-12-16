@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 private enum CubariFixture {
     static let root = FixtureSite.root.appendingPathComponent("cubari")

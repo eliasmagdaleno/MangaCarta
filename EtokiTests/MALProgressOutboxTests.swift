@@ -1,12 +1,12 @@
 //
 //  MALProgressOutboxTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Durable, account-bound coalescing of pending MyAnimeList progress.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class MALProgressOutboxTests: XCTestCase {
     private func makeDirectory() -> URL {

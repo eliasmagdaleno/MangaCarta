@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 /// What an installed Source looks like on screen: its declared name, never its ids.
 /// Found by the 2026-11-30 LilyManga install test — Settings listed `lilymanga`, and the

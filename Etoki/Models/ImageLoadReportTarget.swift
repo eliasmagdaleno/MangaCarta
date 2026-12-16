@@ -1,6 +1,6 @@
 //
 //  ImageLoadReportTarget.swift
-//  MangaCarta
+//  Etoki
 //
 //  Where, and for which image origins, a Source wants image-load reports
 //  (ADR-0003 Amendment 9). The caller of an image load passes it; the loader never

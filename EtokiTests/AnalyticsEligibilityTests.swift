@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class AnalyticsEligibilityTests: XCTestCase {
     private struct EligibilityCase {

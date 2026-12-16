@@ -4,7 +4,7 @@ import ImageIO
 import PDFKit
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 /// The local store keeps imported PDFs as vectors and renders only a cover.
 @Suite("PDFVectorImportTests")

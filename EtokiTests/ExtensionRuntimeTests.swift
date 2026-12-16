@@ -1,6 +1,6 @@
 //
 //  ExtensionRuntimeTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The invocation bridge: the message contract from the Host API design's
 //  "Configuration-first Sources" and "Envelope and value rules" sections, and the
@@ -14,7 +14,7 @@
 import Foundation
 import JavaScriptCore
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ExtensionRuntimeTests: XCTestCase {
 

@@ -1,6 +1,6 @@
 //
 //  SourceDeclarationValidator.swift
-//  MangaCarta
+//  Etoki
 //
 //  Validates a Source declaration before any Extension code is allowed to exist. The
 //  Host API design's "Source declaration", "Entry points", "Versions and feature

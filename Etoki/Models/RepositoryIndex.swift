@@ -1,6 +1,6 @@
 //
 //  RepositoryIndex.swift
-//  MangaCarta
+//  Etoki
 //
 //  Repository index parsing, for unsigned format 1 and for format-2 documents whose signature
 //  `RepositoryIndexVerifier` has already checked. This is deliberately a data-only boundary:

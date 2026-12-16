@@ -1,6 +1,6 @@
 //
 //  ImageLoadReporter.swift
-//  MangaCarta
+//  Etoki
 //
 //  Sends image-load reports (ADR-0003 Amendment 9; design §4). Fire-and-forget:
 //  `report` returns at once, a failed send is dropped, and nothing is retried.

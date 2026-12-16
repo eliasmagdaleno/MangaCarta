@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 /// The bundled WeebCentral package is exercised through the same ExtensionRuntime path as
 /// any installed repository. Captured HTML remains the pinned expectation corpus.

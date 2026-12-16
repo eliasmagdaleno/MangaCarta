@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "ADE549202C0A9CCA007AE172"
-               BuildableName = "MangaCarta.app"
-               BlueprintName = "MangaCarta"
-               ReferencedContainer = "container:MangaCarta.xcodeproj">
+               BuildableName = "Etoki.app"
+               BlueprintName = "Etoki"
+               ReferencedContainer = "container:Etoki.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "ADE549302C0A9CCD007AE172"
-               BuildableName = "MangaCartaTests.xctest"
-               BlueprintName = "MangaCartaTests"
-               ReferencedContainer = "container:MangaCarta.xcodeproj">
+               BuildableName = "EtokiTests.xctest"
+               BlueprintName = "EtokiTests"
+               ReferencedContainer = "container:Etoki.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -43,9 +43,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "ADE5493A2C0A9CCD007AE172"
-               BuildableName = "MangaCartaUITests.xctest"
-               BlueprintName = "MangaCartaUITests"
-               ReferencedContainer = "container:MangaCarta.xcodeproj">
+               BuildableName = "EtokiUITests.xctest"
+               BlueprintName = "EtokiUITests"
+               ReferencedContainer = "container:Etoki.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -65,9 +65,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "ADE549202C0A9CCA007AE172"
-            BuildableName = "MangaCarta.app"
-            BlueprintName = "MangaCarta"
-            ReferencedContainer = "container:MangaCarta.xcodeproj">
+            BuildableName = "Etoki.app"
+            BlueprintName = "Etoki"
+            ReferencedContainer = "container:Etoki.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -82,9 +82,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "ADE549202C0A9CCA007AE172"
-            BuildableName = "MangaCarta.app"
-            BlueprintName = "MangaCarta"
-            ReferencedContainer = "container:MangaCarta.xcodeproj">
+            BuildableName = "Etoki.app"
+            BlueprintName = "Etoki"
+            ReferencedContainer = "container:Etoki.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

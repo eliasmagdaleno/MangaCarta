@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-out="$root/MangaCartaTests/Fixtures"
+out="$root/EtokiTests/Fixtures"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$out" "$tmp/pages"

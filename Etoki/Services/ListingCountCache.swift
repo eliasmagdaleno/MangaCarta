@@ -1,6 +1,6 @@
 //
 //  ListingCountCache.swift
-//  MangaCarta
+//  Etoki
 //
 //  The counts ADR-0004 ranks on. Counting a Listing means asking a source for its
 //  whole chapter list — N round-trips, where the slowest source sets the wait — so

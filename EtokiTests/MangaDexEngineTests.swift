@@ -1,6 +1,6 @@
 //
 //  MangaDexEngineTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The MangaDex extension engine (no-built-in-Sources slice 5), run exactly as an
 //  installed Source runs: `ExtensionSource` → `ExtensionRuntime` → `host.http` →
@@ -13,7 +13,7 @@
 
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 enum MangaDexFixtures {
     static var directory: URL { FixtureSite.root.appendingPathComponent("mangadex") }

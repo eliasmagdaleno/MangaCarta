@@ -1,6 +1,6 @@
 //
 //  ReaderBanner.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0012 / ADR-0013. A failure surfaced *over* readable content, as opposed to
 //  instead of it — the shape a failed chapter advance takes once load-then-commit

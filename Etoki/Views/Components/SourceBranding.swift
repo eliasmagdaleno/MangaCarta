@@ -1,6 +1,6 @@
 //
 //  SourceBranding.swift
-//  MangaCarta
+//  Etoki
 //
 //  Visual identity for sources: the logo (bundled asset per source id, with a
 //  monogram-seal fallback), the Home chip bar that switches the browse source,

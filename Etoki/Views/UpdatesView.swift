@@ -1,6 +1,6 @@
 //
 //  UpdatesView.swift
-//  MangaCarta
+//  Etoki
 //
 //  The Updates destination (spec 2026-11-09): newly discovered chapters, by the local day
 //  of each Work's newest discovery, then by Work. Home's "View all", Library's Updates chip

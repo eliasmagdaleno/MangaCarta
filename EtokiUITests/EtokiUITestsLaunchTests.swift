@@ -1,13 +1,13 @@
 //
-//  MangaCartaUITestsLaunchTests.swift
-//  MangaCartaUITests
+//  EtokiUITestsLaunchTests.swift
+//  EtokiUITests
 //
 //  Created by Elias Magdaleno on 5/31/24.
 //
 
 import XCTest
 
-final class MangaCartaUITestsLaunchTests: XCTestCase {
+final class EtokiUITestsLaunchTests: XCTestCase {
 
     override static var runsForEachTargetApplicationUIConfiguration: Bool {
         true

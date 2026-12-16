@@ -1,6 +1,6 @@
 //
 //  SourceLifecycleRegistryTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Acceptance criterion 10 ("disable/uninstall/reinstall preserves and reconnects
 //  Listings and pins for the same qualified Source id") and the Host API design's §11
@@ -12,7 +12,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SourceLifecycleRegistryTests: XCTestCase {
 

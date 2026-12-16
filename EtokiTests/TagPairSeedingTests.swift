@@ -1,6 +1,6 @@
 //
 //  TagPairSeedingTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 2 of ADR-0011: the tag pairs that seed the AniList pool.
 //
@@ -11,7 +11,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class TagPairSeedingTests: XCTestCase {
 
@@ -259,7 +259,7 @@ final class TagPairSeedingTests: XCTestCase {
 ///       --domain-type appDataContainer --domain-identifier Elias-Magdaleno.Manga-Reader \
 ///       --source . --destination /tmp/appdata
 ///     MANGA_READER_APP_DATA=/tmp/appdata xcodebuild ... \
-///       -only-testing:MangaCartaTests/TagPairSeedingDiagnostic
+///       -only-testing:EtokiTests/TagPairSeedingDiagnostic
 ///
 /// The simulator has no `works.json` at all, so running this against a simulator container
 /// reports a false empty rather than a failure.

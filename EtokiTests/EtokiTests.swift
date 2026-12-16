@@ -1,18 +1,18 @@
 //
-//  MangaCartaTests.swift
-//  MangaCartaTests
+//  EtokiTests.swift
+//  EtokiTests
 //
 //  Created by Elias Magdaleno on 5/31/24.
 //
 
 import XCTest
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 // This legacy integration suite intentionally keeps shared helpers and state in one XCTestCase.
 // Splitting it solely for lint would require project-file churn without changing test coverage.
 // swiftlint:disable:next type_body_length
-final class MangaCartaTests: XCTestCase {
+final class EtokiTests: XCTestCase {
 
     func testBuiltAppDisplayNameIsEtoki() {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "Etoki")
@@ -36,7 +36,7 @@ final class MangaCartaTests: XCTestCase {
 
     override func setUpWithError() throws {
         savedActiveSourceID = UserDefaults.standard.object(forKey: "source.activeID")
-        registryDefaults = makeTestDefaults("MangaCartaTests")
+        registryDefaults = makeTestDefaults("EtokiTests")
     }
 
     override func tearDownWithError() throws {
@@ -1056,7 +1056,7 @@ final class MangaCartaTests: XCTestCase {
     }
 
     private func makeTempDir() -> URL {
-        let dir = makeTestDirectory("MangaCartaTests")
+        let dir = makeTestDirectory("EtokiTests")
             .appendingPathComponent("imgcache-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
@@ -1170,7 +1170,7 @@ final class MangaCartaTests: XCTestCase {
     }
 
     private func tempCacheDir() -> URL {
-        makeTestDirectory("MangaCartaTests").appendingPathComponent("imgcache-\(UUID().uuidString)")
+        makeTestDirectory("EtokiTests").appendingPathComponent("imgcache-\(UUID().uuidString)")
     }
 
     func testImageBackoffDelayDoublesPerAttempt() {
@@ -2055,7 +2055,7 @@ final class MangaCartaTests: XCTestCase {
     // MARK: - RecommendationEngine
 
     @MainActor private func makeWorkStore() -> WorkStore {
-        WorkStore(directory: makeTestDirectory("MangaCartaTests")
+        WorkStore(directory: makeTestDirectory("EtokiTests")
             .appendingPathComponent("EngineTests-\(UUID().uuidString)"))
     }
 
@@ -2080,7 +2080,7 @@ final class MangaCartaTests: XCTestCase {
                                        admits: @escaping (Manga) -> Bool = { _ in true })
         -> RecommendationEngine {
         let lib = library ?? LibraryStore(defaults: makeTestDefaults("test.lib"))
-        let works = workStore ?? WorkStore(directory: makeTestDirectory("MangaCartaTests")
+        let works = workStore ?? WorkStore(directory: makeTestDirectory("EtokiTests")
             .appendingPathComponent("EngineTests-\(UUID().uuidString)"))
         return RecommendationEngine(history: history, library: lib, profileStore: tasteStore,
                                     workStore: works,
@@ -2111,7 +2111,7 @@ final class MangaCartaTests: XCTestCase {
     func testRecommendationEngineWithNilSourceDoesNotCallProvider() async {
         let defaults = makeTestDefaults("test.engine.nil-source")
         let history = HistoryStore(defaults: defaults)
-        let works = WorkStore(directory: makeTestDirectory("MangaCartaTests")
+        let works = WorkStore(directory: makeTestDirectory("EtokiTests")
             .appendingPathComponent("EngineNil-\(UUID().uuidString)"))
         let taste = TasteProfileStore(defaults: defaults)
         for id in ["a", "b", "c"] { tagRead(works, history, id, [Tag(id: "t", name: "Action", group: "genre")]) }
@@ -2129,7 +2129,7 @@ final class MangaCartaTests: XCTestCase {
     func testRecommendationEnginePassesRegisteredSourceToProvider() async {
         let defaults = makeTestDefaults("test.engine.source")
         let history = HistoryStore(defaults: defaults)
-        let works = WorkStore(directory: makeTestDirectory("MangaCartaTests")
+        let works = WorkStore(directory: makeTestDirectory("EtokiTests")
             .appendingPathComponent("EngineSource-\(UUID().uuidString)"))
         let taste = TasteProfileStore(defaults: defaults)
         for id in ["a", "b", "c"] { tagRead(works, history, id, [Tag(id: "t", name: "Action", group: "genre")]) }
@@ -3404,7 +3404,7 @@ final class MangaCartaTests: XCTestCase {
     // MARK: - MoreLikeThis.pickMatch
 
     /// Minimal `Manga` for pure MoreLikeThis tests. `Manga`'s memberwise init is internal,
-    /// reachable here via `@testable import MangaCarta`.
+    /// reachable here via `@testable import Etoki`.
     private func mlManga(id: String, title: String, malId: Int?) -> Manga {
         Manga(id: id, sourceId: "mangadex", title: title, description: "",
               status: "unknown", year: nil, coverURL: nil, malId: malId)
@@ -3449,7 +3449,7 @@ final class MangaCartaTests: XCTestCase {
     // MARK: - MoreLikeThisProvider.topRecommendations (pure)
 
     /// Minimal `Recommendation` builder — the MAL DTO memberwise inits are internal,
-    /// reachable via `@testable import MangaCarta`.
+    /// reachable via `@testable import Etoki`.
     private func mlRec(malId: Int, weight: Int) -> MyAnimeListMangaDetail.Recommendation {
         MyAnimeListMangaDetail.Recommendation(
             node: MyAnimeListManga(id: malId, title: "T\(malId)",

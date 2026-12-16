@@ -1,6 +1,6 @@
 //
 //  InkComponents.swift
-//  MangaCarta
+//  Etoki
 //
 //  Reusable "Ink & Seal" building blocks: the screentone placeholder that
 //  stands in for loading art, the section header with its seal tick, small

@@ -1,6 +1,6 @@
 //
 //  HostHTTPClient.swift
-//  MangaCarta
+//  Etoki
 //
 //  Bounded, Source-scoped HTTP. Transport performs exactly one hop; this module owns
 //  redirects so no destination can bypass origin membership or DNS validation.

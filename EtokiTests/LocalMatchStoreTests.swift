@@ -1,6 +1,6 @@
 import XCTest
 import Combine
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class LocalMatchStoreTests: XCTestCase {

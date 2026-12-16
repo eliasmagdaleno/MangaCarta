@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 struct LocalFolderScanTests {
     // Every decision row in §5.5, with literal expected import paths and missing flags.

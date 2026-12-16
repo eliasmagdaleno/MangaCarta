@@ -1,6 +1,6 @@
 //
 //  RecommendationRail.swift
-//  MangaCarta
+//  Etoki
 //
 //  The "For You" rail: cover cards carrying a per-item reason ("More Action") and a
 //  long-press menu to refine taste (Not interested / More like this). Mirrors MangaRail's

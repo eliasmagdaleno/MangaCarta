@@ -1,6 +1,6 @@
 //
 //  ExtensionCancellationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Acceptance criterion 7: "cancellation prevents every late callback from changing
 //  invocation state."
@@ -17,7 +17,7 @@
 import Foundation
 import JavaScriptCore
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ExtensionCancellationTests: XCTestCase {
 

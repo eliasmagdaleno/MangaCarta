@@ -1,6 +1,6 @@
 //
 //  ChallengeSheets.swift
-//  MangaCarta
+//  Etoki
 //
 //  Where the two interactive-challenge sheets are presented: `WebViewService`'s and the
 //  extension browser's (`ExtensionBrowserManager`).

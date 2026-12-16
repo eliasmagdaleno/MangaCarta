@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 private enum MangaThemesiaFixture {
     static let root = FixtureSite.root.appendingPathComponent("mangathemesia")

@@ -1,6 +1,6 @@
 //
 //  MALEntityResolver.swift
-//  MangaCarta
+//  Etoki
 //
 //  Resolves a Manga (any source) to a canonical MyAnimeList id. Fast path: a Manga that
 //  already carries `malId` (MangaDex) returns it for free. Otherwise consult the cache,

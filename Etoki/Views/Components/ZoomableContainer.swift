@@ -1,6 +1,6 @@
 //
 //  ZoomableContainer.swift
-//  MangaCarta
+//  Etoki
 //
 //  UIScrollView-backed zoom for a single reader page. Hosts SwiftUI content
 //  inside a UIScrollView so pinch / pan / double-tap get native scroll-view

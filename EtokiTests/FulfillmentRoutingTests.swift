@@ -1,6 +1,6 @@
 //
 //  FulfillmentRoutingTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0004: a Work with several Listings must choose one to open. Rank by
 //  English chapter completeness; the reader's primary source breaks ties, and
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class FulfillmentRoutingTests: XCTestCase {
 

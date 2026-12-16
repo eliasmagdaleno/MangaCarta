@@ -1,6 +1,6 @@
 //
 //  WebtoonGeometry.swift
-//  MangaCarta
+//  Etoki
 //
 //  The vertical reader's pure geometry: turning measured strip frames into a
 //  `ReadingPosition` (capture), and — from commit 3 — deciding where the settle loop

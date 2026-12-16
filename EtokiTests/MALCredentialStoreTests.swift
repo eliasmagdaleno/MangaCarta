@@ -1,7 +1,7 @@
 import Foundation
 import Security
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("MAL credential storage")
 struct MALCredentialStoreTests {

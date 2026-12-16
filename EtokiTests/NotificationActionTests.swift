@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UserNotifications
-@testable import MangaCarta
+@testable import Etoki
 
 /// The notification-actions design's AC 2–5: what "Mark Read" and "Mute" on a delivered
 /// new-chapter notification do to the stores, through the same handler the delegate calls.

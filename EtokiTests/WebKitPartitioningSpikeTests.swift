@@ -1,6 +1,6 @@
 //
 //  WebKitPartitioningSpikeTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The S3 spike for Host API design §16 evidence gate 2: does iOS 17.5 offer a WebKit
 //  mechanism that gives BOTH persistent Cloudflare clearance AND strong per-Source
@@ -20,7 +20,7 @@
 import XCTest
 import WebKit
 import CryptoKit
-@testable import MangaCarta
+@testable import Etoki
 
 /// The three candidate ways to give a Source its own website data.
 enum SpikePartitioning {

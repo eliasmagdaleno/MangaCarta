@@ -1,6 +1,6 @@
 //
 //  HostBrowser.swift
-//  MangaCarta
+//  Etoki
 //
 //  Production host.browser.extract. It deliberately does not reuse WebViewService:
 //  compiled WeebCentral still uses the shared default store, while Extension Sources

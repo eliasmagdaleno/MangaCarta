@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 /// The RAR decoder's notices are shown in full. The expected hashes were computed from the pinned
 /// checkout (Unrar.swift 0.5.4, revision 7216007a38ac122dbdeae26cfdaf7f10775c868f): `LICENSE.txt`

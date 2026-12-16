@@ -1,6 +1,6 @@
 //
 //  WorkMintingTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 3 of ADR-0007: minting at the commitment points. A Work comes into
 //  existence when the user commits to a manga — reads it, saves it, or gives it
@@ -11,7 +11,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class WorkMintingTests: XCTestCase {
 

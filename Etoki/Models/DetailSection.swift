@@ -1,6 +1,6 @@
 //
 //  DetailSection.swift
-//  MangaCarta
+//  Etoki
 //
 
 enum DetailSection: String, CaseIterable, Identifiable {

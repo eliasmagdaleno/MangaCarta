@@ -4,121 +4,121 @@
     {
       "id": "S2-M1",
       "description": "OPF overrides root ComicInfo",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "title: root?.title ?? comicInfo.title",
       "new": "title: comicInfo.title ?? root?.title",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M2",
       "description": "Series position becomes a chapter number",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "number: root?.number, volume:",
       "new": "number: root?.number ?? comicInfo.volume, volume:",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M3",
       "description": "Bad cover fails the import",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "if let entry = embedded?.cover, let data = try? reader.data(for: entry) { candidates.append(data) }",
       "new": "if let entry = embedded?.cover { let data = try reader.data(for: entry); guard UIImage(data: data) != nil else { throw LocalImportError.unreadableEPUB }; candidates.append(data) }",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M4",
       "description": "EPUB uses non-strict rules",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "LocalImportRules(isStrict: format == .rar || format == .epub)",
       "new": "LocalImportRules(isStrict: format == .rar)",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M5",
       "description": "ZIP uses strict rules",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "LocalImportRules(isStrict: format == .rar || format == .epub)",
       "new": "LocalImportRules(isStrict: format == .rar || format == .epub || format == .zip)",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M6",
       "description": "Skip page pixel limit",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "guard ImageCache.withinPixelLimit(page), UIImage(data: page) != nil else {",
       "new": "guard UIImage(data: page) != nil else {",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M7",
       "description": "Skip per-page capacity check",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "if rules.isStrict { try ensureCapacity(for: remaining) }\n                    let file",
       "new": "let file",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M8",
       "description": "Page file uses archive entry name",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "let file = String(format: \"%04d.%@\", pageIndex + 1, ext)",
       "new": "let file = format == .epub ? URL(fileURLWithPath: entry.path).lastPathComponent : String(format: \"%04d.%@\", pageIndex + 1, ext)",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M9",
       "description": "Import overwrites existing Work reading mode",
-      "file": "MangaCarta/Services/LocalImportRegistrar.swift",
+      "file": "Etoki/Services/LocalImportRegistrar.swift",
       "old": "readingModes?.seed(mode, for: workID)",
       "new": "readingModes?.set(mode, for: workID)",
       "tests": [
-        "MangaCartaTests/ReadingModeTests"
+        "EtokiTests/ReadingModeTests"
       ]
     },
     {
       "id": "S2-M10",
       "description": "Drop skipped-page notice",
-      "file": "MangaCarta/Models/LocalImportViewModel.swift",
+      "file": "Etoki/Models/LocalImportViewModel.swift",
       "old": "if outcome.skippedPageCount > 0 {",
       "new": "if outcome.skippedPageCount < 0 {",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M11",
       "description": "EPUB extension wins over PDF bytes",
-      "file": "MangaCarta/Services/LocalLibraryStore.swift",
+      "file": "Etoki/Services/LocalLibraryStore.swift",
       "old": "let isPDF = bytes.starts(with: Data(\"%PDF-\".utf8))",
       "new": "let isPDF = source.pathExtension.lowercased() != \"epub\" && bytes.starts(with: Data(\"%PDF-\".utf8))",
       "tests": [
-        "MangaCartaTests/EPUBImportTests"
+        "EtokiTests/EPUBImportTests"
       ]
     },
     {
       "id": "S2-M12",
       "description": "EPUB is registered as Owner",
-      "file": "MangaCarta/Info.plist",
+      "file": "Etoki/Info.plist",
       "old": "\t\t<dict><key>CFBundleTypeName</key><string>EPUB</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>org.idpf.epub-container</string></array></dict>",
       "new": "\t\t<dict><key>CFBundleTypeName</key><string>EPUB</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>org.idpf.epub-container</string></array></dict>",
       "tests": [
-        "MangaCartaTests/DocumentTypeTests"
+        "EtokiTests/DocumentTypeTests"
       ]
     }
   ]

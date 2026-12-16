@@ -1,6 +1,6 @@
 //
 //  AdultSourceGatingTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0022: the release build registers no adult source, and Settings hides the
 //  "show adult sources" control while there is nothing for it to gate. The view
@@ -9,7 +9,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class AdultSourceGatingTests: XCTestCase {

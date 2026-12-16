@@ -1,6 +1,6 @@
 //
 //  ExtensionJSBridgeTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The pre-conversion boundary. The Host API design's "Envelope and value rules"
 //  section lists what may not cross: `undefined`, functions, symbols, cyclic
@@ -13,7 +13,7 @@
 import Foundation
 import JavaScriptCore
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ExtensionJSBridgeTests: XCTestCase {
 

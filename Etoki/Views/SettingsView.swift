@@ -1,6 +1,6 @@
 //
 //  SettingsView.swift
-//  MangaCarta
+//  Etoki
 //
 
 import SwiftUI

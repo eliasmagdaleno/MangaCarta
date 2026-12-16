@@ -1,6 +1,6 @@
 //
 //  ExtensionRuntime.swift
-//  MangaCarta
+//  Etoki
 //
 //  The thing that actually runs an Extension: one `JSContext` per invocation, the
 //  message contract from the Host API design's "Configuration-first Sources" and

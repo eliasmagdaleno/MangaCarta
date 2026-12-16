@@ -1,6 +1,6 @@
 //
 //  MALAuthenticationSession.swift
-//  MangaCarta
+//  Etoki
 //
 //  The web-authentication seam. `ASWebAuthenticationSession` and the presentation-anchor
 //  lookup live behind `MALAuthPresenting` so the account store — where all the interesting

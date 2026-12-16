@@ -1,6 +1,6 @@
 //
 //  RecommendationEngine.swift
-//  MangaCarta
+//  Etoki
 //
 //  Orchestrates the "For You" rail: builds a TasteProfile from reading history
 //  resolved through the Work store, asks a CandidateProvider for ranked candidates,

@@ -1,12 +1,12 @@
 //
 //  MALReadingProgressTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Pure mapping from source chapter labels to MAL's integer progress.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class MALReadingProgressTests: XCTestCase {
     @MainActor

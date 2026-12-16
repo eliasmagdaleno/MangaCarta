@@ -1,6 +1,6 @@
 //
 //  ImageLoadReporting.swift
-//  MangaCarta
+//  Etoki
 //
 //  The seam between the image loader and whatever sends image-load reports
 //  (ADR-0003 Amendment 9). `ImageCache` measures and decides what to report; a

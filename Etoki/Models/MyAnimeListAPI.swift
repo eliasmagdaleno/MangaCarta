@@ -1,6 +1,6 @@
 //
 //  MyAnimeListAPI.swift
-//  MangaCarta
+//  Etoki
 //
 
 import Foundation
@@ -138,7 +138,7 @@ enum MALNSFW: Codable, Equatable, Sendable {
 }
 
 /// MAL wraps referenced manga in a `{node: {...}}` envelope for search results.
-/// Internal (not private): the decode test in MangaCartaTests exercises this
+/// Internal (not private): the decode test in EtokiTests exercises this
 /// unwrapping directly via `@testable import`, which only elevates `internal` symbols.
 struct MyAnimeListSearchResponse: Decodable {
     struct Entry: Decodable {

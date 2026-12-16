@@ -1,13 +1,13 @@
-# SwiftLint configuration for MangaCarta.
+# SwiftLint configuration for Etoki.
 # A linter config is this project's coding conventions, made machine-checkable.
 # Rules that clash with deliberate style choices are relaxed here; rules that
 # catch genuine bugs or sloppiness are kept.
 
 # Only lint our own source — not build output or dependencies.
 included:
-  - MangaCarta
-  - MangaCartaTests
-  - MangaCartaUITests
+  - Etoki
+  - EtokiTests
+  - EtokiUITests
 
 # Rules turned off because they fight intentional, established style in this codebase:
 disabled_rules:

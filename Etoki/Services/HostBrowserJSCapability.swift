@@ -1,6 +1,6 @@
 //
 //  HostBrowserJSCapability.swift
-//  MangaCarta
+//  Etoki
 //
 //  The seam between S4's JavaScript-facing `ExtensionHostCapability` protocol and S5's
 //  typed `HostBrowserCapability`. S4 shipped the protocol and S5 shipped the Swift

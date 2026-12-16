@@ -1,6 +1,6 @@
 //
 //  MangaCoverCard.swift
-//  MangaCarta
+//  Etoki
 //
 //  A cover card in the "Ink & Seal" voice: hairline-framed art (like a printed
 //  plate), a serif title, and a monospaced metadata stamp.

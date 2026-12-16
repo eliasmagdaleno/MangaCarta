@@ -1,6 +1,6 @@
 //
 //  MoreLikeThis.swift
-//  MangaCarta
+//  Etoki
 //
 //  Pure, network-free core of "More Like This" reverse resolution: turn one MAL
 //  recommendation (its id + title) plus the MangaDex search results for that title into

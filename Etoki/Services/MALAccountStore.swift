@@ -1,6 +1,6 @@
 //
 //  MALAccountStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  The observable MyAnimeList account: one explicit state, the sign-in flow that moves
 //  through it, and the local sign-out that takes the account's data with it.

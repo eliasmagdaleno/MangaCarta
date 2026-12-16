@@ -1,6 +1,6 @@
 //
 //  SourcePreferenceStoreTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Two preferences that compose: a primary source the reader picks once, and a
 //  per-Work choice that overrides it when they deliberately switch on a title.
@@ -8,7 +8,7 @@
 
 import Combine
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class SourcePreferenceStoreTests: XCTestCase {

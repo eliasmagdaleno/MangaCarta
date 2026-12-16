@@ -1,6 +1,6 @@
 //
 //  MALProgressOutbox.swift
-//  MangaCarta
+//  Etoki
 //
 //  Durable, account-bound pending MyAnimeList progress.
 //

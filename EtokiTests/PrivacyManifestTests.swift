@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class PrivacyManifestTests: XCTestCase {
     func testAnalyticsEntries() throws {

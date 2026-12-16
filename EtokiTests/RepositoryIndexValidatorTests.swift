@@ -1,6 +1,6 @@
 //
 //  RepositoryIndexValidatorTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Contract tests for the format-1 repository index. The index parser owns only
 //  repository and bundle shape; declaration bytes remain raw until an installer
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class RepositoryIndexValidatorTests: XCTestCase {
 

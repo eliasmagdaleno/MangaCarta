@@ -1,6 +1,6 @@
 //
 //  CandidateProvider.swift
-//  MangaCarta
+//  Etoki
 //
 //  Turns a TasteProfile into ranked recommendation candidates. The seam a future
 //  MyAnimeList/Jikan provider slips behind. v1 scores by *query provenance*: a title
@@ -180,7 +180,7 @@ struct EmptyCandidateProvider: CandidateProvider {
 /// signal had, because 0.25 is large against scores that live in [0, 1]. The two rules are
 /// both defensible — "agreement wins" vs "strength wins, agreement breaks ties" — but they
 /// are different products, and the second is the one chosen. See
-/// MangaCartaTests/__Goldens__/foryou-ranking.txt for the effect on a worked example.
+/// EtokiTests/__Goldens__/foryou-ranking.txt for the effect on a worked example.
 struct CompositeCandidateProvider: CandidateProvider {
     let tag: CandidateProvider
     let mal: CandidateProvider

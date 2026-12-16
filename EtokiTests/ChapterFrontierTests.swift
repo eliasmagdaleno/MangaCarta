@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("Chapter frontier")
 struct ChapterFrontierTests {

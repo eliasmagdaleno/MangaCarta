@@ -1,6 +1,6 @@
 //
 //  MALAccountPresentation.swift
-//  MangaCarta
+//  Etoki
 //
 //  What the Settings MyAnimeList section shows, decided away from SwiftUI.
 //

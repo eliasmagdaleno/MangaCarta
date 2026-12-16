@@ -1,6 +1,6 @@
 //
 //  FulfillmentCoordinator.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0004's "optimistic render, then reconcile". Counting a Work's Listings means
 //  asking every candidate source for a chapter list — N round-trips where the

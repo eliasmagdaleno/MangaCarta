@@ -1,6 +1,6 @@
 //
 //  HistoryStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Chronological reading history + per-manga resume position. Backed by
 //  UserDefaults. Powers both the detail "Continue" button and the History tab.
@@ -124,7 +124,7 @@ final class HistoryStore: ObservableObject {
     private let cap = 500
     /// Reading is a commitment, so it mints a Work (ADR-0007). Optional because
     /// history predates the Work store and most tests have no interest in it; the
-    /// app wires it in `MangaCartaApp`.
+    /// app wires it in `EtokiApp`.
     private let works: WorkStore?
     private let chapterCompleted: ChapterCompleted
     private let authoritativeLocalChapter: (String) -> Bool

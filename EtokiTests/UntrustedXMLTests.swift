@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 struct UntrustedXMLTests {
     private func parse(_ xml: String, limits: UntrustedXML.Limits = .init(maxBytes: 4096)) throws -> String {

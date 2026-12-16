@@ -1,6 +1,6 @@
 //
 //  ChapterRow.swift
-//  MangaCarta
+//  Etoki
 //
 //  One chapter row, shared by the detail-page preview and the full ChapterListView.
 //  Reads read/progress state from HistoryStore. `selecting` shows the selection circle

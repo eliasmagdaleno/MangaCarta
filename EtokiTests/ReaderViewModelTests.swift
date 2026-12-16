@@ -1,6 +1,6 @@
 //
 //  ReaderViewModelTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0012. The reader was the one screen that never got a view model, which is why
 //  none of its loading behaviour was testable. These drive it through a stub
@@ -15,7 +15,7 @@
 
 import SwiftUI
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class ReaderViewModelTests: XCTestCase {

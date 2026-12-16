@@ -1,6 +1,6 @@
 //
 //  AniListPoolStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 3 of ADR-0011: the read-through cache behind the AniList pool.
 //

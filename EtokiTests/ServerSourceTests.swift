@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 enum ServerTestFeed {
     static func data(_ numbers: [String], next: String? = nil) -> Data {

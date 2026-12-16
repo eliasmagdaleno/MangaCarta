@@ -1,6 +1,6 @@
 //
 //  MALAuthenticatedClient.swift
-//  MangaCarta
+//  Etoki
 //
 //  The three authenticated MAL operations this app needs: who is signed in, what one title's
 //  list status is, and advancing that title's progress. Deliberately narrow — there is no

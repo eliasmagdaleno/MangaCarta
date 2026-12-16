@@ -1,6 +1,6 @@
 //
 //  SourcePreferenceStore.swift
-//  MangaCarta
+//  Etoki
 //
 //  Which source a reader wants, at two scopes that compose.
 //

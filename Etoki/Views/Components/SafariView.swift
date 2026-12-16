@@ -1,6 +1,6 @@
 //
 //  SafariView.swift
-//  MangaCarta
+//  Etoki
 //
 //  In-app Safari (SFSafariViewController) presented as a sheet — used by the manga
 //  detail screen's "open on web" action so users never leave the app.

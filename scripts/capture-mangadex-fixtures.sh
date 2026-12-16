@@ -4,7 +4,7 @@
 # test says it needs an edge case, and say so in that test.
 set -eu
 API=https://api.mangadex.org
-OUT="$(dirname "$0")/../MangaCartaTests/__Fixtures__/mangadex/api"
+OUT="$(dirname "$0")/../EtokiTests/__Fixtures__/mangadex/api"
 UA="MangaCarta-iOS/1.0 (fixture capture)"
 mkdir -p "$OUT"
 get() { curl -sf -A "$UA" "$API$1" | jq . > "$OUT/$2"; sleep 1; }

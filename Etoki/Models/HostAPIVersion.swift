@@ -1,6 +1,6 @@
 //
 //  HostAPIVersion.swift
-//  MangaCarta
+//  Etoki
 //
 //  Host API version identity and range intersection, per the design's "Versions and
 //  feature negotiation" section: a declaration carries a half-open range and the host

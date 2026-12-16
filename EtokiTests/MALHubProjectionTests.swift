@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // Fixtures intentionally keep the setup close to each acceptance case.
 // swiftlint:disable line_length

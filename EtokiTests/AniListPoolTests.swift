@@ -1,6 +1,6 @@
 //
 //  AniListPoolTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 3 of ADR-0011: the pool's core, its cache, and the provider shell.
 //
@@ -12,7 +12,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class AniListPoolTests: XCTestCase {
 

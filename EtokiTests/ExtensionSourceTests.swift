@@ -1,6 +1,6 @@
 //
 //  ExtensionSourceTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Phase 4 acceptance criteria 8 and 9: an installed Source is a `MangaSource`.
 //
@@ -18,7 +18,7 @@
 
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Fakes
 

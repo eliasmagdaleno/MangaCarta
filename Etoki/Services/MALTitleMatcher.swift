@@ -1,6 +1,6 @@
 //
 //  MALTitleMatcher.swift
-//  MangaCarta
+//  Etoki
 //
 //  Pure title-matching core for cross-source entity resolution: given a source manga's
 //  title and MAL search candidates (each with its full title set), decide which MAL id

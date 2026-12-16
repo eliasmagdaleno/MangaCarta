@@ -1,6 +1,6 @@
 //
 //  UpgradeAttemptMemory.swift
-//  MangaCarta
+//  Etoki
 //
 //  What the upgrade queue already learned about a Work it could not upgrade (ADR-0008).
 //

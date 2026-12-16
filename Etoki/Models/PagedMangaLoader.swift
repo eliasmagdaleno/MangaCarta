@@ -1,6 +1,6 @@
 //
 //  PagedMangaLoader.swift
-//  MangaCarta
+//  Etoki
 //
 //  A reusable infinite-scroll pager over any `(limit, offset) -> [Manga]` fetch —
 //  the state machine behind Search results and genre browsing. Follows

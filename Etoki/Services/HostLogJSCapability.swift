@@ -1,6 +1,6 @@
 //
 //  HostLogJSCapability.swift
-//  MangaCarta
+//  Etoki
 //
 //  Installs bounded `context.host.log(level, event, fields)` over HostLogger.
 //

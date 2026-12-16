@@ -1,6 +1,6 @@
 //
 //  MALTokenClient.swift
-//  MangaCarta
+//  Etoki
 //
 //  The network half of MAL OAuth: one small transport seam plus the request/response
 //  handling around MAL's single token endpoint. Nothing here persists or caches — that is

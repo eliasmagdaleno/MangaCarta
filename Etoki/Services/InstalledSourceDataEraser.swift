@@ -1,6 +1,6 @@
 //
 //  InstalledSourceDataEraser.swift
-//  MangaCarta
+//  Etoki
 //
 //  The production `SourceDataErasing`: what "Erase data" (repository format design §6.8)
 //  removes for one qualified id — the `host.storage` namespace, through the repository's

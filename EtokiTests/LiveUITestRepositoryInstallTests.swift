@@ -1,6 +1,6 @@
 //
 //  LiveUITestRepositoryInstallTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  `-uitest-install-repository` runs on the seeded simulator, whose reconnected Listings
 //  name one repository UUID. A second add would mint another and orphan them, so the
@@ -9,7 +9,7 @@
 
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class LiveUITestRepositoryInstallTests: XCTestCase {

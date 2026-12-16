@@ -1,6 +1,6 @@
 //
 //  SimulatorSeed.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The seeded-simulator fixture, expressed as data plus a builder that drives the **real**
 //  stores. Lives in the test target because it is a fixture tool, not app behaviour.
@@ -14,7 +14,7 @@
 //
 
 import Foundation
-@testable import MangaCarta
+@testable import Etoki
 
 enum SimulatorSeed {
 

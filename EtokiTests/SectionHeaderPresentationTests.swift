@@ -1,6 +1,6 @@
 //
 //  SectionHeaderPresentationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Issue #108, checklist row 7.2. Every section heading in the app is one component,
 //  `InkSectionHeader`, and none of them carried the header trait — so VoiceOver's
@@ -15,7 +15,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SectionHeaderPresentationTests: XCTestCase {
 

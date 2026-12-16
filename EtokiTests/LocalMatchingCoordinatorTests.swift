@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 private final class LocalMatchDelivery: MALProgressDelivering, @unchecked Sendable {
     func listStatus(mangaID: Int) async throws -> MALListStatus? { nil }

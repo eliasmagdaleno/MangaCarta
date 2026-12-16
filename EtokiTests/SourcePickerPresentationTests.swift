@@ -1,6 +1,6 @@
 //
 //  SourcePickerPresentationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  What the detail page shows when a Work has more than one Listing. Pure, because
 //  there is no tap tool here — the view stays thin enough that testing this covers
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SourcePickerPresentationTests: XCTestCase {
 

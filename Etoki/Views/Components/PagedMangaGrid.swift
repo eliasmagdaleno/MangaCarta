@@ -1,6 +1,6 @@
 //
 //  PagedMangaGrid.swift
-//  MangaCarta
+//  Etoki
 //
 //  The shared infinite-scroll results grid: a 3-wide cover grid over a
 //  `PagedMangaLoader`, appending the next page as the user nears the bottom.

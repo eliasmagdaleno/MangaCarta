@@ -1,6 +1,6 @@
 //
 //  ChapterListView.swift
-//  MangaCarta
+//  Etoki
 //
 //  The full chapter list for a manga: newest/oldest sort toggle + multi-select
 //  batch actions (mark read/unread). Pushed from the detail page's "Show all N

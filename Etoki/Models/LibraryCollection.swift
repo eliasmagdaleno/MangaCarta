@@ -1,6 +1,6 @@
 //
 //  LibraryCollection.swift
-//  MangaCarta
+//  Etoki
 //
 //  Represents a system default or user-created custom collection for organizing saved manga.
 //

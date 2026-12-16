@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("LocalLibraryDeletionTests")
 struct LocalLibraryDeletionTests {

@@ -1,6 +1,6 @@
 //
 //  HostStorage.swift
-//  MangaCarta
+//  Etoki
 //
 //  Durable JSON storage with one namespace per opaque qualified Source id. There is no
 //  filesystem handle in the Source-facing interface and no automatic uninstall hook.

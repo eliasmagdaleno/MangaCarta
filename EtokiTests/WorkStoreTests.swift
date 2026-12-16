@@ -1,13 +1,13 @@
 //
 //  WorkStoreTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Slice 2 of ADR-0007: Work identity. Each test gets its own temp directory, so
 //  the JSON file under test is never shared and never the real one.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class WorkStoreTests: XCTestCase {
 

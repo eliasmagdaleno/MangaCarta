@@ -1,6 +1,6 @@
 //
 //  ExtensionInstallerTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Phase 4 acceptance criteria 3, 4, 5 and 6 — and the behavioural half of 2 — against
 //  `ExtensionInstaller` over a real `RepositoryStore`, a real `SourceLifecycleRegistry`,
@@ -14,7 +14,7 @@
 
 import CryptoKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - Fakes
 

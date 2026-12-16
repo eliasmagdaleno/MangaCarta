@@ -1,6 +1,6 @@
 //
 //  SectionHeaderPresentation.swift
-//  MangaCarta
+//  Etoki
 //
 //  Issue #108, checklist row 7.2. What a section heading says to VoiceOver, decided
 //  beside the view rather than inside it — the shape #103 and #104 established.

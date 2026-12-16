@@ -1,6 +1,6 @@
 //
 //  ExtensionDomainSchemaTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Host API v1 domain-wire conformance. The Host API design owns the bytes;
 //  ADR-0003 Amendment 2 owns why validation belongs to the host.
@@ -8,7 +8,7 @@
 
 import Foundation
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ExtensionDomainSchemaTests: XCTestCase {
     private var validator: ExtensionDomainValidator {

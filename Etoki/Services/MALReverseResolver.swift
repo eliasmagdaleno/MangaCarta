@@ -1,6 +1,6 @@
 //
 //  MALReverseResolver.swift
-//  MangaCarta
+//  Etoki
 //
 //  The one implementation of MAL-id → openable Source `Manga` reverse resolution.
 //  Two callers need it — `MoreLikeThisProvider.recommendations(for:)` (MAL's per-title

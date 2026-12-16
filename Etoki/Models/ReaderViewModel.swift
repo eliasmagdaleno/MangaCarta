@@ -1,6 +1,6 @@
 //
 //  ReaderViewModel.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0012. Owns everything the reader fetches; the view keeps only UI state
 //  (chrome toggle, pager index, reading mode, progress recording).

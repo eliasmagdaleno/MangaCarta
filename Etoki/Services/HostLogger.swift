@@ -1,6 +1,6 @@
 //
 //  HostLogger.swift
-//  MangaCarta
+//  Etoki
 //
 //  Bounded structured diagnostics. Sensitive fields are transformed before they ever
 //  enter the buffer, so export cannot accidentally recover the original values.

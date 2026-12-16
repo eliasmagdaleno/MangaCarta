@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import MangaCarta
+@testable import Etoki
 
 /// Fake C session over the `RARArchiveSession` boundary: emits each payload through the real
 /// `RARCallbackState` in chunks, and stops the way UnRAR does when the callback returns -1.

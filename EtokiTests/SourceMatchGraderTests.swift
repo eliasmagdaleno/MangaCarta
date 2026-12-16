@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class SourceMatchGraderTests: XCTestCase {
     private func manga(_ mal: Int?, title: String = "Title") -> Manga {

@@ -1,6 +1,6 @@
 //
 //  FulfillmentCoordinatorTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  ADR-0004's "optimistic render, then reconcile": choose from cached counts and
 //  paint at once; refresh the counts in the background. First paint never blocks
@@ -8,7 +8,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class FulfillmentCoordinatorTests: XCTestCase {

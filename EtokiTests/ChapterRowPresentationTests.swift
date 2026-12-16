@@ -1,6 +1,6 @@
 //
 //  ChapterRowPresentationTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Issue #90, checklist rows 4.1 / 4.2. `ChapterRow` used to publish no accessibility
 //  label at all: its three `Text`s became three focus stops, and read state was carried
@@ -14,7 +14,7 @@
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ChapterRowPresentationTests: XCTestCase {
 

@@ -1,6 +1,6 @@
 //
 //  MoreLikeThisProvider.swift
-//  MangaCarta
+//  Etoki
 //
 //  Turns a Manga into a list of openable MangaDex "More Like This" titles, sourced from
 //  MyAnimeList's per-title recommendations. Orchestration only: forward-resolve → MAL

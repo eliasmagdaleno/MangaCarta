@@ -1,6 +1,6 @@
 //
 //  ForYouUnavailableNotice.swift
-//  MangaCarta
+//  Etoki
 //
 //  What the "For You" slot renders when the rail can never open on the reader's
 //  current library — `RecommendationEngine.RailState.noTaggableSignal` (ADR-0015).

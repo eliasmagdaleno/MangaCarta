@@ -1,6 +1,6 @@
 //
 //  MALAccountSettingsView.swift
-//  MangaCarta
+//  Etoki
 //
 //  The MyAnimeList section of Settings. Every branch it renders is decided in
 //  `MALAccountPresentation`, which has its own tests — this file is layout, Ink styling, and

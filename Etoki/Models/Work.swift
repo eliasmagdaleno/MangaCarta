@@ -1,6 +1,6 @@
 //
 //  Work.swift
-//  MangaCarta
+//  Etoki
 //
 //  ADR-0001 split identity from availability: a **Work** is the manga itself, a
 //  **Listing** is one source's copy of it. `Manga` is a Listing despite the name.

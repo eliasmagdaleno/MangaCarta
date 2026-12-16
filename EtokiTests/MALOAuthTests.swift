@@ -1,12 +1,12 @@
 //
 //  MALOAuthTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Pure OAuth value construction and callback validation for MyAnimeList.
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class MALOAuthTests: XCTestCase {
 

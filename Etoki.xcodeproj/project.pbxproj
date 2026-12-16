@@ -127,13 +127,13 @@
 		ADCA7E112EC7000100CF2434 /* CategoryGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCA7E102EC7000100CF2434 /* CategoryGridView.swift */; };
 		ADDACC8C2EC6AC370026FBAE /* MangaDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDACC8B2EC6AC2D0026FBAE /* MangaDetailView.swift */; };
 		ADDACC9B2EC6AC370026FBAE /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDACC9A2EC6AC2D0026FBAE /* ReaderView.swift */; };
-		ADE549252C0A9CCA007AE172 /* MangaCartaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549242C0A9CCA007AE172 /* MangaCartaApp.swift */; };
+		ADE549252C0A9CCA007AE172 /* EtokiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549242C0A9CCA007AE172 /* EtokiApp.swift */; };
 		ADE549272C0A9CCA007AE172 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549262C0A9CCA007AE172 /* ContentView.swift */; };
 		ADE549292C0A9CCC007AE172 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ADE549282C0A9CCC007AE172 /* Assets.xcassets */; };
 		ADE5492C2C0A9CCC007AE172 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ADE5492B2C0A9CCC007AE172 /* Preview Assets.xcassets */; };
-		ADE549362C0A9CCD007AE172 /* MangaCartaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549352C0A9CCD007AE172 /* MangaCartaTests.swift */; };
-		ADE549402C0A9CCD007AE172 /* MangaCartaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE5493F2C0A9CCD007AE172 /* MangaCartaUITests.swift */; };
-		ADE549422C0A9CCD007AE172 /* MangaCartaUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549412C0A9CCD007AE172 /* MangaCartaUITestsLaunchTests.swift */; };
+		ADE549362C0A9CCD007AE172 /* EtokiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549352C0A9CCD007AE172 /* EtokiTests.swift */; };
+		ADE549402C0A9CCD007AE172 /* EtokiUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE5493F2C0A9CCD007AE172 /* EtokiUITests.swift */; };
+		ADE549422C0A9CCD007AE172 /* EtokiUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE549412C0A9CCD007AE172 /* EtokiUITestsLaunchTests.swift */; };
 		ADEF83CE2E8F323700CF2434 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEF83CD2E8F323700CF2434 /* HomeView.swift */; };
 		ADEF83D02E8F329200CF2434 /* BookmarksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEF83CF2E8F329200CF2434 /* BookmarksView.swift */; };
 		ADEF83D22E8F32A500CF2434 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEF83D12E8F32A500CF2434 /* SearchView.swift */; };
@@ -217,14 +217,14 @@
 			containerPortal = ADE549192C0A9CCA007AE172 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = ADE549202C0A9CCA007AE172;
-			remoteInfo = MangaCarta;
+			remoteInfo = Etoki;
 		};
 		ADE5493C2C0A9CCD007AE172 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = ADE549192C0A9CCA007AE172 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = ADE549202C0A9CCA007AE172;
-			remoteInfo = MangaCarta;
+			remoteInfo = Etoki;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -366,16 +366,16 @@
 		ADCA7E102EC7000100CF2434 /* CategoryGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGridView.swift; sourceTree = "<group>"; };
 		ADDACC8B2EC6AC2D0026FBAE /* MangaDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaDetailView.swift; sourceTree = "<group>"; };
 		ADDACC9A2EC6AC2D0026FBAE /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
-		ADE549212C0A9CCA007AE172 /* MangaCarta.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MangaCarta.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		ADE549242C0A9CCA007AE172 /* MangaCartaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaCartaApp.swift; sourceTree = "<group>"; };
+		ADE549212C0A9CCA007AE172 /* Etoki.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Etoki.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADE549242C0A9CCA007AE172 /* EtokiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EtokiApp.swift; sourceTree = "<group>"; };
 		ADE549262C0A9CCA007AE172 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		ADE549282C0A9CCC007AE172 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		ADE5492B2C0A9CCC007AE172 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		ADE549312C0A9CCD007AE172 /* MangaCartaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MangaCartaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		ADE549352C0A9CCD007AE172 /* MangaCartaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaCartaTests.swift; sourceTree = "<group>"; };
-		ADE5493B2C0A9CCD007AE172 /* MangaCartaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MangaCartaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		ADE5493F2C0A9CCD007AE172 /* MangaCartaUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaCartaUITests.swift; sourceTree = "<group>"; };
-		ADE549412C0A9CCD007AE172 /* MangaCartaUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaCartaUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		ADE549312C0A9CCD007AE172 /* EtokiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EtokiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADE549352C0A9CCD007AE172 /* EtokiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EtokiTests.swift; sourceTree = "<group>"; };
+		ADE5493B2C0A9CCD007AE172 /* EtokiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EtokiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADE5493F2C0A9CCD007AE172 /* EtokiUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EtokiUITests.swift; sourceTree = "<group>"; };
+		ADE549412C0A9CCD007AE172 /* EtokiUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EtokiUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		ADEF83CD2E8F323700CF2434 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		ADEF83CF2E8F329200CF2434 /* BookmarksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksView.swift; sourceTree = "<group>"; };
 		ADEF83D12E8F32A500CF2434 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
@@ -516,10 +516,10 @@
 		ADE549182C0A9CCA007AE172 = {
 			isa = PBXGroup;
 			children = (
-				ADE549232C0A9CCA007AE172 /* MangaCarta */,
+				ADE549232C0A9CCA007AE172 /* Etoki */,
 				AD1157092EA0000300CF2434 /* Secrets.xcconfig */,
-				ADE549342C0A9CCD007AE172 /* MangaCartaTests */,
-				ADE5493E2C0A9CCD007AE172 /* MangaCartaUITests */,
+				ADE549342C0A9CCD007AE172 /* EtokiTests */,
+				ADE5493E2C0A9CCD007AE172 /* EtokiUITests */,
 				ADE549222C0A9CCA007AE172 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -527,19 +527,19 @@
 		ADE549222C0A9CCA007AE172 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				ADE549212C0A9CCA007AE172 /* MangaCarta.app */,
-				ADE549312C0A9CCD007AE172 /* MangaCartaTests.xctest */,
-				ADE5493B2C0A9CCD007AE172 /* MangaCartaUITests.xctest */,
+				ADE549212C0A9CCA007AE172 /* Etoki.app */,
+				ADE549312C0A9CCD007AE172 /* EtokiTests.xctest */,
+				ADE5493B2C0A9CCD007AE172 /* EtokiUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		ADE549232C0A9CCA007AE172 /* MangaCarta */ = {
+		ADE549232C0A9CCA007AE172 /* Etoki */ = {
 			isa = PBXGroup;
 			children = (
 				ADEF83D82E96ED5800CF2434 /* Models */,
 				ADEF83D62E96ED2E00CF2434 /* Services */,
-				ADE549242C0A9CCA007AE172 /* MangaCartaApp.swift */,
+				ADE549242C0A9CCA007AE172 /* EtokiApp.swift */,
 				ADE549262C0A9CCA007AE172 /* ContentView.swift */,
 				AD1157092EA0000600CF2434 /* Info.plist */,
 				ADEF83D52E8F375100CF2434 /* Views */,
@@ -547,7 +547,7 @@
 				ADE5492A2C0A9CCC007AE172 /* Preview Content */,
 				059A06C836FA253905E57939 /* PrivacyInfo.xcprivacy */,
 			);
-			path = MangaCarta;
+			path = Etoki;
 			sourceTree = "<group>";
 		};
 		ADE5492A2C0A9CCC007AE172 /* Preview Content */ = {
@@ -558,10 +558,10 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
-		ADE549342C0A9CCD007AE172 /* MangaCartaTests */ = {
+		ADE549342C0A9CCD007AE172 /* EtokiTests */ = {
 			isa = PBXGroup;
 			children = (
-				ADE549352C0A9CCD007AE172 /* MangaCartaTests.swift */,
+				ADE549352C0A9CCD007AE172 /* EtokiTests.swift */,
 				AD5501012E0000010000000B /* RecommendationGoldenTests.swift */,
 				AD5501022E0000010000000B /* AniListAPITests.swift */,
 				AD5501032E0000010000000B /* WorkStoreTests.swift */,
@@ -716,14 +716,14 @@
 				7725C030A84ADFE057079824 /* SourceConsentCoverageTests.swift */,
 				C7E7167A2AA70C245173D2BD /* ServerSettingsViewModelTests.swift */,
 			);
-			path = MangaCartaTests;
+			path = EtokiTests;
 			sourceTree = "<group>";
 		};
-		ADE5493E2C0A9CCD007AE172 /* MangaCartaUITests */ = {
+		ADE5493E2C0A9CCD007AE172 /* EtokiUITests */ = {
 			isa = PBXGroup;
 			children = (
-				ADE5493F2C0A9CCD007AE172 /* MangaCartaUITests.swift */,
-				ADE549412C0A9CCD007AE172 /* MangaCartaUITestsLaunchTests.swift */,
+				ADE5493F2C0A9CCD007AE172 /* EtokiUITests.swift */,
+				ADE549412C0A9CCD007AE172 /* EtokiUITestsLaunchTests.swift */,
 				988991C0F003C55F34001352 /* UpdatesUITests.swift */,
 				8402F36EE8C2A9E6D5BE0E7E /* SourcePreferenceUITests.swift */,
 				8FDB4839B0D46079491B9A04 /* RepositorySettingsUITests.swift */,
@@ -740,7 +740,7 @@
 				7AD8F291F3D5D9F7B57E0942 /* ImageRefererReaderUITests.swift */,
 				7DE8513AD1BF0710FB66A8E8 /* ServerSourceUITests.swift */,
 			);
-			path = MangaCartaUITests;
+			path = EtokiUITests;
 			sourceTree = "<group>";
 		};
 		ADEF83D52E8F375100CF2434 /* Views */ = {
@@ -768,9 +768,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		ADE549202C0A9CCA007AE172 /* MangaCarta */ = {
+		ADE549202C0A9CCA007AE172 /* Etoki */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ADE549452C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCarta" */;
+			buildConfigurationList = ADE549452C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "Etoki" */;
 			buildPhases = (
 				ADE5491D2C0A9CCA007AE172 /* Sources */,
 				ADE5491E2C0A9CCA007AE172 /* Frameworks */,
@@ -785,17 +785,17 @@
 				ADEF83D62E96ED2E00CF2434 /* Services */,
 				ADEF83D82E96ED5800CF2434 /* Models */,
 			);
-			name = MangaCarta;
+			name = Etoki;
 			packageProductDependencies = (
 				CB120854412944B690A80003 /* Unrar */,
 			);
-			productName = MangaCarta;
-			productReference = ADE549212C0A9CCA007AE172 /* MangaCarta.app */;
+			productName = Etoki;
+			productReference = ADE549212C0A9CCA007AE172 /* Etoki.app */;
 			productType = "com.apple.product-type.application";
 		};
-		ADE549302C0A9CCD007AE172 /* MangaCartaTests */ = {
+		ADE549302C0A9CCD007AE172 /* EtokiTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ADE549482C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCartaTests" */;
+			buildConfigurationList = ADE549482C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "EtokiTests" */;
 			buildPhases = (
 				ADE5492D2C0A9CCD007AE172 /* Sources */,
 				ADE5492E2C0A9CCD007AE172 /* Frameworks */,
@@ -806,14 +806,14 @@
 			dependencies = (
 				ADE549332C0A9CCD007AE172 /* PBXTargetDependency */,
 			);
-			name = MangaCartaTests;
-			productName = MangaCartaTests;
-			productReference = ADE549312C0A9CCD007AE172 /* MangaCartaTests.xctest */;
+			name = EtokiTests;
+			productName = EtokiTests;
+			productReference = ADE549312C0A9CCD007AE172 /* EtokiTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		ADE5493A2C0A9CCD007AE172 /* MangaCartaUITests */ = {
+		ADE5493A2C0A9CCD007AE172 /* EtokiUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ADE5494B2C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCartaUITests" */;
+			buildConfigurationList = ADE5494B2C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "EtokiUITests" */;
 			buildPhases = (
 				ADE549372C0A9CCD007AE172 /* Sources */,
 				ADE549382C0A9CCD007AE172 /* Frameworks */,
@@ -824,9 +824,9 @@
 			dependencies = (
 				ADE5493D2C0A9CCD007AE172 /* PBXTargetDependency */,
 			);
-			name = MangaCartaUITests;
-			productName = MangaCartaUITests;
-			productReference = ADE5493B2C0A9CCD007AE172 /* MangaCartaUITests.xctest */;
+			name = EtokiUITests;
+			productName = EtokiUITests;
+			productReference = ADE5493B2C0A9CCD007AE172 /* EtokiUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -852,7 +852,7 @@
 					};
 				};
 			};
-			buildConfigurationList = ADE5491C2C0A9CCA007AE172 /* Build configuration list for PBXProject "MangaCarta" */;
+			buildConfigurationList = ADE5491C2C0A9CCA007AE172 /* Build configuration list for PBXProject "Etoki" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -868,9 +868,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				ADE549202C0A9CCA007AE172 /* MangaCarta */,
-				ADE549302C0A9CCD007AE172 /* MangaCartaTests */,
-				ADE5493A2C0A9CCD007AE172 /* MangaCartaUITests */,
+				ADE549202C0A9CCA007AE172 /* Etoki */,
+				ADE549302C0A9CCD007AE172 /* EtokiTests */,
+				ADE5493A2C0A9CCD007AE172 /* EtokiUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -924,7 +924,7 @@
 				ADE549272C0A9CCA007AE172 /* ContentView.swift in Sources */,
 				ADEF83D42E8F32B300CF2434 /* SettingsView.swift in Sources */,
 				ADEF83D02E8F329200CF2434 /* BookmarksView.swift in Sources */,
-				ADE549252C0A9CCA007AE172 /* MangaCartaApp.swift in Sources */,
+				ADE549252C0A9CCA007AE172 /* EtokiApp.swift in Sources */,
 				ADDACC8C2EC6AC370026FBAE /* MangaDetailView.swift in Sources */,
 				ADDACC9B2EC6AC370026FBAE /* ReaderView.swift in Sources */,
 				32C6BD99EB3B4B2F8A87F7F8 /* ChapterListView.swift in Sources */,
@@ -942,7 +942,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ADE549362C0A9CCD007AE172 /* MangaCartaTests.swift in Sources */,
+				ADE549362C0A9CCD007AE172 /* EtokiTests.swift in Sources */,
 				AD5501012E0000010000000A /* RecommendationGoldenTests.swift in Sources */,
 				AD5501022E0000010000000A /* AniListAPITests.swift in Sources */,
 				AD5501032E0000010000000A /* WorkStoreTests.swift in Sources */,
@@ -1102,8 +1102,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ADE549422C0A9CCD007AE172 /* MangaCartaUITestsLaunchTests.swift in Sources */,
-				ADE549402C0A9CCD007AE172 /* MangaCartaUITests.swift in Sources */,
+				ADE549422C0A9CCD007AE172 /* EtokiUITestsLaunchTests.swift in Sources */,
+				ADE549402C0A9CCD007AE172 /* EtokiUITests.swift in Sources */,
 				5552BA9016CDD6C1A8B1AE86 /* UpdatesUITests.swift in Sources */,
 				90006F655FCF25D26634D4D3 /* SourcePreferenceUITests.swift in Sources */,
 				5A4912206FCD4BACD63E9575 /* RepositorySettingsUITests.swift in Sources */,
@@ -1127,12 +1127,12 @@
 /* Begin PBXTargetDependency section */
 		ADE549332C0A9CCD007AE172 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = ADE549202C0A9CCA007AE172 /* MangaCarta */;
+			target = ADE549202C0A9CCA007AE172 /* Etoki */;
 			targetProxy = ADE549322C0A9CCD007AE172 /* PBXContainerItemProxy */;
 		};
 		ADE5493D2C0A9CCD007AE172 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = ADE549202C0A9CCA007AE172 /* MangaCarta */;
+			target = ADE549202C0A9CCA007AE172 /* Etoki */;
 			targetProxy = ADE5493C2C0A9CCD007AE172 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -1267,11 +1267,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"MangaCarta/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Etoki/Preview Content\"";
 				DEVELOPMENT_TEAM = V2BG9SHQYS;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MangaCarta/Info.plist;
+				INFOPLIST_FILE = Etoki/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1298,11 +1298,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"MangaCarta/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Etoki/Preview Content\"";
 				DEVELOPMENT_TEAM = V2BG9SHQYS;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MangaCarta/Info.plist;
+				INFOPLIST_FILE = Etoki/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1335,7 +1335,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MangaCarta.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MangaCarta";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Etoki.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Etoki";
 			};
 			name = Debug;
 		};
@@ -1353,7 +1353,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MangaCarta.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MangaCarta";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Etoki.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Etoki";
 			};
 			name = Release;
 		};
@@ -1369,7 +1369,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = MangaCarta;
+				TEST_TARGET_NAME = Etoki;
 			};
 			name = Debug;
 		};
@@ -1385,14 +1385,14 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = MangaCarta;
+				TEST_TARGET_NAME = Etoki;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		ADE5491C2C0A9CCA007AE172 /* Build configuration list for PBXProject "MangaCarta" */ = {
+		ADE5491C2C0A9CCA007AE172 /* Build configuration list for PBXProject "Etoki" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				ADE549432C0A9CCD007AE172 /* Debug */,
@@ -1401,7 +1401,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ADE549452C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCarta" */ = {
+		ADE549452C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "Etoki" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				ADE549462C0A9CCD007AE172 /* Debug */,
@@ -1410,7 +1410,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ADE549482C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCartaTests" */ = {
+		ADE549482C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "EtokiTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				ADE549492C0A9CCD007AE172 /* Debug */,
@@ -1419,7 +1419,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ADE5494B2C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "MangaCartaUITests" */ = {
+		ADE5494B2C0A9CCD007AE172 /* Build configuration list for PBXNativeTarget "EtokiUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				ADE5494C2C0A9CCD007AE172 /* Debug */,

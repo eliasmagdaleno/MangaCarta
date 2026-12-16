@@ -61,7 +61,7 @@ WRITABLE = [
 ]
 
 TEST = (
-    "MangaCartaUITests/MangaCartaUITests/"
+    "EtokiUITests/EtokiUITests/"
     "testLiveHorimiyaCompletionPushesProgress"
 )
 
@@ -210,7 +210,7 @@ def do_fire(manga_id: int) -> int:
     do_snapshot(manga_id)
     command = [
         "xcodebuild",
-        "-scheme", "MangaCarta",
+        "-scheme", "Etoki",
         "-destination", f"id={SIMULATOR}",
         # Serial, on the seeded device itself. A parallel run executes on a clone, which
         # need not hold the MAL sign-in or the unread chapter this test depends on.

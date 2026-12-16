@@ -1,6 +1,6 @@
 //
 //  HostCapabilityTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Acceptance criteria 5, 6 (storage), and 11 from the Host API design's
 //  "Acceptance criteria for the later runtime" section.
@@ -13,7 +13,7 @@ import Testing
 import UIKit
 import WebKit
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @Suite("Host HTTP capability")
 struct HostHTTPTests {

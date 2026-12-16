@@ -1,6 +1,6 @@
 //
 //  ChapterRowPresentation.swift
-//  MangaCarta
+//  Etoki
 //
 //  Issue #90. What a chapter row *says* — to the eye and to VoiceOver — decided in one
 //  place, from one set of inputs.

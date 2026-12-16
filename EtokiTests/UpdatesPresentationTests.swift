@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MangaCarta
+@testable import Etoki
 
 /// The Updates screen's grouping (spec 2026-11-09, slice 1). Every test pins the calendar,
 /// time zone and "now", so none depends on the machine running it.

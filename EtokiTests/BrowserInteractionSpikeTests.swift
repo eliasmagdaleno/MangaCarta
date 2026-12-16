@@ -1,6 +1,6 @@
 //
 //  BrowserInteractionSpikeTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The S3 spike for acceptance criterion 8: a background challenge must return
 //  `interaction_required` WITHOUT presenting UI.
@@ -26,7 +26,7 @@
 import XCTest
 import WebKit
 import Network
-@testable import MangaCarta
+@testable import Etoki
 
 // MARK: - The contract gap, filled
 

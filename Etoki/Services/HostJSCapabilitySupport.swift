@@ -1,6 +1,6 @@
 //
 //  HostJSCapabilitySupport.swift
-//  MangaCarta
+//  Etoki
 //
 //  Shared asynchronous JavaScriptCore plumbing for Host API capabilities. Each
 //  adapter still owns its request and response wire shapes; this type owns the

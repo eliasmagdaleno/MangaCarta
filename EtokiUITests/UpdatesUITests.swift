@@ -1,6 +1,6 @@
 //
 //  UpdatesUITests.swift
-//  MangaCartaUITests
+//  EtokiUITests
 //
 
 import XCTest

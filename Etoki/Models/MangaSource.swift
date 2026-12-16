@@ -1,6 +1,6 @@
 //
 //  MangaSource.swift
-//  MangaCarta
+//  Etoki
 //
 //  The source-abstraction seam. Everything the app does to browse and read manga
 //  goes through a `MangaSource`, not a concrete API. `LocalSource` is the one built in;

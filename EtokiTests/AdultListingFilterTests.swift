@@ -1,5 +1,5 @@
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 /// ADR-0022 A6: an installed Source's discovery results are filtered by title rating.
 @MainActor

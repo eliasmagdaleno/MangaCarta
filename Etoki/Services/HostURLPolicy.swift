@@ -1,6 +1,6 @@
 //
 //  HostURLPolicy.swift
-//  MangaCarta
+//  Etoki
 //
 //  Runtime URL policy shared by HTTP and browser navigation. Manifest membership is
 //  necessary but not sufficient: each hop is resolved again before it reaches transport.

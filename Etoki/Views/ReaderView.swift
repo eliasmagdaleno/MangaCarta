@@ -1,6 +1,6 @@
 //
 //  ReaderView.swift
-//  MangaCarta
+//  Etoki
 //
 //  Chapter reader with three reading modes:
 //    • Left → Right  — paged, western order (swipe left to advance).

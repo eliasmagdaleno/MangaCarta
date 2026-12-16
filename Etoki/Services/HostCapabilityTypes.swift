@@ -1,6 +1,6 @@
 //
 //  HostCapabilityTypes.swift
-//  MangaCarta
+//  Etoki
 //
 //  The typed Swift interface behind context.host. ExtensionRuntime owns conversion at
 //  the JavaScript seam; these values own host-capability semantics after conversion.

@@ -1,6 +1,6 @@
 //
 //  AppCompositionTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  The one thing every other test cannot see: whether the *app* wires the graph the way
 //  the ADRs say it does. Every engine test builds its own engine and passes its own
@@ -23,7 +23,7 @@
 
 import UserNotifications
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 @MainActor
 final class AppCompositionTests: XCTestCase {

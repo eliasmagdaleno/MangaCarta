@@ -1,13 +1,13 @@
 //
 //  ReadingPositionTests.swift
-//  MangaCartaTests
+//  EtokiTests
 //
 //  Where a reader stopped inside a chapter, and the rule that recorded progress
 //  only ever moves forward (ADR-0014).
 //
 
 import XCTest
-@testable import MangaCarta
+@testable import Etoki
 
 final class ReadingPositionTests: XCTestCase {
 

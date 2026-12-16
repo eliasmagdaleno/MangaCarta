@@ -1,6 +1,6 @@
 //
 //  TasteProfile.swift
-//  MangaCarta
+//  Etoki
 //
 //  A normalized tag-weight vector derived from reading history. Pure value type —
 //  no I/O — so it's trivially testable. Built by RecommendationEngine from

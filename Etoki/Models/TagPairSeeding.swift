@@ -1,6 +1,6 @@
 //
 //  TagPairSeeding.swift
-//  MangaCarta
+//  Etoki
 //
 //  Slice 2 of ADR-0011: the tag pairs that seed the AniList pool.
 //

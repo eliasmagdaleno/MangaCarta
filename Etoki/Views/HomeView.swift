@@ -1,6 +1,6 @@
 //
 //  HomeView.swift
-//  MangaCarta
+//  Etoki
 //
 
 import SwiftUI
