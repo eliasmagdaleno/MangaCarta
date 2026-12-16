@@ -4,6 +4,25 @@ Date: 2026-12-15 ~17:25 PST. This is the one live handoff. It supersedes `archiv
 carried below. Recheck GitHub, Orca, power and `df -h /System/Volumes/Data` before acting. The coordinator's own checkpoint is at the top of
 `.remember/remember.md` in the main checkout (git-ignored).
 
+## Update, 2026-12-15 17:40 PST: the owner is away until about 20:40–21:40
+
+The owner, verbatim, 17:34: "I'm gonna be gone for the next 3-4 hours so manage everything on your own until then, write it in the handoff".
+The main desktop session runs things until then. How it reads that instruction:
+
+- **Go ahead without asking:** the merges the owner already named (#491, #493, #498, and #502, "merge 502 when it's green"), deleting each of those
+  branches once its PR is MERGED, conflict fixes that only bring `main` in, CI reruns, reviews, and starting the next unblocked slices in the queue.
+- **Still wait for the owner:** merging any PR they haven't named (including #499), publishing engines, content ratings, unsettled product or UX
+  choices, anything paid, deleting simulators, sessions or other worktrees, and restarting the Mac. Collect these as questions for their return.
+
+State when written:
+
+- #501 (this handoff) merged as `a9fdbd5`; its branch and the `h1215` worktree are removed.
+- #491 (`c58cfed`): auto-merge set, waiting only on the Hermetic UI job. #493 and #498 follow in that order, as described in "Do first".
+- #502 updates 10 project agent skills (`435e983`, branch `chore/update-project-skills`, worktree `.claude/worktrees/project-skills`): auto-merge set.
+- The global skills and impeccable (4.13.16) were updated. Old copies: `~/.agents/skills-backup-2026-12-15` and
+  `~/.agents/impeccable-backup-2026-12-15`.
+- The main session is at about 211k of its 250k context budget.
+
 ## Do first
 
 1. **Finish the approved merges, in this order: #491, #493, #498.** The owner, 2026-12-15: "yes, merge all four and delete the branches" (#490 and
