@@ -19,7 +19,7 @@ extension LocalImportViewModel {
     /// The one list every Files picker uses. The system RAR type is included only when the SDK
     /// knows one; no public identifier is hardcoded.
     static let allowedContentTypes: [UTType] = {
-        var types: [UTType] = [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf]
+        var types: [UTType] = [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf, .epub]
         if let rar = UTType(filenameExtension: "rar"), !rar.isDynamic, !types.contains(rar) { types.append(rar) }
         return types
     }()
@@ -109,19 +109,23 @@ final class LocalImportViewModel: ObservableObject {
         let progressID = UUID()
         self.progressID = progressID
         do {
-            let result = try await local.importArchive(at: url) { [weak self] progress in
+            let outcome = try await local.importArchiveOutcome(at: url) { [weak self] progress in
                 Task { @MainActor [weak self] in
                     guard let self, self.progressID == progressID else { return }
                     self.current = progress
                 }
             }
             if accessing { url.stopAccessingSecurityScopedResource() }
-            if case .imported(let record) = result {
+            if case .imported(let record) = outcome.result {
+                if outcome.skippedPageCount > 0 {
+                    let pages = outcome.skippedPageCount == 1 ? "1 page that has" : "\(outcome.skippedPageCount) pages that have"
+                    addMessage("\(url.lastPathComponent): imported without \(pages) no picture.", kind: .notice)
+                }
                 if let library {
                     await LocalImportRegistrar(library: library, works: works, readingModes: readingModes)
                         .register(record, in: local)
                 }
-            } else if case .duplicate(let itemId) = result {
+            } else if case .duplicate(let itemId) = outcome.result {
                 addMessage(await duplicateMessage(fileName: url.lastPathComponent, itemId: itemId, local: local), kind: .error)
             }
         } catch {
@@ -197,6 +201,11 @@ final class LocalImportViewModel: ObservableObject {
         if case LocalImportError.passwordProtectedArchive = error { return "Password-protected RAR archives aren’t supported." }
         if case LocalImportError.multiVolumeArchive = error { return "Multi-volume RAR archives aren’t supported." }
         if case LocalImportError.unreadableRAR = error { return "Could not read this RAR archive" }
+        if case LocalImportError.protectedEPUB = error { return "This EPUB is copy-protected, so MangaCarta can’t import it." }
+        if case LocalImportError.reflowableEPUB = error { return "This EPUB is a reflowable text book; MangaCarta supports image-based comic EPUBs." }
+        if case LocalImportError.externalEPUBPages = error { return "This EPUB’s pages aren’t inside the file." }
+        if case LocalImportError.oversizedEPUB = error { return "This EPUB is too large to import." }
+        if case LocalImportError.unreadableEPUB = error { return "Could not read this EPUB." }
         return error.localizedDescription
     }
 }

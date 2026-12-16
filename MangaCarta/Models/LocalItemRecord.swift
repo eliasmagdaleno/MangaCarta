@@ -73,7 +73,7 @@ struct LocalChapter: Codable, Equatable, Sendable {
     }
 }
 
-enum LocalItemFormat: String, Codable, Sendable { case zip, rar, pdf }
+enum LocalItemFormat: String, Codable, Sendable { case zip, rar, epub, pdf }
 
 struct LocalItemRecord: Codable, Equatable, Sendable {
     let itemId: String

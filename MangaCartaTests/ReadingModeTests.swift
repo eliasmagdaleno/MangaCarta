@@ -328,3 +328,41 @@ struct ReadingModeSourceHintTests {
         #expect(h.store.mode(for: winner) == nil)
     }
 }
+
+@Suite @MainActor struct ReadingModeTests {
+    @Test func epubDirectionSeedsOnlyAnUnsetMode() async throws {
+        let dir = TestDirectory("EPUBMode"); defer { dir.remove() }
+        let suite = TestDefaults("EPUBMode"); defer { suite.remove() }
+        let h = SeedingHarness(dir, suite)
+        try FileManager.default.createDirectory(at: dir.url, withIntermediateDirectories: true)
+        let url = dir.url.appendingPathComponent("First.epub")
+        try EPUBImportTests.book(metadata: "<meta name='calibre:series' content='Saga'/>",
+                                 direction: "page-progression-direction='ltr'").write(to: url)
+        await h.importer.importFilesAndWait([url])
+        let key = ListingKey(sourceId: LocalSource.sourceID, mangaId: LocalSeriesIdentity.seriesID(for: "saga"))
+        let work = try #require(h.works.workId(for: key))
+        #expect(h.modes.mode(for: work) == .leftToRight)
+        h.modes.set(.vertical, for: work)
+        try EPUBImportTests.book(metadata: "<meta name='calibre:series' content='Saga'/>",
+                                 direction: "page-progression-direction='rtl'").write(to: url)
+        await h.importer.importFilesAndWait([url])
+        #expect(h.modes.mode(for: work) == .vertical)
+    }
+
+    @Test func comicInfoDirectionWins() async throws {
+        let dir = TestDirectory("EPUBMode"); defer { dir.remove() }
+        let suite = TestDefaults("EPUBMode"); defer { suite.remove() }
+        let h = SeedingHarness(dir, suite)
+        try FileManager.default.createDirectory(at: dir.url, withIntermediateDirectories: true)
+        for (index, manga) in ["No", "YesAndRightToLeft", "Unknown"].enumerated() {
+            let series = "Saga\(index)", url = dir.url.appendingPathComponent("\(index).epub")
+            try EPUBImportTests.book(comicInfo: "<ComicInfo><Series>\(series)</Series><Manga>\(manga)</Manga></ComicInfo>",
+                                     direction: "page-progression-direction='rtl'").write(to: url)
+            await h.importer.importFilesAndWait([url])
+            let key = ListingKey(sourceId: LocalSource.sourceID,
+                                 mangaId: LocalSeriesIdentity.seriesID(for: series.lowercased()))
+            let work = try #require(h.works.workId(for: key))
+            #expect(h.modes.mode(for: work) == (index == 0 ? .leftToRight : .rightToLeft))
+        }
+    }
+}

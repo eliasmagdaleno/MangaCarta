@@ -12,7 +12,7 @@ to the ADRs, which are linked here rather than repeated:
   its page-image loads to that Source's operator.
 - [ADR-0025](../adr/0025-local-files-as-a-source.md) and the
   [local import spec](../superpowers/specs/2026-09-22-local-import-design.md): the first-run
-  purpose is importing CBZ/ZIP/PDF.
+  purpose is importing CBZ/ZIP/CBR/RAR/EPUB/PDF.
 - [ADR-0029 Amendment 1](../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14):
   server wording and the App Review demo-server decision. Server copy below is for the release
   that includes server support; check it against that build before submission.
@@ -38,7 +38,7 @@ Placeholders are in `[[double brackets]]`.
 > 2. Launch MangaCarta. The first screen explains that the app does not provide content and offers
 >    **Import from Files**.
 > 3. Choose the sample file. It appears in Library; tap it to read. Try paged and vertical modes,
->    right-to-left, pinch zoom, and read/unread marks. PDF and ZIP files work the same way.
+>    right-to-left, pinch zoom, and read/unread marks. ZIP, CBR, RAR, image-based EPUB and PDF files work the same way.
 >
 > **Optional: repositories.** In Settings › Repositories, a user can add a repository by entering a
 > URL they found themselves. A repository lists configuration-backed JavaScript plug-ins. They run
@@ -112,14 +112,14 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 `cbz,comic,reader,pdf,zip,webtoon,manhwa,manhua,library,offline,import,files,panel,chapter,extension`
 
 **Promotional text** (up to 170 characters):
-> Import your CBZ, ZIP and PDF comics from Files and read them in a reader built for manga:
+> Import your CBZ, ZIP, CBR, RAR, image-based EPUB and PDF comics from Files and read them in a reader built for manga:
 > right-to-left, vertical scroll and smooth zoom.
 
 **Description:**
 
 > MangaCarta is a reader for the comics and manga you already own.
 >
-> Import CBZ, ZIP and PDF files from the Files app. MangaCarta arranges them into a library with
+> Import CBZ, ZIP, CBR, RAR, image-based EPUB and PDF files from the Files app. MangaCarta arranges them into a library with
 > covers, chapters and your reading progress.
 >
 > Read from your own OPDS servers such as Komga and Kavita.
