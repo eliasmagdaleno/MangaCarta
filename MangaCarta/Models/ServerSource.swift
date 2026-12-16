@@ -36,6 +36,9 @@ struct ServerSource: MangaSource {
     var isNSFW: Bool { contentPolicy.isNSFW }
     var declaresAdultTitles: Bool { contentPolicy.declaresAdultTitles }
     var imagePrefetchConcurrency: Int { 4 }
+    var pageImagePolicy: PageImagePolicy? {
+        PageImagePolicy(sourceID: QualifiedSourceID(rawValue: id), referer: nil)
+    }
     var homeRailTitles: [String] { ["", "", "Latest series"] }
     var homeFeedCapabilities: Set<SourceOperation> { catalog.newTitlesURL == nil ? [] : [.newTitles] }
 

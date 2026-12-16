@@ -2,7 +2,7 @@
 
 **Scope:** Implement design §9 slice 3 and AC 9 only, following [the design](../specs/2026-11-09-komga-opds-source-design.md#35-authenticated-private-network-image-loading-through-imagecache) and [slice 2’s seam](2026-12-14-komga-opds-slice-2.md#seams-and-files). No UI, server registration, entitlement, signing, or Host API change.
 
-**Seam:** `ServerRequestAuthorizing.authorizedRequest(for:) async -> URLRequest?` delegates to `ServerRequestPolicy.authorizedRequest(for:record:credential:)`. A companion `permitsPublicFallback(for:)` distinguishes unrecognized origins from configured-but-denied servers; store failures deny fallback. An authorization-failure callback records sign-in-required state without publishing a secret. The composition injects the store-backed authorizer; shared/default caches use a no-op authorizer. Cache identities always use the original key-free URL and existing Source/Referer policy, never the authorized request URL. Server loads never send image-load reports.
+**Seam (review revision):** `ServerRequestAuthorizing.authorization(for:sourceID:)` returns one of authorized request, ordinary public load, or refusal. It reads ServerStore once per network load, delegates request construction to ServerRequestPolicy, and binds the record to both requesting Source id and exact origin. A failed read refuses server-Source loads while leaving other Sources on the normal public-destination path. ServerSource supplies a Source-only PageImagePolicy (no Referer); existing reader, cover-registry and prefetch wiring forwards it. Its Source-qualified cache identity prevents foreign Sources from reading an authorized image out of cache. The sign-in callback carries Source identity, not a substituted secret URL. Shared/default caches provide no server authority. Server loads never report.
 
 **Transport:** Separate cookieless URLSession image transport allows private peers only after authorization, retaining the 32 MiB streaming limit and 100 MP pre-decode limit. Redirects may keep the exact scheme/host/effective port only, retain Basic authorization, and never carry cookies; userinfo or unresolved key tokens are refused. Missing credentials and 401/403 fail without unauthenticated retries. Public image validation remains unchanged.
 
@@ -16,6 +16,9 @@
 
 **Definition of done:** All named tests pass; every mutation is killed or documented equivalent; no unresolved errors/survivors; no secrets outside request construction and Keychain; existing public-image and Referer tests pass. PR records exact counts and leaves the real-device HTTP/ATS check (AC 13 manual half) owed to the owner. Never merge.
 
-## Verification (2026-12-15)
+## Coordinator review fixes
 
-Final iPhone 17 Pro / iOS 26.5 runs: focused suites 47 passed, 0 failed; full MangaCartaTests 2,188 passed, 6 skipped, 0 failed (2,194 total). SwiftLint: zero errors; mutation manifest --check passes. [Mutation proof](../specs/komga-opds-slice3-mutation-report.md): all 23 killed, no survivors, equivalents or remaining errors. Author self-review found no further changes required; independent review and CI remain separate gates. The real-device ATS check remains owed to the owner.
+- [ ] (a) Prove other Sources cannot authorize a configured server origin or read its memory/disk/prefetch entries; prove the reader and cover registry carry the server Source-only policy. Add Source-binding and cache-isolation mutations.
+- [ ] (b) Prove unreadable/corrupt server configuration leaves public images usable while server-Source images fail closed; mutate the error decision.
+- [ ] (c) Prove at most one records read per uncached load and none for a memory hit, using a counting records provider over the real ServerStore; mutate an extra read. No second configuration cache or persistent store is introduced.
+- [ ] Rerun focused tests, full unit suite, all mutations and SwiftLint; replace proof report and PR counts, push each commit and remove derived data. Device ATS verification remains owed to the owner.

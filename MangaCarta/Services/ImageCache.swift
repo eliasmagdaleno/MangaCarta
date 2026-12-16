@@ -24,6 +24,7 @@ enum ImageFetchError: Error {
     case rateLimited
     case destinationRefused
     case invalidResponse
+    case signInRequired
 }
 
 /// One network retrieval's bytes, plus what an image-load report needs from its response.
@@ -177,8 +178,7 @@ final class ImageCache: @unchecked Sendable {
                 throw ImageFetchError.destinationRefused
             }
             if http.statusCode == 401 || http.statusCode == 403 {
-                await serverAuthorizer.signInRequired(for: initialURL)
-                throw ImageFetchError.invalidResponse
+                throw ImageFetchError.signInRequired
             }
             if http.statusCode == 429 || http.statusCode == 503 { throw ImageFetchError.rateLimited }
             guard (200..<300).contains(http.statusCode), result.data.count <= Self.maximumImageBytes else {
@@ -271,10 +271,14 @@ final class ImageCache: @unchecked Sendable {
             memory.setObject(img, forKey: identity, cost: data.count)
             return img
         }
-        let authorized = await serverAuthorizer.authorizedRequest(for: url)
+        let authorization = await serverAuthorizer.authorization(for: url, sourceID: pagePolicy?.sourceID)
         let request: URLRequest
         let fetchImage: @Sendable (URLRequest) async throws -> ImageFetchOutcome
-        if var authorized {
+        let serverLoad: Bool
+        switch authorization {
+        case .refused: return nil
+        case .authorized(var authorized):
+            serverLoad = true
             guard let destination = authorized.url, ServerRequestPolicy.sameOrigin(destination, url) else { return nil }
             authorized.httpShouldHandleCookies = false
             authorized.setValue(nil, forHTTPHeaderField: "Cookie")
@@ -283,14 +287,15 @@ final class ImageCache: @unchecked Sendable {
             }
             request = authorized
             fetchImage = serverFetch
-        } else {
-            guard !Self.containsKeyToken(url), await serverAuthorizer.permitsPublicFallback(for: url),
+        case .publicImage:
+            serverLoad = false
+            guard !Self.containsKeyToken(url),
                   (try? await destinationPolicy.validate(url)) != nil else { return nil }
             request = Self.pageRequest(for: url, policy: pagePolicy)
             fetchImage = fetch
         }
         // Server images never report, including failures and rate-limit retries.
-        let reportTarget = authorized == nil ? reportTarget.flatMap { $0.covers(url) ? $0 : nil } : nil
+        let reportTarget = !serverLoad ? reportTarget.flatMap { $0.covers(url) ? $0 : nil } : nil
         var attempt = 0
         while true {
             let started = uptime()
@@ -302,6 +307,9 @@ final class ImageCache: @unchecked Sendable {
                 memory.setObject(img, forKey: identity, cost: outcome.data.count)
                 await disk.store(outcome.data, for: key)
                 return img
+            } catch ImageFetchError.signInRequired {
+                await serverAuthorizer.signInRequired(for: pagePolicy?.sourceID)
+                return nil
             } catch ImageFetchError.rateLimited where attempt < maxImageRetries {
                 report(url, to: reportTarget, outcome: nil, started: started)
                 try? await Task.sleep(for: .seconds(Self.imageBackoffDelay(attempt: attempt, base: retryBaseDelay)))

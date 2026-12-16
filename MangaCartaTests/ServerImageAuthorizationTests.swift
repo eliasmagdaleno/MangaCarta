@@ -26,20 +26,105 @@ import UIKit
             serverSessionFetcher: fetcher)
     }
 
+    private func policy(_ record: ServerRecord) -> PageImagePolicy {
+        PageImagePolicy(sourceID: QualifiedSourceID(rawValue: record.sourceID), referer: nil)
+    }
+
+    private func request(_ decision: ServerImageAuthorizationDecision) -> URLRequest? {
+        if case .authorized(let request) = decision { return request }
+        return nil
+    }
+
+    @Test func oneStoreReadPerNetworkLoadAndNoneForMemoryHits() async throws {
+        let (store, credentials, record, _) = try await fixture(basic: false)
+        let reads = ServerImageRecordsProbe(store: store)
+        let authorizer = ServerImageAuthorization(readRecords: { try await reads.records() }, credentials: credentials)
+        let fetcher = RefererRequestFetcher(peer: "192.168.1.20")
+        let images = cache(authorizer, fetcher: fetcher)
+        for _ in 0..<2 { #expect(await images.loadImage(for: record.catalogURL, pagePolicy: policy(record)) != nil) }
+        #expect(await reads.count == 1)
+        #expect(await images.loadImage(for: record.catalogURL.appendingPathComponent("second"), pagePolicy: policy(record)) != nil)
+        #expect(await reads.count == 2)
+        try await store.remove(id: record.id)
+        #expect(await images.loadImage(for: record.catalogURL.appendingPathComponent("third"), pagePolicy: policy(record)) == nil)
+        #expect(await reads.count == 3)
+        #expect(await fetcher.requests.count == 2)
+    }
+
+    @Test @MainActor func serverSourceIdentityReachesReaderAndCoversWithoutReferer() throws {
+        let source = ServerTestFeed.source(transport: ServerFixtureTransport([:]))
+        let manga = ServerTestFeed.manga(source)
+        let chapter = Chapter(id: "1|/page/{pageNumber}", number: "1", title: nil)
+        let reader = ReaderViewModel(manga: manga, chapter: chapter, chapters: [chapter], initialPosition: ReadingPosition(page: 0),
+            source: source, imageCache: ImageCache.shared)
+        let defaults = TestDefaults("ServerImageIdentity")
+        defer { defaults.remove() }
+        let registry = SourceRegistry(sources: [], defaults: defaults.defaults)
+        registry.setServerSources([source])
+        let cover = try #require(registry.coverImagePolicy(for: source.id))
+        #expect(reader.pageImagePolicy?.sourceID.rawValue == source.id)
+        #expect(cover.sourceID.rawValue == source.id)
+        #expect(cover.referer == nil)
+        #expect(reader.pageImagePolicy == cover)
+        #expect(cover.referer(for: source.record.catalogURL) == nil)
+    }
+
+    @Test func otherSourcesCannotAuthorizeOrReadServerImages() async throws {
+        let (_, _, record, authorizer) = try await fixture(origin: "https://cdn.test/opds",
+            credential: ServerCredential(password: "PRIVATE_PASSWORD", pathKey: nil))
+        let fetcher = RefererRequestFetcher()
+        let cacheDirectory = directory.url.appendingPathComponent("isolation")
+        let images = cache(authorizer, fetcher: fetcher, directory: cacheDirectory)
+        let foreign = try imageRefererFixture(source: "untrusted:site")
+        let foreignSourceOnly = PageImagePolicy(sourceID: foreign.sourceID, referer: nil)
+        let url = URL(string: "https://cdn.test/private.png")!
+        #expect(await images.loadImage(for: url, pagePolicy: policy(record)) != nil)
+        #expect(images.image(for: url, pagePolicy: policy(record)) != nil)
+        #expect(await images.loadImage(for: url, pagePolicy: foreign) == nil)
+        await images.prefetchAwaitable([url], pagePolicy: foreign)
+        #expect(await fetcher.requests.count == 1)
+        #expect(images.image(for: url, pagePolicy: foreign) == nil)
+        #expect(images.image(for: url, pagePolicy: foreignSourceOnly) == nil)
+        #expect(await images.loadImage(for: url, pagePolicy: foreignSourceOnly) == nil)
+        #expect(await images.loadImage(for: url) == nil)
+        let restarted = cache(authorizer, fetcher: fetcher, directory: cacheDirectory)
+        #expect(await restarted.loadImage(for: url, pagePolicy: foreign) == nil)
+        #expect(await restarted.loadImage(for: url, pagePolicy: foreignSourceOnly) == nil)
+        #expect(await fetcher.requests.count == 1)
+    }
+
+    @Test func corruptStoreDoesNotBlackOutPublicImages() async throws {
+        let fileDirectory = directory.url.appendingPathComponent("broken-store")
+        try FileManager.default.createDirectory(at: fileDirectory, withIntermediateDirectories: true)
+        try Data("broken".utf8).write(to: fileDirectory.appendingPathComponent("servers.json"))
+        let credentials = ServerCredentialStore(dataStore: ServerTestSecrets(),
+            markerStore: MALInMemoryInstallationMarkerStore(marker: "installed"))
+        let authorizer = ServerImageAuthorization(store: ServerStore(directory: fileDirectory), credentials: credentials)
+        let fetcher = RefererRequestFetcher()
+        let images = cache(authorizer, fetcher: fetcher)
+        let foreign = try imageRefererFixture()
+        #expect(await images.loadImage(for: URL(string: "https://cdn.test/public.png")!, pagePolicy: foreign) != nil)
+        #expect(await fetcher.requests.count == 1)
+        #expect(await fetcher.requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
+        let server = ServerRecord(name: "Unavailable", catalogURL: URL(string: "https://cdn.test/opds")!)
+        #expect(await images.loadImage(for: server.catalogURL, pagePolicy: policy(server)) == nil)
+        #expect(await fetcher.requests.count == 1)
+    }
+
     @Test func privateHTTPLoadsOnlyForConfiguredOrigin() async throws {
         let (_, _, record, authorizer) = try await fixture(credential: ServerCredential(password: "SECRET", pathKey: nil))
         let fetcher = RefererRequestFetcher(peer: "192.168.1.20")
         let images = cache(authorizer, fetcher: fetcher)
         let url = record.catalogURL.appendingPathComponent("page.png")
-        #expect(await images.loadImage(for: url) != nil)
+        #expect(await images.loadImage(for: url, pagePolicy: policy(record)) != nil)
         let requests = await fetcher.requests
         #expect(requests.count == 1)
         #expect(requests.first?.value(forHTTPHeaderField: "Authorization") == "Basic " + Data("reader:SECRET".utf8).base64EncodedString())
         #expect(requests.first?.httpShouldHandleCookies == false)
         let ordinary = cache(NoServerImageAuthorization(), fetcher: fetcher)
-        #expect(await ordinary.loadImage(for: url) == nil)
+        #expect(await ordinary.loadImage(for: url, pagePolicy: policy(record)) == nil)
         for address in ["http://192.168.1.20:25601/page", "https://192.168.1.20:25600/page", "http://192.168.1.21:25600/page"] {
-            #expect(await images.loadImage(for: URL(string: address)!) == nil)
+            #expect(await images.loadImage(for: URL(string: address)!, pagePolicy: policy(record)) == nil)
         }
         #expect(await fetcher.requests.count == 1)
     }
@@ -48,7 +133,7 @@ import UIKit
         let (_, _, record, authorizer) = try await fixture(origin: "https://cdn.test/opds")
         let fetcher = RefererRequestFetcher()
         let images = cache(authorizer, fetcher: fetcher)
-        #expect(await images.loadImage(for: record.catalogURL) == nil)
+        #expect(await images.loadImage(for: record.catalogURL, pagePolicy: policy(record)) == nil)
         #expect(await authorizer.needsSignIn.contains(record.id))
         #expect(await fetcher.requests.isEmpty)
         let token = URL(string: "https://other.test/{key}/image")!
@@ -63,19 +148,19 @@ import UIKit
         let cacheDirectory = directory.url.appendingPathComponent(UUID().uuidString)
         let images = cache(authorizer, fetcher: fetcher, directory: cacheDirectory)
         let url = URL(string: "http://192.168.1.20:25600/{key}/page?apiKey=%7bkey%7d")!
-        await images.prefetchAwaitable([url])
-        #expect(images.image(for: url) != nil)
+        await images.prefetchAwaitable([url], pagePolicy: policy(record))
+        #expect(images.image(for: url, pagePolicy: policy(record)) != nil)
         let first = try #require(await fetcher.requests.first)
         #expect(first.url?.path == "/FIRST_SECRET/page")
         #expect(URLComponents(url: first.url!, resolvingAgainstBaseURL: true)?.queryItems?.first?.value == "FIRST_SECRET")
         #expect(first.value(forHTTPHeaderField: "Authorization") == nil)
-        #expect(images.image(for: first.url!) == nil)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: cacheDirectory.path) == [ImageCache.key(for: url)])
+        #expect(images.image(for: first.url!, pagePolicy: policy(record)) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: cacheDirectory.path) == [ImageCache.key(for: url, pagePolicy: policy(record))])
         try await credentials.save(ServerCredential(password: nil, pathKey: "SECOND_SECRET"), serverID: record.id)
         let restarted = cache(authorizer, fetcher: fetcher, directory: cacheDirectory)
-        #expect(await restarted.loadImage(for: url) != nil)
+        #expect(await restarted.loadImage(for: url, pagePolicy: policy(record)) != nil)
         #expect(await fetcher.requests.count == 1)
-        #expect(!ImageCache.identity(for: url).contains("SECRET"))
+        #expect(!ImageCache.identity(for: url, pagePolicy: policy(record)).contains("SECRET"))
     }
 
     @Test func missingPathKeyNeverSendsAPlaceholder() async throws {
@@ -83,7 +168,7 @@ import UIKit
         let fetcher = RefererRequestFetcher()
         let images = cache(authorizer, fetcher: fetcher)
         for path in ["/{key}/page", "/cover?apiKey=%7Bkey%7D"] {
-            #expect(await images.loadImage(for: URL(string: "https://cdn.test" + path)!) == nil)
+            #expect(await images.loadImage(for: URL(string: "https://cdn.test" + path)!, pagePolicy: policy(record)) == nil)
         }
         #expect(await fetcher.requests.isEmpty)
         #expect(await authorizer.needsSignIn.contains(record.id))
@@ -93,10 +178,10 @@ import UIKit
         let (store, _, first, authorizer) = try await fixture(credential: ServerCredential(password: "FIRST", pathKey: nil))
         let second = ServerRecord(name: "Other", catalogURL: URL(string: "https://second.test/opds")!)
         try await store.upsert(second)
-        let request = try #require(await authorizer.authorizedRequest(for: second.catalogURL))
-        #expect(request.url == second.catalogURL)
-        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
-        #expect(await authorizer.authorizedRequest(for: first.catalogURL)?.value(forHTTPHeaderField: "Authorization")
+        let authorized = try #require(request(await authorizer.authorization(for: second.catalogURL, sourceID: policy(second).sourceID)))
+        #expect(authorized.url == second.catalogURL)
+        #expect(authorized.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(request(await authorizer.authorization(for: first.catalogURL, sourceID: policy(first).sourceID))?.value(forHTTPHeaderField: "Authorization")
             == "Basic " + Data("reader:FIRST".utf8).base64EncodedString())
     }
 
@@ -105,15 +190,15 @@ import UIKit
             let (_, _, record, authorizer) = try await fixture(credential: ServerCredential(password: "secret", pathKey: nil))
             let fetcher = RefererRequestFetcher(peer: "192.168.1.20", status: status)
             let images = cache(authorizer, fetcher: fetcher)
-            #expect(await images.loadImage(for: record.catalogURL) == nil)
+            #expect(await images.loadImage(for: record.catalogURL, pagePolicy: policy(record)) == nil)
             #expect(await authorizer.needsSignIn.contains(record.id))
             #expect(await fetcher.requests.count == 1)
-            #expect(images.image(for: record.catalogURL) == nil)
+            #expect(images.image(for: record.catalogURL, pagePolicy: policy(record)) == nil)
         }
     }
 
     @Test func serverImagesNeverReportAndRetainSourceRefererKeys() async throws {
-        let (_, _, _, authorizer) = try await fixture(origin: "https://cdn.test/opds", basic: false,
+        let (_, _, record, authorizer) = try await fixture(origin: "https://cdn.test/opds", basic: false,
             credential: ServerCredential(password: nil, pathKey: "REPORT_SECRET"))
         let fetcher = RefererRequestFetcher(peer: "10.0.0.2")
         let reports = ServerImageReportProbe()
@@ -122,8 +207,8 @@ import UIKit
         let url = URL(string: "https://cdn.test/{key}/page")!
         let target = ImageLoadReportTarget(sourceID: QualifiedSourceID(rawValue: "repo:site"),
             endpoint: URL(string: "https://reports.test/report")!, origins: ["https://cdn.test"])
-        let first = try imageRefererFixture()
-        let second = try imageRefererFixture(source: "other:site")
+        let first = try imageRefererFixture(source: record.sourceID)
+        let second = try imageRefererFixture(source: record.sourceID, destinations: ["https://cdn.test", "https://other.test"])
         #expect(await images.loadImage(for: url, reportTarget: target, pagePolicy: first) != nil)
         #expect(images.image(for: url, pagePolicy: second) == nil)
         await images.prefetchAwaitable([url], reportTarget: target, pagePolicy: second)
@@ -149,9 +234,9 @@ import UIKit
             let probe = ServerImageDecodeProbe()
             let images = ImageCache(directory: directory.url.appendingPathComponent("limits-\(index)"),
                 serverAuthorizer: authorizer, serverSessionFetcher: response, decoder: { probe.decode($0) })
-            #expect(await images.loadImage(for: record.catalogURL) == nil)
+            #expect(await images.loadImage(for: record.catalogURL, pagePolicy: policy(record)) == nil)
             #expect(probe.count == 0)
-            #expect(images.image(for: record.catalogURL) == nil)
+            #expect(images.image(for: record.catalogURL, pagePolicy: policy(record)) == nil)
         }
     }
 
@@ -163,14 +248,14 @@ import UIKit
             markerStore: MALInMemoryInstallationMarkerStore(marker: "installed"))
         let authorizer = ServerImageAuthorization(store: store, credentials: credentials)
         let fetcher = RefererRequestFetcher()
-        #expect(await cache(authorizer, fetcher: fetcher).loadImage(for: record.catalogURL) == nil)
+        #expect(await cache(authorizer, fetcher: fetcher).loadImage(for: record.catalogURL, pagePolicy: policy(record)) == nil)
         #expect(await authorizer.needsSignIn.contains(record.id))
         #expect(await fetcher.requests.isEmpty)
         let corruptDirectory = directory.url.appendingPathComponent("corrupt")
         try FileManager.default.createDirectory(at: corruptDirectory, withIntermediateDirectories: true)
         try Data("broken".utf8).write(to: corruptDirectory.appendingPathComponent("servers.json"))
         let corrupt = ServerImageAuthorization(store: ServerStore(directory: corruptDirectory), credentials: credentials)
-        #expect(await cache(corrupt, fetcher: fetcher).loadImage(for: record.catalogURL) == nil)
+        #expect(await cache(corrupt, fetcher: fetcher).loadImage(for: record.catalogURL, pagePolicy: policy(record)) == nil)
         #expect(await fetcher.requests.isEmpty)
     }
 
@@ -280,5 +365,15 @@ private final class ServerImageDecodeProbe: @unchecked Sendable {
 private struct ServerImageResolver: HostNameResolving {
     func addresses(for host: String) async throws -> [String] {
         [host.first?.isNumber == true ? host : "93.184.216.34"]
+    }
+}
+
+private actor ServerImageRecordsProbe {
+    let store: ServerStore
+    private(set) var count = 0
+    init(store: ServerStore) { self.store = store }
+    func records() async throws -> [ServerRecord] {
+        count += 1
+        return try await store.records()
     }
 }

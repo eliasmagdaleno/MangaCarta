@@ -183,7 +183,7 @@ final class ImageRefererReaderTests: XCTestCase {
         XCTAssertTrue(requested)
         let requests = await fetcher.requests
         XCTAssertEqual(requests.first?.value(forHTTPHeaderField: "Referer"), "https://site.test/")
-        XCTAssertEqual(vm.pageImagePolicy?.referer.origin, "https://site.test")
+        XCTAssertEqual(vm.pageImagePolicy?.referer?.origin, "https://site.test")
         XCTAssertEqual(vm.pages, source.urls.map(ReaderPage.image))
     }
 
