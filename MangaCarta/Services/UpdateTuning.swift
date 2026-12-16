@@ -4,6 +4,7 @@ import Foundation
 /// Revisit them with measured device data if background runs expire before useful
 /// coverage or source rate limits reject the requested cadence.
 enum UpdateTuning {
+    static let repositoryCheckInterval: TimeInterval = 6 * 60 * 60
     static let freshWindow: TimeInterval = 6 * 60 * 60
     static let staleAfter: TimeInterval = 24 * 60 * 60
     static let recentEngagementWindow: TimeInterval = 14 * 24 * 60 * 60

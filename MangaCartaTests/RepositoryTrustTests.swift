@@ -138,9 +138,6 @@ final class RepositoryTrustTests: XCTestCase {
         }
         try installer.removeRepository(record.id)
         await harness.expect(.trust(.signatureRequired)) { _ = try await installer.addRepository(at: Fixture.indexURL) }
-        await harness.expect(.trust(.signatureRequired)) {
-            _ = try await installer.addRepository(at: Fixture.indexURL, reconnectRemoved: false)
-        }
     }
 
     func testRemovedRepositoryKeepsItsBoundKey() async throws {

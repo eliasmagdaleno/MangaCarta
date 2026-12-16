@@ -463,6 +463,7 @@ struct MangaCartaApp: App {
 #endif
             switch phase {
             case .active:
+                extensions?.updates?.startForeground()
                 analytics.appActive()
                 Task { await analyticsUploader?.drainIfDue() }
 #if DEBUG
@@ -474,6 +475,7 @@ struct MangaCartaApp: App {
                     await notifier.schedule(events)
                 }
             case .background:
+                extensions?.updates?.stopForeground()
                 // Stop before flushing: cancellation is what guarantees no attempt
                 // record is written after `queue.flush()` has already run.
                 queue.stop()

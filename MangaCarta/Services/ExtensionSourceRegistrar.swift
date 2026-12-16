@@ -59,6 +59,13 @@ final class ExtensionSourceRegistrar {
     /// order is install order, oldest first, so the ranking's last tiebreak (ADR-0004)
     /// is stable across launches.
     func sync(_ snapshot: RepositoryStore.Snapshot) {
+        // A transaction publishes its record before applying the prepared registry batch.
+        // Wait for that batch rather than exposing new script bytes with old declarations.
+        for record in snapshot.sources.values where lifecycle.isActive(record.qualifiedId) {
+            if let next = try? SourceDeclarationValidator.validate(json: record.declaration,
+                                                                    qualifiedId: record.qualifiedId).get(),
+               lifecycle.declaration(for: record.qualifiedId) != next { return }
+        }
         // The lifecycle registry is intentionally in-memory. Retained records (notably
         // uninstalled Sources, and Sources refused during launch validation) therefore
         // still need to contribute their qualified ids from the persisted snapshot, or

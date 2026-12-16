@@ -5,6 +5,39 @@ import Testing
 @Suite("Update scheduler")
 struct UpdateSchedulerTests {
     @MainActor
+    @Test("Repository updates follow notifications and retain the library success flag")
+    func testSignedHigherVersionAppliesThroughTheScheduler() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed(); try h.offer(2)
+        let coordinator = RepositoryUpdateCoordinator(installer: h.installer, isEnabled: { true }, now: { h.clock })
+        var order: [String] = []
+        let event = UpdateEvent(workId: WorkID(), title: "Updated", newChapterCount: 1, didExceedCap: false, isAdult: false)
+        let scheduler = UpdateScheduler(backgroundTasks: FakeBackgroundScheduler(), runRefresh: { _ in
+            order.append("library"); return [event]
+        }, notify: { _ in order.append("notifications") }, refreshRepositories: { deadline in
+            order.append("repositories"); await coordinator.run(deadline: deadline)
+        }, now: { h.clock })
+        let task = FakeBGTask()
+        await scheduler.handle(task).value
+        #expect(order == ["library", "notifications", "repositories"])
+        #expect(task.completions == [true])
+        #expect(h.store.bundle("example-engine", in: id)?.version == 2)
+    }
+
+    @MainActor
+    @Test("Repository refresh requires at least five seconds after notifications")
+    func repositoryBudgetIsCheckedAfterNotifications() async {
+        var clock = Date(timeIntervalSince1970: 0)
+        var calls = 0
+        let scheduler = UpdateScheduler(backgroundTasks: FakeBackgroundScheduler(), runRefresh: { _ in
+            clock.addTimeInterval(UpdateTuning.backgroundRunDeadline - 4); return []
+        }, notify: { _ in }, refreshRepositories: { _ in calls += 1 }, now: { clock })
+        let task = FakeBGTask()
+        await scheduler.handle(task).value
+        #expect(calls == 0)
+        #expect(task.completions == [true])
+    }
+    @MainActor
     @Test("Registration is idempotent")
     func registrationHappensOnce() {
         let fake = FakeBackgroundScheduler()
