@@ -18,7 +18,11 @@
 
 ## Coordinator review fixes
 
-- [ ] (a) Prove other Sources cannot authorize a configured server origin or read its memory/disk/prefetch entries; prove the reader and cover registry carry the server Source-only policy. Add Source-binding and cache-isolation mutations.
-- [ ] (b) Prove unreadable/corrupt server configuration leaves public images usable while server-Source images fail closed; mutate the error decision.
-- [ ] (c) Prove at most one records read per uncached load and none for a memory hit, using a counting records provider over the real ServerStore; mutate an extra read. No second configuration cache or persistent store is introduced.
-- [ ] Rerun focused tests, full unit suite, all mutations and SwiftLint; replace proof report and PR counts, push each commit and remove derived data. Device ATS verification remains owed to the owner.
+- [x] (a) Prove other Sources cannot authorize a configured server origin or read its memory/disk/prefetch entries; prove the reader and cover registry carry the server Source-only policy. Add Source-binding and cache-isolation mutations.
+- [x] (b) Prove unreadable/corrupt server configuration leaves public images usable while server-Source images fail closed; mutate the error decision.
+- [x] (c) Prove at most one records read per uncached load and none for a memory hit, using a counting records provider over the real ServerStore; mutate an extra read. No second configuration cache or persistent store is introduced.
+- [x] Rerun focused tests, full unit suite, all mutations and SwiftLint; replace proof report and PR counts, push each commit and remove derived data. Device ATS verification remains owed to the owner.
+
+## Current verification
+
+See the [current verification and mutation proof](../specs/komga-opds-slice3-mutation-report.md). The real-device ATS/HTTP check remains owed to the owner.
