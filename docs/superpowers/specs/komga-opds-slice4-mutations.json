@@ -1,0 +1,165 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "S4-01",
+      "description": "scheme-less public addresses use cleartext",
+      "file": "MangaCarta/Models/ServerAddress.swift",
+      "old": "ServerRequestPolicy.isLAN(host) ? \"http\" : \"https\"",
+      "new": "ServerRequestPolicy.isLAN(host) ? \"http\" : \"http\"",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-02",
+      "description": "probe fallback order reversed",
+      "file": "MangaCarta/Models/ServerAddress.swift",
+      "old": "[url, base.appendingPathComponent(\"opds/v1.2/catalog\"), base.appendingPathComponent(\"api/opds\")]",
+      "new": "[url, base.appendingPathComponent(\"api/opds\"), base.appendingPathComponent(\"opds/v1.2/catalog\")]",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-03",
+      "description": "allow save-anyway after changing failed draft",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "failedDraft == draft && failedDraft != nil && !isBusy",
+      "new": "failedDraft != nil && !isBusy",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-04",
+      "description": "persist discovered secret URLs",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "record.catalog = try catalog.redacted(record: record, pathKey: credential.pathKey)",
+      "new": "record.catalog = catalog",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-05",
+      "description": "edit mints new server identity",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "record.catalogURL = url; record.authMode = authMode",
+      "new": "record.id = UUID(); record.catalogURL = url; record.authMode = authMode",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-06",
+      "description": "remove fails to unregister",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "try await registrar.remove(id: record.id)",
+      "new": "try await store.remove(id: record.id)",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-07",
+      "description": "restoration forgets discovered capabilities",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "catalog: record.catalog ?? .empty",
+      "new": "catalog: .empty",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-08",
+      "description": "Kavita address keeps raw key",
+      "file": "MangaCarta/Models/ServerAddress.swift",
+      "old": "segments[api + 2] = \"{key}\"",
+      "new": "segments[api + 2] = key ?? \"\"",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-09",
+      "description": "search ignores capability",
+      "file": "MangaCarta/Models/SearchViewModel.swift",
+      "old": "guard source?.supportsSearch == true else",
+      "new": "guard true else",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-10",
+      "description": "image sign-in state fails to reach Settings",
+      "file": "MangaCarta/Services/AppComposition.swift",
+      "old": "stateChanged: { await serverState.update($0, state: .needsSignIn) }",
+      "new": "stateChanged: { _ in }",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-11",
+      "description": "composition authorizer reads another configuration",
+      "file": "MangaCarta/Services/AppComposition.swift",
+      "old": "store: serverStore, credentials: serverCredentials,\n            stateChanged:",
+      "new": "store: ServerStore(directory: directory), credentials: serverCredentials,\n            stateChanged:",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-12",
+      "description": "stale probe saves after draft cancellation",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "guard session == token, draft == snapshot, !Task.isCancelled else { return false }",
+      "new": "guard !Task.isCancelled else { return false }",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-13",
+      "description": "public cleartext validation omitted",
+      "file": "MangaCarta/Models/ServerAddress.swift",
+      "old": "try ServerRequestPolicy.validate(url, record: record)",
+      "new": "_ = record",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-14",
+      "description": "probe sign-in failure presented as unreachable",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "case .unauthorized: return \"\\(name) didn't accept the username or password.\"",
+      "new": "case .unauthorized: return \"This server is currently unreachable.\"",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-15",
+      "description": "None authentication retains previous password",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "try await credentials.save(credential, serverID: record.id)",
+      "new": "try await credentials.save(previous ?? credential, serverID: record.id)",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    },
+    {
+      "id": "S4-16",
+      "description": "cancelled successful probe still saves credentials and registers server",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "guard session == token, draft == snapshot, !Task.isCancelled else { return false }",
+      "new": "guard true else { return false }",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
+    }
+  ]
+}

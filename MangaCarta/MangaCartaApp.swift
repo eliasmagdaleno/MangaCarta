@@ -41,6 +41,7 @@ struct MangaCartaApp: App {
     @StateObject private var analytics: AnalyticsRecorder
     /// The graph's registry, so views resolve sources from the same one the services do.
     @StateObject private var registry: SourceRegistry
+    @StateObject private var serverSettings: ServerSettingsViewModel
     @StateObject private var localImporter: LocalImportViewModel
     /// Where a tapped new-chapter notification lands; the Library tab observes it.
     @StateObject private var workNavigator: WorkNavigator
@@ -93,6 +94,10 @@ struct MangaCartaApp: App {
         var updateRegistry: SourceRegistry?
         var repositoryTransport: (any RepositoryTransport)?
         var fixtureImageCache: ImageCache?
+        var fixtureServerCredentials: ServerCredentialStore?
+        var fixtureServerTransport: ServerSettingsViewModel.TransportFactory?
+        var fixtureServerSavedTransport: (@Sendable (ServerRecord) -> any ServerTransport)?
+        var fixtureServerImageFetcher: (any URLSessionDataFetching)?
         var fixtureDetailStore: MALDetailStore?
         var fixtureChoiceStore: MALSourceChoiceStore?
         var fixtureEntityStore: EntityResolutionStore?
@@ -113,7 +118,19 @@ struct MangaCartaApp: App {
             }
         } else { refererFixture = nil }
         self.refererReaderFixture = refererFixture
-        if let refererFixture {
+        if ServerSourceUITestFixture.isRequested {
+            do {
+                let storage = try ServerSourceUITestFixture.storage()
+                defaults = storage.defaults; directory = storage.directory; updateRegistry = storage.registry
+                fixtureServerCredentials = storage.credentials
+                let transport = storage.transport
+                fixtureServerTransport = { _, _ in transport }
+                fixtureServerSavedTransport = { _ in transport }
+                fixtureServerImageFetcher = transport
+                fixtureAniList = AniListAPI(transport: { _ in throw ServerError.unreachable })
+                (ephemeralCredentials, ephemeralPreferences) = AppComposition.ephemeralMALAccount()
+            } catch { preconditionFailure("Invalid hermetic server fixture") }
+        } else if let refererFixture {
             defaults = refererFixture.defaults
             directory = refererFixture.directory
             updateRegistry = refererFixture.registry
@@ -223,6 +240,10 @@ struct MangaCartaApp: App {
                                       malDetailFetch: fixtureDetailFetch,
                                       registry: updateRegistry,
                                       imageCache: fixtureImageCache,
+                                      serverCredentials: fixtureServerCredentials,
+                                      serverTransport: fixtureServerTransport,
+                                      serverSavedTransport: fixtureServerSavedTransport,
+                                      serverImageFetcher: fixtureServerImageFetcher,
                                       repositoryTransport: repositoryTransport,
                                       malSourceChoiceStore: fixtureChoiceStore,
                                       listingCountDirectory: fixtureCountDirectory,
@@ -287,6 +308,7 @@ struct MangaCartaApp: App {
         _analyticsConsent = StateObject(wrappedValue: composed.analyticsConsent)
         _analytics = StateObject(wrappedValue: composed.analytics)
         _registry = StateObject(wrappedValue: composed.registry)
+        _serverSettings = StateObject(wrappedValue: composed.serverSettings)
         let localImporter = LocalImportViewModel()
         localImporter.configure(registry: composed.registry, library: composed.library, works: composed.works,
                                 readingModes: composed.readingModes)
@@ -341,6 +363,7 @@ struct MangaCartaApp: App {
                 .environmentObject(analyticsConsent)
                 .environmentObject(analytics)
                 .environmentObject(registry)
+                .environment(\.serverSettings, serverSettings)
                 .environmentObject(localMatchStore)
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
@@ -365,8 +388,9 @@ struct MangaCartaApp: App {
                 // own start. `start()` is idempotent, so the `.active` case below
                 // arriving first, later, or not at all is all the same.
                 .task {
+                    await serverSettings.load()
 #if DEBUG
-                    if ImageRefererUITestFixture.isRequested { return }
+                    if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }
 #endif
                     let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
                     await local.refreshAuthoritativeChapterSnapshot()
@@ -435,7 +459,7 @@ struct MangaCartaApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
 #if DEBUG
-            if ImageRefererUITestFixture.isRequested { return }
+            if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }
 #endif
             switch phase {
             case .active:

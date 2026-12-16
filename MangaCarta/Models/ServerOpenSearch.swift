@@ -1,6 +1,6 @@
 import Foundation
 
-struct ServerOpenSearch: Sendable {
+struct ServerOpenSearch: Codable, Equatable, Sendable {
     let template: String
 
     static func parse(_ data: Data) throws -> ServerOpenSearch {
