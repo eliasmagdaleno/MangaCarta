@@ -416,6 +416,7 @@ struct AppComposition {
          },
          registry: SourceRegistry? = nil,
          imageCache injectedImageCache: ImageCache? = nil,
+         serverImageAuthorizer: (any ServerRequestAuthorizing)? = nil,
          repositoryTransport: (any RepositoryTransport)? = nil,
          notifications: NotificationScheduling? = nil,
          malSourceChoiceStore: MALSourceChoiceStore? = nil,
@@ -668,7 +669,12 @@ struct AppComposition {
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
-        self.imageCache = injectedImageCache ?? ImageCache(reporter: self.imageLoadReporter)
+        let serverAuthorization = serverImageAuthorizer ?? ServerImageAuthorization(
+            store: ServerStore(directory: directory),
+            credentials: ServerCredentialStore(dataStore: ServerKeychainDataStore(),
+                markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker")))
+        self.imageCache = injectedImageCache ?? ImageCache(serverAuthorizer: serverAuthorization,
+                                                         reporter: self.imageLoadReporter)
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
         self.malDetailFetch = malDetailFetch
