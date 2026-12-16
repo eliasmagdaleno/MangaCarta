@@ -74,6 +74,9 @@ final class ExtensionInstallerRollbackTests: XCTestCase {
         let before = try XCTUnwrap(FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String])
         RepositoryStore(directory: h.directory).cleanupScripts()
         XCTAssertEqual(FileManager.default.enumerator(atPath: folder.path)!.allObjects as? [String], before)
+        // Quarantine removed repositories.json. Its absence on a later launch is not a successful load.
+        RepositoryStore(directory: h.directory).cleanupScripts()
+        XCTAssertEqual(FileManager.default.enumerator(atPath: folder.path)!.allObjects as? [String], before)
     }
     func testLegacyScriptPathStillRuns() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }

@@ -144,6 +144,7 @@ final class RepositoryStore: ObservableObject {
 
     private let directory: URL
     private var loaded = false
+    private var loadedSuccessfully = false
     private var loadError: StoreError?
 
     private var fileURL: URL { directory.appendingPathComponent("repositories.json") }
@@ -201,6 +202,7 @@ final class RepositoryStore: ObservableObject {
         var staged = snapshot
         try mutate(&staged)
         try write(staged)
+        loadedSuccessfully = true
         snapshot = staged
     }
 
@@ -257,7 +259,7 @@ final class RepositoryStore: ObservableObject {
 
     /// Explicit launch step, after migrations. Never infer an empty library from a failed load.
     func cleanupScripts() {
-        guard loaded, loadError == nil else { return }
+        guard loadedSuccessfully, loadError == nil else { return }
         let manager = FileManager.default
         let folders = (try? manager.contentsOfDirectory(at: scriptsDirectory, includingPropertiesForKeys: nil)) ?? []
         for folder in folders {
@@ -344,6 +346,7 @@ final class RepositoryStore: ObservableObject {
         for record in payload.sources { loadedSnapshot.sources[record.qualifiedId] = record }
         loadedSnapshot.updateStatuses = payload.updateStatuses
         snapshot = loadedSnapshot
+        loadedSuccessfully = true
     }
 }
 

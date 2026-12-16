@@ -165,7 +165,7 @@
       "id": "T4",
       "description": "Clean scripts after unreadable store",
       "file": "MangaCarta/Services/RepositoryStore.swift",
-      "old": "guard loaded, loadError == nil else { return }",
+      "old": "guard loadedSuccessfully, loadError == nil else { return }",
       "new": "guard loaded else { return }",
       "tests": [
         "MangaCartaTests/ExtensionInstallerRollbackTests"
