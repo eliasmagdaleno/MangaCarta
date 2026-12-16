@@ -49,9 +49,17 @@ struct RepositoryRecord: Codable, Equatable, Identifiable, Sendable {
     var state: State
     /// Of the last accepted index.
     var format: Int
-    /// Reserved for the signed format (design §5.4). Format 1 never sets it; it exists so
-    /// the key binds to an identity that already exists rather than replacing one.
+    /// The trusted canonical public key. Retained when the repository is removed.
     var boundKey: String?
+    var lastSequence: Int?
+    var rotationNotices: [KeyRotationNotice]?
+}
+
+struct KeyRotationNotice: Codable, Equatable, Sendable {
+    let oldFingerprint: String
+    let newFingerprint: String
+    let acceptedAt: Date
+    var acknowledged: Bool
 }
 
 /// One installed bundle: the script file's version and digest. The bytes are on disk.
