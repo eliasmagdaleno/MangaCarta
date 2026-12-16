@@ -66,6 +66,14 @@ python3 -I scripts/mutate.py docs/superpowers/specs/epub-folders-slice-2-mutatio
 
 ## Delivery notes
 
+Review follow-up: the one-page notice now reads "imported without 1 page that has no picture."
+The plural wording remains "imported without 2 pages that have no picture." The real-import notice
+test is parameterized over one and two skipped pages, checking the notice, one announcement, and no
+repeat on duplicate import. Before the production fix, the singular case failed and the plural case
+passed; afterwards `EPUBImportTests` passed all **17 tests**, including both parameterized cases,
+with zero failures or skips. SwiftLint reported no errors. This focused follow-up does not replace
+the initial slice's full-suite and mutation evidence above.
+
 The owner must review the App Store wording changes. The proposed ADR-0025 amendment remains proposed.
 The plan's physical-device checks remain for the owner's testing round, including Files/share-sheet
 behavior with Books as the default EPUB reader and real publisher EPUBs.

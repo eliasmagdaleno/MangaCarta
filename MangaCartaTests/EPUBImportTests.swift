@@ -22,7 +22,7 @@ import UIKit
     }
 
     static func book(pages: [Data] = [EPUBFixture.picture()], metadata: String = "", comicInfo: String? = nil,
-                     cover: Data? = nil, blank: Bool = false, direction: String = "") -> Data {
+                     cover: Data? = nil, blankPageCount: Int = 0, direction: String = "") -> Data {
         var manifest = "", spine = "", members: [EPUBFixture.Member] = []
         for (index, page) in pages.enumerated() {
             manifest += "<item id='d\(index)' href='p\(index).xhtml' media-type='application/xhtml+xml'/>"
@@ -31,10 +31,10 @@ import UIKit
             members.append(.init("OPS/p\(index).xhtml", EPUBFixture.xhtml("<img src='images/odd\(index).bin'/>")))
             members.append(.init("OPS/images/odd\(index).bin", data: page))
         }
-        if blank {
-            manifest += "<item id='blank' href='blank.xhtml' media-type='application/xhtml+xml'/>"
-            spine += "<itemref idref='blank'/>"
-            members.append(.init("OPS/blank.xhtml", EPUBFixture.xhtml("")))
+        for index in 0..<blankPageCount {
+            manifest += "<item id='blank\(index)' href='blank\(index).xhtml' media-type='application/xhtml+xml'/>"
+            spine += "<itemref idref='blank\(index)'/>"
+            members.append(.init("OPS/blank\(index).xhtml", EPUBFixture.xhtml("")))
         }
         if let cover {
             manifest += "<item id='cover' href='cover.png' media-type='image/png' properties='cover-image'/>"
@@ -192,7 +192,7 @@ import UIKit
         #expect(record.chapters[0].pageCount == 1)
     }
 
-    @Test @MainActor func skippedPagesAreReportedOnce() async throws {
+    @Test(arguments: [1, 2]) @MainActor func skippedPagesAreReportedOnce(skipped: Int) async throws {
         let f = Fixture(); defer { f.directory.remove() }
         let defaults = TestDefaults("EPUBNotice"); defer { defaults.remove() }
         let store = f.store(), works = WorkStore(directory: f.directory.url.appendingPathComponent("works"))
@@ -202,14 +202,17 @@ import UIKit
         var announcements: [String] = []
         let model = LocalImportViewModel(announce: { announcements.append($0) })
         model.configure(registry: registry, library: library, works: works, readingModes: modes)
-        await model.importFilesAndWait([try f.write(Self.book(blank: true))])
+        let book = Self.book(pages: Array(repeating: EPUBFixture.picture(), count: skipped), blankPageCount: skipped)
+        await model.importFilesAndWait([try f.write(book)])
         #expect(model.errors.isEmpty)
-        #expect(model.notices == ["Book.epub: imported without 1 pages that have no picture."])
+        let expected = ["Book.epub: imported without 1 page that has no picture.",
+                        "Book.epub: imported without 2 pages that have no picture."][skipped - 1]
+        #expect(model.notices == [expected])
         #expect(announcements == model.notices)
         let record = try #require(await store.allRecords().first)
         let json = try Data(contentsOf: f.root.appendingPathComponent(record.itemId).appendingPathComponent("item.json"))
         #expect(!String(decoding: json, as: UTF8.self).contains("skippedPageCount"))
-        await model.importFilesAndWait([try f.write(Self.book(blank: true))])
+        await model.importFilesAndWait([try f.write(book)])
         #expect(model.notices.isEmpty)
     }
 

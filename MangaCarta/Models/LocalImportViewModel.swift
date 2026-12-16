@@ -118,7 +118,8 @@ final class LocalImportViewModel: ObservableObject {
             if accessing { url.stopAccessingSecurityScopedResource() }
             if case .imported(let record) = outcome.result {
                 if outcome.skippedPageCount > 0 {
-                    addMessage("\(url.lastPathComponent): imported without \(outcome.skippedPageCount) pages that have no picture.", kind: .notice)
+                    let pages = outcome.skippedPageCount == 1 ? "1 page that has" : "\(outcome.skippedPageCount) pages that have"
+                    addMessage("\(url.lastPathComponent): imported without \(pages) no picture.", kind: .notice)
                 }
                 if let library {
                     await LocalImportRegistrar(library: library, works: works, readingModes: readingModes)
