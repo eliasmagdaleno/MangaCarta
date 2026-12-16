@@ -1,6 +1,6 @@
 # Komga / OPDS slice 3 mutation proof
 
-Proof at implementation head 626b526 (same production targets as 1c13811). The disk guard stopped the first run after these 16 behavioral kills; source files were restored. Seven remaining mutations are running separately after the coordinator cleared disk space.
+Production/test implementation: 1c13811; type-correct manifest: 626b526. Both proof partitions ran a green baseline on iPhone 17 Pro, iOS 26.5, with parallel testing enabled and derived data inside this worktree. The disk guard stopped the first partition after 16 kills and restored all targets; the remaining seven ran after the coordinator cleared disk space.
 
 | id | description | result | killed by |
 |---|---|---|---|
@@ -20,5 +20,12 @@ Proof at implementation head 626b526 (same production targets as 1c13811). The d
 | S3-C9 | Accept server response from another origin | KILLED | `ServerImageAuthorizationTests/authorizedImagesKeepBytePixelAndResponseGuards()` |
 | S3-C10 | Omit sign-in notification on image response | KILLED | `ServerImageAuthorizationTests/signInResponsesFailCleanly()` |
 | S3-C11 | Relax server streaming limit | KILLED | `ServerImageAuthorizationTests/authorizedRedirectsPreserveOriginAndCookiesStayDisabled()` |
+| S3-R1 | Forward credentials on a cross-origin redirect | KILLED | `ServerImageAuthorizationTests/authorizedRedirectsPreserveOriginAndCookiesStayDisabled()` |
+| S3-R2 | Forward cookies on a server redirect | KILLED | `ServerImageAuthorizationTests/authorizedRedirectsPreserveOriginAndCookiesStayDisabled()` |
+| S3-R3 | Drop Basic authorization on same-origin redirect | KILLED | `ServerImageAuthorizationTests/authorizedRedirectsPreserveOriginAndCookiesStayDisabled()` |
+| S3-P1 | Disable local ATS exemption | KILLED | `ServerImageAuthorizationTests/plistAllowsOnlyLocalNetworking()` |
+| S3-G1 | Omit composition authorization injection | KILLED | `ServerImageAuthorizationTests/compositionInjectsAuthorizationWithoutRegisteringServers()` |
+| S3-K1 | Leave path key placeholder unsubstituted | KILLED | `ServerImageAuthorizationTests/missingPathKeyNeverSendsAPlaceholder()` +1 more |
+| S3-K2 | Leave query key placeholder unsubstituted | KILLED | `ServerImageAuthorizationTests/missingPathKeyNeverSendsAPlaceholder()` +1 more |
 
-16 killed; 0 survived; 0 equivalent; 0 errors among the 16 completed mutations. Seven pending.
+23 killed; 0 survived; 0 equivalent; 0 errors across the completed partitions (16 + 7). An earlier invalid closure mutation was corrected before these recorded results; a simulator preflight failure was retried after booting the designated device.
