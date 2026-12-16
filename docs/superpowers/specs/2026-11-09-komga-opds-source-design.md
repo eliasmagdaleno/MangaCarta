@@ -700,3 +700,22 @@ The owner accepted every recommended answer below at sign-off.
    import, as "Read from your own Komga, Kavita or OPDS server", which is the positioning Amendment 6
    cites Paperback for. App Review notes would need a reachable demo server or a screen recording;
    the owner decides which.
+
+## Amendment — 2026-12-15: screen defaults for slices 4 and 5
+
+The design left these choices open. The owner approved them on 2026-12-15 ("all nine screen defaults
+are fine"; the other two are in the format 2 design).
+
+1. An address typed without a scheme uses `http` for home-network hosts and `https` otherwise. The
+   full address, scheme included, is shown before saving. The app never falls back from `https` to
+   `http` silently.
+2. A successful "Test and save" saves the server, takes the feed's title if Name is empty, and closes
+   the form.
+3. The form is titled "Add server" or "Edit server". Each server row shows Edit and Remove, and
+   Remove asks for confirmation.
+4. A server's status reads "Reachable", "Can't reach" or "Sign in again". One saved with "Save
+   anyway" reads "Can't reach" until a check succeeds.
+5. Search is hidden for a server that doesn't support it
+   ([ADR-0029](../../adr/0029-a-readers-own-server-is-a-compiled-source.md) Amendment 1).
+6. A storage failure reads "This server could not be saved."
+7. "Save anyway" with no name uses the host name.

@@ -503,3 +503,13 @@ they are stated here for the engines repository:
   newline.
 - Control characters in a rotation payload that have no short escape are written with **lowercase**
   hex digits, for example `\u001f`.
+
+## Amendment — 2026-12-15: screen defaults for slice 3
+
+The design left these choices open. The owner approved them on 2026-12-15 ("all nine screen defaults
+are fine"; the other seven are in the Komga/OPDS design).
+
+1. Each bundle has a status row: needs approval, declined, "Update failed" with the reason in plain
+   words, or "Updated to version N". Pending and failed ones offer **Review update**.
+2. Any change of a Source's adult class shows a "Source classification changed" sheet, including a
+   change down to general.
