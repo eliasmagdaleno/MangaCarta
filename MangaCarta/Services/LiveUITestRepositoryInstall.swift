@@ -48,6 +48,9 @@ enum LiveUITestRepositoryInstall {
                     registry: SourceRegistry,
                     defaults: UserDefaults = .standard) async {
         let installer = extensions.installer
+        let previousTrust = extensions.repositoryTrust.present
+        extensions.repositoryTrust.present = { _ in true }
+        defer { extensions.repositoryTrust.present = previousTrust }
         let repositoryID: UUID
         do {
             if let existing = extensions.repositories.repository(at: url), existing.state == .active {

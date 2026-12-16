@@ -1,89 +1,103 @@
 {
-  "version": 1,
   "skills": {
     "claude-handoff": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "e903af941877ac195671a1eff550ba42266f5f5a4028ebeae4cd1fec82b88dd4",
       "skillPath": "skills/in-progress/claude-handoff/SKILL.md",
-      "computedHash": "43a71462e5ad089e652133fe6f8c3c3835688a143e0ad973d6c5b803d1dbafe7"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "code-review": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "1bcd7a01fbe7aac807def8ae9248b2c30ee8ccf0c4b66971de1b2f44eb8fcd9f",
       "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "c2745e2be960b82b9fddd82cf45265f42431e7b045c403f297b25f0f311e9210"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "codebase-design": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "computedHash": "aa11a96c08451f4ff86052d5da94004a8c97bb4ea41b2ac8a4300c189f66c89c"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "debugging-instruments": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "c2084b3a351eb481abdfe7dc6c25a3a7ca728a43ef0658595e46317e066b83bc",
       "skillPath": "skills/debugging-instruments/SKILL.md",
-      "computedHash": "ccaa83079af0dd3be7e2a80503f8b419de470a0c5497b6e6053a6a6eb2fa35b7"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "grill-with-docs": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8",
       "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
-      "computedHash": "35e62aa423aaeab6a414bcac273f56dfb17802ef2334b41b6a3b00f28196c8cf"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "handoff": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "1b0bcb3a4fc86b2fd3ced50146d519ae7a244097b56c9ae5c806e81654fddafb",
       "skillPath": "skills/productivity/handoff/SKILL.md",
-      "computedHash": "8ebcf017c0a59681f3c2f1ebf90e32f481954a068181a75151c44aa2c55de4b4"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "ios-accessibility": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "beee70b4c82790667d0455bc8b8acdefc204536ff07b149f44cf23d2037c2238",
       "skillPath": "skills/ios-accessibility/SKILL.md",
-      "computedHash": "b7d8e7a257de72382f524a6cd59b8230cc852cd487d476c50d7b60b678ba1f4d"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "ios-networking": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "e2c112c5384567777319d5fc87547007580086adcc34488d16470b49e7ae7a3e",
       "skillPath": "skills/ios-networking/SKILL.md",
-      "computedHash": "3494fc2f831e290169edbb80f8a1296c738645f242d2b6cc00fdb062177dd2fd"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "prototype": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361",
       "skillPath": "skills/engineering/prototype/SKILL.md",
-      "computedHash": "d3fc74689bd993e39c44bfae510d014eecffbeec2922764b065377fd1327c0f6"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "swift-concurrency": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "f5ae50f6ffc4d24b66307b1bb6cacd1cda3851dc22a9d1c95acaacb0669e6584",
       "skillPath": "skills/swift-concurrency/SKILL.md",
-      "computedHash": "b674cda5ff66657d0957f6d96d927646a4b2d483261ecd2ea4c31a1f947e7d27"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "swift-testing": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "e704ba99672897cb678d4695f80e363630ac0500e113d849aca64c468a1d4040",
       "skillPath": "skills/swift-testing/SKILL.md",
-      "computedHash": "a8cf4e7e76a04e41a361d342924c4d60674b64cebe5c85b752d67a447e443048"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "swiftui-pro": {
-      "source": "twostraws/swiftui-agent-skill",
-      "sourceType": "github",
+      "commit": "f2920b63995263f57b3e198674e89a602efba6d2",
+      "computedHash": "5ae476da16f2b0af60385b856cdcb121a4f4675ddc06c27e81259f12e987aeb1",
       "skillPath": "swiftui-pro/SKILL.md",
-      "computedHash": "88fefb2239299c8815366b89737ba15e91358ab3e9a6fb69af2436ed4a704299"
+      "source": "twostraws/swiftui-agent-skill",
+      "sourceType": "github"
     },
     "swiftui-uikit-interop": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "b37963856a2308774d1d5b761d16d4231ab3b7e54c983240a43900c5b8bd5010",
       "skillPath": "skills/swiftui-uikit-interop/SKILL.md",
-      "computedHash": "35915265a8056369b657d45319dfea3da05a2fc1cf185b966f33bdb016773c28"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     },
     "swiftui-webkit": {
-      "source": "dpearson2699/swift-ios-skills",
-      "sourceType": "github",
+      "commit": "0f7263c13e8617e9d07bb63887c214120320e8d4",
+      "computedHash": "e65816c47dd0d2f5170dc5cf54480295997e5c408812fee0f0ebeed565899088",
       "skillPath": "skills/swiftui-webkit/SKILL.md",
-      "computedHash": "08a604819b46a5cbf2d86c8bf1f7db464d6f60e440df79f7dca33c7271d19cda"
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

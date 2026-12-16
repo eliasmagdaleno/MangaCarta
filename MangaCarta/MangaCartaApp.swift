@@ -206,7 +206,8 @@ struct MangaCartaApp: App {
             repositoryTransport = AppComposition.RepositorySettingsUITestTransport(
                 includesReportingSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-reports"),
                 includesRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer"),
-                includesLongRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer-long"))
+                includesLongRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer-long"),
+                includesSignedIndex: ProcessInfo.processInfo.arguments.contains("-uitest-repository-signed"))
         }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {

@@ -7,6 +7,7 @@
 //  property worth a unit test is that relaunching installs nothing new.
 //
 
+import CryptoKit
 import XCTest
 @testable import MangaCarta
 
@@ -47,6 +48,32 @@ final class LiveUITestRepositoryInstallTests: XCTestCase {
         XCTAssertNotNil(registry.source(id: id.rawValue))
         XCTAssertTrue(defaults.bool(forKey: RepositorySettingsViewModel.showAdultSourcesKey))
         XCTAssertNil(extensions.adultAcknowledgement.present, "the forced yes must not outlive the run")
+    }
+
+    func testSignedRepositoryIsTrustedForTheDebugRunOnly() async throws {
+        let fixture = RepositorySigningFixture.self
+        let script = Data("registerEngine('madara', {});".utf8)
+        var root = fixture.format2Root()
+        var bundles = try XCTUnwrap(root["bundles"] as? [[String: Any]])
+        bundles[0]["scriptSHA256"] = SHA256.hash(data: script).map { String(format: "%02x", $0) }.joined()
+        root["bundles"] = bundles
+        let bytes = try fixture.data(root)
+        let verified = try RepositoryIndexVerifier.verify(document: bytes, signature: fixture.sign(bytes)).get()
+        let index = try RepositoryIndexValidator.validate(verified: verified, indexURL: fixture.indexURL).get()
+        let transport = FakeRepositoryTransport()
+        transport.indexes[fixture.indexURL] = .index(index)
+        transport.scripts[index.bundles[0].scriptURL] = script
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        let composition = AppComposition(defaults: defaults, directory: directory, registry: registry,
+                                         repositoryTransport: transport)
+        let extensions = try XCTUnwrap(composition.extensions)
+        await LiveUITestRepositoryInstall.run(url: fixture.indexURL, extensions: extensions,
+                                              registry: registry, defaults: defaults)
+        let repository = try XCTUnwrap(extensions.repositories.repository(at: fixture.indexURL))
+        XCTAssertEqual(repository.boundKey, fixture.encodedPublicKey(fixture.newKey))
+        XCTAssertNotNil(registry.source(id: ExtensionInstaller.qualifiedID(repositoryID: repository.id,
+                                                                          localId: "example").rawValue))
+        XCTAssertNil(extensions.repositoryTrust.present)
     }
 
     func testRelaunchingKeepsTheOneRepositoryAndItsSource() async throws {

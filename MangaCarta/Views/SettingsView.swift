@@ -420,6 +420,13 @@ private struct RepositorySettingsSection: View {
                     Text(repository.name).font(.subheadline.weight(.semibold))
                     Text(repository.indexURL.absoluteString)
                         .font(.caption).foregroundStyle(Ink.secondary)
+                    ForEach(Array((repository.rotationNotices ?? []).enumerated()), id: \.offset) { _, notice in
+                        if !notice.acknowledged {
+                            RepositoryRotationNoticeView(notice: notice) {
+                                model.run { try model.composition.installer.acknowledgeKeyRotation(repository.id) }
+                            }
+                        }
+                    }
                     ForEach(repositories.sources(in: repository.id), id: \.qualifiedId) { source in
                         HStack {
                             VStack(alignment: .leading) {
@@ -510,6 +517,11 @@ private struct RepositorySettingsSection: View {
             }
         }
         .task { model.refreshStoreStatus() }
+        .onDisappear { model.answerTrust(false) }
+        .sheet(item: Binding(get: { model.pendingTrust },
+                             set: { if $0 == nil { model.answerTrust(false) } })) { request in
+            RepositoryTrustSheet(request: request, answer: model.answerTrust)
+        }
         .sheet(item: Binding(get: { model.pendingAcknowledgement },
                              set: { if $0 == nil { model.answerAgeGate(false) } })) { item in
             VStack(spacing: 16) {
@@ -575,7 +587,7 @@ private struct RepositorySettingsSection: View {
 /// would be confusing without the caption saying which question each answers.
 /// The sheet's one primary action: a full-width vermilion fill, as on the detail page's
 /// "Add to Library" (DESIGN.md, Buttons → Primary), so it never reads as equal to Cancel.
-private struct SealFillButtonStyle: ButtonStyle {
+struct SealFillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))

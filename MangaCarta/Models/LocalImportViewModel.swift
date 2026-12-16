@@ -1,6 +1,14 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
+
+struct LocalImportMessage: Identifiable {
+    enum Kind { case error, notice }
+    let id = UUID()
+    let text: String
+    let kind: Kind
+}
 
 extension UTType {
     static let mangaCartaCBZ = UTType(importedAs: "com.mangacarta.cbz", conformingTo: .zip)
@@ -23,10 +31,13 @@ final class LocalImportViewModel: ObservableObject {
     @Published private(set) var current: LocalImportProgress?
     @Published private(set) var completedFiles = 0
     @Published private(set) var totalFiles = 0
-    @Published private(set) var errors: [String] = []
+    @Published private(set) var messages: [LocalImportMessage] = []
+    var errors: [String] { messages.filter { $0.kind == .error }.map(\.text) }
+    var notices: [String] { messages.filter { $0.kind == .notice }.map(\.text) }
 
     private var task: Task<Void, Never>?
     private var runID = 0
+    private var progressID: UUID?
     private var pendingURLs: [URL] = []
     private var openedURLs: Set<URL> = []
     private var local: LocalLibraryStore = .shared
@@ -36,9 +47,12 @@ final class LocalImportViewModel: ObservableObject {
     var importFinished: ((Int) -> Void)?
 
     private let containerRoot: URL
+    private let announce: @MainActor (String) -> Void
 
-    init(containerRoot: URL = URL(fileURLWithPath: NSHomeDirectory())) {
+    init(containerRoot: URL = URL(fileURLWithPath: NSHomeDirectory()),
+         announce: @escaping @MainActor (String) -> Void = { UIAccessibility.post(notification: .announcement, argument: $0) }) {
         self.containerRoot = containerRoot.standardizedFileURL
+        self.announce = announce
     }
 
     func configure(registry: SourceRegistry, library: LibraryStore, works: WorkStore,
@@ -61,7 +75,7 @@ final class LocalImportViewModel: ObservableObject {
     private func startImporting() {
         isImporting = true
         current = nil
-        errors = []
+        messages = []
         completedFiles = 0
         totalFiles = pendingURLs.count
         let local = self.local
@@ -80,6 +94,7 @@ final class LocalImportViewModel: ObservableObject {
                 if self.pendingURLs.isEmpty {
                     self.isImporting = false
                     self.current = nil
+                    self.announceBatchResult()
                     let imported = max(0, self.completedFiles - self.errors.count)
                     if imported > 0 { self.importFinished?(imported) }
                 } else {
@@ -91,53 +106,47 @@ final class LocalImportViewModel: ObservableObject {
 
     private func importOne(_ url: URL, local: LocalLibraryStore, shouldDelete: Bool) async {
         let accessing = url.startAccessingSecurityScopedResource()
+        let progressID = UUID()
+        self.progressID = progressID
         do {
             let result = try await local.importArchive(at: url) { [weak self] progress in
-                Task { @MainActor [weak self] in self?.current = progress }
+                Task { @MainActor [weak self] in
+                    guard let self, self.progressID == progressID else { return }
+                    self.current = progress
+                }
             }
             if accessing { url.stopAccessingSecurityScopedResource() }
             if case .imported(let record) = result {
-                let series = LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series)
-                let mangaID = series.map(LocalSeriesIdentity.seriesID) ?? record.itemId
-                let metadata = await local.seriesMetadata(for: mangaID) ?? record
-                let numbers = await local.chapters(forMangaID: mangaID).map(\.number)
-                let cover = await local.coverURL(itemId: metadata.itemId)
-                await MainActor.run {
-                    guard let library = self.library else { return }
-                    let manga = Manga(id: mangaID, sourceId: LocalSource.sourceID,
-                                      title: metadata.comicInfo?.series ?? metadata.title,
-                                      description: metadata.comicInfo?.summary ?? "", status: "completed",
-                                      year: nil, coverURL: cover, malId: nil)
-                    if library.contains(mangaID) {
-                        library.updateLocalItem(id: mangaID, title: manga.title, coverURL: cover,
-                                               chapterNumbers: numbers)
-                    } else {
-                        library.toggle(manga)
-                        library.setChapterNumbers(numbers, for: mangaID)
-                    }
-                    // The Work exists now (adding to the Library minted it). ComicInfo seeds
-                    // its mode only if it has none, so the first file of a series with a
-                    // usable `Manga` value wins (ADR-0026).
-                    if let mode = record.comicInfo?.readingMode,
-                       let workID = self.works?.workId(for: ListingKey(sourceId: LocalSource.sourceID,
-                                                                       mangaId: mangaID)) {
-                        self.readingModes?.seed(mode, for: workID)
-                    }
+                if let library {
+                    await LocalImportRegistrar(library: library, works: works, readingModes: readingModes)
+                        .register(record, in: local)
                 }
             } else if case .duplicate(let itemId) = result {
-                errors.append(await duplicateMessage(fileName: url.lastPathComponent, itemId: itemId, local: local))
+                addMessage(await duplicateMessage(fileName: url.lastPathComponent, itemId: itemId, local: local), kind: .error)
             }
         } catch {
             if accessing { url.stopAccessingSecurityScopedResource() }
             if case LocalImportError.cancelled = error {
                 // User cancellation is intentionally silent.
             } else {
-                errors.append("\(url.lastPathComponent): \(Self.message(for: error))")
+                addMessage("\(url.lastPathComponent): \(Self.message(for: error))", kind: .error)
             }
         }
         if shouldDelete { Self.deleteIfOwned(url, by: containerRoot) }
+        self.progressID = nil
         completedFiles += 1
     }
+
+    func addMessage(_ text: String, kind: LocalImportMessage.Kind) {
+        messages.append(LocalImportMessage(text: text, kind: kind))
+    }
+
+    private func announceBatchResult() {
+        guard !messages.isEmpty else { return }
+        announce(messages.map(\.text).joined(separator: ". "))
+    }
+
+    func dismissMessages() { messages = [] }
 
     private func duplicateMessage(fileName: String, itemId: String, local: LocalLibraryStore) async -> String {
         if await local.isLegacyRasterPDF(itemId: itemId) {
