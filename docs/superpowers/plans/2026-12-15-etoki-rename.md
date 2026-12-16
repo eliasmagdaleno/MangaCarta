@@ -36,6 +36,10 @@ Play, domains. This is a search, not a legal clearance.
 - Replace the name in app text: install and image-report disclosures, signing-key sheet, import errors, delete confirmations, empty states,
   analytics notice, local-network permission text. `grep -rn MangaCarta MangaCarta --include='*.swift'` is the list; the `MangaCarta-…UITest` folder
   names are not reader text.
+- That search misses `MangaCarta/Info.plist`, which also holds text readers can see: the local-network permission message and the file type names
+  ("MangaCarta Comic Book ZIP", "MangaCarta Comic Book RAR", "MangaCarta Comic Book"). Rename those descriptions, but keep the identifiers
+  `com.mangacarta.cbz` and `.cbr`.
+- Keep the `?? "MangaCarta"` fallback in the two Keychain stores (`MALCredentialStore`, `ServerCredentialStore`). It names a Keychain service, not text.
 - Update the UI tests that match those sentences, and SpringBoard lookups such as `springboard.icons["MangaCarta"]`.
 - Disclosure wording changes only in the name. If a stored consent depends on its text or version, readers must not be asked again: check first.
 - Add ADR-0030 (check that the number is free): the app is named Etoki. Amend ADR-0023 to point to it; its frozen list still holds.
@@ -43,7 +47,8 @@ Play, domains. This is a search, not a legal clearance.
 - Tests: one unit test that the built app's display name is `Etoki`, and one that the bundle ID, task ID and URL scheme are unchanged. Mutate both.
 
 **Slice 2: privacy policy.** Merging it republishes the live page, so the owner approves the wording by name. Say "Etoki (formerly MangaCarta)" until
-the first App Store release. The address does not change.
+the first App Store release. The address does not change. The titles "MangaCarta Privacy Policy" and "MangaCarta" are written into
+`.github/workflows/pages.yml`, so change them there too.
 
 **Slice 3: code names.** Target, scheme, module, folders, about 340 files.
 - Start only when no feature PR is open: it conflicts with everything. Today that means after #507, #508 and #510.
@@ -73,3 +78,5 @@ Slices 1 to 3 can each be reverted with one PR, because no saved data or identif
 2. **Order:** recommended Slices 1 and 2 after #507, #508 and #510 land, then Slice 3, and leave the repository name alone for now.
 3. **Attorney:** recommended before the App Store release, not before Slice 1.
 4. **Icon:** the commissioned icon's brief should use the new name before it is sent.
+5. **MyAnimeList:** its sign-in page probably shows the name the app was registered under (not checked). Only the owner can check and change it, in
+   the MyAnimeList account settings. Change only the name: the client ID and redirect address must stay as they are.
