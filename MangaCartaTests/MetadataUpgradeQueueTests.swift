@@ -128,6 +128,62 @@ final class MetadataUpgradeQueueTests: XCTestCase {
             metadataEligibility: metadataEligibility)
     }
 
+    @MainActor func testMixedWorkEvidenceExcludesPrivateServerTitles() async throws {
+        let privateListing = listing("private", source: "server:private", title: "Private spelling")
+        let publicListing = listing("public", source: "extension", title: "Public spelling")
+        let works = makeStore()
+        let id = works.mint(from: privateListing)
+        _ = works.linkListing(publicListing, to: id)
+        let work = try XCTUnwrap(works.work(id))
+        let evidence = try await MetadataUpgradeQueue.matchingEvidence(for: work, listingParticipates: {
+            $0.sourceId == "extension"
+        }, listing: { key in
+            XCTAssertEqual(key.sourceId, "extension")
+            return publicListing
+        })
+        XCTAssertEqual(evidence?.knownTitles, ["Public spelling"])
+        XCTAssertEqual(evidence?.displayTitle, "Public spelling")
+        XCTAssertEqual(evidence?.listings, [ListingKey(publicListing)])
+    }
+
+    @MainActor func testServerListingNotMatchedExternally() async {
+        let works = makeStore()
+        _ = works.mint(from: listing("server", source: "server:private", title: "Private spelling"))
+        let queue = makeQueue(works: works,
+            resolver: makeResolver(search: { _ in XCTFail("Private title reached provider"); return [] }),
+            listingParticipates: { _ in false })
+        let step = await queue.drainOnce(now: noon)
+        XCTAssertEqual(step, .idle)
+    }
+
+    @MainActor func testComposedServerMatchingGateFailsClosedAfterRemoval() async {
+        let suite = TestDefaults("server-metadata-composition"); defer { suite.remove() }
+        let directory = makeTestDirectory("server-metadata-composition").appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        let transport = ServerFixtureTransport([:])
+        let source = ServerTestFeed.source(transport: transport)
+        registry.setKnownServerSourceIDs([source.id])
+        registry.setServerSources([source])
+        let composition = AppComposition(defaults: suite.defaults, directory: directory,
+            anilist: anilist(Self.mediaJSON()),
+            malResolver: makeResolver(search: { _ in XCTFail("Private server title reached provider"); return [] }),
+            registry: registry)
+        _ = composition.works.mint(from: ServerTestFeed.manga(source))
+        let first = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(first, .idle)
+        registry.setServerSources([])
+        let removed = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(removed, .idle)
+        let legacyID = composition.works.mint(from: listing("legacy", source: "mangadex", malId: 121_496))
+        _ = await composition.queue.drainOnce(now: noon)
+        XCTAssertEqual(composition.works.work(legacyID)?.snapshot?.provider, .anilist,
+                       "Dormant non-server Listings retain their existing metadata upgrades")
+        let requests = await transport.requests
+        XCTAssertTrue(requests.isEmpty)
+        composition.queue.stop()
+    }
+
     // MARK: - The upgrade path
 
     @MainActor func testLocalOnlyWorkIsNeverEnqueued() async {

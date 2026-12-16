@@ -547,11 +547,17 @@ struct AppComposition {
                                             workMetadataChanged: { [weak malProgress] id in
                                                 malProgress?.workMetadataChanged(id)
                                              }, listingParticipates: { [resolvedRegistry] key in
-                                                 resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true
+                                                 resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)
                                              }, metadataEligibility: { [resolvedRegistry, localMatches] work in
                                                  MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in
-                                                     resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true
+                                                     resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)
                                                  }
+                                             }, matchingEvidence: { [resolvedRegistry] work in
+                                                 try await MetadataUpgradeQueue.matchingEvidence(for: work, listingParticipates: {
+                                                     resolvedRegistry.permitsExternalMatching(sourceID: $0.sourceId)
+                                                 }, listing: { key in
+                                                     try await resolvedRegistry.source(id: key.sourceId)?.manga(id: key.mangaId)
+                                                 })
                                              })
         let localMatching = LocalMatchingCoordinator(
             works: wk, matches: localMatches, progress: malProgress,
