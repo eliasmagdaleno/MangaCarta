@@ -296,28 +296,36 @@ jobs:
   #
   # ADDING A SUITE HERE IS A CLAIM that it makes no network request. If a suite in
   # this list starts failing intermittently, that claim is what to re-check first.
-  ui-tests:
-    name: Hermetic UI tests
-    runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-15' || 'ubuntu-latest' }}
+  ui-shards:
+    name: UI tests (${{ matrix.shard }} of 3)
     needs: changes
-    # Same reasoning as unit-tests. Green runs took 8–14 min until 2026-09; by
-    # 2026-11-30 a slow runner needed 42 min 20 s (#446) and #451 passed with
-    # seconds to spare, so the cap went to 60. On 2026-12-08 green runs of nearly the
-    # same suites took 37 min (#479) to 58 min (#477), so the cap is 90. The spread is
-    # runner speed, not a hang; if green runs near 90, split the job rather than raise
-    # it again (the job name is a required check, so a split needs a branch rule edit).
-    timeout-minutes: 90
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-15
+    # One serial job took 37-63 min (45 min of it tests, on run 49686170481), so the suites
+    # are split by measured time into three groups of about 13 min each. Each shard builds for
+    # itself. Three shards plus the unit job use four macOS runners per pull request.
+    timeout-minutes: 60
+    strategy:
+      # A failure in one shard must not hide failures in the others.
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests
+          - shard: 2
+            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests
+          - shard: 3
+            suites: >-
+              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
+              LocalImportUITests ImageRefererReaderUITests
     steps:
       - name: Check out the code
-        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@v5
 
       - name: Create placeholder Secrets.xcconfig
-        if: needs.changes.outputs.code == 'true'
         run: echo "MAL_CLIENT_ID = ci-placeholder" > Secrets.xcconfig
 
       - name: Choose a simulator
-        if: needs.changes.outputs.code == 'true'
         id: sim
         run: |
           name=$(xcrun simctl list devices available \
@@ -329,13 +337,11 @@ jobs:
       # runs first: LocalImportUITests timed out launching the app, and then setting the
       # orientation, on #259 and twice on #260, with every later test passing.
       - name: Boot the simulator
-        if: needs.changes.outputs.code == 'true'
         run: |
           xcrun simctl boot "${{ steps.sim.outputs.name }}" || true
           xcrun simctl bootstatus "${{ steps.sim.outputs.name }}" -b
 
       - name: Build for testing
-        if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild \
             -scheme MangaCarta \
@@ -350,7 +356,6 @@ jobs:
       # failure here is the cold start being absorbed, not a finding. Real failures still
       # surface below, where no retry is allowed.
       - name: Warm up the simulator (non-gating)
-        if: needs.changes.outputs.code == 'true'
         continue-on-error: true
         timeout-minutes: 10
         run: |
@@ -362,27 +367,41 @@ jobs:
             -only-testing:MangaCartaUITests/ColdStartWarmUpUITests
 
       - name: Run the hermetic UI suites
-        if: needs.changes.outputs.code == 'true'
+        env:
+          SUITES: ${{ matrix.suites }}
         run: |
+          only=()
+          for suite in $SUITES; do only+=("-only-testing:MangaCartaUITests/$suite"); done
+          [ "${#only[@]}" -gt 0 ] || { echo "No suites in this shard"; exit 1; }
           xcodebuild \
             -scheme MangaCarta \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -parallel-testing-enabled NO \
             test-without-building \
-            -only-testing:MangaCartaUITests/UpdatesUITests \
-            -only-testing:MangaCartaUITests/SourcePreferenceUITests \
-            -only-testing:MangaCartaUITests/RepositorySettingsUITests \
-            -only-testing:MangaCartaUITests/ImageRefererReaderUITests \
-            -only-testing:MangaCartaUITests/LocalImportUITests \
-            -only-testing:MangaCartaUITests/LocalMatchingUITests \
-            -only-testing:MangaCartaUITests/LocalPDFReaderUITests \
-            -only-testing:MangaCartaUITests/AccessibilityAuditUITests \
-            -only-testing:MangaCartaUITests/MALHubUITests \
-            -only-testing:MangaCartaUITests/TitleSourcesUITests \
-            -only-testing:MangaCartaUITests/DetailSectionsUITests \
-            -only-testing:MangaCartaUITests/AnalyticsSettingsUITests \
-            -only-testing:MangaCartaUITests/LibraryMigrateUITests
+            "${only[@]}"
 
-      - name: Documentation only — nothing to test
-        if: needs.changes.outputs.code != 'true'
-        run: echo "No code changed; the build and hermetic UI suites were skipped."
+  # The required check. GitHub counts a SKIPPED required check as passing, so this always
+  # runs and fails unless every shard succeeded, or nothing but documentation changed.
+  ui-tests:
+    name: Hermetic UI tests
+    needs: [changes, ui-shards]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every UI shard
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          SHARDS: ${{ needs.ui-shards.result }}
+        run: |
+          echo "changes=$CHANGES code=$CODE shards=$SHARDS"
+          if [ "$CHANGES" != success ]; then echo "Change detection did not succeed."; exit 1; fi
+          if [ "$CODE" = true ]; then
+            [ "$SHARDS" = success ] || { echo "A UI shard did not succeed."; exit 1; }
+          elif [ "$CODE" = false ]; then
+            [ "$SHARDS" = skipped ] || { echo "Unexpected shard result."; exit 1; }
+            echo "No code changed; the UI suites were skipped."
+          else
+            echo "Change detection gave no answer."; exit 1
+          fi
