@@ -89,6 +89,17 @@ import UIKit
         #expect(await authorizer.needsSignIn.contains(record.id))
     }
 
+    @Test func eachConfiguredOriginUsesItsOwnCredentials() async throws {
+        let (store, _, first, authorizer) = try await fixture(credential: ServerCredential(password: "FIRST", pathKey: nil))
+        let second = ServerRecord(name: "Other", catalogURL: URL(string: "https://second.test/opds")!)
+        try await store.upsert(second)
+        let request = try #require(await authorizer.authorizedRequest(for: second.catalogURL))
+        #expect(request.url == second.catalogURL)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(await authorizer.authorizedRequest(for: first.catalogURL)?.value(forHTTPHeaderField: "Authorization")
+            == "Basic " + Data("reader:FIRST".utf8).base64EncodedString())
+    }
+
     @Test func signInResponsesFailCleanly() async throws {
         for status in [401, 403] {
             let (_, _, record, authorizer) = try await fixture(credential: ServerCredential(password: "secret", pathKey: nil))

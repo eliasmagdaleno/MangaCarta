@@ -216,7 +216,7 @@
       "description": "Leave path key placeholder unsubstituted",
       "file": "MangaCarta/Services/ServerTransport.swift",
       "old": "components.percentEncodedPath = try substitute(components.percentEncodedPath, key: credential?.pathKey)",
-      "new": "components.percentEncodedPath = components.percentEncodedPath",
+      "new": "_ = components.percentEncodedPath",
       "tests": [
         "MangaCartaTests/ServerImageAuthorizationTests"
       ]
@@ -226,7 +226,7 @@
       "description": "Leave query key placeholder unsubstituted",
       "file": "MangaCarta/Services/ServerTransport.swift",
       "old": "components.percentEncodedQuery = try components.percentEncodedQuery.map { try substitute($0, key: credential?.pathKey) }",
-      "new": "components.percentEncodedQuery = components.percentEncodedQuery",
+      "new": "_ = components.percentEncodedQuery",
       "tests": [
         "MangaCartaTests/ServerImageAuthorizationTests"
       ]
