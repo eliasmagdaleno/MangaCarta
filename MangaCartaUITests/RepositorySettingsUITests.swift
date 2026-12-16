@@ -279,7 +279,10 @@ extension RepositorySettingsUITests {
                 && control.frame.minY >= app.navigationBars.firstMatch.frame.maxY
                 && control.frame.maxY <= app.tabBars.firstMatch.frame.minY
         }
-        for _ in 0..<60 where !visible() {
+        for _ in 0..<60 {
+            // `break`, not `where`: a `where` clause keeps evaluating the predicate for all 60
+            // rounds after it is met, which cost this suite about four minutes on CI.
+            if visible() { break }
             let needsDown = control.frame.minY < app.navigationBars.firstMatch.frame.maxY
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.4 : 0.7))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.65 : 0.45))
@@ -292,7 +295,8 @@ extension RepositorySettingsUITests {
         func contained() -> Bool {
             host.exists && host.isHittable && host.frame.minY >= scroll.frame.minY && host.frame.maxY <= scroll.frame.maxY
         }
-        for _ in 0..<60 where !contained() {
+        for _ in 0..<60 {
+            if contained() { break }
             let above = host.frame.minY < scroll.frame.minY
             let fraction = min(0.7, max(0.22, abs(host.frame.midY - scroll.frame.midY) / scroll.frame.height))
             let startY = above ? 0.15 : 0.85
