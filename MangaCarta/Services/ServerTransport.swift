@@ -96,7 +96,7 @@ enum ServerRequestPolicy {
         return id.path
     }
 
-    private static func isLAN(_ host: String) -> Bool {
+    static func isLAN(_ host: String) -> Bool {
         let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if host == "::1" || host.hasPrefix("fc") && host.contains(":")
             || host.hasPrefix("fd") && host.contains(":") || host.hasPrefix("fe80:") { return true }

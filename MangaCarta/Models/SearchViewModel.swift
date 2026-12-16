@@ -120,6 +120,11 @@ final class SearchViewModel: ObservableObject {
     }
 
     private func runSearch(_ query: String) {
+        guard source?.supportsSearch == true else {
+            hasSearched = false
+            loader.reset()
+            return
+        }
         let wasSearched = hasSearched
         hasSearched = true
         if !wasSearched { searchStarted?() }

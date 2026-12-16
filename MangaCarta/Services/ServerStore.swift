@@ -3,7 +3,7 @@ import Foundation
 enum ServerAuthMode: String, Codable, Sendable { case none, basic }
 enum ServerFlavour: String, Codable, Sendable { case opds, komga }
 
-struct ServerRecord: Codable, Equatable, Sendable {
+struct ServerRecord: Codable, Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     var id = UUID()
     var name: String
     var catalogURL: URL
@@ -12,8 +12,12 @@ struct ServerRecord: Codable, Equatable, Sendable {
     var flavour: ServerFlavour = .opds
     var addedAt = Date()
     var allowsCleartext = false
+    /// Key-free capability snapshot. Restoring a server never probes the network.
+    var catalog: ServerCatalog?
 
     var sourceID: String { "server:\(id.uuidString.lowercased())" }
+    var description: String { "ServerRecord(\(sourceID), <redacted>)" }
+    var debugDescription: String { description }
 }
 
 enum ServerStoreError: Error { case corruptOrUnsupported }
