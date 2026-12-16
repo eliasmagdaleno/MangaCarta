@@ -1,6 +1,8 @@
 # Plan: rename MangaCarta to Etoki
 
-Status: **draft for the owner's approval.** Nothing has been renamed.
+Status: **approved by the owner on 2026-12-15** ("plan approved"): the order and the App Store name as written here; the GitHub repository keeps its
+name. Nothing has been renamed yet. Slices 1 and 2 start after #507, #508 and #510 merge. Each rename PR still needs the owner's merge OK, and the
+privacy policy wording needs its own.
 Decision: the owner, 2026-12-15, "yes, go with etoki and write the rename plan".
 Precedent and reasons for what stays frozen: ADR-0023.
 

@@ -29,7 +29,7 @@ One non-obvious requirement applies to **every** `xcodebuild` invocation here:
   Xcode's cloned simulator instances. Leave parallel testing enabled (the default), or pass
   `-parallel-testing-enabled YES` when an explicit setting is useful.
 - **CI's toolchain is well behind this machine's.** The workflow pins `macos-15`,
-  which builds with Xcode 16.4 / Swift 6.0; local development is on Xcode 27.2 / Swift 6.4. So a
+  which builds with Xcode 16.4 / Swift 6.0; local development is on Xcode 27.3 / Swift 6.4. So a
   green local build proves nothing about CI when the change uses newer language syntax. This has
   already cost one red run: `extension BGTask: @MainActor BGTaskLike {}` — an SE-0470 *isolated
   conformance*, Swift 6.2 only — compiled locally and failed on CI with `error: unknown attribute
