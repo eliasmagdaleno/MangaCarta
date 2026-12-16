@@ -1,26 +1,28 @@
-# Handoff: Etoki rename, slices 1 and 2 in review (2026-12-16)
+# Handoff: Etoki rename, slices 1 and 2 merged, slice 3 next (2026-12-16)
 
-Date: 2026-12-16 ~12:50 PST. This is the one live handoff. It supersedes `archive/2026-12-15-three-drafts-then-etoki.md`; everything still open there is
+Date: 2026-12-16 ~14:37 PST. This is the one live handoff. It supersedes `archive/2026-12-15-three-drafts-then-etoki.md`; everything still open there is
 carried below. Recheck GitHub, Orca, power and disk before acting. Local notes (git-ignored, main checkout): the end of
 `.remember/main-session-2026-12-15.md`.
 
 ## Do first
 
-1. **#521, Etoki slice 2 (privacy policy)**, branch `etoki-slice2`, head `0070062`, CI run 49897836947. The owner, 2026-12-16 12:30: "yes, merge 521
-   once green and delete the branch". That covers the wording and an effective date equal to the merge date (now 16 December 2026; if it merges on another
-   day, change the date first). Merging republishes the public page: check the Pages run and the live page afterwards.
-2. **#520, Etoki slice 1 (what readers see)**, branch `etoki-slice1`, head `d534c8c`, CI green (run 49795846148). **Not reviewed and not approved.**
-   Check that only the name changed inside sentences, the plan's "Keep" items and Keychain fallbacks are untouched, readers are not asked for consent
-   again, and the ADR number is free. Then ask the owner to merge. The worker reports 2,376 unit tests passed, 4/4 mutations killed and a passing upgrade
-   check; evidence is in `.remember/research/etoki-rename-evidence/` in the main checkout.
-3. **Slice 3 (code names)** of the [plan](../plans/2026-12-15-etoki-rename.md), once no feature PR is open. It needs a new brief. The repository keeps its name.
+**Slice 3 (code names)** of the [plan](../plans/2026-12-15-etoki-rename.md). The owner, 2026-12-16 14:18: "start slice 3 after the merges", including
+renaming the project file to `Etoki.xcodeproj`. The brief is `.remember/briefs/etoki-slice3.md` in the main checkout (git-ignored). One Codex worker runs it in
+Orca, dispatched right after this handoff merges: check Orca and open PRs for its state. No other feature work starts until it merges, because it conflicts
+with everything. Merging its PR needs the owner's OK. Keep Xcode closed meanwhile. The repository keeps its name.
 
-No worker is running and the `xcodebuild` lease is free, so a **Mac restart** is safe now.
+The slice 3 worker holds the `xcodebuild` lease, so check with it before a **Mac restart**.
 
 ## Merged on 2026-12-16, all at the owner's word
 
-#507 `d19d096`, #518 `85e81d9`, #517 `c23007c`, #508 `4516e63`, #510 `d762f61`. Their branches and worktrees are removed. `main`'s CI on `d762f61`
-(run 49790517773) is fully green.
+#507 `d19d096`, #518 `85e81d9`, #517 `c23007c`, #508 `4516e63`, #510 `d762f61`. Their branches and worktrees are removed.
+
+- **#521 `7203737`, Etoki slice 2 (privacy policy).** The live page says "Etoki (formerly MangaCarta)", effective 16 December 2026. The repository
+  description, which the page uses as its metadata, is now "A native iOS reader for comics and manga you already have"; the page was republished
+  (Pages run 49913350088).
+- **#520 `ae466e2`, Etoki slice 1 (what readers see).** Reviewed: only the name changed, frozen identifiers and Keychain fallbacks are untouched, and
+  readers are not asked for consent again. Two text fixes were added in review. CI run 49913337767 is green. Evidence is in
+  `.remember/research/etoki-rename-evidence/` in the main checkout. Its Orca worktree `etoki-slice1` is still there, for the owner to agree to remove.
 
 ## Open issues from this work
 
