@@ -101,11 +101,11 @@ final class RepositorySettingsViewModel: ObservableObject {
     /// can ask again when the switch was turned off, which clears the confirmation.
     static let ageQuestionCopy = "Confirm that you are 18 or over to {action} it."
     static let alreadyConfirmedCopy = "You have already confirmed your age on this device."
-    static let imageLoadReportsCopy = "{source} may have MangaCarta send page-loading statistics to the "
+    static let imageLoadReportsCopy = "{source} may have Etoki send page-loading statistics to the "
         + "operator that serves its images: each image's address, whether it loaded, whether it "
         + "came from their cache, its size and load time. No cookies or identifiers are sent."
     static let openAssetOriginsCopy = "This Source loads images from any website a series points to. "
-        + "Those sites see your IP address and which pages you open. MangaCarta checks each address "
+        + "Those sites see your IP address and which pages you open. Etoki checks each address "
         + "but cannot vet the sites."
     static let automaticUpdatesTitle = "Automatically update Sources"
     static let reviewUpdateTitle = "Review update"
@@ -239,7 +239,7 @@ final class RepositorySettingsViewModel: ObservableObject {
         guard let pendingMigration else { return }
         if reconnect {
             composition.requestLegacyDataMigration(for: pendingMigration.record)
-            statusMessage = "Previous \(pendingMigration.record.localId) data will reconnect the next time MangaCarta opens."
+            statusMessage = "Previous \(pendingMigration.record.localId) data will reconnect the next time Etoki opens."
         }
         self.pendingMigration = nil
     }

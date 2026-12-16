@@ -35,7 +35,7 @@ struct RepositoryTrustSheet: View {
                     Text("Previously trusted fingerprint: \(previousFingerprint)")
                         .font(.body.monospaced())
                 }
-                Text("This key authenticates future indexes from this repository. MangaCarta has not reviewed the repository or its Sources.")
+                Text("This key authenticates future indexes from this repository. Etoki has not reviewed the repository or its Sources.")
                     .foregroundStyle(Ink.secondary)
                 Button("Trust this key") { answer(true) }
                     .buttonStyle(SealFillButtonStyle())

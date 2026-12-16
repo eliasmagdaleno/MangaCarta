@@ -1,0 +1,45 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "E1",
+      "description": "home-screen name reverts",
+      "file": "MangaCarta/Info.plist",
+      "old": "<key>CFBundleDisplayName</key>\n\t<string>Etoki</string>",
+      "new": "<key>CFBundleDisplayName</key>\n\t<string>MangaCarta</string>",
+      "tests": [
+        "MangaCartaTests/MangaCartaTests/testBuiltAppDisplayNameIsEtoki"
+      ]
+    },
+    {
+      "id": "E2",
+      "description": "bundle identity changes",
+      "file": "MangaCarta.xcodeproj/project.pbxproj",
+      "old": "\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = \"Elias-Magdaleno.Manga-Reader\";\n\t\t\t\tPRODUCT_NAME = \"$(TARGET_NAME)\";\n\t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;\n\t\t\t\tSWIFT_VERSION = 5.0;\n\t\t\t\tTARGETED_DEVICE_FAMILY = \"1,2\";\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};",
+      "new": "\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = \"Elias-Magdaleno.Etoki\";\n\t\t\t\tPRODUCT_NAME = \"$(TARGET_NAME)\";\n\t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;\n\t\t\t\tSWIFT_VERSION = 5.0;\n\t\t\t\tTARGETED_DEVICE_FAMILY = \"1,2\";\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};",
+      "tests": [
+        "MangaCartaTests/MangaCartaTests/testRenamePreservesInstalledAppIdentity"
+      ]
+    },
+    {
+      "id": "E3",
+      "description": "permitted background task identity drifts",
+      "file": "MangaCarta/Info.plist",
+      "old": "<string>Elias-Magdaleno.Manga-Reader.libraryRefresh</string>",
+      "new": "<string>Elias-Magdaleno.Manga-Reader.libraryRefresh</string>\n\t\t<string>Elias-Magdaleno.Etoki.libraryRefresh</string>",
+      "tests": [
+        "MangaCartaTests/MangaCartaTests/testRenamePreservesInstalledAppIdentity"
+      ]
+    },
+    {
+      "id": "E5",
+      "description": "MAL redirect scheme changes",
+      "file": "MangaCarta/Info.plist",
+      "old": "<string>mangareader</string>",
+      "new": "<string>etoki</string>",
+      "tests": [
+        "MangaCartaTests/MangaCartaTests/testRenamePreservesInstalledAppIdentity"
+      ]
+    }
+  ]
+}

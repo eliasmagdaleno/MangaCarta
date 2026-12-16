@@ -2,7 +2,7 @@ import Foundation
 
 enum ServerSettingsCopy {
     static let cleartextWarning = "This server uses http://, so your password is sent unencrypted on your network."
-    static let localNetworkHint = "MangaCarta couldn't reach this address. If you declined local network access, turn it on in Settings → Privacy & Security → Local Network."
+    static let localNetworkHint = "Etoki couldn't reach this address. If you declined local network access, turn it on in Settings → Privacy & Security → Local Network."
     static let addTitle = "Add server"
     static let editTitle = "Edit server"
     static func found(_ title: String, count: Int) -> String {

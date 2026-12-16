@@ -115,7 +115,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.protectedEPUBFixtureBase64
         app.launch()
-        let refusal = app.staticTexts["Protected.epub: This EPUB is copy-protected, so MangaCarta can’t import it."]
+        let refusal = app.staticTexts["Protected.epub: This EPUB is copy-protected, so Etoki can’t import it."]
         XCTAssertTrue(refusal.waitForExistence(timeout: 15))
         XCTAssertTrue(waitUntilHittable(app.buttons["localImport.dismiss"]))
         attach(app, name: "epub-protected-large-type")

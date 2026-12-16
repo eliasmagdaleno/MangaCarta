@@ -273,7 +273,7 @@ private struct HomeScreen: View {
         InkEmptyState(
             symbol: "books.vertical",
             title: "No sources installed",
-            message: "Import CBZ, ZIP, CBR, RAR, EPUB or PDF files from Files. MangaCarta does not provide or host content.",
+            message: "Import CBZ, ZIP, CBR, RAR, EPUB or PDF files from Files. Etoki does not provide or host content.",
             actionTitle: "Import from Files",
             action: { showingImporter = true },
             secondaryActionTitle: "Add a repository",

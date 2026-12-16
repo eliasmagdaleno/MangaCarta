@@ -83,7 +83,7 @@ private struct SearchScreen: View {
                 InkEmptyState(
                     symbol: "books.vertical",
                     title: "No sources installed",
-                    message: "Add a repository you trust in Settings to install Sources. MangaCarta does not provide or host content.",
+                    message: "Add a repository you trust in Settings to install Sources. Etoki does not provide or host content.",
                     actionTitle: "Open Settings",
                     action: { selectAppTab(.settings) }
                 )

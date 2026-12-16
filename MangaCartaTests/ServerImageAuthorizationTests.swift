@@ -328,7 +328,7 @@ import UIKit
         let ats = try #require(plist["NSAppTransportSecurity"] as? [String: Bool])
         #expect(ats == ["NSAllowsLocalNetworking": true])
         #expect(plist["NSLocalNetworkUsageDescription"] as? String
-            == "MangaCarta connects to comic servers you add, such as Komga or Kavita, on your home network.")
+            == "Etoki connects to comic servers you add, such as Komga or Kavita, on your home network.")
         #expect(plist["NSBonjourServices"] == nil)
     }
 }

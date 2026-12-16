@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 @Suite struct LocalItemFormatTests {
     @MainActor @Test func epubMessages() {
         let message = LocalImportViewModel.message(for:)
-        #expect(message(LocalImportError.protectedEPUB) == "This EPUB is copy-protected, so MangaCarta can’t import it.")
-        #expect(message(LocalImportError.reflowableEPUB) == "This EPUB is a reflowable text book; MangaCarta supports image-based comic EPUBs.")
+        #expect(message(LocalImportError.protectedEPUB) == "This EPUB is copy-protected, so Etoki can’t import it.")
+        #expect(message(LocalImportError.reflowableEPUB) == "This EPUB is a reflowable text book; Etoki supports image-based comic EPUBs.")
         #expect(message(LocalImportError.externalEPUBPages) == "This EPUB’s pages aren’t inside the file.")
         #expect(message(LocalImportError.oversizedEPUB) == "This EPUB is too large to import.")
         #expect(message(LocalImportError.unreadableEPUB) == "Could not read this EPUB.")

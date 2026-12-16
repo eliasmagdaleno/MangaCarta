@@ -14,6 +14,20 @@ import UIKit
 // swiftlint:disable:next type_body_length
 final class MangaCartaTests: XCTestCase {
 
+    func testBuiltAppDisplayNameIsEtoki() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "Etoki")
+    }
+
+    @MainActor
+    func testRenamePreservesInstalledAppIdentity() {
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "Elias-Magdaleno.Manga-Reader")
+        XCTAssertEqual(UpdateScheduler.identifier, "Elias-Magdaleno.Manga-Reader.libraryRefresh")
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String],
+                       ["Elias-Magdaleno.Manga-Reader.libraryRefresh"])
+        let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
+        XCTAssertEqual(urlTypes?.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }, ["mangareader"])
+    }
+
     /// `SourceRegistry.activeSourceID` persists to the real `source.activeID`, and several tests
     /// here set it to a mock's id. Put it back, so a run on the seeded simulator cannot leave the
     /// app browsing a Source that does not exist.

@@ -29,13 +29,13 @@ Placeholders are in `[[double brackets]]`.
 
 ## 1. App Review notes
 
-> MangaCarta is a reader for comics and manga the user already has. It ships with no content. It
+> Etoki is a reader for comics and manga the user already has. It ships with no content. It
 > does not host content, and it does not link to, suggest or preinstall any content service.
 >
 > **How to test (no account needed):**
 > 1. Download the sample file from [[URL to sample CBZ, original/public-domain art supplied by the
 >    owner]] and save it to Files. It is also attached to this submission as [[filename]].
-> 2. Launch MangaCarta. The first screen explains that the app does not provide content and offers
+> 2. Launch Etoki. The first screen explains that the app does not provide content and offers
 >    **Import from Files**.
 > 3. Choose the sample file. It appears in Library; tap it to read. Try paged and vertical modes,
 >    right-to-left, pinch zoom, and read/unread marks. ZIP, CBR, RAR, image-based EPUB and PDF files work the same way.
@@ -91,7 +91,7 @@ the target tier.
 
 Reasoning: first-party manga apps rate lower — Shonen Jump, VIZ Manga and MANGA Plus are all
 **13+** (checked 2026-09-24), each listing sexual content or nudity as infrequent. But each of
-those apps curates every title it carries and so knows its own worst case. MangaCarta cannot: a
+those apps curates every title it carries and so knows its own worst case. Etoki cannot: a
 plug-in the reader installs can bring in seinen with graphic violence or nudity without declaring
 itself adult, and guideline 4.7 makes the app responsible for what plug-ins offer. 16+ matches
 that reach, and matches Paperback. Plug-ins declared `mixed`/`adultOnly` are still behind the
@@ -102,7 +102,7 @@ declared-age gate (4.7.5), which covers content above 16+.
 Constraints from ADR-0003 A6: no site names, no "free manga", no copyrighted titles or art.
 Guideline 2.3.7 also bars trademarked terms and other apps' names from metadata and subtitles.
 
-**Name:** MangaCarta (10 / 30)
+**Name:** Etoki: Manga & Comic Reader (26 / 30)
 
 **Subtitle** (owner decision 5, 2026-09-24): `CBZ, ZIP & PDF comic reader` (27 / 30). PDF import
 shipped in #235. It states what the app does, which is the 4.2
@@ -117,9 +117,9 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 
 **Description:**
 
-> MangaCarta is a reader for the comics and manga you already own.
+> Etoki is a reader for the comics and manga you already own.
 >
-> Import CBZ, ZIP, CBR, RAR, image-based EPUB and PDF files from the Files app. MangaCarta arranges them into a library with
+> Import CBZ, ZIP, CBR, RAR, image-based EPUB and PDF files from the Files app. Etoki arranges them into a library with
 > covers, chapters and your reading progress.
 >
 > Read from your own OPDS servers such as Komga and Kavita.
@@ -135,7 +135,7 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 > • Unread counts across your library
 >
 > EXTEND IT YOURSELF
-> • Advanced users can add plug-in repositories by URL. MangaCarta does not provide, host or
+> • Advanced users can add plug-in repositories by URL. Etoki does not provide, host or
 >   recommend any repository or content.
 >
 > PRIVATE BY DESIGN
@@ -143,7 +143,7 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 > • A plug-in you install may have the app send page-loading statistics to that plug-in's
 >   operator. They include no account or device identifier.
 >
-> MangaCarta does not provide or host content. You are responsible for having the rights to what
+> Etoki does not provide or host content. You are responsible for having the rights to what
 > you read.
 
 Before submitting, check every bullet against the release build — **this is a checklist, not

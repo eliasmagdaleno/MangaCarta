@@ -201,8 +201,8 @@ final class LocalImportViewModel: ObservableObject {
         if case LocalImportError.passwordProtectedArchive = error { return "Password-protected RAR archives aren’t supported." }
         if case LocalImportError.multiVolumeArchive = error { return "Multi-volume RAR archives aren’t supported." }
         if case LocalImportError.unreadableRAR = error { return "Could not read this RAR archive" }
-        if case LocalImportError.protectedEPUB = error { return "This EPUB is copy-protected, so MangaCarta can’t import it." }
-        if case LocalImportError.reflowableEPUB = error { return "This EPUB is a reflowable text book; MangaCarta supports image-based comic EPUBs." }
+        if case LocalImportError.protectedEPUB = error { return "This EPUB is copy-protected, so Etoki can’t import it." }
+        if case LocalImportError.reflowableEPUB = error { return "This EPUB is a reflowable text book; Etoki supports image-based comic EPUBs." }
         if case LocalImportError.externalEPUBPages = error { return "This EPUB’s pages aren’t inside the file." }
         if case LocalImportError.oversizedEPUB = error { return "This EPUB is too large to import." }
         if case LocalImportError.unreadableEPUB = error { return "Could not read this EPUB." }
