@@ -117,6 +117,7 @@ private struct ServerEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @FocusState private var usernameFocused: Bool
+    @State private var probeTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -183,8 +184,7 @@ private struct ServerEditor: View {
             .tint(Ink.seal)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { model.cancel(); dismiss() }
-                        .disabled(model.isBusy)
+                    Button("Cancel") { cancelProbe(); dismiss() }
                 }
             }
             .onChange(of: model.errorMessage) { _, message in
@@ -194,13 +194,19 @@ private struct ServerEditor: View {
                 if let message { AccessibilityNotification.Announcement(message).post() }
             }
         }
-        .interactiveDismissDisabled(model.isBusy)
+        .onDisappear { cancelProbe() }
     }
 
     private func save(anyway: Bool) {
-        Task {
+        probeTask = Task {
             let saved = anyway ? await model.saveAnyway() : await model.testAndSave()
-            if saved { dismiss() }
+            if saved, !Task.isCancelled { dismiss() }
         }
+    }
+
+    private func cancelProbe() {
+        model.cancel()
+        probeTask?.cancel()
+        probeTask = nil
     }
 }

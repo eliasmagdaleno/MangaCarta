@@ -187,6 +187,11 @@ enum ServerSettingsCopy {
     }
 
     private func persist(_ record: ServerRecord, credential: ServerCredential) async -> Bool {
+        // Once saving starts, sheet dismissal must not interrupt the store/Keychain/registry commit.
+        await Task { await commit(record, credential: credential) }.value
+    }
+
+    private func commit(_ record: ServerRecord, credential: ServerCredential) async -> Bool {
         do {
             let previous = try await credentials.load(serverID: record.id)
             // Read before changing Keychain so corrupt configuration cannot consume secrets.

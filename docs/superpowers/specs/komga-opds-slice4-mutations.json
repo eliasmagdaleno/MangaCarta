@@ -150,6 +150,16 @@
       "tests": [
         "MangaCartaTests/ServerSettingsViewModelTests"
       ]
+    },
+    {
+      "id": "S4-16",
+      "description": "cancelled successful probe still saves credentials and registers server",
+      "file": "MangaCarta/Models/ServerSettingsViewModel.swift",
+      "old": "guard session == token, draft == snapshot, !Task.isCancelled else { return false }",
+      "new": "guard true else { return false }",
+      "tests": [
+        "MangaCartaTests/ServerSettingsViewModelTests"
+      ]
     }
   ]
 }

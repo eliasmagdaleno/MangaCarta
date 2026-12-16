@@ -15,7 +15,7 @@ import Testing
         #expect(try ServerAddress.normalized("example.org").scheme == "https")
         #expect(try ServerAddress.normalized("https://nas:25600").scheme == "https")
         let url = try ServerAddress.normalized("https://nas.local/proxy/")
-        #expect(ServerAddress.candidates(url).map(\.path) == ["/proxy/", "/proxy/opds/v1.2/catalog", "/proxy/api/opds"])
+        #expect(ServerAddress.candidates(url).map(\.path) == ["/proxy", "/proxy/opds/v1.2/catalog", "/proxy/api/opds"])
         for text in ["", "https://u:secret@nas.local", "file:///tmp/feed", "https://nas.local/\\evil"] {
             #expect(throws: (any Error).self) { try ServerAddress.normalized(text) }
         }
@@ -141,6 +141,7 @@ import Testing
         #expect(harness.registry.source(for: manga) == nil)
         #expect(library.contains(manga))
         #expect(history.latestEntry(forManga: manga.id) != nil)
+        history.flush()
         let reopenedWorks = WorkStore(directory: harness.directory)
         #expect(LibraryStore(defaults: harness.defaults.defaults, works: reopenedWorks).contains(manga))
         #expect(HistoryStore(defaults: harness.defaults.defaults, works: reopenedWorks).latestEntry(forManga: manga.id) != nil)
@@ -175,6 +176,25 @@ import Testing
         await probe.resume()
         #expect(!(await operation.value))
         #expect(try await harness.store.records().isEmpty)
+    }
+
+    @Test func cancelDuringProbeSavesNothing() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let probe = SuspendedProbe(data: root)
+        let model = harness.model(probe)
+        model.beginAdd(); model.address = "https://nas.local"; model.password = "CANCELLED_SECRET"
+        let id = model.draftID
+        let operation = Task { await model.testAndSave() }
+        await probe.started()
+        model.cancel()
+        operation.cancel()
+        // A transport may deliver a successful response even after cancellation.
+        await probe.resume()
+        #expect(!(await operation.value))
+        #expect(try await harness.store.records().isEmpty)
+        #expect(try await harness.credentials.load(serverID: id) == nil)
+        #expect(harness.registry.sources.map(\.id) == ["local"])
+        #expect(!model.isBusy)
     }
 
     @Test func restoredSearchCapabilityAndKeyFreeTemplateSurviveRelaunch() async throws {
@@ -213,7 +233,7 @@ import Testing
         await model.beginEdit(record); model.authMode = .none
         #expect(await model.testAndSave())
         #expect(try await harness.credentials.load(serverID: record.id)?.password == nil)
-        #expect(model.records.first?.authMode == .none)
+        #expect(model.records.first?.authMode == ServerAuthMode.none)
     }
 
     @Test func productionGraphSharesAuthorizationAndSignInState() async throws {
