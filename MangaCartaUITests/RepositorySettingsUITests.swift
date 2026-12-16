@@ -138,7 +138,7 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Image-load reports"].waitForExistence(timeout: 5))
         let copy = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                                                         "page-loading statistics")).firstMatch
-        XCTAssertTrue(copy.label.hasPrefix("Reporting Source may have MangaCarta send"))
+        XCTAssertTrue(copy.label.hasPrefix("Reporting Source may have Etoki send"))
         XCTAssertTrue(copy.label.contains("No cookies or identifiers are sent."))
         XCTAssertFalse(copy.label.contains("18 or over"), "a general-content Source asks no age")
         let shot = XCTAttachment(screenshot: app.screenshot())

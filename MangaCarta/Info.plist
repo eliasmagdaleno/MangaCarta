@@ -2,10 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDisplayName</key>
+	<string>Etoki</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MangaCarta connects to comic servers you add, such as Komga or Kavita, on your home network.</string>
+	<string>Etoki connects to comic servers you add, such as Komga or Kavita, on your home network.</string>
 	<key>AnalyticsHost</key>
 	<string>$(ANALYTICS_HOST)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -18,7 +20,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.mangacarta.cbz</string>
 			<key>UTTypeDescription</key>
-			<string>MangaCarta Comic Book ZIP</string>
+			<string>Etoki Comic Book ZIP</string>
 			<key>UTTypeConformsTo</key>
 			<array><string>public.zip-archive</string></array>
 			<key>UTTypeTagSpecification</key>
@@ -28,7 +30,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.mangacarta.cbr</string>
 			<key>UTTypeDescription</key>
-			<string>MangaCarta Comic Book RAR</string>
+			<string>Etoki Comic Book RAR</string>
 			<key>UTTypeConformsTo</key>
 			<array><string>public.data</string></array>
 			<key>UTTypeTagSpecification</key>
@@ -37,10 +39,10 @@
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
-		<dict><key>CFBundleTypeName</key><string>MangaCarta Comic Book</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>com.mangacarta.cbz</string></array></dict>
+		<dict><key>CFBundleTypeName</key><string>Etoki Comic Book</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>com.mangacarta.cbz</string></array></dict>
 		<dict><key>CFBundleTypeName</key><string>ZIP Archive</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.zip-archive</string></array></dict>
 		<dict><key>CFBundleTypeName</key><string>PDF</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array></dict>
-		<dict><key>CFBundleTypeName</key><string>MangaCarta Comic Book RAR</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.mangacarta.cbr</string></array></dict>
+		<dict><key>CFBundleTypeName</key><string>Etoki Comic Book RAR</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.mangacarta.cbr</string></array></dict>
 		<dict><key>CFBundleTypeName</key><string>EPUB</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>org.idpf.epub-container</string></array></dict>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

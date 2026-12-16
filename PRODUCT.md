@@ -12,7 +12,7 @@ The primary user is an individual iPhone or iPad manga reader who wants to disco
 
 ## Product Purpose
 
-MangaCarta provides a native reading loop for discovering manga, saving favorites, tracking reading progress, resuming where the reader stopped, and learning when saved titles receive new chapters. Success means readers can move from discovery to reading and return for new releases without manually reconciling titles and progress across sources.
+Etoki provides a native reading loop for discovering manga, saving favorites, tracking reading progress, resuming where the reader stopped, and learning when saved titles receive new chapters. Success means readers can move from discovery to reading and return for new releases without manually reconciling titles and progress across sources.
 
 ## Positioning
 
@@ -35,14 +35,14 @@ The product unifies multiple chapter sources around source-independent Works whi
 - Open question: App Store positioning now that the release ships no content Sources and local file import is its first-run purpose (ADR-0003 Amendment 6; local import spec forthcoming).
 - Source-independent Work identity connects Listings, metadata, history signals, and recommendations without treating a provider identifier as the app's identity.
 - Recommendations are derived from reading activity and metadata, with conservative entity resolution that prefers an omission over linking the wrong manga.
-- Library state, reading history, and recommendation inputs are stored on-device. Analytics — collected only after the reader agrees, sending only catalogue numbers and feature use to MangaCarta's own self-hosted endpoint — is designed and decided in `docs/superpowers/specs/2026-11-09-analytics-design.md`.
+- Library state, reading history, and recommendation inputs are stored on-device. Analytics — collected only after the reader agrees, sending only catalogue numbers and feature use to Etoki's own self-hosted endpoint — is designed and decided in `docs/superpowers/specs/2026-11-09-analytics-design.md`.
 - Adult sources and content remain opt-in.
 - Release accessibility baseline: primary tasks must work with VoiceOver, text must support Dynamic Type and readable contrast, interactive targets must be at least 44 points, and meaningful motion must honor Reduce Motion. Deeper capabilities such as custom rotors, a dedicated Assistive Access layout, and comprehensive keyboard optimization may follow after the initial public release.
 - No third-party runtime dependencies are currently used.
 
 ## Brand Commitments
 
-- Product name: MangaCarta.
+- Product name: Etoki.
 - Existing voice is concise, calm, and reader-focused.
 - The established identity is called “Ink & Seal.” Its visual details belong in design-system documentation rather than this product record.
 - MangaDex attribution is required, and the product must not claim affiliation with or endorsement by MangaDex.

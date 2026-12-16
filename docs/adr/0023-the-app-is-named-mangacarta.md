@@ -87,3 +87,10 @@ clearance or a registration, and should not be described as either.
 
 What would reopen it: an objection from the registrant, an App Store name dispute, or a decision to
 register MangaCarta as a mark (which would put the examiner's view of 3418240 on record).
+
+## Amendment 2 — the product name is Etoki (2026-12-15)
+
+[ADR-0030](0030-the-app-is-named-etoki.md) supersedes the product naming decision.
+The compatibility identifiers frozen above remain frozen; the GitHub repository
+keeps its name. The rename plan linked there separates reader-facing text from
+any later code-name changes.

@@ -1,4 +1,4 @@
-# MangaCarta
+# Etoki
 
 A native iOS manga reader built with SwiftUI. It ships with no content of its own: you install Sources from repositories you choose, or import your own files. Built with SwiftUI and Foundation, with Unrar.swift for RAR decoding.
 

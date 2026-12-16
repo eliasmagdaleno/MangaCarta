@@ -1,5 +1,5 @@
 ---
-name: MangaCarta — Ink & Seal
+name: Etoki — Ink & Seal
 description: A native manga-reading system shaped by warm paper, dark ink, and restrained vermilion seals.
 colors:
   paper: "#FBFAF8"
@@ -63,7 +63,7 @@ components:
     padding: "7pt 11pt"
 ---
 
-# Design System: MangaCarta — Ink & Seal
+# Design System: Etoki — Ink & Seal
 
 ## Overview
 

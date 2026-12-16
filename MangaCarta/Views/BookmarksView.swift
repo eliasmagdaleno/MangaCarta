@@ -59,7 +59,7 @@ struct BookmarksView: View {
                         InkEmptyState(
                             symbol: "books.vertical",
                             title: "Your library is empty",
-                            message: "Import CBZ, ZIP, CBR, RAR, EPUB or PDF files from Files. MangaCarta does not provide or host content.",
+                            message: "Import CBZ, ZIP, CBR, RAR, EPUB or PDF files from Files. Etoki does not provide or host content.",
                             actionTitle: "Import from Files",
                             action: { showingImporter = true },
                             secondaryActionTitle: "Add a repository",
@@ -221,7 +221,7 @@ struct BookmarksView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The imported pages are removed from MangaCarta and can't be recovered. Reading history is kept.")
+                Text("The imported pages are removed from Etoki and can't be recovered. Reading history is kept.")
             }
             .alert("Couldn't delete from device", isPresented: Binding(
                 get: { deletionError != nil },

@@ -235,7 +235,7 @@ final class RepositorySettingsViewModelTests: XCTestCase {
                                                           sendsImageLoadReports: true)
         let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: acknowledgement,
                                                                     asksForAge: false)
-        XCTAssertTrue(copy.contains("Image Source may have MangaCarta send page-loading statistics"))
+        XCTAssertTrue(copy.contains("Image Source may have Etoki send page-loading statistics"))
         XCTAssertTrue(copy.contains("No cookies or identifiers are sent."))
         XCTAssertFalse(copy.contains("general content"))
         XCTAssertFalse(copy.contains("18 or over"))
@@ -256,7 +256,7 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         let copy = RepositorySettingsViewModel.ageConfirmationCopy(for: acknowledgement)
         XCTAssertEqual(copy, RepositorySettingsViewModel.openAssetOriginsCopy)
         XCTAssertTrue(copy.contains("Those sites see your IP address and which pages you open."))
-        XCTAssertTrue(copy.contains("MangaCarta checks each address but cannot vet the sites."))
+        XCTAssertTrue(copy.contains("Etoki checks each address but cannot vet the sites."))
     }
 }
 

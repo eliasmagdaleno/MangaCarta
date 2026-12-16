@@ -173,7 +173,7 @@ final class UpdatesUITests: XCTestCase {
         // action, XCUITest reports it `runningForeground` while the home screen is showing.
         sleep(4)
         attachScreen(springboard, name: "09a-after-mark-read")
-        XCTAssertTrue(springboard.icons["MangaCarta"].isHittable,
+        XCTAssertTrue(springboard.icons["Etoki"].isHittable,
                       "the home screen is still in front: Mark Read is a background action")
 
         app.activate()

@@ -10,10 +10,10 @@ struct AnalyticsNotice: View {
                 .foregroundStyle(Ink.primary)
                 .accessibilityAddTraits(.isHeader)
             Text(consent.asksForConsent
-                 ? "MangaCarta can share which titles you save and finish — by their MyAnimeList and AniList numbers, "
+                 ? "Etoki can share which titles you save and finish — by their MyAnimeList and AniList numbers, "
                    + "never their names — plus which features you use. Adult titles and your own files are never included. "
                    + "It isn't linked to your name or your accounts. You can change this any time in Settings."
-                 : "If you tap OK, MangaCarta shares which titles you save and finish — by their MyAnimeList and AniList numbers, "
+                 : "If you tap OK, Etoki shares which titles you save and finish — by their MyAnimeList and AniList numbers, "
                    + "never their names — plus which features you use. Adult titles and your own files are never included. "
                    + "It isn't linked to your name or your accounts. You can turn this off any time in Settings.")
                 .font(.subheadline)
