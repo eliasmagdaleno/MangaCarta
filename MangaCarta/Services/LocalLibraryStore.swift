@@ -2,6 +2,8 @@ import CryptoKit
 import Foundation
 import UIKit
 import PDFKit
+import ImageIO
+import UniformTypeIdentifiers
 
 /// A saved local cover URL is absolute, and the app's container moves on reinstall and on a
 /// restore from backup (#295). `relocated` re-roots anything under a `LocalLibrary` directory
@@ -21,6 +23,47 @@ enum LocalLibraryPaths {
 enum LocalImportResult: Equatable {
     case imported(LocalItemRecord)
     case duplicate(itemId: String)
+}
+
+/// Import-only information never belongs in the persisted item record.
+struct LocalImportOutcome {
+    let result: LocalImportResult
+    var skippedPageCount = 0
+}
+
+struct LocalImportRules {
+    let isStrict: Bool
+    static func rules(for format: LocalItemFormat) -> LocalImportRules {
+        LocalImportRules(isStrict: format == .rar || format == .epub)
+    }
+}
+
+struct LocalEmbeddedMetadata {
+    let comicInfo: ComicInfo
+    let cover: LocalArchiveEntry?
+
+    init(package: EPUBPackage) {
+        let metadata = package.metadata
+        let manga: String?
+        switch metadata.readingMode {
+        case .rightToLeft: manga = "YesAndRightToLeft"
+        case .leftToRight: manga = "No"
+        default: manga = nil
+        }
+        comicInfo = ComicInfo(series: metadata.series, title: metadata.title, number: nil,
+                              volume: metadata.seriesPosition, summary: metadata.summary,
+                              writer: metadata.creators.isEmpty ? nil : metadata.creators.joined(separator: ", "),
+                              genres: [], frontCoverPageIndex: nil, manga: manga)
+        cover = package.cover
+    }
+
+    func merging(_ root: ComicInfo?) -> ComicInfo {
+        ComicInfo(series: root?.series ?? comicInfo.series, title: root?.title ?? comicInfo.title,
+                  number: root?.number, volume: root?.volume ?? comicInfo.volume,
+                  summary: root?.summary ?? comicInfo.summary, writer: root?.writer ?? comicInfo.writer,
+                  genres: root?.genres ?? [], frontCoverPageIndex: root?.frontCoverPageIndex,
+                  manga: root?.readingMode != nil ? root?.manga : comicInfo.manga)
+    }
 }
 
 struct LocalImportProgress: Sendable, Equatable {
@@ -44,6 +87,11 @@ enum LocalImportError: Error, Equatable {
     case passwordProtectedArchive
     case multiVolumeArchive
     case unreadableRAR(RARArchiveError)
+    case protectedEPUB
+    case reflowableEPUB
+    case externalEPUBPages
+    case oversizedEPUB
+    case unreadableEPUB
 }
 
 /// Bytes kept free beyond the remaining declared RAR output, checked before every extraction.
@@ -177,6 +225,11 @@ actor LocalLibraryStore {
     }
 
     func importArchive(at source: URL, progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
+        try await importArchiveOutcome(at: source, progress: progress).result
+    }
+
+    func importArchiveOutcome(at source: URL,
+                              progress: (@Sendable (LocalImportProgress) -> Void)? = nil) async throws -> LocalImportOutcome {
         do { try await importGate.acquire() }
         catch is CancellationError { throw LocalImportError.cancelled }
         do {
@@ -190,12 +243,15 @@ actor LocalLibraryStore {
     }
 
     private func importExclusively(at source: URL,
-                                   progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
+                                   progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportOutcome {
         let staging = root.appendingPathComponent(".staging").appendingPathComponent(UUID().uuidString)
         let archive = staging.appendingPathComponent("archive")
         let item = staging.appendingPathComponent("item")
         do {
             try Task.checkCancellation()
+            guard try source.resourceValues(forKeys: [.isDirectoryKey]).isDirectory != true else {
+                throw LocalImportError.unreadableEPUB
+            }
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
             try coordinatedCopy(from: source, to: archive)
             try Task.checkCancellation()
@@ -207,7 +263,7 @@ actor LocalLibraryStore {
             let destination = root.appendingPathComponent(itemId)
             if fm.fileExists(atPath: destination.appendingPathComponent("item.json").path) {
                 try? fm.removeItem(at: staging)
-                return .duplicate(itemId: itemId)
+                return LocalImportOutcome(result: .duplicate(itemId: itemId))
             }
             let filenameTitle = Self.filenameTitle(for: source)
             let isPDF = bytes.starts(with: Data("%PDF-".utf8))
@@ -216,7 +272,7 @@ actor LocalLibraryStore {
                 let request = PDFImportRequest(source: source, archive: archive, item: item, destination: destination,
                                                staging: staging, itemId: itemId, hash: hash, byteSize: bytes.count,
                                                title: filenameTitle)
-                return try await importPDF(request, progress: progress)
+                return LocalImportOutcome(result: try await importPDF(request, progress: progress))
             }
             if LocalArchiveFormatSniffer.isRAR(bytes: bytes, source: source) {
                 let gate = rarGate
@@ -228,17 +284,31 @@ actor LocalLibraryStore {
                                                   hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
                                                   progress: progress)
                     await gate.release()
-                    return result
+                    return LocalImportOutcome(result: result)
                 } catch {
                     await gate.release()
                     if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
                     throw error
                 }
             }
-            return try await importImages(reader: try openArchive(at: archive), format: .zip, source: source,
+            let zip = try mapReader { try ZipArchiveReader(url: archive) }
+            if EPUBArchiveReader.recognizes(zip, source: source) {
+                let reader = try mapReader { try EPUBArchiveReader(zip: zip) }
+                do {
+                    let result = try await importImages(reader: reader, format: .epub, source: source,
+                        archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
+                        hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
+                        embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
+                    return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
+                } catch {
+                    if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
+                    throw error
+                }
+            }
+            return LocalImportOutcome(result: try await importImages(reader: ZIPLocalArchiveReader(reader: zip), format: .zip, source: source,
                                     archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
                                     hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
-                                    progress: progress)
+                                    progress: progress))
         } catch {
             try? fm.removeItem(at: staging)
             if error is CancellationError { throw LocalImportError.cancelled }
@@ -250,14 +320,19 @@ actor LocalLibraryStore {
     private func importImages(reader: any LocalArchiveReading, format: LocalItemFormat, source: URL, archive: URL,
                               item: URL, destination: URL, staging: URL, itemId: String, hash: String, byteSize: Int,
                               filenameTitle: String,
+                              embedded: LocalEmbeddedMetadata? = nil,
                               progress: (@Sendable (LocalImportProgress) -> Void)?) async throws -> LocalImportResult {
-            let isRAR = format == .rar
-            var remaining = isRAR ? try mapRAR { try reader.entries().reduce(UInt64(0)) { $0 + $1.uncompressedSize } } : 0
-            if isRAR { try ensureCapacity(for: remaining) }
-            let archiveChapters = try mapRAR { try reader.chapters() }
+            let rules = LocalImportRules.rules(for: format)
+            if format == .rar {
+                let listedBytes = try mapReader { try reader.entries().reduce(UInt64(0)) { $0 + $1.uncompressedSize } }
+                try ensureCapacity(for: listedBytes)
+            }
+            let archiveChapters = try mapReader { try reader.chapters() }
+            var remaining = rules.isStrict ? archiveChapters.flatMap(\.pages).reduce(UInt64(0)) { $0 + $1.uncompressedSize } : 0
+            if rules.isStrict { try ensureCapacity(for: remaining) }
             guard !archiveChapters.isEmpty else { throw LocalImportError.noImages }
-            if isRAR { try ensureCapacity(for: remaining) }
-            let comicInfo = try readComicInfo(from: reader, strict: isRAR)
+            let rootInfo = try readComicInfo(from: reader, strict: rules.isStrict)
+            let comicInfo = embedded.map { $0.merging(rootInfo) } ?? rootInfo
             let title = comicInfo?.series ?? comicInfo?.title ?? filenameTitle
             let groups = chapterGroups(from: archiveChapters, title: title)
             try fm.createDirectory(at: item, withIntermediateDirectories: true)
@@ -269,20 +344,25 @@ actor LocalLibraryStore {
                 var files: [String] = []
                 for (pageIndex, entry) in group.1.enumerated() {
                     try Task.checkCancellation()
-                    let ext = URL(fileURLWithPath: entry.path).pathExtension.lowercased()
-                    let file = String(format: "%04d.%@", pageIndex + 1, ext)
-                    if isRAR { try ensureCapacity(for: remaining) }
-                    try autoreleasepool {
-                        let page = try mapRAR { try reader.data(for: entry) }
+                    if rules.isStrict { try ensureCapacity(for: remaining) }
+                    let file = try autoreleasepool {
+                        let page = try mapReader { try reader.data(for: entry) }
                         try Task.checkCancellation()
-                        if isRAR, UIImage(data: page) == nil { throw LocalImportError.unreadableRAR(.corrupt) }
+                        if rules.isStrict {
+                            guard ImageCache.withinPixelLimit(page), UIImage(data: page) != nil else {
+                                throw format == .epub ? LocalImportError.unreadableEPUB : LocalImportError.unreadableRAR(.corrupt)
+                            }
+                        }
+                        let ext = format == .epub ? Self.imageExtension(page) : URL(fileURLWithPath: entry.path).pathExtension.lowercased()
+                        let file = String(format: "%04d.%@", pageIndex + 1, ext)
                         try page.write(to: pageDir.appendingPathComponent(file), options: .atomic)
+                        return file
                     }
                     remaining -= min(remaining, entry.uncompressedSize)
                     files.append(file)
                     progress?(LocalImportProgress(fileName: source.lastPathComponent,
                                                   completed: pageIndex + 1,
-                                                  total: group.1.count, format: isRAR ? .rar : nil))
+                                                  total: group.1.count, format: format == .zip ? nil : format))
                     await pageYield()
                     try Task.checkCancellation()
                 }
@@ -301,7 +381,10 @@ actor LocalLibraryStore {
                     pageURLs.append(pageURL)
                 }
             }
-            if let cover = Self.coverPage(pageURLs: pageURLs, frontCoverPageIndex: comicInfo?.frontCoverPageIndex,
+            if format == .epub {
+                try writeEPUBCover(reader: reader, pages: pageURLs, info: comicInfo, embedded: embedded,
+                                   destination: item.appendingPathComponent("cover.jpg"))
+            } else if let cover = Self.coverPage(pageURLs: pageURLs, frontCoverPageIndex: comicInfo?.frontCoverPageIndex,
                                           isDecodable: { UIImage(contentsOfFile: $0.path) != nil }) {
                 try writeCover(from: cover, to: item.appendingPathComponent("cover.jpg"))
             }
@@ -329,29 +412,23 @@ actor LocalLibraryStore {
     /// Nested or malformed ComicInfo is ignored. For RAR (`strict`) a decode failure is not:
     /// cancellation, budget, corruption and storage errors still propagate.
     private func readComicInfo(from reader: any LocalArchiveReading, strict: Bool) throws -> ComicInfo? {
-        guard let entry = try mapRAR({ try reader.entries() }).first(where: {
+        guard let entry = try mapReader({ try reader.entries() }).first(where: {
             !$0.isDirectory && !$0.path.contains("/") && $0.path.caseInsensitiveCompare("ComicInfo.xml") == .orderedSame
         }) else { return nil }
         if strict {
             try ensureCapacity(for: entry.uncompressedSize)
-            let data = try mapRAR { try reader.data(for: entry) }
+            let data = try mapReader { try reader.data(for: entry) }
             return ComicInfo.parse(data)
         }
         return try? ComicInfo.parse(reader.data(for: entry))
     }
 
-    private func openArchive(at url: URL) throws -> any LocalArchiveReading {
-        do { return try ZIPLocalArchiveReader(url: url) } catch let error as ZipArchiveError {
-            throw LocalImportError.unreadableArchive(error)
-        }
-    }
-
     private func openRAR(at url: URL) throws -> any LocalArchiveReading {
-        try mapRAR { try rarReader(url) }
+        try mapReader { try rarReader(url) }
     }
 
     /// Maps reader errors to the importer's errors; cancellation stays distinct.
-    private func mapRAR<T>(_ body: () throws -> T) throws -> T {
+    private func mapReader<T>(_ body: () throws -> T) throws -> T {
         do { return try body() } catch let error as RARArchiveError {
             switch error {
             case .cancelled: throw CancellationError()
@@ -359,7 +436,40 @@ actor LocalLibraryStore {
             case .multiVolume: throw LocalImportError.multiVolumeArchive
             default: throw LocalImportError.unreadableRAR(error)
             }
+        } catch let error as ZipArchiveError {
+            throw LocalImportError.unreadableArchive(error)
+        } catch let error as EPUBError {
+            switch error {
+            case .protected: throw LocalImportError.protectedEPUB
+            case .notFixedLayout: throw LocalImportError.reflowableEPUB
+            case .externalPages: throw LocalImportError.externalEPUBPages
+            case .tooLarge: throw LocalImportError.oversizedEPUB
+            case .malformed: throw LocalImportError.unreadableEPUB
+            }
         }
+    }
+
+    private static func imageExtension(_ data: Data) -> String {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let type = CGImageSourceGetType(source) else { return "img" }
+        return UTType(type as String)?.preferredFilenameExtension ?? "img"
+    }
+
+    private func writeEPUBCover(reader: any LocalArchiveReading, pages: [URL], info: ComicInfo?,
+                                embedded: LocalEmbeddedMetadata?, destination: URL) throws {
+        var candidates: [Data] = []
+        if let index = info?.frontCoverPageIndex, pages.indices.contains(index),
+           let data = try? Data(contentsOf: pages[index]) { candidates.append(data) }
+        if let entry = embedded?.cover, let data = try? reader.data(for: entry) { candidates.append(data) }
+        // Pages already passed the strict decode check; only one decoded picture is retained.
+        for data in candidates where ImageCache.withinPixelLimit(data) && UIImage(data: data) != nil {
+            let temporary = destination.deletingLastPathComponent().appendingPathComponent("cover-input")
+            try data.write(to: temporary)
+            defer { try? fm.removeItem(at: temporary) }
+            try writeCover(from: temporary, to: destination)
+            return
+        }
+        if let page = pages.first { try writeCover(from: page, to: destination) }
     }
 
     /// Free space must cover the remaining declared output plus the staging reserve.

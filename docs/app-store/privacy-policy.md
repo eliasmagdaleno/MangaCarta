@@ -22,7 +22,7 @@ MangaCarta is made by **Elias Magdaleno**, who is the controller of the data des
 
 ## What stays on your device
 
-Your library, reading history, collections, settings, and any files you import (CBZ, ZIP, PDF) are stored
+Your library, reading history, collections, settings, and any files you import (CBZ, ZIP, CBR, RAR, EPUB, PDF) are stored
 only on your iPhone. MangaCarta has no account system of its own and does not copy these to any server.
 Deleting the app deletes them.
 

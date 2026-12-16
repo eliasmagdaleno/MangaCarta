@@ -84,6 +84,36 @@ final class LocalImportUITests: XCTestCase {
         add(attachment)
     }
 
+    func testEPUBImportsAndOpens() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "Comic.epub"]
+        app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
+        app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.epubFixtureBase64
+        app.launch()
+        app.tabBars.buttons["Library"].tap()
+        let card = app.buttons["libraryCoverCard"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.tap()
+        let start = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Start Reading'")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Page 1 of 3"].waitForExistence(timeout: 10))
+        attach(app, name: "epub-reader")
+    }
+
+    func testProtectedEPUBIsRefusedInPlainWords() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "Protected.epub",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
+        app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.protectedEPUBFixtureBase64
+        app.launch()
+        let refusal = app.staticTexts["Protected.epub: This EPUB is copy-protected, so MangaCarta can’t import it."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["localImport.dismiss"].isHittable)
+        attach(app, name: "epub-protected-large-type")
+    }
+
     func testImportErrorCanBeDismissed() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "locked.cbr",
@@ -202,5 +232,49 @@ final class LocalImportUITests: XCTestCase {
         "SwECHgMUAAAACACQDThdMzMKcT8AAABEAAAACwAYAAAAAAAAAAAApIFAAAAAcGFnZXMvMi5wbmdVVAUAA/DitGp1eA",
         "sAAQT1AQAABBQAAABQSwECHgMUAAAACACQDThdMzMKcT8AAABEAAAACwAYAAAAAAAAAAAApIHEAAAAcGFnZXMvMS5w",
         "bmdVVAUAA/DitGp1eAsAAQT1AQAABBQAAABQSwUGAAAAAAMAAwDuAAAASAEAAAAA"
+    ].joined()
+
+    // Hermetic stored EPUBs generated from a 1-pixel PNG, without book content.
+    static let epubFixtureBase64 = [
+        "UEsDBBQAAAAAAPCVj11vYassFAAAABQAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi9lcHViK3ppcFBLAwQUAAAAAADwlY9dYQGo",
+        "nrEAAACxAAAAFgAAAE1FVEEtSU5GL2NvbnRhaW5lci54bWw8Y29udGFpbmVyIHhtbG5zPSJ1cm46b2FzaXM6bmFtZXM6dGM6b3Bl",
+        "bmRvY3VtZW50OnhtbG5zOmNvbnRhaW5lciI+PHJvb3RmaWxlcz48cm9vdGZpbGUgZnVsbC1wYXRoPSJib29rLm9wZiIgbWVkaWEt",
+        "dHlwZT0iYXBwbGljYXRpb24vb2VicHMtcGFja2FnZSt4bWwiLz48L3Jvb3RmaWxlcz48L2NvbnRhaW5lcj5QSwMEFAAAAAAA8JWP",
+        "XWPsyfA/AQAAPwEAAAgAAABib29rLm9wZjxwYWNrYWdlIHhtbG5zPSJodHRwOi8vd3d3LmlkcGYub3JnLzIwMDcvb3BmIj48bWV0",
+        "YWRhdGEvPjxtYW5pZmVzdD48aXRlbSBpZD0icDAiIGhyZWY9IjAucG5nIiBtZWRpYS10eXBlPSJpbWFnZS9wbmciLz48aXRlbSBp",
+        "ZD0icDEiIGhyZWY9IjEucG5nIiBtZWRpYS10eXBlPSJpbWFnZS9wbmciLz48aXRlbSBpZD0icDIiIGhyZWY9IjIucG5nIiBtZWRp",
+        "YS10eXBlPSJpbWFnZS9wbmciLz48L21hbmlmZXN0PjxzcGluZT48aXRlbXJlZiBpZHJlZj0icDAiLz48aXRlbXJlZiBpZHJlZj0i",
+        "cDEiLz48aXRlbXJlZiBpZHJlZj0icDIiLz48L3NwaW5lPjwvcGFja2FnZT5QSwMEFAAAAAAA8JWPXXYqOaxFAAAARQAAAAUAAAAw",
+        "LnBuZ4lQTkcNChoKAAAADUlIRFIAAAABAAAAAQgCAAAAkHdT3gAAAAxJREFUeJxjaGhoAAADBAGBS9PSEAAAAABJRU5ErkJgglBL",
+        "AwQUAAAAAADwlY9ddio5rEUAAABFAAAABQAAADEucG5niVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4",
+        "nGNoaGgAAAMEAYFL09IQAAAAAElFTkSuQmCCUEsDBBQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAAMi5wbmeJUE5HDQoaCgAAAA1J",
+        "SERSAAAAAQAAAAEIAgAAAJB3U94AAAAMSURBVHicY2hoaAAAAwQBgUvT0hAAAAAASUVORK5CYIJQSwECFAMUAAAAAADwlY9db2Gr",
+        "LBQAAAAUAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAAAADwlY9dYQGonrEAAACxAAAAFgAAAAAAAAAAAAAA",
+        "gAE6AAAATUVUQS1JTkYvY29udGFpbmVyLnhtbFBLAQIUAxQAAAAAAPCVj11j7MnwPwEAAD8BAAAIAAAAAAAAAAAAAACAAR8BAABi",
+        "b29rLm9wZlBLAQIUAxQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAAAAAAAAAAAACAAYQCAAAwLnBuZ1BLAQIUAxQAAAAAAPCVj112",
+        "KjmsRQAAAEUAAAAFAAAAAAAAAAAAAACAAewCAAAxLnBuZ1BLAQIUAxQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAAAAAAAAAAAACA",
+        "AVQDAAAyLnBuZ1BLBQYAAAAABgAGAEkBAAC8AwAAAAA="
+    ].joined()
+    static let protectedEPUBFixtureBase64 = [
+        "UEsDBBQAAAAAAPCVj11vYassFAAAABQAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi9lcHViK3ppcFBLAwQUAAAAAADwlY9dYQGo",
+        "nrEAAACxAAAAFgAAAE1FVEEtSU5GL2NvbnRhaW5lci54bWw8Y29udGFpbmVyIHhtbG5zPSJ1cm46b2FzaXM6bmFtZXM6dGM6b3Bl",
+        "bmRvY3VtZW50OnhtbG5zOmNvbnRhaW5lciI+PHJvb3RmaWxlcz48cm9vdGZpbGUgZnVsbC1wYXRoPSJib29rLm9wZiIgbWVkaWEt",
+        "dHlwZT0iYXBwbGljYXRpb24vb2VicHMtcGFja2FnZSt4bWwiLz48L3Jvb3RmaWxlcz48L2NvbnRhaW5lcj5QSwMEFAAAAAAA8JWP",
+        "XWPsyfA/AQAAPwEAAAgAAABib29rLm9wZjxwYWNrYWdlIHhtbG5zPSJodHRwOi8vd3d3LmlkcGYub3JnLzIwMDcvb3BmIj48bWV0",
+        "YWRhdGEvPjxtYW5pZmVzdD48aXRlbSBpZD0icDAiIGhyZWY9IjAucG5nIiBtZWRpYS10eXBlPSJpbWFnZS9wbmciLz48aXRlbSBp",
+        "ZD0icDEiIGhyZWY9IjEucG5nIiBtZWRpYS10eXBlPSJpbWFnZS9wbmciLz48aXRlbSBpZD0icDIiIGhyZWY9IjIucG5nIiBtZWRp",
+        "YS10eXBlPSJpbWFnZS9wbmciLz48L21hbmlmZXN0PjxzcGluZT48aXRlbXJlZiBpZHJlZj0icDAiLz48aXRlbXJlZiBpZHJlZj0i",
+        "cDEiLz48aXRlbXJlZiBpZHJlZj0icDIiLz48L3NwaW5lPjwvcGFja2FnZT5QSwMEFAAAAAAA8JWPXXYqOaxFAAAARQAAAAUAAAAw",
+        "LnBuZ4lQTkcNChoKAAAADUlIRFIAAAABAAAAAQgCAAAAkHdT3gAAAAxJREFUeJxjaGhoAAADBAGBS9PSEAAAAABJRU5ErkJgglBL",
+        "AwQUAAAAAADwlY9ddio5rEUAAABFAAAABQAAADEucG5niVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4",
+        "nGNoaGgAAAMEAYFL09IQAAAAAElFTkSuQmCCUEsDBBQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAAMi5wbmeJUE5HDQoaCgAAAA1J",
+        "SERSAAAAAQAAAAEIAgAAAJB3U94AAAAMSURBVHicY2hoaAAAAwQBgUvT0hAAAAAASUVORK5CYIJQSwMEFAAAAAAA8JWPXbJofmwJ",
+        "AAAACQAAABUAAABNRVRBLUlORi9saWNlbnNlLmxjcGxwcm90ZWN0ZWRQSwECFAMUAAAAAADwlY9db2GrLBQAAAAUAAAACAAAAAAA",
+        "AAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAAAADwlY9dYQGonrEAAACxAAAAFgAAAAAAAAAAAAAAgAE6AAAATUVUQS1JTkYv",
+        "Y29udGFpbmVyLnhtbFBLAQIUAxQAAAAAAPCVj11j7MnwPwEAAD8BAAAIAAAAAAAAAAAAAACAAR8BAABib29rLm9wZlBLAQIUAxQA",
+        "AAAAAPCVj112KjmsRQAAAEUAAAAFAAAAAAAAAAAAAACAAYQCAAAwLnBuZ1BLAQIUAxQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAA",
+        "AAAAAAAAAACAAewCAAAxLnBuZ1BLAQIUAxQAAAAAAPCVj112KjmsRQAAAEUAAAAFAAAAAAAAAAAAAACAAVQDAAAyLnBuZ1BLAQIU",
+        "AxQAAAAAAPCVj12yaH5sCQAAAAkAAAAVAAAAAAAAAAAAAACAAbwDAABNRVRBLUlORi9saWNlbnNlLmxjcGxQSwUGAAAAAAcABwCM",
+        "AQAA+AMAAAAA"
     ].joined()
 }

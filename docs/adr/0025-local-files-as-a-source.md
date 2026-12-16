@@ -38,3 +38,17 @@ sense as the reader, not an exception to the amendment.
   Host API deliberately cannot.
 - `MangaSource` gains a declared "participates in updates" capability, defaulting to true.
 - Matching local Works to external metadata, and a Komga/OPDS client, are future decisions.
+
+## Amendment 1 — EPUB, and a folder to import from (proposed)
+
+**Status: proposed. It records decisions the owner accepted with the design on 2026-11-10.**
+
+1. **Fixed-layout EPUB is a local format.** Its pictures are copied out as pages. MangaCarta does not
+   lay out text, and it refuses copy-protected books rather than trying to open them.
+2. **A watched folder is a place to import from, never a Source and never a live dependency.** Pages
+   are copied. A folder that is offline, revoked or deleted affects no imported title.
+3. **The folder never deletes.** A file that disappears is reported; only the reader deletes a copy. A
+   copy the reader deleted is not imported again unless they ask.
+4. **Scans run in the foreground only:** at launch, on return to the app, and on request. This does
+   not change "local Listings never take part in update polling": a scan imports files and creates no
+   update events or notifications.

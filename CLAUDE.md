@@ -9,8 +9,8 @@ instructions, replace the symlink with a real file at that point — not before.
 
 ## Overview
 
-Native SwiftUI iOS app (a MangaDex reader client). No third-party dependencies or
-package manager — pure SwiftUI + Foundation. Xcode project only (no SPM/CocoaPods).
+Native SwiftUI iOS app (a MangaDex reader client). SwiftUI + Foundation, with Unrar.swift through Swift Package Manager for RAR decoding.
+Xcode project: `MangaCarta.xcodeproj`.
 
 - Scheme / target: `MangaCarta`
 - Deployment target: iOS 17.5 (some UI branches on `#available(iOS 18.0, *)`)
@@ -156,7 +156,7 @@ resort; if you must, mirror an existing entry across all four sections.
 
 ## Current state
 
-- `LocalSource` and `LocalLibraryStore` provide the on-device CBZ/ZIP library; Local is always
+- `LocalSource` and `LocalLibraryStore` provide the on-device CBZ/ZIP, CBR/RAR, image-based EPUB and PDF library; Local is always
   registered but excluded from browse and update surfaces.
 
 The app builds and the core reading loop is implemented.

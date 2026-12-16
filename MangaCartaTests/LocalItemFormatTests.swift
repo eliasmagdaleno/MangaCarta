@@ -7,6 +7,31 @@ import UniformTypeIdentifiers
 /// Format persistence: records written before formats existed decode as `.zip`, are never
 /// rewritten, and legacy PDFs still display as PDFs.
 @Suite struct LocalItemFormatTests {
+    @MainActor @Test func epubMessages() {
+        let message = LocalImportViewModel.message(for:)
+        #expect(message(LocalImportError.protectedEPUB) == "This EPUB is copy-protected, so MangaCarta can’t import it.")
+        #expect(message(LocalImportError.reflowableEPUB) == "This EPUB is a reflowable text book; MangaCarta supports image-based comic EPUBs.")
+        #expect(message(LocalImportError.externalEPUBPages) == "This EPUB’s pages aren’t inside the file.")
+        #expect(message(LocalImportError.oversizedEPUB) == "This EPUB is too large to import.")
+        #expect(message(LocalImportError.unreadableEPUB) == "Could not read this EPUB.")
+    }
+
+    @MainActor @Test func zipReadFailureHasStableText() async throws {
+        let directory = TestDirectory("ZIPFailure"); defer { directory.remove() }
+        try FileManager.default.createDirectory(at: directory.url, withIntermediateDirectories: true)
+        var data = EPUBFixture.archive([.init("001.png", data: EPUBFixture.picture())])
+        // Corrupt the stored picture, preserving its name, header and recorded CRC.
+        data[30 + "001.png".utf8.count + 20] ^= 1
+        let url = directory.url.appendingPathComponent("broken.zip")
+        try data.write(to: url)
+        let store = LocalLibraryStore(root: directory.url.appendingPathComponent("library"))
+        do {
+            _ = try await store.importArchive(at: url)
+            Issue.record("Corrupt ZIP imported")
+        } catch {
+            #expect(LocalImportViewModel.message(for: error) == "Not a supported archive")
+        }
+    }
     static let legacyPDFJSON = """
     {"itemId":"legacy","title":"Legacy","sourceFilename":"legacy.pdf","sha256":"abc","byteSize":2,\
     "importedAt":784000000,"chapters":[{"number":1,"title":"Legacy","pageCount":2,\
@@ -52,7 +77,7 @@ import UniformTypeIdentifiers
     }
 
     @Test func formatRoundTrips() throws {
-        for format in [LocalItemFormat.zip, .rar, .pdf] {
+        for format in [LocalItemFormat.zip, .rar, .epub, .pdf] {
             let record = LocalItemRecord(itemId: "i", title: "T", sourceFilename: "t.cbr", sha256: "s", byteSize: 1,
                                          importedAt: Date(timeIntervalSinceReferenceDate: 0),
                                          chapters: [LocalChapter(number: 1, title: "T", pageCount: 1, pageFiles: ["0001.png"])],
@@ -64,7 +89,7 @@ import UniformTypeIdentifiers
     }
 
     @Test func unknownFormatFailsDecodingRatherThanGuessing() {
-        let json = Self.legacyZIPJSON.replacingOccurrences(of: "\"byteSize\":3,", with: "\"byteSize\":3,\"format\":\"epub\",")
+        let json = Self.legacyZIPJSON.replacingOccurrences(of: "\"byteSize\":3,", with: "\"byteSize\":3,\"format\":\"unknown\",")
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(LocalItemRecord.self, from: Data(json.utf8)) }
     }
 
@@ -122,6 +147,8 @@ import UniformTypeIdentifiers
         #expect(rank("com.mangacarta.cbz") == "Owner")
         #expect(rank("public.zip-archive") == "Alternate")
         #expect(rank("com.adobe.pdf") == "Alternate")
+        #expect(rank("org.idpf.epub-container") == "Alternate")
+        #expect(!imported.contains { $0["UTTypeIdentifier"] as? String == "org.idpf.epub-container" })
     }
 
     @Test func pickerTypesCoverEveryFormat() {
@@ -129,6 +156,7 @@ import UniformTypeIdentifiers
         #expect(Array(types.prefix(4)) == [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf])
         #expect(UTType.mangaCartaCBR.identifier == "com.mangacarta.cbr")
         #expect(Set(types).count == types.count)
+        #expect(types.contains(.epub))
         if let rar = UTType(filenameExtension: "rar"), !rar.isDynamic { #expect(types.contains(rar)) }
     }
 
