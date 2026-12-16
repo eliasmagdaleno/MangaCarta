@@ -15,6 +15,10 @@ announces batch results once. Slice 2 supplies EPUB progress and notices through
 The two UI tests use the existing inline-base64 launch-fixture pattern with generated, content-free
 stored EPUBs; their imports run production code.
 
+Process deviation: the initial eight import tests preceded production changes and were run red.
+Supplemental history, notice, format, and other edge cases were added during implementation rather
+than each being observed red first. The mutation run separately checks the plan's specified guards.
+
 ## Evidence
 
 - Test-first run: seven of eight initial EPUB tests failed on the missing EPUB path and directory
@@ -27,7 +31,38 @@ stored EPUBs; their imports run production code.
 - Expanded focused run: 77 passed, one failed. The new grouping fixture lacked a CBZ volume while
   expecting volume order; giving its CBZ volume 1 corrected that fixture without changing sorting.
 
-Final focused, full unit, UI, and mutation results are pending.
+- Final full unit run: **2,254 passed, six skipped, one failed** (2,261 total). The sole failure is
+  again `MALHubResolutionTests/testDeadlineCutsOffSlowSearchWithoutChallenge()`, whose two-second
+  wall-clock assertion took 4.957 seconds. Its cancellation assertion did not fail. No MAL production
+  or test code was changed for this slice.
+- `LocalImportUITests`: **seven passed**, zero failures or skips, including
+  `testEPUBImportsAndOpens` and `testProtectedEPUBIsRefusedInPlainWords`.
+- All 12 plan mutation definitions pass `scripts/mutate.py --check`.
+- `swiftlint lint --quiet | grep error:` produced no output; `git diff --check` and
+  `plutil -lint MangaCarta/Info.plist` passed. App Store promotional text is 165 of 170 characters.
+
+- Final focused run: **95 passed**, zero failures or skips. It includes all new EPUB tests, both
+  reading-mode tests, format/document tests, the three required unedited import suites, and the
+  complete `MALHubResolutionTests` suite. The deadline test passed in 0.429 seconds in this run.
+
+- Mutation baseline: **22 passed**, zero failures or skips. **12 killed, zero survived, zero
+  equivalent, zero errors**; see [the mutation table](epub-folders-slice-2-mutations.md) and
+  [manifest](epub-folders-slice-2-mutations.json). The retained `.xcresult` summaries were checked:
+  every kill is a named test failure, with no zero-test runs or build failures counted as kills.
+- Production/test code was committed at `653e69c`. All four mutation target files were confirmed
+  restored with `git diff --exit-code` after the run.
+- A final unmodified build and `DocumentTypeTests` run passed **three tests**, including the
+  `Alternate` EPUB rank, so the last mutation's app bundle is no longer the tested build.
+- The worktree's `.derivedData` was deleted after recording the native results.
+
+Mutation command:
+
+```sh
+python3 -I scripts/mutate.py docs/superpowers/specs/epub-folders-slice-2-mutations.json \
+  --report docs/superpowers/specs/epub-folders-slice-2-mutations.md \
+  --derived-data .derivedData \
+  --destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' --keep-logs
+```
 
 ## Delivery notes
 
