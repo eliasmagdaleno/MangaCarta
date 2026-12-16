@@ -1,0 +1,115 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "F1",
+      "description": "Follow file and folder symlinks",
+      "file": "MangaCarta/Services/LocalFolderScanner.swift",
+      "old": "let values = try url.resourceValues(forKeys: keys)",
+      "new": "let values = try url.resolvingSymlinksInPath().resourceValues(forKeys: keys)",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F2",
+      "description": "Leak access when stale-bookmark renewal fails",
+      "file": "MangaCarta/Services/LocalFolderAccess.swift",
+      "old": "        } catch {\n            resource.stop(url)\n            throw LocalFolderAccessError.unavailable",
+      "new": "        } catch {\n            throw LocalFolderAccessError.unavailable",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F3",
+      "description": "Stop a lease twice",
+      "file": "MangaCarta/Services/LocalFolderAccess.swift",
+      "old": "        action?()",
+      "new": "        action?(); action?()",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F4",
+      "description": "Mark absent entries missing after an incomplete scan",
+      "file": "MangaCarta/Models/LocalFolderReconciler.swift",
+      "old": "} else if scan.isComplete {",
+      "new": "} else {",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F5",
+      "description": "Restore an unchanged copy deleted by the reader",
+      "file": "MangaCarta/Models/LocalFolderReconciler.swift",
+      "old": "if let id = old.itemId, !existingItemIds.contains(id) { continue }",
+      "new": "if let id = old.itemId, !existingItemIds.contains(id) { imports.append(file); continue }",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F6",
+      "description": "Retry unchanged failures on automatic scans",
+      "file": "MangaCarta/Models/LocalFolderReconciler.swift",
+      "old": "if old.failure != nil && isReaderScan { imports.append(file) }",
+      "new": "if old.failure != nil { imports.append(file) }",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F7",
+      "description": "Forget the older copy when a changed file imports",
+      "file": "MangaCarta/Models/LocalFolderReconciler.swift",
+      "old": "            entry.olderItemIds.append(oldId)",
+      "new": "            _ = oldId",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F8",
+      "description": "Keep a moved path as missing",
+      "file": "MangaCarta/Models/LocalFolderReconciler.swift",
+      "old": "            return !presentIds.contains(id)",
+      "new": "            _ = presentIds.contains(id); return true",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F9",
+      "description": "Allow writes after loading an unreadable store",
+      "file": "MangaCarta/Services/LocalFolderBookmarkStore.swift",
+      "old": "        if let loadError { throw loadError }",
+      "new": "        _ = loadError",
+      "tests": [
+        "MangaCartaTests/LocalFolderBookmarkStoreTests"
+      ]
+    },
+    {
+      "id": "F10",
+      "description": "Persist an absolute external entry path",
+      "file": "MangaCarta/Services/LocalFolderBookmarkStore.swift",
+      "old": "        guard Self.validPaths(folders) else { throw StoreError.invalidPath }",
+      "new": "        guard true else { throw StoreError.invalidPath }",
+      "tests": [
+        "MangaCartaTests/LocalFolderBookmarkStoreTests"
+      ]
+    },
+    {
+      "id": "F11",
+      "description": "Order paths as plain text instead of naturally",
+      "file": "MangaCarta/Services/LocalFolderScanner.swift",
+      "old": "options: [.numeric, .caseInsensitive]",
+      "new": "options: [.caseInsensitive]",
+      "tests": [
+        "MangaCartaTests/LocalFolderScanTests"
+      ]
+    }
+  ]
+}

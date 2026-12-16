@@ -8,26 +8,26 @@ struct LocalFolderScanTests {
         let old = entry("a.cbz", item: "copy")
         var failed = entry("a.cbz")
         failed.failure = "Corrupt archive"
-        let cases: [(LocalFolderEntry?, LocalFolderFile?, Bool, Bool, Set<String>, [String], Bool)] = [
-            (old, file("a.cbz"), true, false, ["copy"], [], false),
-            (old, file("a.cbz"), true, false, [], [], false),
-            (failed, file("a.cbz"), true, false, [], [], false),
-            (failed, file("a.cbz"), true, true, [], ["a.cbz"], false),
-            (nil, file("a.cbz"), true, false, [], ["a.cbz"], false),
-            (old, file("a.cbz", size: 20), true, false, ["copy"], ["a.cbz"], false),
-            (old, file("a.cbz", time: 2), true, false, ["copy"], ["a.cbz"], false),
-            (nil, file("a.cbz", waiting: true), true, false, [], [], false),
-            (nil, file("a.cbz", waiting: true), true, true, [], ["a.cbz"], false),
-            (old, nil, true, false, ["copy"], [], true),
-            (old, nil, false, false, ["copy"], [], false)
+        let cases: [ReconcileCase] = [
+            .init(old, file("a.cbz"), true, false, ["copy"], [], false),
+            .init(old, file("a.cbz"), true, false, [], [], false),
+            .init(failed, file("a.cbz"), true, false, [], [], false),
+            .init(failed, file("a.cbz"), true, true, [], ["a.cbz"], false),
+            .init(nil, file("a.cbz"), true, false, [], ["a.cbz"], false),
+            .init(old, file("a.cbz", size: 20), true, false, ["copy"], ["a.cbz"], false),
+            .init(old, file("a.cbz", time: 2), true, false, ["copy"], ["a.cbz"], false),
+            .init(nil, file("a.cbz", waiting: true), true, false, [], [], false),
+            .init(nil, file("a.cbz", waiting: true), true, true, [], ["a.cbz"], false),
+            .init(old, nil, true, false, ["copy"], [], true),
+            .init(old, nil, false, false, ["copy"], [], false)
         ]
-        for (old, found, complete, reader, copies, imports, missing) in cases {
-            let result = LocalFolderReconciler.reconcile(entries: old.map { [$0] } ?? [],
-                scan: .init(files: found.map { [$0] } ?? [], isComplete: complete),
-                existingItemIds: copies, isReaderScan: reader)
-            #expect(result.imports.map(\.path) == imports)
-            #expect(result.entries.first?.isMissing ?? false == missing)
-            #expect(result.waitingCount == (found?.isWaiting == true ? 1 : 0))
+        for row in cases {
+            let result = LocalFolderReconciler.reconcile(entries: row.old.map { [$0] } ?? [],
+                scan: .init(files: row.found.map { [$0] } ?? [], isComplete: row.complete),
+                existingItemIds: row.copies, isReaderScan: row.reader)
+            #expect(result.imports.map(\.path) == row.imports)
+            #expect((result.entries.first?.isMissing ?? false) == row.missing)
+            #expect(result.waitingCount == (row.found?.isWaiting == true ? 1 : 0))
         }
     }
 
@@ -44,6 +44,11 @@ struct LocalFolderScanTests {
         let result = LocalFolderReconciler.reconcile(entries: [entry("a.cbz", item: "copy"), missing],
             scan: .init(files: [], isComplete: false), existingItemIds: ["copy", "older"], isReaderScan: false)
         #expect(result.entries.map(\.isMissing) == [false, true])
+        var duplicate = entry("old.cbz", item: "same")
+        duplicate.isMissing = true
+        let partial = LocalFolderReconciler.reconcile(entries: [duplicate, entry("new.cbz", item: "same")],
+            scan: .init(files: [file("new.cbz")], isComplete: false), existingItemIds: ["same"], isReaderScan: false)
+        #expect(partial.entries.map(\.path) == ["old.cbz", "new.cbz"])
     }
 
     @Test func deletedCopyIsNotImportedAgain() {
@@ -151,7 +156,7 @@ struct LocalFolderScanTests {
             try write(root, "Cloud.epub")
             let scanner = LocalFolderScanner(metadata: { url in
                 var values = try LocalFolderScanner.resourceValues(url)
-                if url.lastPathComponent == "Cloud.epub" { values.ubiquitousItemDownloadingStatus = .notDownloaded }
+                if url.lastPathComponent == "Cloud.epub" { values.isWaiting = true }
                 return values
             })
             #expect(scanner.scan(root).files.filter(\.isWaiting).count == 2)
@@ -167,9 +172,12 @@ struct LocalFolderScanTests {
             var path = ""
             for _ in 0..<17 { path += "d/" }
             try write(root, path + "deep.cbz")
+            try write(root, String(path.dropLast(2)) + "boundary.cbz")
             let result = LocalFolderScanner().scan(root)
             #expect(result.isComplete == false)
-            #expect(result.files.map(\.path) == ["a.cbz", "b.cbz"])
+            #expect(result.files.count == 3)
+            #expect(result.files.contains { $0.path.hasSuffix("boundary.cbz") })
+            #expect(!result.files.contains { $0.path.hasSuffix("deep.cbz") })
         }
     }
 
@@ -280,5 +288,26 @@ private final class FolderResourceDouble: LocalFolderResourceAccessing, @uncheck
             if bookmarkFails { throw CocoaError(.fileWriteUnknown) }
             return Data([2])
         }
+    }
+}
+
+private struct ReconcileCase {
+    let old: LocalFolderEntry?
+    let found: LocalFolderFile?
+    let complete: Bool
+    let reader: Bool
+    let copies: Set<String>
+    let imports: [String]
+    let missing: Bool
+
+    init(_ old: LocalFolderEntry?, _ found: LocalFolderFile?, _ complete: Bool, _ reader: Bool,
+         _ copies: Set<String>, _ imports: [String], _ missing: Bool) {
+        self.old = old
+        self.found = found
+        self.complete = complete
+        self.reader = reader
+        self.copies = copies
+        self.imports = imports
+        self.missing = missing
     }
 }
