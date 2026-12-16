@@ -1,6 +1,12 @@
 # Komga / OPDS slice 1 — parser, ids, fixtures
 
 **Date:** 2026-12-08
+**2026-12-14 note:** the draft-status statements under "Decision" and after the slice 1 owner
+answers are historical. See [ADR-0029's status and Amendment 1](../../adr/0029-a-readers-own-server-is-a-compiled-source.md#amendment-1--slice-2-owner-answers-2026-12-14)
+for the owner's acceptance and slice 2 answers, and
+[ADR-0022 Amendment 8](../../adr/0022-no-adult-source-in-the-release-build.md#amendment-8--the-adult-content-switch-applies-to-the-readers-own-server-2026-12-14)
+for the adult gate. The original plan remains below.
+
 **Status:** Plan. Slice 1 is in progress; owner answers below.
 **Spec:** [`docs/superpowers/specs/2026-11-09-komga-opds-source-design.md`](../specs/2026-11-09-komga-opds-source-design.md)
 (accepted 2026-11-10). This plan builds that spec's **slice 1** (§9) and nothing else. Where this plan

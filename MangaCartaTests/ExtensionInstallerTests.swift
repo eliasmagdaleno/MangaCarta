@@ -92,7 +92,7 @@ final class URLSessionRepositoryTransportTests: XCTestCase {
         -> URLSessionRepositoryTransport {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubRepositoryURLProtocol.self]
-        let realFetcher = URLSessionDataFetcher(configuration: configuration) { _ in nil }
+        let realFetcher = URLSessionRepositoryTransport.makeFetcher(configuration: configuration)
         return URLSessionRepositoryTransport(
             resolver: RepositoryFixedResolver(addresses: addresses),
             fetcher: PublicPeerFetcher(wrapping: realFetcher))
@@ -263,6 +263,27 @@ final class URLSessionRepositoryTransportTests: XCTestCase {
             XCTAssertEqual(error, .scriptTooLarge(actualBytes: overLimit.count,
                                                   maximumBytes: RepositoryFormatLimits.maximumScriptBytes))
             XCTAssertTrue(error.localizedDescription.contains("script"))
+        }
+    }
+
+    /// Bodies stop while they arrive, for an index as well as a script, so a host that never
+    /// ends its response cannot fill memory. Nothing read the size, so none is reported.
+    func testABodyPastTheScriptLimitIsCutOff() async throws {
+        let transport = makeTransport()
+        let endless = Data(repeating: 0x20, count: RepositoryFormatLimits.maximumScriptBytes + 2)
+        StubRepositoryURLProtocol.responses[scriptURL.absoluteString] = (200, endless, [:])
+        StubRepositoryURLProtocol.responses[indexURL.absoluteString] = (200, endless, [:])
+        let fetches: [() async throws -> Void] = [
+            { _ = try await transport.fetchScript(at: self.scriptURL) },
+            { _ = try await transport.fetchIndex(at: self.indexURL) }
+        ]
+        for fetch in fetches {
+            do {
+                try await fetch()
+                XCTFail("an oversized body must be refused")
+            } catch let error as RepositoryTransportError {
+                XCTAssertEqual(error, .responseTooLarge(maximumBytes: RepositoryFormatLimits.maximumScriptBytes))
+            }
         }
     }
 

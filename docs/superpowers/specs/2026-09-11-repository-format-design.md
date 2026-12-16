@@ -301,7 +301,8 @@ A `mixed` or `adultOnly` declaration takes the path §7 decides.
 
 Precondition: a refresh computed an available update. Updates are **offered, not applied**: the
 reader taps "Update". Automatic application is deferred with signing (§9); Amendment 4's decision
-5 says why.
+5 says why. (Since 2026-12-09 that is true of format 1 only. Signed repositories are specified in
+[repository format 2](2026-11-09-repository-format-2-design.md) §5.)
 
 The unit is the bundle, and the operation is all-or-nothing across every installed Source the
 bundle supplies (Amendment 4, decision 7):
@@ -444,6 +445,9 @@ per §5.4; refusal of an index whose key is neither bound nor provably rotated, 
 key" as an explicit reader action that is the signed equivalent of §5.3's fork-or-move choice;
 automatic update application offered as a setting; and a maintainer signing script under
 `scripts/`. None of that is format 1, and none of it is decided until format 2's own design.
+
+That design now exists: [repository format 2](2026-11-09-repository-format-2-design.md) owns signing,
+and ADR-0003 Amendment 17 records its decisions.
 
 ## 10. Bounds
 
