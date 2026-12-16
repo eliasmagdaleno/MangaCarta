@@ -122,18 +122,28 @@ final class ExtensionInstallerRollbackTests: XCTestCase {
         }
     }
     func testAddAsNewDoesNotInheritRemovedKey() async throws {
-        let h = SourceUpdateHarness(); defer { h.clean() }
-        let id = try await h.seed()
-        try h.installer.removeRepository(id)
-        var prompts = 0
-        let installer = ExtensionInstaller(store: h.store, registry: h.registry, transport: h.transport,
-            dataEraser: SourceUpdateHarness.Eraser(), acknowledgeAdult: { _ in true }, confirmTrust: { request in
-                prompts += 1; XCTAssertEqual(request.reason, .firstAdd); return true
-            })
-        let fresh = try await installer.addRepository(at: RepositorySigningFixture.indexURL, reconnectRemoved: false)
-        XCTAssertNotEqual(fresh.id, id)
-        XCTAssertEqual(prompts, 1)
-        XCTAssertNil(fresh.rotationNotices)
+        let keys = [Optional(RepositorySigningFixture.newKey), Optional(RepositorySigningFixture.otherKey), nil]
+        for key in keys {
+            let h = SourceUpdateHarness(); defer { h.clean() }
+            let id = try await h.seed()
+            try h.store.commit { $0.repositories[id]?.rotationNotices = [KeyRotationNotice(
+                oldFingerprint: "old", newFingerprint: "current", acceptedAt: h.clock, acknowledged: false)] }
+            try h.installer.removeRepository(id)
+            try h.offer(signed: key != nil, key: key ?? RepositorySigningFixture.newKey)
+            var prompts = 0
+            let installer = ExtensionInstaller(store: h.store, registry: h.registry, transport: h.transport,
+                dataEraser: SourceUpdateHarness.Eraser(), acknowledgeAdult: { _ in true }, confirmTrust: { request in
+                    prompts += 1
+                    XCTAssertEqual(request.reason, .firstAdd)
+                    XCTAssertEqual(request.key, h.transport.index?.signing?.key)
+                    return true
+                })
+            let fresh = try await installer.addRepository(at: RepositorySigningFixture.indexURL, reconnectRemoved: false)
+            XCTAssertNotEqual(fresh.id, id)
+            XCTAssertEqual(prompts, key == nil ? 0 : 1)
+            XCTAssertEqual(fresh.boundKey, h.transport.index?.signing?.key.encoded)
+            XCTAssertNil(fresh.rotationNotices)
+        }
     }
     func testAlreadyAddedFindsActiveEvenWhenRemovedSharesURL() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }

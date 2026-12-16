@@ -600,8 +600,13 @@ final class ExtensionInstaller {
                 imageReferer: item.declaration.network.imageReferer, isUpdate: true,
                 previousClassification: previous?.adult != item.declaration.adult ? previous?.adult : nil)
             guard await acknowledgeAdult(acknowledgement) else {
-                try recordStatus(bundleId, in: repositoryID, version: transaction.bundle.version,
-                                 kind: "pending", disclosures: delta.holds, declined: true)
+                if store.snapshot.updateStatuses?.contains(where: {
+                    $0.repositoryID == repositoryID && $0.bundleId == bundleId
+                        && $0.offeredVersion == transaction.bundle.version && $0.kind == "pending"
+                }) == true {
+                    try recordStatus(bundleId, in: repositoryID, version: transaction.bundle.version,
+                                     kind: "pending", disclosures: delta.holds, declined: true)
+                }
                 throw Self.acknowledgementDeclined(localId: item.record.localId, declaration: item.declaration)
             }
             try Task.checkCancellation()

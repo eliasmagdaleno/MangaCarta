@@ -30,16 +30,17 @@ final class SourceUpdateHarness {
         return raw
     }
     func offer(_ version: Int = 1, signed: Bool = true, sources: [[String: Any]]? = nil,
-               script: Data? = nil) throws {
+               script: Data? = nil, key: Curve25519.Signing.PrivateKey = RepositorySigningFixture.newKey) throws {
         let bytes = script ?? Data("script-\(version)".utf8)
         var root = signed ? RepositorySigningFixture.format2Root() : RepositorySigningFixture.format1Root()
         root["sequence"] = signed ? version : nil
+        if signed { root["publicKey"] = RepositorySigningFixture.encodedPublicKey(key) }
         root["bundles"] = [["id": "example-engine", "version": version, "script": "engine.js",
                             "scriptSHA256": Self.digest(bytes), "sources": sources ?? [Self.source()]]]
         let data = try RepositorySigningFixture.data(root)
         let index: RepositoryIndex
         if signed {
-            let verified = try RepositoryIndexVerifier.verify(document: data, signature: RepositorySigningFixture.sign(data)).get()
+            let verified = try RepositoryIndexVerifier.verify(document: data, signature: RepositorySigningFixture.sign(data, with: key)).get()
             index = try RepositoryIndexValidator.validate(verified: verified, indexURL: RepositorySigningFixture.indexURL).get()
         } else {
             index = try RepositoryIndexValidator.validate(json: JSONDecoder().decode(JSONValue.self, from: data),
