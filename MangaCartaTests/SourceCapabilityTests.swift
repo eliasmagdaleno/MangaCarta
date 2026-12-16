@@ -16,12 +16,16 @@ private struct CapabilitySource: MangaSource {
 struct SourceCapabilityTests {
     @Test func defaultsAreTrueThroughExistential() {
         let source: any MangaSource = CapabilitySource()
+        #expect(source.supportsSearch)
+        #expect(source.participatesInExternalMatching)
         #expect(source.isBrowsable)
         #expect(source.participatesInUpdates)
     }
 
     @Test func overrideIsReachedThroughExistential() {
         let source: any MangaSource = LocalSource()
+        #expect(!source.supportsSearch)
+        #expect(!source.participatesInExternalMatching)
         #expect(source.isBrowsable == false)
         #expect(source.participatesInUpdates == false)
     }

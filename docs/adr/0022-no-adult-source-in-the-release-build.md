@@ -393,3 +393,11 @@ outside-the-gate premise in ADR-0029 decision 5 and the Komga design's §3.3 and
 The design and slice 1 plan define no mechanism for knowing that a server title is adult: the
 design's §3.3 specifies `contentRating: nil` and both adult flags as `false`. This amendment sets
 the rule; slice 2 must specify how server titles are classified and how the existing gate applies.
+
+### Slice 2 evidence decision (2026-12-14)
+
+The owner chose OPDS evidence only: honor an explicit, documented OPDS adult rating, and
+leave unrated titles visible. No recorded Komga, Kavita or Suwayomi feed supplies such evidence,
+so this slice classifies none of their recorded entries as adult. Genre labels and descriptions
+are not rating evidence. Native-API classifications (Komga ageRating >= 18; Kavita AdultsOnly,
+R18+, X18+; Suwayomi Source isNsfw) are deferred to a later slice beside progress integration.

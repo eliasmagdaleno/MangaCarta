@@ -28,6 +28,29 @@ final class ListingCountCacheTests: XCTestCase {
 
     private let listing = ListingKey(sourceId: "mangadex", mangaId: "one-piece")
 
+    func testFailedServerFetchRecordsNothing() async throws {
+        let suite = TestDefaults("server-count"); defer { suite.remove() }
+        let transport = ServerFixtureTransport(["/series": ServerTestFeed.data(["1"], next: "/missing")])
+        let source = ServerTestFeed.source(transport: transport)
+        let registry = SourceRegistry(sources: [source], defaults: suite.defaults)
+        let works = WorkStore(directory: directory)
+        let manga = ServerTestFeed.manga(source)
+        let workID = works.mint(from: manga)
+        let key = ListingKey(manga)
+        let cache = ListingCountCache(directory: directory.appendingPathComponent("counts"))
+        let coordinator = FulfillmentCoordinator(works: works, registry: registry, counts: cache,
+            preferences: SourcePreferenceStore(defaults: suite.defaults, works: works))
+        let now = Date()
+        await coordinator.reconcile(workID, now: now)
+        XCTAssertNil(cache.count(for: key, now: now))
+        cache.record(7, for: key, now: now)
+        await coordinator.reconcile(workID, now: now)
+        XCTAssertEqual(cache.count(for: key, now: now), 7)
+        let expired = now.addingTimeInterval(ListingCountCache.ttl + 1)
+        await coordinator.reconcile(workID, now: expired)
+        XCTAssertEqual(cache.count(for: key, now: now), 7)
+    }
+
     /// The whole point of the cache: a count recorded is a count the router can
     /// rank on without a network round-trip.
     func testRecordedCountReadsBack() {
