@@ -6,7 +6,7 @@
       "description": "Ignore configured origin during authorization",
       "file": "MangaCarta/Services/ServerImageAuthorization.swift",
       "old": "ServerRequestPolicy.sameOrigin(url, $0.catalogURL)\n        }) else",
-      "new": "true\n        }) else",
+      "new": "ServerRequestPolicy.sameOrigin($0.catalogURL, $0.catalogURL)\n        }) else",
       "tests": [
         "MangaCartaTests/ServerImageAuthorizationTests"
       ]
