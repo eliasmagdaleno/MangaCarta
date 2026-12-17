@@ -76,6 +76,19 @@ final class LocalFolderUITests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         let status = app.staticTexts["localFolderStatus"]
         for _ in 0..<8 where !status.isHittable { app.swipeUp() }
+        let expected: String
+        switch state {
+        case "asking": expected = "Copy "
+        case "scanning": expected = "Copying "
+        case "lost": expected = "Etoki can't open"
+        case "none": expected = "Watched folder."
+        default: expected = "Checked "
+        }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", expected), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
+        if state == "waiting" {
+            XCTAssertTrue(app.staticTexts["1 files are still in iCloud"].waitForExistence(timeout: 10))
+        }
         return app
     }
 

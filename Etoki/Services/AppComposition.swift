@@ -425,10 +425,11 @@ struct AppComposition {
     }
 #endif
 
-    func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool) -> LocalFolderCoordinator {
+    func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool,
+                                    access injectedAccess: (any LocalFolderAccessing)? = nil) -> LocalFolderCoordinator {
         let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
         let deletion = LocalLibraryDeletion(local: local, library: library, works: works)
-        var access: any LocalFolderAccessing = LocalFolderAccess()
+        var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()
 #if DEBUG
         if LocalFolderUITestFixture.isRequested { access = LocalFolderUITestFixture.access }
 #endif
