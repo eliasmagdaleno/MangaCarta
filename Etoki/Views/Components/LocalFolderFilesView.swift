@@ -52,11 +52,13 @@ struct LocalFolderFilesView: View {
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button("Delete imported copy", role: .destructive) {
                 guard let record = deleting else { return }
+                let rowIndex = entries.firstIndex { $0.itemId == record.itemId || $0.olderItemIds.contains(record.itemId) }
+                let nextPath = rowIndex.flatMap { index in entries.dropFirst(index + 1).first?.path }
                 Task {
                     do {
                         try await coordinator.deleteImportedCopy(itemId: record.itemId)
                         await refresh()
-                        focused = entries.first?.path ?? "title"
+                        focused = nextPath.flatMap { path in entries.contains { $0.path == path } ? path : nil } ?? "title"
                     } catch { errorMessage = error.localizedDescription }
                     deleting = nil
                 }
