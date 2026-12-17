@@ -1,0 +1,25 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "R14",
+      "description": "Bypass the production manual import wait",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "while manualImportIsRunning() { try await Task.sleep(nanoseconds: 50_000_000) }",
+      "new": "_ = manualImportIsRunning",
+      "tests": [
+        "EtokiTests/LocalFolderReviewTests"
+      ]
+    },
+    {
+      "id": "R13",
+      "description": "Reader Cancel fails to cancel an ordinary in-flight copy",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        task?.cancel()",
+      "new": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        if remainingFiles.first?.isWaiting == true { task?.cancel() }",
+      "tests": [
+        "EtokiTests/LocalFolderReviewTests"
+      ]
+    }
+  ]
+}

@@ -11,6 +11,8 @@ struct LocalFolderReviewTests {
         defer { f.remove() }
         try f.write("old.cbz")
         await f.coordinator.choose(f.folder)
+        await f.coordinator.confirmImports()
+        f.imported = [] // The reader deleted this copy; the folder must remember that.
         let before = f.store.folders
         let status = f.coordinator.status
         f.io.unavailable = true
@@ -59,8 +61,7 @@ struct LocalFolderReviewTests {
                 LocalFolderEntry(path: $0.path, size: $0.size, modifiedAt: $0.modifiedAt, itemId: $0.path)
             })])
         f.imported = ["a.cbz"] // b was deliberately deleted
-        f.coordinator.scan(.launch)
-        await f.coordinator.waitUntilIdle()
+        await f.coordinator.choose(f.folder)
         #expect(f.coordinator.status == .idle)
         #expect(f.store.folders.first?.lastScanAt != nil)
         #expect(f.store.folders.first?.importsConfirmed == false)
