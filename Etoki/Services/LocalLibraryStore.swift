@@ -472,6 +472,14 @@ actor LocalLibraryStore {
         if let page = pages.first { try writeCover(from: page, to: destination) }
     }
 
+    /// The copied archive and extracted pages coexist in staging.
+    func hasRoom(for bytes: Int64) -> Bool {
+        guard bytes >= 0 else { return false }
+        let (doubled, overflow) = UInt64(bytes).multipliedReportingOverflow(by: 2)
+        guard !overflow else { return false }
+        do { try ensureCapacity(for: doubled); return true } catch { return false }
+    }
+
     /// Free space must cover the remaining declared output plus the staging reserve.
     /// Unknown capacity is a recoverable failure, never treated as unlimited.
     private func ensureCapacity(for remaining: UInt64) throws {
