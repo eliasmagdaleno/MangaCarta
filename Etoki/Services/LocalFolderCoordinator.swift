@@ -20,6 +20,15 @@ final class LocalFolderCoordinator: ObservableObject {
     @Published private(set) var isComplete = true
     @Published private(set) var isScanning = false
     var importsWereCancelled: Bool { readerCancelled }
+    @Published private(set) var existingCopyIds: Set<String> = []
+    var missingCount: Int {
+        folder?.entries.filter { $0.isMissing && LocalFolderFilePresentation.hasCopy($0, existingIds: existingCopyIds) }.count ?? 0
+    }
+    var failedCount: Int {
+        folder?.entries.filter {
+            $0.failure != nil && LocalFolderFilePresentation.isVisible($0, loaded: true, existingIds: existingCopyIds)
+        }.count ?? 0
+    }
     var folder: LocalFolderRecord? { bookmarks.folders.first }
 
     private let bookmarks: LocalFolderBookmarkStore
@@ -216,7 +225,15 @@ final class LocalFolderCoordinator: ObservableObject {
         await waitUntilIdle()
     }
 
-    func deleteImportedCopy(itemId: String) async throws { try await deletion(itemId) }
+    func deleteImportedCopy(itemId: String) async throws {
+        try await deletion(itemId)
+        await refreshExistingCopies()
+    }
+
+    func refreshExistingCopies() async {
+        let ids = await existingItemIds()
+        if existingCopyIds != ids { existingCopyIds = ids }
+    }
 
     private func open(_ bookmark: Data) async throws -> LocalFolderLease {
         let access = access
@@ -246,6 +263,7 @@ final class LocalFolderCoordinator: ObservableObject {
             isComplete = listing.isComplete
             waitingCount = listing.files.filter(\.isWaiting).count
             let ids = await existingItemIds()
+            if existingCopyIds != ids { existingCopyIds = ids }
             try Task.checkCancellation()
             guard let record = folder, record.id == initial.id else { return }
             let plan = LocalFolderReconciler.reconcile(entries: record.entries, scan: listing,
@@ -305,6 +323,7 @@ final class LocalFolderCoordinator: ObservableObject {
             try update(folderId) {
                 $0.entries = LocalFolderReconciler.recordImport(file, itemId: id, entries: $0.entries)
             }
+            existingCopyIds.insert(id)
             newCount += 1
         } catch is CancellationError {
             throw CancellationError()

@@ -40,7 +40,9 @@ struct LocalFolderFilesView: View {
                 }
                 .accessibilityFocused($focused, equals: entry.path)
             }
-            if let errorMessage { Text(errorMessage).foregroundStyle(Ink.secondary) }
+            ForEach(LocalFolderFilePresentation.errors(local: errorMessage, coordinator: coordinator.errorMessage), id: \.self) {
+                Text($0).foregroundStyle(Ink.secondary)
+            }
         }
         .buttonStyle(.borderless)
         .navigationTitle("View files")

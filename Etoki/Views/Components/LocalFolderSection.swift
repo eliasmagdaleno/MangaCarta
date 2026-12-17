@@ -21,10 +21,8 @@ struct LocalFolderSection: View {
                 Text("\(coordinator.waitingCount) \(coordinator.waitingCount == 1 ? "file is" : "files are") still in iCloud")
                     .foregroundStyle(Ink.secondary)
             }
-            if let error = coordinator.errorMessage {
-                if case .needsFolder = coordinator.status {} else {
-                    Text(error).foregroundStyle(Ink.secondary)
-                }
+            ForEach(LocalFolderFilePresentation.errors(coordinator: coordinator.errorMessage, displayedSentence: sentence), id: \.self) {
+                Text($0).foregroundStyle(Ink.secondary)
             }
             switch coordinator.status {
             case .none, .needsFolder:
@@ -57,6 +55,7 @@ struct LocalFolderSection: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
         .padding(.horizontal, Gutter.page)
+        .task { await coordinator.refreshExistingCopies() }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first { Task { await coordinator.choose(url) } }
         }
@@ -98,10 +97,10 @@ struct LocalFolderSection: View {
         case .idle:
             let folder = coordinator.folder
             let checked = folder?.lastScanAt.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "now"
-            let missing = folder?.entries.filter(\.isMissing).count ?? 0
-            let failed = folder?.entries.filter { $0.failure != nil }.count ?? 0
-            let summary = "\(coordinator.newCount) new, \(missing) missing, \(failed) couldn’t be read"
-            return "\(folder?.displayName ?? "Watched folder") · Checked \(checked) · \(summary)"
+            let missing = coordinator.missingCount
+            let failed = coordinator.failedCount
+            return LocalFolderFilePresentation.idleSentence(name: folder?.displayName ?? "Watched folder",
+                checked: checked, new: coordinator.newCount, missing: missing, failed: failed)
         }
     }
 

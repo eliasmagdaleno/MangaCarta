@@ -74,6 +74,39 @@ final class AppCompositionTests: XCTestCase {
         XCTAssertEqual(composition.analytics.events.count, before)
     }
 
+    func testDeletingMissingCopyClearsCountButKeepsReturningFileSuppressed() async throws {
+        let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
+        let registry = SourceRegistry(sources: [LocalSource(store: local)], defaults: defaults)
+        let composition = AppComposition(defaults: defaults, directory: directory, registry: registry)
+        let importer = LocalImportViewModel(announce: { _ in })
+        let folder = directory.appendingPathComponent("Comics")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("Book.cbz")
+        try LocalTestZip.write([("001.png", LocalTestZip.png)], to: file)
+        let bytes = try Data(contentsOf: file)
+        let coordinator = composition.makeLocalFolderCoordinator(importer: importer, initiallyInBackground: false,
+            access: CompositionFolderAccess(url: folder))
+        await coordinator.choose(folder)
+        await coordinator.confirmImports()
+        let entry = try XCTUnwrap(coordinator.folder?.entries.first)
+        let id = try XCTUnwrap(entry.itemId)
+        try FileManager.default.removeItem(at: file)
+        coordinator.scan(.reader)
+        await coordinator.waitUntilIdle()
+        XCTAssertEqual(coordinator.missingCount, 1)
+        try await coordinator.deleteImportedCopy(itemId: id)
+        XCTAssertEqual(coordinator.missingCount, 0)
+        XCTAssertEqual(coordinator.folder?.entries.first?.itemId, id)
+        XCTAssertEqual(coordinator.folder?.entries.count, 1)
+        try bytes.write(to: file)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(entry.modifiedAt))],
+            ofItemAtPath: file.path)
+        coordinator.scan(.foreground)
+        await coordinator.waitUntilIdle()
+        let copies = await local.allRecords()
+        XCTAssertTrue(copies.isEmpty)
+    }
+
     func testNoAnalyticsHostBuildsNoUploader() {
         XCTAssertNil(makeComposition().analyticsUploader)
     }

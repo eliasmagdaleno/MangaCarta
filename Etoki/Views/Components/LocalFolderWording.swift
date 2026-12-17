@@ -4,6 +4,6 @@ enum LocalFolderWording {
     static let changedPlural = "This file changed. Your older copies are still in your library."
     static let deleted = "You deleted the imported copy."
     static let empty = "No files need your attention."
-    // Pending owner wording review: the plan requires incomplete scans to be disclosed.
-    static let incomplete = "The scan was incomplete. Some files may not be listed."
+    // Owner-approved on 2026-12-16.
+    static let incomplete = "Etoki couldn't check the whole folder. Some files may be missing here."
 }

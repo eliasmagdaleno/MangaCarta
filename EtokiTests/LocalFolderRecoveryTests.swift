@@ -366,6 +366,36 @@ struct LocalFolderRecoveryTests {
         #expect(!LocalFolderFilePresentation.canImport(entry))
     }
 
+    @Test func failedChoiceErrorIsVisibleBesideLostFolderSentence() {
+        let lost = "Etoki can't open Comics any more. Your imported comics are still here."
+        #expect(LocalFolderFilePresentation.errors(coordinator: "Etoki can't open that folder.", displayedSentence: lost)
+            == ["Etoki can't open that folder."])
+        #expect(LocalFolderFilePresentation.errors(coordinator: lost, displayedSentence: lost).isEmpty)
+    }
+
+    @Test func retryErrorIsVisibleAtTheFilesScreen() {
+        #expect(LocalFolderFilePresentation.errors(coordinator: "Not enough storage available") == ["Not enough storage available"])
+        #expect(LocalFolderFilePresentation.errors(local: "Delete failed", coordinator: "Folder unavailable")
+            == ["Delete failed", "Folder unavailable"])
+    }
+
+    @Test func missingRowsDisappearOnlyWhenEveryCopyIsDeleted() {
+        let entry = LocalFolderEntry(path: "a.cbz", size: 1, modifiedAt: 1,
+            itemId: "current", olderItemIds: ["older"], isMissing: true)
+        #expect(!LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: []))
+        #expect(LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: ["older"]))
+        #expect(LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: ["current"]))
+    }
+
+    @Test func idleSummaryOmitsZeroCounts() {
+        #expect(LocalFolderFilePresentation.idleSentence(name: "Comics", checked: "5 minutes ago", new: 0, missing: 0, failed: 0)
+            == "Comics · Checked 5 minutes ago")
+        #expect(LocalFolderFilePresentation.idleSentence(name: "Comics", checked: "5 minutes ago", new: 3, missing: 0, failed: 0)
+            == "Comics · Checked 5 minutes ago · 3 new")
+        #expect(LocalFolderFilePresentation.idleSentence(name: "Comics", checked: "5 minutes ago", new: 3, missing: 1, failed: 2)
+            == "Comics · Checked 5 minutes ago · 3 new, 1 missing, 2 couldn't be read")
+    }
+
     @Test func unchangedScanPublishesOnlyLastScanWrite() async throws {
         let f = try RecoveryFolderFixture()
         defer { f.remove() }
