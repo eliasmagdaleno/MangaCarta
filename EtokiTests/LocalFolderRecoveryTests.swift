@@ -99,6 +99,7 @@ struct LocalFolderRecoveryTests {
         #expect(f.imported == ["a.cbz"])
         #expect(f.coordinator.status == .needsConfirmation(files: 2, bytes: 2))
         #expect(f.store.folders.first?.entries.map(\.path) == ["a.cbz"])
+        f.coordinator.launch()
         f.coordinator.suspendForBackground()
         f.coordinator.returnToForeground()
         await f.coordinator.waitUntilIdle()
@@ -180,6 +181,7 @@ struct LocalFolderRecoveryTests {
         }
         #expect(await download.reached)
         if background {
+            f.coordinator.launch()
             f.coordinator.suspendForBackground()
         } else {
             f.coordinator.cancelByReader()
@@ -276,6 +278,7 @@ struct LocalFolderRecoveryTests {
         #expect(coordinator.status == .needsConfirmation(files: 2,
             bytes: Int64(try Data(contentsOf: f.folder.appendingPathComponent("b.cbz")).count * 2)))
         #expect(try FileManager.default.contentsOfDirectory(atPath: f.root.appendingPathComponent("library/.staging").path).isEmpty)
+        coordinator.launch()
         coordinator.suspendForBackground()
         coordinator.returnToForeground()
         await coordinator.waitUntilIdle()
@@ -340,6 +343,19 @@ struct LocalFolderRecoveryTests {
         #expect(!f.imported.contains("cloud.cbz"))
     }
 
+    @Test func singleFileStorageFailureKeepsTheFolderQuestion() async throws {
+        let f = try RecoveryFolderFixture()
+        defer { f.remove() }
+        for name in ["a.cbz", "b.cbz", "c.cbz"] { try f.write(name) }
+        let deleted = try #require(f.io.scan(f.folder).files.first { $0.path == "b.cbz" })
+        try f.store.save([LocalFolderRecord(id: UUID(), bookmark: Data(), displayName: "Comics", importsConfirmed: false,
+            entries: [.init(path: deleted.path, size: deleted.size, modifiedAt: deleted.modifiedAt, itemId: "deleted")])])
+        f.room = false
+        await f.coordinator.importAgain(path: "b.cbz")
+        #expect(f.coordinator.status == .needsConfirmation(files: 2, bytes: 2))
+        #expect(f.coordinator.errorMessage == "Not enough storage available")
+    }
+
     @Test func unchangedScanPublishesOnlyLastScanWrite() async throws {
         let f = try RecoveryFolderFixture()
         defer { f.remove() }
@@ -362,6 +378,7 @@ private final class RecoveryFolderFixture {
     let store: LocalFolderBookmarkStore
     let io: RecoveryFolderIO
     var imported: [String] = []
+    var room = true
     var idsPause: ImportPagePause?
     var copyPause: ImportPagePause?
     var removeRootAfterFirst = false
@@ -370,7 +387,7 @@ private final class RecoveryFolderFixture {
         existingItemIds: {
             if let pause = self.idsPause { await pause.pause() }
             return Set(self.imported)
-        }, hasRoom: { _ in true }, downloadWaitingFile: { [weak self] _ in
+        }, hasRoom: { _ in self.room }, downloadWaitingFile: { [weak self] _ in
             if let download = await self?.download { try await download.wait() }
         }, importer: { file in
             if file.path == "b.cbz", let pause = self.copyPause { await pause.pause() }

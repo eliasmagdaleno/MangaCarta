@@ -333,7 +333,8 @@ final class LocalFolderCoordinator: ObservableObject {
             status = .needsFolder(accessError)
         } else {
             errorMessage = LocalImportViewModel.message(for: error)
-            status = folder == nil ? .none : .idle
+            if folder?.importsConfirmed == false { showConfirmation() }
+            else { status = .idle }
         }
     }
 
