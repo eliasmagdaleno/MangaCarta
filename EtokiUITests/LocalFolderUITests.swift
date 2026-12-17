@@ -31,6 +31,7 @@ final class LocalFolderUITests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.alerts.staticTexts["Your reading history is kept."].exists)
         app.alerts.buttons["Delete imported copy"].tap()
+        XCTAssertTrue(app.staticTexts["No files need your attention."].waitForExistence(timeout: 10))
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(app.staticTexts["Your library is empty"].waitForExistence(timeout: 10))
     }
