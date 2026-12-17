@@ -187,7 +187,7 @@ class SwiftRunnerResultTests(unittest.TestCase):
         self.bundle = os.path.join(self.tmp.name, "result.xcresult")
         os.mkdir(self.bundle)
         self.runner = mutate.SwiftRunner(self.tmp.name, type("Args", (), {
-            "destination": "test-destination", "device": "unused", "scheme": "MangaCarta",
+            "destination": "test-destination", "device": "unused", "scheme": "Etoki",
             "derived_data": None, "build_timeout": 1, "test_timeout": 1,
         })(), self.tmp.name)
 
@@ -197,7 +197,7 @@ class SwiftRunnerResultTests(unittest.TestCase):
     @staticmethod
     def tree(*suites):
         return {"testNodes": [{"name": "App", "nodeType": "Test Plan", "children": [
-            {"name": "MangaCartaTests", "nodeType": "Unit test bundle", "children": list(suites)}]}]}
+            {"name": "EtokiTests", "nodeType": "Unit test bundle", "children": list(suites)}]}]}
 
     @staticmethod
     def suite(name, *cases):
@@ -210,7 +210,7 @@ class SwiftRunnerResultTests(unittest.TestCase):
         with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (exit_code, 0.0)]), \
              mock.patch.object(mutate.os.path, "exists", return_value=True), \
              mock.patch.object(mutate.subprocess, "run", return_value=proc):
-            return self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+            return self.runner.run(["EtokiTests/ExampleTests"], "case")
 
     def test_system_failures_tree_is_error(self):
         tree = self.tree(self.suite("System Failures", "Failed"))
@@ -245,7 +245,7 @@ class SwiftRunnerResultTests(unittest.TestCase):
         with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (65, 0.0)]), \
              mock.patch.object(mutate.os.path, "exists", return_value=True), \
              mock.patch.object(mutate.subprocess, "run", return_value=proc):
-            outcome = self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+            outcome = self.runner.run(["EtokiTests/ExampleTests"], "case")
         self.assertEqual(outcome.status, mutate.ERROR)
         self.assertIn("no readable .xcresult", outcome.detail)
 
@@ -254,7 +254,7 @@ class SwiftRunnerResultTests(unittest.TestCase):
         with mock.patch.object(mutate, "run_cmd", side_effect=[(0, 0.0), (65, 0.0)]), \
              mock.patch.object(mutate.os.path, "exists", return_value=True), \
              mock.patch.object(mutate.subprocess, "run", return_value=proc):
-            outcome = self.runner.run(["MangaCartaTests/ExampleTests"], "case")
+            outcome = self.runner.run(["EtokiTests/ExampleTests"], "case")
         self.assertEqual(outcome.status, mutate.ERROR)
         self.assertIn("no readable .xcresult", outcome.detail)
 

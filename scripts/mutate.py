@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -I
-"""Mutation testing for MangaCarta: break code on purpose, check a test goes red.
+"""Mutation testing for Etoki: break code on purpose, check a test goes red.
 
 Usage:
   python3 -I scripts/mutate.py MUTATIONS.json [--report OUT.md] [--only ID,ID] [--check]
@@ -12,10 +12,10 @@ The mutation file is JSON:
       {
         "id": "M1",
         "description": "ordinals sorted oldest first",
-        "file": "MangaCarta/Models/UpdatesTimeline.swift",   # relative to the repo root
+        "file": "Etoki/Models/UpdatesTimeline.swift",   # relative to the repo root
         "old": "ordinals.sorted(by: >)",  # must occur in the file exactly once
         "new": "ordinals.sorted(by: <)",
-        "tests": ["MangaCartaTests/UpdatesPresentationTests"],
+        "tests": ["EtokiTests/UpdatesPresentationTests"],
         "runner": "swift",                # optional, overrides the default
         "equivalent": "why no test can tell"   # optional: an expected survivor
       }
@@ -23,8 +23,8 @@ The mutation file is JSON:
   }
 
 tests, per runner:
-  swift   -only-testing: selectors, e.g. "MangaCartaTests/UpdatesPresentationTests" or
-          "MangaCartaTests/MangaCartaTests/testSomething".
+  swift   -only-testing: selectors, e.g. "EtokiTests/UpdatesPresentationTests" or
+          "EtokiTests/EtokiTests/testSomething".
   worker  run with node:test in server/analytics-worker. An entry ending in .js/.mjs/.cjs
           is a test file (relative to that directory); anything else is a
           --test-name-pattern regex. With no files, the glob from package.json's
@@ -453,7 +453,7 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
     p.add_argument("--only", help="comma-separated ids to run (baseline still runs)")
     p.add_argument("--check", action="store_true",
                    help="validate the file and that every old text matches once; run nothing")
-    p.add_argument("--scheme", default="MangaCarta")
+    p.add_argument("--scheme", default="Etoki")
     p.add_argument("--device", default=DEFAULT_DEVICE,
                    help="simulator name, resolved to its UDID (default %(default)s)")
     p.add_argument("--destination", help="xcodebuild -destination, overriding --device")

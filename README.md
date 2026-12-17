@@ -42,18 +42,18 @@ restate them.
 
 ## Getting started
 
-Open `MangaCarta.xcodeproj` in Xcode and run the `MangaCarta` scheme (⌘R).
+Open `Etoki.xcodeproj` in Xcode and run the `Etoki` scheme (⌘R).
 
 Or build from the command line:
 
 ```sh
-xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
+xcodebuild -scheme Etoki -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 ```
 
 Run the test suite:
 
 ```sh
-xcodebuild -scheme MangaCarta -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+xcodebuild -scheme Etoki -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
 ## Project status

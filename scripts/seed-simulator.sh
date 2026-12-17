@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-seed the MangaCarta container on the project's simulator with the fixture.
+# Re-seed the Etoki container on the project's simulator with the fixture.
 #
 # The simulator's on-device state is a fixture, not scratch data: works.json, the
 # reading history and the upgrade-attempt memory are what the recommender and the
@@ -29,7 +29,7 @@
 set -euo pipefail
 
 BUNDLE_ID="Elias-Magdaleno.Manga-Reader"
-SCHEME="MangaCarta"
+SCHEME="Etoki"
 DEVICE_NAME="${SEED_SIMULATOR_DEVICE:-iPhone 17 Pro}"
 FORCE=0
 
@@ -103,7 +103,7 @@ touch "$MARKER"
 echo "seeding..."
 set +e
 xcodebuild -scheme "$SCHEME" -destination "$DESTINATION" -parallel-testing-enabled NO \
-  test -only-testing:MangaCartaTests/SimulatorSeedTests/testSeedTheSimulatorInPlace \
+  test -only-testing:EtokiTests/SimulatorSeedTests/testSeedTheSimulatorInPlace \
   2>&1 | tee /tmp/seed-simulator.log | grep -E "^Test Case|seeded |error:"
 STATUS=${PIPESTATUS[0]}
 set -e
@@ -135,11 +135,11 @@ CONTAINER=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)
 SUPPORT="$CONTAINER/Library/Application Support"
 
 # Unit tests remove their defaults suites, but cfprefsd can write an emptied plist back
-# afterwards (see MangaCartaTests/TestDefaults.swift). Harmless, but the fixture should not
+# afterwards (see EtokiTests/TestDefaults.swift). Harmless, but the fixture should not
 # ship the test runner's litter.
-rm -f "$CONTAINER"/Library/Preferences/MangaCartaTests.*.plist 2>/dev/null || true
-# Likewise any test directory a crashed test left behind (MangaCartaTests/TestDirectory.swift).
-rm -rf "$CONTAINER/tmp/MangaCartaTests" 2>/dev/null || true
+rm -f "$CONTAINER"/Library/Preferences/EtokiTests.*.plist 2>/dev/null || true
+# Likewise any test directory a crashed test left behind (EtokiTests/TestDirectory.swift).
+rm -rf "$CONTAINER/tmp/EtokiTests" 2>/dev/null || true
 
 echo
 echo "done. container: $CONTAINER"

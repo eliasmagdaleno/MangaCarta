@@ -49,7 +49,7 @@ The product unifies multiple chapter sources around source-independent Works whi
 
 ## Evidence on Hand
 
-- The working application implements Home, Library, History, Search, Settings, manga details, and the reader under `MangaCarta/`.
+- The working application implements Home, Library, History, Search, Settings, manga details, and the reader under `Etoki/`.
 - Existing product and architecture documentation is in `README.md`, `CLAUDE.md`, `docs/glossary.md`, and numbered ADRs under `docs/adr/`.
 - Shipped-feature specifications and implementation plans are under `docs/superpowers/`.
 - Current light- and dark-mode screenshots are under `docs/screenshots/`.

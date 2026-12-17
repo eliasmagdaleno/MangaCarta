@@ -4,233 +4,233 @@
     {
       "id": "S2-ST1",
       "description": "ST1 regression",
-      "file": "MangaCarta/Services/ServerStore.swift",
+      "file": "Etoki/Services/ServerStore.swift",
       "old": "envelope.version == 1",
       "new": "envelope.version >= 1",
       "tests": [
-        "MangaCartaTests/ServerStoreTests"
+        "EtokiTests/ServerStoreTests"
       ]
     },
     {
       "id": "S2-ST2",
       "description": "Removal erases the retained server identity",
-      "file": "MangaCarta/Services/ServerStore.swift",
+      "file": "Etoki/Services/ServerStore.swift",
       "old": "envelope.knownServerIDs.insert(id)",
       "new": "envelope.knownServerIDs.remove(id)",
       "tests": [
-        "MangaCartaTests/ServerStoreTests"
+        "EtokiTests/ServerStoreTests"
       ]
     },
     {
       "id": "S2-K1",
       "description": "K1 regression",
-      "file": "MangaCarta/Services/ServerCredentialStore.swift",
+      "file": "Etoki/Services/ServerCredentialStore.swift",
       "old": "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly",
       "new": "kSecAttrAccessibleAfterFirstUnlock",
       "tests": [
-        "MangaCartaTests/ServerCredentialStoreTests"
+        "EtokiTests/ServerCredentialStoreTests"
       ]
     },
     {
       "id": "S2-K2",
       "description": "K2 regression",
-      "file": "MangaCarta/Services/ServerCredentialStore.swift",
+      "file": "Etoki/Services/ServerCredentialStore.swift",
       "old": "try dataStore.deleteAllServerItems()",
       "new": "// Reinstall cleanup omitted",
       "tests": [
-        "MangaCartaTests/ServerCredentialStoreTests"
+        "EtokiTests/ServerCredentialStoreTests"
       ]
     },
     {
       "id": "S2-T1",
       "description": "T1 regression",
-      "file": "MangaCarta/Services/ServerTransport.swift",
+      "file": "Etoki/Services/ServerTransport.swift",
       "old": "sameOrigin(destination, record.catalogURL)",
       "new": "true",
       "tests": [
-        "MangaCartaTests/ServerTransportTests"
+        "EtokiTests/ServerTransportTests"
       ]
     },
     {
       "id": "S2-T2",
       "description": "T2 regression",
-      "file": "MangaCarta/Services/ServerTransport.swift",
+      "file": "Etoki/Services/ServerTransport.swift",
       "old": "if record.authMode == .basic {",
       "new": "if false {",
       "tests": [
-        "MangaCartaTests/ServerTransportTests"
+        "EtokiTests/ServerTransportTests"
       ]
     },
     {
       "id": "S2-T3",
       "description": "T3 regression",
-      "file": "MangaCarta/Services/ServerTransport.swift",
+      "file": "Etoki/Services/ServerTransport.swift",
       "old": "components.percentEncodedQuery = try components.percentEncodedQuery.map { try substitute($0, key: credential?.pathKey) }",
       "new": "// Query substitution omitted",
       "tests": [
-        "MangaCartaTests/ServerTransportTests"
+        "EtokiTests/ServerTransportTests"
       ]
     },
     {
       "id": "S2-C1",
       "description": "C1 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "(0..<id.count)",
       "new": "(1...id.count)",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-C2",
       "description": "C2 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "pageCount < 50,",
       "new": "pageCount < 51,",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-C3",
       "description": "C3 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "entry = entry.adoptingStream(from: detail)",
       "new": "_ = detail",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-C4",
       "description": "C4 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "sourceId: self.id",
       "new": "sourceId: \"\"",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-C5",
       "description": "C5 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "if seenBooks.insert(canonical).inserted { uniqueBooks.append((entry, url)) }",
       "new": "_ = seenBooks.insert(canonical); uniqueBooks.append((entry, url))",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-O1",
       "description": "O1 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "var supportsSearch: Bool { catalog.search != nil }",
       "new": "var supportsSearch: Bool { true }",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-O2",
       "description": "O2 regression",
-      "file": "MangaCarta/Models/ServerOpenSearch.swift",
+      "file": "Etoki/Models/ServerOpenSearch.swift",
       "old": "value = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? \"\"",
       "new": "value = query",
       "tests": [
-        "MangaCartaTests/ServerOpenSearchTests"
+        "EtokiTests/ServerOpenSearchTests"
       ]
     },
     {
       "id": "S2-R1",
       "description": "R1 regression",
-      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "file": "Etoki/Services/SourceRegistry.swift",
       "old": "sources = builtIn + servers + installed",
       "new": "sources = builtIn + installed",
       "tests": [
-        "MangaCartaTests/SourceRegistryTests"
+        "EtokiTests/SourceRegistryTests"
       ]
     },
     {
       "id": "S2-R2",
       "description": "R2 regression",
-      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "file": "Etoki/Services/SourceRegistry.swift",
       "old": "knownServerSourceIDs.contains(manga.sourceId) || knownSourceIDs.contains(manga.sourceId)",
       "new": "knownSourceIDs.contains(manga.sourceId)",
       "tests": [
-        "MangaCartaTests/SourceRegistryTests"
+        "EtokiTests/SourceRegistryTests"
       ]
     },
     {
       "id": "S2-M1",
       "description": "M1 regression",
-      "file": "MangaCarta/Services/AppComposition.swift",
+      "file": "Etoki/Services/AppComposition.swift",
       "old": "}, listingParticipates: { [resolvedRegistry] key in\n                                                 resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)",
       "new": "}, listingParticipates: { [resolvedRegistry] key in\n                                                 resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true",
       "tests": [
-        "MangaCartaTests/MetadataUpgradeQueueTests"
+        "EtokiTests/MetadataUpgradeQueueTests"
       ],
       "equivalent": "With an explicit metadataEligibility closure the first listingParticipates closure is not consumed: it only supplies the queues default eligibility. Both production closures are still changed; the active metadataEligibility path is guarded by M2."
     },
     {
       "id": "S2-M2",
       "description": "M2 regression",
-      "file": "MangaCarta/Services/AppComposition.swift",
+      "file": "Etoki/Services/AppComposition.swift",
       "old": "MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in\n                                                     resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)",
       "new": "MetadataUpgradeQueue.metadataEligibility(for: work, matches: localMatches) { key in\n                                                     resolvedRegistry.source(id: key.sourceId)?.participatesInUpdates ?? true",
       "tests": [
-        "MangaCartaTests/MetadataUpgradeQueueTests"
+        "EtokiTests/MetadataUpgradeQueueTests"
       ]
     },
     {
       "id": "S2-A1",
       "description": "A1 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "if AdultContentFilter.admits(rating: manga.contentRating, sourceDeclaresAdultTitles: declaresAdultTitles,\n                                         showAdultContent: showAdultContent(), admitsUnratedTitles: admitsUnratedTitlesForDiscovery) {",
       "new": "if true {",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-A2",
       "description": "A2 regression",
-      "file": "MangaCarta/Models/ServerContentPolicy.swift",
+      "file": "Etoki/Models/ServerContentPolicy.swift",
       "old": "rating: { _ in nil })",
       "new": "rating: { _ in Optional<String>.none })",
       "tests": [
-        "MangaCartaTests/ServerContentPolicyTests"
+        "EtokiTests/ServerContentPolicyTests"
       ],
       "equivalent": "The owner chose OPDS-only evidence; no documented field/value mapping exists in the recorded dialects. Both forms return unknown; native-API mapping is deferred."
     },
     {
       "id": "S2-A3",
       "description": "A3 regression",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "var admitsUnratedTitlesForDiscovery: Bool { true }",
       "new": "var admitsUnratedTitlesForDiscovery: Bool { false }",
       "tests": [
-        "MangaCartaTests/ServerSourceTests"
+        "EtokiTests/ServerSourceTests"
       ]
     },
     {
       "id": "S2-M3",
       "description": "Dormant non-server metadata eligibility lost",
-      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "file": "Etoki/Services/SourceRegistry.swift",
       "old": "if knownServerSourceIDs.contains(sourceID) { return false }\n        return true",
       "new": "if knownServerSourceIDs.contains(sourceID) { return false }\n        return false",
       "tests": [
-        "MangaCartaTests/SourceRegistryTests"
+        "EtokiTests/SourceRegistryTests"
       ]
     },
     {
       "id": "S2-M4",
       "description": "Removed server becomes metadata eligible",
-      "file": "MangaCarta/Services/SourceRegistry.swift",
+      "file": "Etoki/Services/SourceRegistry.swift",
       "old": "if knownServerSourceIDs.contains(sourceID) { return false }",
       "new": "if knownServerSourceIDs.contains(sourceID) { return true }",
       "tests": [
-        "MangaCartaTests/SourceRegistryTests"
+        "EtokiTests/SourceRegistryTests"
       ]
     }
   ]

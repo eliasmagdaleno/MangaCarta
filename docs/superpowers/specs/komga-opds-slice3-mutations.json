@@ -4,281 +4,281 @@
     {
       "id": "S3-A1",
       "description": "Select the wrong configured Source",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "guard let record = records.first(where: { $0.sourceID == sourceID?.rawValue })",
       "new": "guard let record = records.first(where: { _ in true })",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-A2",
       "description": "Return no authorized request",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "return .authorized(try ServerRequestPolicy.authorizedRequest(for: url, record: record, credential: credential))",
       "new": "return .refused",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-A3",
       "description": "Allow public fallback for configured server",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "needsSignIn.insert(record.id)\n            }\n            return .refused",
       "new": "needsSignIn.insert(record.id)\n            }\n            return .publicImage",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-A4",
       "description": "Allow fallback after corrupt store",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "catch { return serverSource ? .refused : .publicImage }",
       "new": "catch { return .publicImage }",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-A5",
       "description": "Omit sign-in state after HTTP unauthorized",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "needsSignIn.insert(id)",
       "new": "_ = id",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C1",
       "description": "Skip image authorization",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "let authorization = await serverAuthorizer.authorization(for: url, sourceID: pagePolicy?.sourceID)",
       "new": "let authorization: ServerImageAuthorizationDecision = .publicImage",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C2",
       "description": "Let configured auth failure use public transport",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "case .refused: return nil",
       "new": "case .refused:\n            serverLoad = false\n            request = Self.pageRequest(for: url, policy: pagePolicy)\n            fetchImage = fetch",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C3",
       "description": "Send unresolved placeholder to an unknown public origin",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "guard !Self.containsKeyToken(url),",
       "new": "guard true,",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C4",
       "description": "Store memory image using substituted secret URL",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "memory.setObject(img, forKey: identity, cost: outcome.data.count)",
       "new": "memory.setObject(img, forKey: request.url!.absoluteString as NSString, cost: outcome.data.count)",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C5",
       "description": "Store disk image using substituted secret URL",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "await disk.store(outcome.data, for: key)",
       "new": "await disk.store(outcome.data, for: Self.key(for: request.url!))",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C6",
       "description": "Report authorized server loads to remote endpoints",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "let reportTarget = !serverLoad ? reportTarget.flatMap { $0.covers(url) ? $0 : nil } : nil",
       "new": "let reportTarget = reportTarget.flatMap { $0.covers(url) ? $0 : nil }",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C7",
       "description": "Remove server image byte bound",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "result.data.count <= Self.maximumImageBytes",
       "new": "true",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C8",
       "description": "Decode oversized server pixels",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "guard Self.withinPixelLimit(outcome.data), let img = decode(outcome.data) else { return nil }",
       "new": "guard let img = decode(outcome.data) else { return nil }",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C9",
       "description": "Accept server response from another origin",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "ServerRequestPolicy.sameOrigin(finalURL, initialURL) else",
       "new": "true else",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C10",
       "description": "Omit sign-in notification on image response",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "await serverAuthorizer.signInRequired(for: pagePolicy?.sourceID)",
       "new": "_ = pagePolicy?.sourceID",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-C11",
       "description": "Relax server streaming limit",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "redirectHandler: { serverRedirectRequest($0, original: request) },\n            maxResponseBytes: maximumImageBytes)",
       "new": "redirectHandler: { serverRedirectRequest($0, original: request) },\n            maxResponseBytes: maximumImageBytes + 1)",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-R1",
       "description": "Forward credentials on a cross-origin redirect",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "ServerRequestPolicy.sameOrigin(destination, origin),",
       "new": "true,",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-R2",
       "description": "Forward cookies on a server redirect",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "request.setValue(nil, forHTTPHeaderField: \"Cookie\")",
       "new": "// Cookie stripping omitted",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-R3",
       "description": "Drop Basic authorization on same-origin redirect",
-      "file": "MangaCarta/Services/ImageCache.swift",
+      "file": "Etoki/Services/ImageCache.swift",
       "old": "request.setValue(original.value(forHTTPHeaderField: \"Authorization\"), forHTTPHeaderField: \"Authorization\")",
       "new": "request.setValue(nil, forHTTPHeaderField: \"Authorization\")",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-P1",
       "description": "Disable local ATS exemption",
-      "file": "MangaCarta/Info.plist",
+      "file": "Etoki/Info.plist",
       "old": "<dict><key>NSAllowsLocalNetworking</key><true/></dict>",
       "new": "<dict><key>NSAllowsLocalNetworking</key><false/></dict>",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-G1",
       "description": "Omit composition authorization injection",
-      "file": "MangaCarta/Services/AppComposition.swift",
+      "file": "Etoki/Services/AppComposition.swift",
       "old": "ImageCache(serverAuthorizer: serverAuthorization,",
       "new": "ImageCache(serverAuthorizer: NoServerImageAuthorization(),",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-K1",
       "description": "Leave path key placeholder unsubstituted",
-      "file": "MangaCarta/Services/ServerTransport.swift",
+      "file": "Etoki/Services/ServerTransport.swift",
       "old": "components.percentEncodedPath = try substitute(components.percentEncodedPath, key: credential?.pathKey)",
       "new": "_ = components.percentEncodedPath",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-K2",
       "description": "Leave query key placeholder unsubstituted",
-      "file": "MangaCarta/Services/ServerTransport.swift",
+      "file": "Etoki/Services/ServerTransport.swift",
       "old": "components.percentEncodedQuery = try components.percentEncodedQuery.map { try substitute($0, key: credential?.pathKey) }",
       "new": "_ = components.percentEncodedQuery",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-RA1",
       "description": "Authorize by origin instead of requesting Source",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "$0.sourceID == sourceID?.rawValue",
       "new": "ServerRequestPolicy.sameOrigin(url, $0.catalogURL)",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-RA2",
       "description": "Drop Source from the Source-only cache identity",
-      "file": "MangaCarta/Models/PageImagePolicy.swift",
+      "file": "Etoki/Models/PageImagePolicy.swift",
       "old": "[\"source-image-v1\", sourceID.rawValue, url.absoluteString]",
       "new": "[\"source-image-v1\", url.absoluteString]",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-RA3",
       "description": "Omit server Source policy from reader and covers",
-      "file": "MangaCarta/Models/ServerSource.swift",
+      "file": "Etoki/Models/ServerSource.swift",
       "old": "PageImagePolicy(sourceID: QualifiedSourceID(rawValue: id), referer: nil)",
       "new": "nil",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-RB1",
       "description": "Black out public images after server configuration read failure",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "catch { return serverSource ? .refused : .publicImage }",
       "new": "catch { return .refused }",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     },
     {
       "id": "S3-RC1",
       "description": "Read servers.json twice per uncached load",
-      "file": "MangaCarta/Services/ServerImageAuthorization.swift",
+      "file": "Etoki/Services/ServerImageAuthorization.swift",
       "old": "do { records = try await readRecords() }",
       "new": "do { records = try await readRecords(); _ = try await readRecords() }",
       "tests": [
-        "MangaCartaTests/ServerImageAuthorizationTests"
+        "EtokiTests/ServerImageAuthorizationTests"
       ]
     }
   ]

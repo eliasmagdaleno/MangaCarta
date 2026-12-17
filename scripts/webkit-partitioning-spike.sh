@@ -14,20 +14,20 @@
 #                               nothing.
 #   4. cleanup                — removes the store so a re-run starts from step 1's red.
 #
-# The phases live in MangaCartaTests/WebKitPartitioningSpikeTests.swift and skip unless
+# The phases live in EtokiTests/WebKitPartitioningSpikeTests.swift and skip unless
 # WEBKIT_SPIKE_PHASE selects them, so an ordinary `xcodebuild test` and CI run none.
 #
 # Usage: scripts/webkit-partitioning-spike.sh
 set -uo pipefail
 
-SCHEME="MangaCarta"
+SCHEME="Etoki"
 # Defaults to the repository's usual device. Override to re-run the experiment on another
 # runtime — e.g. the iOS 17.5 runtime the design's evidence gate names:
 #   xcodebuild -downloadPlatform iOS -buildVersion 17.5
 #   UDID=$(xcrun simctl create spike "iPhone 15 Pro" com.apple.CoreSimulator.SimRuntime.iOS-17-5)
 #   SPIKE_DESTINATION="platform=iOS Simulator,id=$UDID" scripts/webkit-partitioning-spike.sh
 DESTINATION="${SPIKE_DESTINATION:-platform=iOS Simulator,name=iPhone 17 Pro}"
-ONLY="MangaCartaTests/WebKitRelaunchSpikeTests"
+ONLY="EtokiTests/WebKitRelaunchSpikeTests"
 LOG_DIR="${TMPDIR:-/tmp}/webkit-partitioning-spike"
 mkdir -p "$LOG_DIR"
 
