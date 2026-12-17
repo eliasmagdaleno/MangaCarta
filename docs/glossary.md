@@ -491,3 +491,9 @@ ordering exists to prevent.
 
 **Scanlation group** — the group credited for producing a chapter translation or release. Sources
 may provide zero or more names; omission means the source does not know the credit.
+
+**Watched folder** — the one folder in Files selected as a place to import local comics from.
+It is not a Source; see [ADR-0025 Amendment 1](adr/0025-local-files-as-a-source.md).
+
+**Imported copy** — the pages and metadata kept in Etoki's local library after importing a file,
+independent of the original file. See [ADR-0025 Amendment 1](adr/0025-local-files-as-a-source.md).

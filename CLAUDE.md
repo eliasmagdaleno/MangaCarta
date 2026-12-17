@@ -159,6 +159,11 @@ resort; if you must, mirror an existing entry across all four sections.
 - `LocalSource` and `LocalLibraryStore` provide the on-device CBZ/ZIP, CBR/RAR, image-based EPUB and PDF library; Local is always
   registered but excluded from browse and update surfaces.
 
+- **Watched folder:** `LocalFolderCoordinator` imports from one Files folder at launch, on a true
+  foreground return, and on request; Settings manages consent, scans, and individual copies.
+  See [ADR-0025 Amendment 1](docs/adr/0025-local-files-as-a-source.md) and the
+  [EPUB/folders plan](docs/superpowers/plans/2026-12-09-epub-folders.md).
+
 The app builds and the core reading loop is implemented.
 
 - **Reader:** R→L is implemented as **reversed page order — NOT a mirror transform.** A
