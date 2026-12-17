@@ -46,6 +46,7 @@ final class LocalFolderUITests: XCTestCase {
     }
 
     func testFolderScreensPassAccessibilityAudit() throws {
+        continueAfterFailure = true
         for appearance in ["light", "dark"] {
             for state in ["none", "asking", "idle", "waiting", "scanning", "lost"] {
                 let app = launch(state, largest: true, appearance: appearance)
@@ -56,7 +57,11 @@ final class LocalFolderUITests: XCTestCase {
                 capture.name = "watched-folder-\(state)-\(appearance)-largest"
                 capture.lifetime = .keepAlways
                 add(capture)
-                try app.performAccessibilityAudit(for: .all.subtracting([.contrast, .textClipped]))
+                do {
+                    try app.performAccessibilityAudit(for: .all.subtracting([.contrast, .textClipped]))
+                } catch {
+                    XCTFail("Accessibility audit failed for \(state), \(appearance): \(error)")
+                }
                 app.terminate()
             }
         }
