@@ -1,6 +1,7 @@
-// Pending owner wording review; keep these three placeholders together.
+// Owner-approved wording, 2026-12-16.
 enum LocalFolderWording {
-    static let changed = "Changed file. Older imported copies are kept."
-    static let deleted = "Imported copy was deleted"
-    static let empty = "No changed, missing, failed or deleted files."
+    static let changed = "This file changed. Your older copy is still in your library."
+    static let changedPlural = "This file changed. Your older copies are still in your library."
+    static let deleted = "You deleted the imported copy."
+    static let empty = "No files need your attention."
 }

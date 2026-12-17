@@ -70,7 +70,10 @@ struct LocalFolderFilesView: View {
     private func description(_ entry: LocalFolderEntry) -> String {
         if entry.isMissing { return "Removed from watched folder" }
         if let failure = entry.failure { return failure }
-        if LocalFolderFilePresentation.hasOlderCopy(entry, existingIds: Set(copies.keys)) { return LocalFolderWording.changed }
+        if LocalFolderFilePresentation.hasOlderCopy(entry, existingIds: Set(copies.keys)) {
+            let count = entry.olderItemIds.filter { copies[$0] != nil }.count
+            return count > 1 ? LocalFolderWording.changedPlural : LocalFolderWording.changed
+        }
         return LocalFolderWording.deleted
     }
 
