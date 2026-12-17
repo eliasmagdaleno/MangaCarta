@@ -15,7 +15,7 @@ struct LocalFolderSection: View {
                 .accessibilityIdentifier("localFolderStatus")
                 .accessibilityElement(children: .combine)
             if coordinator.waitingCount > 0 {
-                Text("\(coordinator.waitingCount) files are still in iCloud")
+                Text("\(coordinator.waitingCount) \(coordinator.waitingCount == 1 ? "file is" : "files are") still in iCloud")
                     .foregroundStyle(Ink.secondary)
             }
             if let error = coordinator.errorMessage {
@@ -86,7 +86,8 @@ struct LocalFolderSection: View {
             return "Watched folder. Etoki copies in comics from one folder in Files when you open the app."
         case .needsConfirmation(let files, let bytes):
             let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-            return "Copy \(files) files (\(size)) into Etoki? The originals stay where they are."
+            let noun = files == 1 ? "file" : "files"
+            return "Copy \(files) \(noun) (\(size)) into Etoki? The originals stay where they are."
         case .scanning(let completed, let total, let name):
             return "Copying \(completed + 1) of \(total), \(name ?? "")"
         case .needsFolder:

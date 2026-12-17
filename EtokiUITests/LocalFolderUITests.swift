@@ -87,7 +87,7 @@ final class LocalFolderUITests: XCTestCase {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", expected), object: status)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         if state == "waiting" {
-            XCTAssertTrue(app.staticTexts["1 files are still in iCloud"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["1 file is still in iCloud"].waitForExistence(timeout: 10))
         }
         return app
     }
