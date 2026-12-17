@@ -42,6 +42,7 @@ struct LocalFolderFilesView: View {
             }
             if let errorMessage { Text(errorMessage).foregroundStyle(Ink.secondary) }
         }
+        .buttonStyle(.borderless)
         .navigationTitle("View files")
         .accessibilityLabel("View files")
         .accessibilityFocused($focused, equals: "title")
