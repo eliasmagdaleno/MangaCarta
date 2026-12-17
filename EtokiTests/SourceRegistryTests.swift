@@ -15,6 +15,17 @@ struct SourceRegistryTests {
         #expect(publications == 0)
     }
 
+    @Test func knownServerIDsWithEmptySourcesStillPublish() {
+        let suite = TestDefaults("known-server-publication"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [StubSource(id: "active")], defaults: suite.defaults)
+        var publications = 0
+        let subscription = registry.$sources.dropFirst().sink { _ in publications += 1 }
+        defer { subscription.cancel() }
+        registry.setKnownServerSourceIDs(["server:a"])
+        registry.setServerSources([])
+        #expect(publications == 1)
+    }
+
     @Test func serverChangesPublishAndReplaceInstances() {
         let suite = TestDefaults("server-publication"); defer { suite.remove() }
         suite.defaults.set("server:a", forKey: "source.activeID")

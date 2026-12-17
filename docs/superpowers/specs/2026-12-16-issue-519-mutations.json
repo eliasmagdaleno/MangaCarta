@@ -6,7 +6,7 @@
       "description": "republish an unchanged empty server list",
       "new": "",
       "file": "Etoki/Services/SourceRegistry.swift",
-      "old": "if self.servers.isEmpty && servers.isEmpty { return }",
+      "old": "if self.servers.isEmpty && servers.isEmpty && knownServerSourceIDs.isEmpty { return }",
       "tests": [
         "EtokiTests/SourceRegistryTests"
       ]
@@ -16,7 +16,17 @@
       "description": "discard rebuilt server instances with unchanged IDs",
       "new": "if self.servers.map(\\.id) == servers.map(\\.id) { return }",
       "file": "Etoki/Services/SourceRegistry.swift",
-      "old": "if self.servers.isEmpty && servers.isEmpty { return }",
+      "old": "if self.servers.isEmpty && servers.isEmpty && knownServerSourceIDs.isEmpty { return }",
+      "tests": [
+        "EtokiTests/SourceRegistryTests"
+      ]
+    },
+    {
+      "id": "S3",
+      "description": "skip publication for known unavailable server identities",
+      "file": "Etoki/Services/SourceRegistry.swift",
+      "old": "if self.servers.isEmpty && servers.isEmpty && knownServerSourceIDs.isEmpty { return }",
+      "new": "if self.servers.isEmpty && servers.isEmpty { return }",
       "tests": [
         "EtokiTests/SourceRegistryTests"
       ]

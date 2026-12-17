@@ -114,8 +114,10 @@ final class SourceRegistry: ObservableObject {
     }
 
     func setServerSources(_ servers: [MangaSource]) {
+        // Known server identities need a publication even without live Sources so views
+        // stop resolving unavailable server titles through the active-Source fallback.
         // Nonempty lists may contain rebuilt Sources with changed connection settings.
-        if self.servers.isEmpty && servers.isEmpty { return }
+        if self.servers.isEmpty && servers.isEmpty && knownServerSourceIDs.isEmpty { return }
         self.servers = servers
         recomposeSources()
     }
