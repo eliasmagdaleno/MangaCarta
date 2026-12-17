@@ -1,9 +1,53 @@
+import Combine
 import Foundation
 import Testing
 @testable import Etoki
 
 @MainActor @Suite("SourceRegistryTests")
 struct SourceRegistryTests {
+    @Test func emptyServerSourcesDoNotPublish() {
+        let suite = TestDefaults("empty-server-publication"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        var publications = 0
+        let subscription = registry.$sources.dropFirst().sink { _ in publications += 1 }
+        defer { subscription.cancel() }
+        registry.setServerSources([])
+        #expect(publications == 0)
+    }
+
+    @Test func knownServerIDsWithEmptySourcesStillPublish() {
+        let suite = TestDefaults("known-server-publication"); defer { suite.remove() }
+        let registry = SourceRegistry(sources: [StubSource(id: "active")], defaults: suite.defaults)
+        var publications = 0
+        let subscription = registry.$sources.dropFirst().sink { _ in publications += 1 }
+        defer { subscription.cancel() }
+        registry.setKnownServerSourceIDs(["server:a"])
+        registry.setServerSources([])
+        #expect(publications == 1)
+    }
+
+    @Test func serverChangesPublishAndReplaceInstances() {
+        let suite = TestDefaults("server-publication"); defer { suite.remove() }
+        suite.defaults.set("server:a", forKey: "source.activeID")
+        let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
+        var publications = 0
+        let subscription = registry.$sources.dropFirst().sink { _ in publications += 1 }
+        defer { subscription.cancel() }
+        registry.setServerSources([])
+        let first = StubSource(id: "server:a")
+        registry.setServerSources([first])
+        #expect(publications == 1)
+        #expect(registry.activeSourceID == "server:a")
+        #expect((registry.source(id: first.id) as? StubSource) === first)
+        let replacement = StubSource(id: first.id)
+        registry.setServerSources([replacement])
+        #expect(publications == 2)
+        #expect((registry.source(id: first.id) as? StubSource) === replacement)
+        registry.setServerSources([])
+        #expect(publications == 3)
+        #expect(registry.source(id: first.id) == nil)
+    }
+
     @Test func unregisteredNonServerStillParticipatesInExternalMatching() {
         let suite = TestDefaults("unknown-external-matching"); defer { suite.remove() }
         let registry = SourceRegistry(sources: [LocalSource()], defaults: suite.defaults)
@@ -136,7 +180,12 @@ private func manga(_ id: String, source: String, rating: String?) -> Manga {
     return value
 }
 
-private struct StubSource: MangaSource {
+private final class StubSource: MangaSource {
+    init(id: String, isNSFW: Bool = false, declaresAdultTitles: Bool = false) {
+        self.id = id
+        self.isNSFW = isNSFW
+        self.declaresAdultTitles = declaresAdultTitles
+    }
     let id: String
     var name: String { id }
     var isNSFW = false
