@@ -311,7 +311,7 @@ jobs:
       matrix:
         include:
           - shard: 1
-            suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests
+            suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests LocalFolderUITests
           - shard: 2
             suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests
           - shard: 3
