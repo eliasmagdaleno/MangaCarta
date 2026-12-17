@@ -153,6 +153,158 @@ struct LocalFolderReviewTests {
         #expect(f.store.folders.first?.entries.allSatisfy { $0.failure == nil } == true)
     }
 
+    @Test(arguments: [false, true]) func waitingDownloadCancelsWithoutFailure(background: Bool) async throws {
+        let f = try ReviewFolderFixture()
+        defer { f.remove() }
+        let download = ReviewDownloadPause()
+        f.download = download
+        try f.write("cloud.cbz")
+        await f.coordinator.choose(f.folder)
+        // This explicitly requests the iCloud file; Copy must preserve that trigger.
+        f.coordinator.scan(.reader)
+        await f.coordinator.waitUntilIdle()
+        let confirm = Task { await f.coordinator.confirmImports() }
+        for _ in 0..<1000 {
+            if await download.reached { break }
+            try await Task.sleep(nanoseconds: 1_000_000)
+        }
+        #expect(await download.reached)
+        if background {
+            f.coordinator.suspendForBackground()
+        } else {
+            f.coordinator.cancelByReader()
+        }
+        await confirm.value
+        #expect(await download.cancelled)
+        #expect(f.imported.isEmpty)
+        #expect(f.store.folders.first?.entries.isEmpty == true)
+        #expect(f.store.folders.first?.importsConfirmed == background)
+        #expect(f.coordinator.status == (background ? .idle : .needsConfirmation(files: 1, bytes: 1)))
+    }
+
+    @Test func rawCopyOutOfSpaceStopsWithoutBlamingFile() async throws {
+        let f = try ReviewFolderFixture()
+        defer { f.remove() }
+        try LocalTestZip.write([("001.png", LocalTestZip.png)], to: f.folder.appendingPathComponent("a.cbz"))
+        let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"),
+            copyItem: { _, _ in throw CocoaError(.fileWriteOutOfSpace) })
+        let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io,
+            existingItemIds: { [] }, hasRoom: { _ in true }, importer: { file in
+                _ = try await local.importArchive(at: file.url)
+                return "unexpected"
+            })
+        await coordinator.choose(f.folder)
+        await coordinator.confirmImports()
+        #expect(coordinator.errorMessage == "Not enough storage available")
+        #expect(f.store.folders.first?.entries.isEmpty == true)
+        #expect(await local.allRecords().isEmpty)
+        let staging = f.root.appendingPathComponent("library/.staging")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
+    }
+
+    @Test func productionWaitUsesManualImportViewModel() async throws {
+        let f = try ReviewFolderFixture()
+        defer { f.remove() }
+        let defaults = TestDefaults("FolderManualWait")
+        defer { defaults.remove() }
+        let manualFile = f.root.appendingPathComponent("manual.cbz")
+        try LocalTestZip.write([("001.png", LocalTestZip.png), ("002.png", LocalTestZip.png)], to: manualFile)
+        try LocalTestZip.write([("003.png", LocalTestZip.png)], to: f.folder.appendingPathComponent("folder.cbz"))
+        let pause = ImportPagePause()
+        let gate = LocalImportGate()
+        let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"), importGate: gate,
+            pageYield: { await pause.pause() })
+        let works = WorkStore(directory: f.root.appendingPathComponent("works"))
+        let registry = SourceRegistry(sources: [LocalSource(store: local)], defaults: defaults.defaults)
+        let library = LibraryStore(defaults: defaults.defaults, works: works, registry: registry)
+        let manual = LocalImportViewModel(announce: { _ in })
+        manual.configure(registry: registry, library: library, works: works,
+            readingModes: ReadingModeStore(defaults: defaults.defaults, works: works))
+        let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io, local: local,
+            registrar: LocalImportRegistrar(library: library, works: works, readingModes: nil),
+            manualImportIsRunning: { manual.isImporting }, deletion: { _ in })
+        await coordinator.choose(f.folder)
+        manual.importFiles([manualFile])
+        await f.wait(pause)
+        #expect(manual.isImporting)
+        let confirm = Task { await coordinator.confirmImports() }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        #expect(await gate.waiterCount == 0)
+        #expect(coordinator.status == .needsConfirmation(files: 1,
+            bytes: Int64(try Data(contentsOf: f.folder.appendingPathComponent("folder.cbz")).count)))
+        await pause.release()
+        await confirm.value
+        #expect(await local.allRecords().count == 2)
+    }
+
+    @Test func readerCancelDuringRealCopyRollsBackOnlyCurrentFile() async throws {
+        let f = try ReviewFolderFixture()
+        defer { f.remove() }
+        for (index, name) in ["a.cbz", "b.cbz", "c.cbz"].enumerated() {
+            try LocalTestZip.write([("00\(index).png", LocalTestZip.png)], to: f.folder.appendingPathComponent(name))
+        }
+        let pause = ImportPagePause()
+        let counter = ReviewPageCounter(pause: pause)
+        let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"),
+            pageYield: { await counter.yield() })
+        let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io,
+            existingItemIds: { Set(await local.allRecords().map(\.itemId)) }, hasRoom: { _ in true },
+            importer: { file in
+                switch try await local.importArchive(at: file.url) {
+                case .imported(let record): return record.itemId
+                case .duplicate(let id): return id
+                }
+            })
+        await coordinator.choose(f.folder)
+        let confirm = Task { await coordinator.confirmImports() }
+        await f.wait(pause)
+        coordinator.cancelByReader()
+        await pause.release()
+        await confirm.value
+        #expect(await local.allRecords().count == 1)
+        #expect(f.store.folders.first?.entries.map(\.path) == ["a.cbz"])
+        #expect(coordinator.status == .needsConfirmation(files: 2,
+            bytes: Int64(try Data(contentsOf: f.folder.appendingPathComponent("b.cbz")).count * 2)))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: f.root.appendingPathComponent("library/.staging").path).isEmpty)
+        coordinator.suspendForBackground()
+        coordinator.returnToForeground()
+        await coordinator.waitUntilIdle()
+        #expect(await local.allRecords().count == 1)
+    }
+
+    @Test func waitingDownloadLeavesLocalPagesAvailable() async throws {
+        let f = try ReviewFolderFixture()
+        defer { f.remove() }
+        let source = f.root.appendingPathComponent("seed.cbz")
+        try LocalTestZip.write([("001.png", LocalTestZip.png)], to: source)
+        let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"))
+        guard case .imported(let seed) = try await local.importArchive(at: source) else {
+            Issue.record("Could not import seed"); return
+        }
+        try f.write("cloud.cbz")
+        let pause = ReviewDownloadPause()
+        let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io, scanner: { [io = f.io] in io.scan($0) },
+            existingItemIds: { Set(await local.allRecords().map(\.itemId)) }, hasRoom: { _ in true },
+            downloadWaitingFile: { _ in try await pause.wait() }, importer: { file in
+                _ = try await local.importArchive(at: file.url)
+                return "unexpected"
+            })
+        await coordinator.choose(f.folder)
+        coordinator.scan(.reader)
+        await coordinator.waitUntilIdle()
+        let confirm = Task { await coordinator.confirmImports() }
+        for _ in 0..<1000 {
+            if await pause.reached { break }
+            try await Task.sleep(nanoseconds: 1_000_000)
+        }
+        #expect(await pause.reached)
+        #expect(await local.pageURLs(itemId: seed.itemId, chapter: 1).count == 1)
+        coordinator.cancelByReader()
+        await confirm.value
+        #expect(await pause.cancelled)
+        #expect(await local.allRecords().count == 1)
+    }
+
     @Test func unchangedScanPublishesOnlyLastScanWrite() async throws {
         let f = try ReviewFolderFixture()
         defer { f.remove() }
@@ -178,11 +330,14 @@ private final class ReviewFolderFixture {
     var idsPause: ImportPagePause?
     var copyPause: ImportPagePause?
     var removeRootAfterFirst = false
+    var download: ReviewDownloadPause?
     lazy var coordinator = LocalFolderCoordinator(bookmarks: store, access: io, scanner: { [io] in io.scan($0) },
         existingItemIds: {
             if let pause = self.idsPause { await pause.pause() }
             return Set(self.imported)
-        }, hasRoom: { _ in true }, importer: { file in
+        }, hasRoom: { _ in true }, downloadWaitingFile: { [weak self] _ in
+            if let download = await self?.download { try await download.wait() }
+        }, importer: { file in
             if file.path == "b.cbz", let pause = self.copyPause { await pause.pause() }
             try Task.checkCancellation()
             self.imported.append(file.path)
@@ -236,5 +391,40 @@ private final class ReviewFolderIO: LocalFolderAccessing, @unchecked Sendable {
             metadata.isWaiting = url.lastPathComponent == "cloud.cbz"
             return metadata
         }).scan(root)
+    }
+}
+
+private actor ReviewDownloadPause {
+    private var continuation: CheckedContinuation<Void, Error>?
+    private(set) var reached = false
+    private(set) var cancelled = false
+    func wait() async throws {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                reached = true
+                if cancelled {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    self.continuation = continuation
+                }
+            }
+        } onCancel: {
+            Task { await self.cancel() }
+        }
+    }
+    private func cancel() {
+        cancelled = true
+        continuation?.resume(throwing: CancellationError())
+        continuation = nil
+    }
+}
+
+private actor ReviewPageCounter {
+    private var count = 0
+    let pause: ImportPagePause
+    init(pause: ImportPagePause) { self.pause = pause }
+    func yield() async {
+        count += 1
+        if count == 2 { await pause.pause() }
     }
 }

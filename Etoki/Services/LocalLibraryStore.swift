@@ -155,6 +155,7 @@ actor LocalLibraryStore {
     private let rarReader: @Sendable (URL) throws -> any LocalArchiveReading
     private let rarGate: RARDecodeGate
     private let importGate: LocalImportGate
+    private let copyItem: @Sendable (URL, URL) throws -> Void
     private let pageYield: @Sendable () async -> Void
     nonisolated let catalogRevision = LocalCatalogRevision()
 
@@ -166,12 +167,14 @@ actor LocalLibraryStore {
          rarReader: (@Sendable (URL) throws -> any LocalArchiveReading)? = nil,
          rarGate: RARDecodeGate = .shared,
          importGate: LocalImportGate = LocalImportGate(),
+         copyItem: @escaping @Sendable (URL, URL) throws -> Void = { try FileManager.default.copyItem(at: $0, to: $1) },
          pageYield: @escaping @Sendable () async -> Void = { await Task.yield() }) {
         self.root = root
         self.availableCapacity = availableCapacity
         self.rarReader = rarReader ?? { try RARArchiveReader(url: $0, driver: rarDriver) }
         self.rarGate = rarGate
         self.importGate = importGate
+        self.copyItem = copyItem
         self.pageYield = pageYield
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".staging")
@@ -215,7 +218,7 @@ actor LocalLibraryStore {
         var copyError: Error?
         NSFileCoordinator().coordinate(readingItemAt: source, options: [],
                                        error: &coordinationError) { readable in
-            do { try fm.copyItem(at: readable, to: destination) } catch { copyError = error }
+            do { try copyItem(readable, destination) } catch { copyError = error }
         }
         if let error = coordinationError ?? copyError { throw error }
     }
@@ -287,7 +290,6 @@ actor LocalLibraryStore {
                     return LocalImportOutcome(result: result)
                 } catch {
                     await gate.release()
-                    if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
                     throw error
                 }
             }
@@ -301,7 +303,6 @@ actor LocalLibraryStore {
                         embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
                     return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
                 } catch {
-                    if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
                     throw error
                 }
             }
@@ -312,6 +313,7 @@ actor LocalLibraryStore {
         } catch {
             try? fm.removeItem(at: staging)
             if error is CancellationError { throw LocalImportError.cancelled }
+            if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
             throw error
         }
     }

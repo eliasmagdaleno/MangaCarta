@@ -26,6 +26,7 @@ final class LocalFolderCoordinator: ObservableObject {
     private let now: () -> Date
     private let existingItemIds: () async -> Set<String>
     private let hasRoom: (Int64) async -> Bool
+    private let downloadWaitingFile: @Sendable (URL) async throws -> Void
     private let importer: (LocalFolderFile) async throws -> String
     private let waitForManualImport: () async throws -> Void
     private let deletion: (String) async throws -> Void
@@ -42,6 +43,7 @@ final class LocalFolderCoordinator: ObservableObject {
          scanner: @escaping @Sendable (URL) -> LocalFolderScanResult = { LocalFolderScanner().scan($0) },
          now: @escaping () -> Date = Date.init,
          existingItemIds: @escaping () async -> Set<String>, hasRoom: @escaping (Int64) async -> Bool,
+         downloadWaitingFile: @escaping @Sendable (URL) async throws -> Void = LocalFolderDownload.prepare,
          importer: @escaping (LocalFolderFile) async throws -> String,
          waitForManualImport: @escaping () async throws -> Void = {},
          deletion: @escaping (String) async throws -> Void = { _ in throw CocoaError(.featureUnsupported) }) {
@@ -51,6 +53,7 @@ final class LocalFolderCoordinator: ObservableObject {
         self.now = now
         self.existingItemIds = existingItemIds
         self.hasRoom = hasRoom
+        self.downloadWaitingFile = downloadWaitingFile
         self.importer = importer
         self.waitForManualImport = waitForManualImport
         self.deletion = deletion
@@ -59,8 +62,8 @@ final class LocalFolderCoordinator: ObservableObject {
 
     convenience init(bookmarks: LocalFolderBookmarkStore, access: any LocalFolderAccessing = LocalFolderAccess(),
                      local: LocalLibraryStore, registrar: LocalImportRegistrar,
-                     manualImportIsRunning: @escaping () -> Bool = { false },
-                     deletion: @escaping (String) async throws -> Void = { _ in throw CocoaError(.featureUnsupported) }) {
+                     manualImportIsRunning: @escaping () -> Bool,
+                     deletion: @escaping (String) async throws -> Void) {
         self.init(bookmarks: bookmarks, access: access,
             existingItemIds: { Set(await local.allRecords().map(\.itemId)) },
             hasRoom: { await local.hasRoom(for: $0) },
@@ -257,8 +260,11 @@ final class LocalFolderCoordinator: ObservableObject {
             try update(initial.id) { $0.lastScanAt = now() }
             status = .idle
         } catch is CancellationError {
-            if readerCancelled && folder != nil { showConfirmation() }
-            else { status = folder == nil ? .none : .idle }
+            if readerCancelled && folder != nil {
+                showConfirmation()
+            } else {
+                status = folder == nil ? .none : .idle
+            }
         } catch { show(error) }
     }
 
@@ -271,6 +277,12 @@ final class LocalFolderCoordinator: ObservableObject {
             try Task.checkCancellation()
             let safeFile = LocalFolderFile(url: safeURL, path: file.path, size: file.size,
                 modifiedAt: file.modifiedAt, isWaiting: file.isWaiting)
+            if file.isWaiting {
+                try await downloadWaitingFile(safeURL)
+                try Task.checkCancellation()
+                // The provider wait is another opportunity for a path to be replaced.
+                _ = try await Task.detached { try Self.validate(file.path, under: root) }.value
+            }
             let id = try await importer(safeFile)
             // A successful commit is saved even if cancellation arrived during registration.
             try update(folderId) {

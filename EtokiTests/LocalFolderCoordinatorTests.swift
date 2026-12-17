@@ -272,7 +272,8 @@ struct LocalFolderCoordinatorTests {
         let library = LibraryStore(defaults: defaults.defaults, works: works)
         let registrar = LocalImportRegistrar(library: library, works: works, readingModes: nil)
         let coordinator = LocalFolderCoordinator(bookmarks: fixture.bookmarks,
-            access: FolderCoordinatorAccess(url: fixture.folder), local: local, registrar: registrar)
+            access: FolderCoordinatorAccess(url: fixture.folder), local: local, registrar: registrar,
+            manualImportIsRunning: { false }, deletion: { _ in })
         try LocalTestZip.write([("001.png", LocalTestZip.png)], to: fixture.folder.appendingPathComponent("new.cbz"))
         await coordinator.choose(fixture.folder)
         await coordinator.confirmImports()
@@ -299,7 +300,8 @@ struct LocalFolderCoordinatorTests {
         let local = LocalLibraryStore(root: fixture.root.appendingPathComponent("library"))
         let registrar = LocalImportRegistrar(library: library, works: works, readingModes: nil)
         let coordinator = LocalFolderCoordinator(bookmarks: fixture.bookmarks,
-            access: FolderCoordinatorAccess(url: fixture.folder), local: local, registrar: registrar)
+            access: FolderCoordinatorAccess(url: fixture.folder), local: local, registrar: registrar,
+            manualImportIsRunning: { false }, deletion: { _ in })
         try LocalTestZip.write([("001.png", LocalTestZip.png)], to: fixture.folder.appendingPathComponent("new.cbz"))
         await coordinator.choose(fixture.folder)
         await coordinator.confirmImports()
