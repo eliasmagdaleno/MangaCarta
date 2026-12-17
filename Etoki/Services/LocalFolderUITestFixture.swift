@@ -23,6 +23,7 @@ enum LocalFolderUITestFixture {
     }
 
     @MainActor static func seed(_ coordinator: LocalFolderCoordinator) async {
+        coordinator.returnToForeground()
         guard state != "none", let folder else { coordinator.launch(); return }
         await choose(coordinator)
         guard state != "asking" else { return }

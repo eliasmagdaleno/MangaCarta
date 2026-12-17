@@ -481,6 +481,7 @@ struct EtokiApp: App {
 #if DEBUG
             if LocalFolderUITestFixture.isRequested {
                 if phase == .background { localFolders.suspendForBackground() }
+                if phase == .active { localFolders.returnToForeground() }
                 return
             }
 #endif
