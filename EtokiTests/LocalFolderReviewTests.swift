@@ -152,6 +152,13 @@ struct LocalFolderReviewTests {
         #expect(f.coordinator.status == .needsFolder(.unavailable))
         #expect(f.store.folders.first?.entries.count == 1)
         #expect(f.store.folders.first?.entries.allSatisfy { $0.failure == nil } == true)
+        f.removeRootAfterFirst = false
+        try FileManager.default.createDirectory(at: f.folder, withIntermediateDirectories: true)
+        try f.write("b.cbz")
+        try f.write("c.cbz")
+        f.coordinator.scan(.foreground)
+        await f.coordinator.waitUntilIdle()
+        #expect(f.imported == ["a.cbz", "b.cbz", "c.cbz"])
     }
 
     @Test(arguments: [false, true]) func waitingDownloadCancelsWithoutFailure(background: Bool) async throws {

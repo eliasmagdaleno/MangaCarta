@@ -20,6 +20,16 @@
       "tests": [
         "EtokiTests/LocalFolderReviewTests"
       ]
+    },
+    {
+      "id": "R9",
+      "description": "Skip the cancellable preliminary read for waiting iCloud files",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "            if file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
+      "new": "            if false && file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
+      "tests": [
+        "EtokiTests/LocalFolderReviewTests"
+      ]
     }
   ]
 }
