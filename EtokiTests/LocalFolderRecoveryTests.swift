@@ -356,6 +356,16 @@ struct LocalFolderRecoveryTests {
         #expect(f.coordinator.errorMessage == "Not enough storage available")
     }
 
+    @Test func fileRowsWaitForLoadingAndReflectExistingCopies() {
+        var entry = LocalFolderEntry(path: "a.cbz", size: 1, modifiedAt: 1, itemId: "current", olderItemIds: ["older"])
+        #expect(!LocalFolderFilePresentation.isVisible(entry, loaded: false, existingIds: []))
+        #expect(!LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: ["current"]))
+        #expect(!LocalFolderFilePresentation.hasOlderCopy(entry, existingIds: ["current"]))
+        #expect(LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: ["current", "older"]))
+        entry.isMissing = true
+        #expect(!LocalFolderFilePresentation.canImport(entry))
+    }
+
     @Test func unchangedScanPublishesOnlyLastScanWrite() async throws {
         let f = try RecoveryFolderFixture()
         defer { f.remove() }

@@ -178,7 +178,7 @@ struct EtokiApp: App {
             fixtureDetailFetch = TitleSourcesUITestFixture.fetchDetail
             fixtureCountDirectory = storage.directory.appendingPathComponent("ListingCounts")
             updateRegistry = TitleSourcesUITestFixture.registry(defaults: defaults)
-        } else if ProcessInfo.processInfo.arguments.contains("-uitest-local-import") {
+        } else if ProcessInfo.processInfo.arguments.contains("-uitest-local-import") || LocalFolderUITestFixture.isRequested {
             let storageID = ProcessInfo.processInfo.environment["MANGACARTA_UI_TEST_STORAGE_ID"] ?? UUID().uuidString
             let suite = "local-import-ui-test-\(storageID)"
             defaults = UserDefaults(suiteName: suite)!
@@ -186,7 +186,12 @@ struct EtokiApp: App {
             directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("MangaCarta-LocalImportUITest-\(storageID)", isDirectory: true)
             try? FileManager.default.removeItem(at: directory)
-            let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
+            let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"), pageYield: {
+                if LocalFolderUITestFixture.isRequested && LocalFolderUITestFixture.state == "scanning" {
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                } else { await Task.yield() }
+            })
+            if LocalFolderUITestFixture.isRequested { try? LocalFolderUITestFixture.prepare(directory: directory) }
             updateRegistry = SourceRegistry(sources: [LocalSource(store: local)])
         } else if ProcessInfo.processInfo.arguments.contains("-uitest-mal-signed-out") {
             (ephemeralCredentials, ephemeralPreferences) = AppComposition.ephemeralMALAccount()
@@ -372,6 +377,7 @@ struct EtokiApp: App {
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
                 .environmentObject(localFolders)
+                .overlay(alignment: .bottom) { LocalFolderCopyBanner(coordinator: localFolders).padding(.bottom, 64) }
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)
                 .environment(\.extensionStorageError, extensionStorageError)
@@ -399,6 +405,12 @@ struct EtokiApp: App {
                     let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
                     await local.refreshAuthoritativeChapterSnapshot()
                     await LocalSeriesMigration.run(local: local, library: library, history: history, works: works)
+#if DEBUG
+                    if LocalFolderUITestFixture.isRequested {
+                        await LocalFolderUITestFixture.seed(localFolders)
+                        return
+                    }
+#endif
                     localFolders.launch()
 #if DEBUG
                     if let analyticsRegion {
@@ -465,6 +477,12 @@ struct EtokiApp: App {
         .onChange(of: scenePhase) { _, phase in
 #if DEBUG
             if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }
+#endif
+#if DEBUG
+            if LocalFolderUITestFixture.isRequested {
+                if phase == .background { localFolders.suspendForBackground() }
+                return
+            }
 #endif
             switch phase {
             case .active:

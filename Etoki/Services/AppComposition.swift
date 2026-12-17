@@ -428,7 +428,11 @@ struct AppComposition {
     func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool) -> LocalFolderCoordinator {
         let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
         let deletion = LocalLibraryDeletion(local: local, library: library, works: works)
-        return LocalFolderCoordinator(bookmarks: localFolderBookmarks, initiallyInBackground: initiallyInBackground,
+        var access: any LocalFolderAccessing = LocalFolderAccess()
+#if DEBUG
+        if LocalFolderUITestFixture.isRequested { access = LocalFolderUITestFixture.access }
+#endif
+        return LocalFolderCoordinator(bookmarks: localFolderBookmarks, initiallyInBackground: initiallyInBackground, access: access,
             local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes),
             manualImportIsRunning: { importer.isImporting }, deletion: { try await deletion.deleteImportedFile(itemId: $0) })
     }

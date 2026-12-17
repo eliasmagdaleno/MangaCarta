@@ -18,7 +18,7 @@ final class LocalFolderCoordinator: ObservableObject {
     @Published private(set) var waitingCount = 0
     @Published private(set) var newCount = 0
     @Published private(set) var isComplete = true
-    var isScanning: Bool { task != nil }
+    @Published private(set) var isScanning = false
     var importsWereCancelled: Bool { readerCancelled }
     var folder: LocalFolderRecord? { bookmarks.folders.first }
 
@@ -64,7 +64,8 @@ final class LocalFolderCoordinator: ObservableObject {
         status = bookmarks.folders.isEmpty ? .none : .idle
     }
 
-    convenience init(bookmarks: LocalFolderBookmarkStore, initiallyInBackground: Bool = false, access: any LocalFolderAccessing = LocalFolderAccess(),
+    convenience init(bookmarks: LocalFolderBookmarkStore, initiallyInBackground: Bool = false,
+                     access: any LocalFolderAccessing = LocalFolderAccess(),
                      local: LocalLibraryStore, registrar: LocalImportRegistrar,
                      manualImportIsRunning: @escaping () -> Bool,
                      deletion: @escaping (String) async throws -> Void) {
@@ -90,6 +91,7 @@ final class LocalFolderCoordinator: ObservableObject {
         task?.cancel()
         await waitUntilIdle()
         guard !inBackground else { return }
+        isScanning = true
         task = Task {
             defer { finishRun() }
             do {
@@ -138,6 +140,7 @@ final class LocalFolderCoordinator: ObservableObject {
     func scan(_ trigger: LocalFolderScanTrigger) {
         guard task == nil, folder != nil, !inBackground else { return }
         readerCancelled = false
+        isScanning = true
         task = Task {
             await run(trigger)
             finishRun()
@@ -146,6 +149,7 @@ final class LocalFolderCoordinator: ObservableObject {
 
     private func finishRun() {
         task = nil
+        isScanning = false
         if resumeRequested && !inBackground {
             resumeRequested = false
             scan(.foreground)
@@ -204,6 +208,7 @@ final class LocalFolderCoordinator: ObservableObject {
 
     func importAgain(path: String) async {
         guard LocalFolderEntry.isRelativePath(path), task == nil else { return }
+        isScanning = true
         task = Task {
             await run(.reader, onlyPath: path)
             finishRun()
@@ -266,8 +271,11 @@ final class LocalFolderCoordinator: ObservableObject {
             }
             try Task.checkCancellation()
             try update(initial.id) { $0.lastScanAt = now() }
-            if folder?.importsConfirmed == false { showConfirmation() }
-            else { status = .idle }
+            if folder?.importsConfirmed == false {
+                showConfirmation()
+            } else {
+                status = .idle
+            }
         } catch is CancellationError {
             if readerCancelled && folder != nil {
                 showConfirmation()
@@ -340,8 +348,11 @@ final class LocalFolderCoordinator: ObservableObject {
             status = .needsFolder(accessError)
         } else {
             errorMessage = LocalImportViewModel.message(for: error)
-            if folder?.importsConfirmed == false { showConfirmation() }
-            else { status = .idle }
+            if folder?.importsConfirmed == false {
+                showConfirmation()
+            } else {
+                status = .idle
+            }
         }
     }
 
