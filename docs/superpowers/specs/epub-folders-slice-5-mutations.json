@@ -8,7 +8,7 @@
       "old": "while manualImportIsRunning() { try await Task.sleep(nanoseconds: 50_000_000) }",
       "new": "_ = manualImportIsRunning",
       "tests": [
-        "EtokiTests/LocalFolderReviewTests"
+        "EtokiTests/LocalFolderRecoveryTests"
       ]
     },
     {
@@ -18,7 +18,7 @@
       "old": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        task?.cancel()",
       "new": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        if remainingFiles.first?.isWaiting == true { task?.cancel() }",
       "tests": [
-        "EtokiTests/LocalFolderReviewTests"
+        "EtokiTests/LocalFolderRecoveryTests"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "old": "            if file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
       "new": "            if false && file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
       "tests": [
-        "EtokiTests/LocalFolderReviewTests"
+        "EtokiTests/LocalFolderRecoveryTests"
       ]
     }
   ]

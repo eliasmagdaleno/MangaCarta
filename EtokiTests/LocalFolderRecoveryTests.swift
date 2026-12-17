@@ -5,9 +5,9 @@ import Testing
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
-struct LocalFolderReviewTests {
+struct LocalFolderRecoveryTests {
     @Test func failedChoosePreservesOldMemoryAndStatus() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("old.cbz")
         await f.coordinator.choose(f.folder)
@@ -19,21 +19,21 @@ struct LocalFolderReviewTests {
         await f.coordinator.choose(f.folder)
         #expect(f.store.folders == before)
         #expect(f.coordinator.status == status)
-        #expect(f.coordinator.errorMessage != nil)
+        #expect(f.coordinator.errorMessage == "Etoki can't open that folder.")
     }
 
     @Test func failedChoiceWithNoFolderStaysNone() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         f.io.deny = true
         await f.coordinator.choose(f.folder)
         #expect(f.store.folders.isEmpty)
         #expect(f.coordinator.status == .none)
-        #expect(f.coordinator.errorMessage != nil)
+        #expect(f.coordinator.errorMessage == "Etoki can't open that folder.")
     }
 
     @Test func lateAccessErrorAfterStopStaysNone() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("a.cbz")
         await f.coordinator.choose(f.folder)
@@ -49,10 +49,11 @@ struct LocalFolderReviewTests {
         f.io.release()
         await f.coordinator.waitUntilIdle()
         #expect(f.coordinator.status == .none)
+        #expect(f.coordinator.errorMessage == nil)
     }
 
     @Test func confirmationCountsOnlyPendingAutomaticCopies() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         for name in ["a.cbz", "b.cbz", "cloud.cbz"] { try f.write(name) }
         let files = f.io.scan(f.folder).files
@@ -72,7 +73,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func readerConfirmationKeepsItsDownloadTrigger() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("cloud.cbz")
         await f.coordinator.choose(f.folder)
@@ -84,7 +85,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func cancelMidCopyKeepsCompletedFilesAndRemainingCount() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         for name in ["a.cbz", "b.cbz", "c.cbz"] { try f.write(name) }
         await f.coordinator.choose(f.folder)
@@ -106,7 +107,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func confirmWhileIdsAreSuspendedIsNotLost() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("a.cbz")
         await f.coordinator.choose(f.folder)
@@ -123,7 +124,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func confirmWhileCancelledCopyUnwindsResumesCopying() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("a.cbz")
         try f.write("b.cbz")
@@ -142,7 +143,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func rootLostAfterFirstCopyStopsWithoutFileFailures() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         for name in ["a.cbz", "b.cbz", "c.cbz"] { try f.write(name) }
         await f.coordinator.choose(f.folder)
@@ -150,6 +151,7 @@ struct LocalFolderReviewTests {
         await f.coordinator.confirmImports()
         #expect(f.imported == ["a.cbz"])
         #expect(f.coordinator.status == .needsFolder(.unavailable))
+        #expect(f.coordinator.errorMessage == "Etoki can't open comics any more. Your imported comics are still here.")
         #expect(f.store.folders.first?.entries.count == 1)
         #expect(f.store.folders.first?.entries.allSatisfy { $0.failure == nil } == true)
         f.removeRootAfterFirst = false
@@ -162,9 +164,9 @@ struct LocalFolderReviewTests {
     }
 
     @Test(arguments: [false, true]) func waitingDownloadCancelsWithoutFailure(background: Bool) async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
-        let download = ReviewDownloadPause()
+        let download = RecoveryDownloadPause()
         f.download = download
         try f.write("cloud.cbz")
         await f.coordinator.choose(f.folder)
@@ -191,7 +193,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func rawCopyOutOfSpaceStopsWithoutBlamingFile() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try LocalTestZip.write([("001.png", LocalTestZip.png)], to: f.folder.appendingPathComponent("a.cbz"))
         let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"),
@@ -211,7 +213,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func productionWaitUsesManualImportViewModel() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         let defaults = TestDefaults("FolderManualWait")
         defer { defaults.remove() }
@@ -246,13 +248,13 @@ struct LocalFolderReviewTests {
     }
 
     @Test func readerCancelDuringRealCopyRollsBackOnlyCurrentFile() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         for (index, name) in ["a.cbz", "b.cbz", "c.cbz"].enumerated() {
             try LocalTestZip.write([("00\(index).png", LocalTestZip.png)], to: f.folder.appendingPathComponent(name))
         }
         let pause = ImportPagePause()
-        let counter = ReviewPageCounter(pause: pause)
+        let counter = RecoveryPageCounter(pause: pause)
         let local = LocalLibraryStore(root: f.root.appendingPathComponent("library"),
             pageYield: { await counter.yield() })
         let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io,
@@ -281,7 +283,7 @@ struct LocalFolderReviewTests {
     }
 
     @Test func waitingDownloadLeavesLocalPagesAvailable() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         let source = f.root.appendingPathComponent("seed.cbz")
         try LocalTestZip.write([("001.png", LocalTestZip.png)], to: source)
@@ -290,7 +292,7 @@ struct LocalFolderReviewTests {
             Issue.record("Could not import seed"); return
         }
         try f.write("cloud.cbz")
-        let pause = ReviewDownloadPause()
+        let pause = RecoveryDownloadPause()
         let coordinator = LocalFolderCoordinator(bookmarks: f.store, access: f.io, scanner: { [io = f.io] in io.scan($0) },
             existingItemIds: { Set(await local.allRecords().map(\.itemId)) }, hasRoom: { _ in true },
             downloadWaitingFile: { _ in try await pause.wait() }, importer: { file in
@@ -313,8 +315,33 @@ struct LocalFolderReviewTests {
         #expect(await local.allRecords().count == 1)
     }
 
+    @Test(arguments: [false, true]) func singleFileRetryPreservesTheFolderQuestion(cancel: Bool) async throws {
+        let f = try RecoveryFolderFixture()
+        defer { f.remove() }
+        for name in ["a.cbz", "b.cbz", "c.cbz", "cloud.cbz"] { try f.write(name) }
+        let deleted = try #require(f.io.scan(f.folder).files.first { $0.path == "b.cbz" })
+        try f.store.save([LocalFolderRecord(id: UUID(), bookmark: Data(), displayName: "Comics", importsConfirmed: false,
+            entries: [.init(path: deleted.path, size: deleted.size, modifiedAt: deleted.modifiedAt, itemId: "deleted")])])
+        f.coordinator.scan(.launch)
+        await f.coordinator.waitUntilIdle()
+        let pause = ImportPagePause()
+        if cancel { f.copyPause = pause }
+        let retry = Task { await f.coordinator.importAgain(path: "b.cbz") }
+        if cancel {
+            await f.wait(pause)
+            f.coordinator.cancelByReader()
+            await pause.release()
+        }
+        await retry.value
+        #expect(f.coordinator.status == .needsConfirmation(files: 2, bytes: 2))
+        #expect(f.imported == (cancel ? [] : ["b.cbz"]))
+        await f.coordinator.confirmImports()
+        #expect(f.imported == (cancel ? ["a.cbz", "c.cbz"] : ["b.cbz", "a.cbz", "c.cbz"]))
+        #expect(!f.imported.contains("cloud.cbz"))
+    }
+
     @Test func unchangedScanPublishesOnlyLastScanWrite() async throws {
-        let f = try ReviewFolderFixture()
+        let f = try RecoveryFolderFixture()
         defer { f.remove() }
         try f.write("a.cbz")
         await f.coordinator.choose(f.folder)
@@ -329,16 +356,16 @@ struct LocalFolderReviewTests {
 }
 
 @MainActor
-private final class ReviewFolderFixture {
-    let root = TestDirectory("LocalFolderReviewTests").url
+private final class RecoveryFolderFixture {
+    let root = TestDirectory("LocalFolderRecoveryTests").url
     let folder: URL
     let store: LocalFolderBookmarkStore
-    let io: ReviewFolderIO
+    let io: RecoveryFolderIO
     var imported: [String] = []
     var idsPause: ImportPagePause?
     var copyPause: ImportPagePause?
     var removeRootAfterFirst = false
-    var download: ReviewDownloadPause?
+    var download: RecoveryDownloadPause?
     lazy var coordinator = LocalFolderCoordinator(bookmarks: store, access: io, scanner: { [io] in io.scan($0) },
         existingItemIds: {
             if let pause = self.idsPause { await pause.pause() }
@@ -355,7 +382,7 @@ private final class ReviewFolderFixture {
     init() throws {
         folder = root.appendingPathComponent("comics")
         store = LocalFolderBookmarkStore(directory: root.appendingPathComponent("state"))
-        io = ReviewFolderIO(folder)
+        io = RecoveryFolderIO(folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
     func write(_ name: String) throws { try Data([1]).write(to: folder.appendingPathComponent(name)) }
@@ -369,7 +396,7 @@ private final class ReviewFolderFixture {
     }
 }
 
-private final class ReviewFolderIO: LocalFolderAccessing, @unchecked Sendable {
+private final class RecoveryFolderIO: LocalFolderAccessing, @unchecked Sendable {
     let url: URL
     private let lock = NSLock()
     private let gate = DispatchSemaphore(value: 0)
@@ -402,7 +429,7 @@ private final class ReviewFolderIO: LocalFolderAccessing, @unchecked Sendable {
     }
 }
 
-private actor ReviewDownloadPause {
+private actor RecoveryDownloadPause {
     private var continuation: CheckedContinuation<Void, Error>?
     private(set) var reached = false
     private(set) var cancelled = false
@@ -427,7 +454,7 @@ private actor ReviewDownloadPause {
     }
 }
 
-private actor ReviewPageCounter {
+private actor RecoveryPageCounter {
     private var count = 0
     let pause: ImportPagePause
     init(pause: ImportPagePause) { self.pause = pause }

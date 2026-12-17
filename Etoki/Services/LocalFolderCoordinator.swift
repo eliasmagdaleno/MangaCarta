@@ -107,7 +107,7 @@ final class LocalFolderCoordinator: ObservableObject {
                 status = .idle
             } catch is CancellationError { return } catch {
                 // An unsuccessful choice says nothing about the folder already watched.
-                errorMessage = LocalImportViewModel.message(for: error)
+                errorMessage = error is LocalFolderAccessError ? "Etoki can't open that folder." : LocalImportViewModel.message(for: error)
                 if folder == nil { status = .none }
                 return
             }
@@ -219,7 +219,7 @@ final class LocalFolderCoordinator: ObservableObject {
 
     private func run(_ trigger: LocalFolderScanTrigger, onlyPath: String? = nil) async {
         guard let initial = folder else { return }
-        activeTrigger = trigger
+        activeTrigger = onlyPath == nil ? trigger : .launch
         errorMessage = nil
         newCount = 0
         do {
@@ -237,10 +237,11 @@ final class LocalFolderCoordinator: ObservableObject {
             try Task.checkCancellation()
             guard let record = folder, record.id == initial.id else { return }
             let plan = LocalFolderReconciler.reconcile(entries: record.entries, scan: listing,
-                existingItemIds: ids, isReaderScan: trigger == .reader)
+                existingItemIds: ids, isReaderScan: onlyPath == nil && trigger == .reader)
             try update(initial.id) { $0.entries = plan.entries }
             let files = onlyPath.map { path in listing.files.filter { $0.path == path } } ?? plan.imports
-            remainingFiles = files
+            remainingFiles = plan.imports
+            if onlyPath != nil { confirmationTrigger = .launch }
             if !record.importsConfirmed && onlyPath == nil && !files.isEmpty {
                 confirmationTrigger = trigger
                 showConfirmation()
@@ -258,7 +259,8 @@ final class LocalFolderCoordinator: ObservableObject {
             }
             try Task.checkCancellation()
             try update(initial.id) { $0.lastScanAt = now() }
-            status = .idle
+            if folder?.importsConfirmed == false { showConfirmation() }
+            else { status = .idle }
         } catch is CancellationError {
             if readerCancelled && folder != nil {
                 showConfirmation()
@@ -325,7 +327,9 @@ final class LocalFolderCoordinator: ObservableObject {
     }
 
     private func show(_ error: Error) {
+        guard folder != nil else { errorMessage = nil; status = .none; return }
         if let accessError = error as? LocalFolderAccessError, folder != nil {
+            errorMessage = "Etoki can't open \(folder!.displayName) any more. Your imported comics are still here."
             status = .needsFolder(accessError)
         } else {
             errorMessage = LocalImportViewModel.message(for: error)
