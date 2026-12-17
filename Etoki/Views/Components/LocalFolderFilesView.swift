@@ -10,8 +10,9 @@ struct LocalFolderFilesView: View {
     @AccessibilityFocusState private var focused: String?
 
     private var entries: [LocalFolderEntry] {
-        (coordinator.folder?.entries ?? []).filter {
-            LocalFolderFilePresentation.isVisible($0, loaded: loaded, existingIds: Set(copies.keys))
+        let ids = Set(copies.keys)
+        return (coordinator.folder?.entries ?? []).filter {
+            LocalFolderFilePresentation.isVisible($0, loaded: loaded, existingIds: ids)
         }
     }
 
