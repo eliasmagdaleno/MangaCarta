@@ -1,0 +1,25 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "S1",
+      "description": "republish an unchanged empty server list",
+      "new": "",
+      "file": "Etoki/Services/SourceRegistry.swift",
+      "old": "if self.servers.isEmpty && servers.isEmpty { return }",
+      "tests": [
+        "EtokiTests/SourceRegistryTests"
+      ]
+    },
+    {
+      "id": "S2",
+      "description": "discard rebuilt server instances with unchanged IDs",
+      "new": "if self.servers.map(\\.id) == servers.map(\\.id) { return }",
+      "file": "Etoki/Services/SourceRegistry.swift",
+      "old": "if self.servers.isEmpty && servers.isEmpty { return }",
+      "tests": [
+        "EtokiTests/SourceRegistryTests"
+      ]
+    }
+  ]
+}

@@ -367,6 +367,7 @@ jobs:
             -only-testing:EtokiUITests/ColdStartWarmUpUITests
 
       - name: Run the hermetic UI suites
+        id: hermetic-ui
         env:
           SUITES: ${{ matrix.suites }}
         run: |
@@ -377,8 +378,27 @@ jobs:
             -scheme Etoki \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/hermetic-ui.xcresult" \
             test-without-building \
             "${only[@]}"
+
+      # Keep failure evidence without changing the test outcome. Cancelled runs need none.
+      - name: Archive failed UI results
+        if: failure() && !cancelled() && steps.hermetic-ui.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          tar -czf "$RUNNER_TEMP/hermetic-ui.xcresult.tar.gz" -C "$RUNNER_TEMP" hermetic-ui.xcresult
+
+      - name: Upload failed UI results
+        if: failure() && !cancelled() && steps.hermetic-ui.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-results-shard-${{ matrix.shard }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hermetic-ui.xcresult.tar.gz
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: warn
 
   # The required check. GitHub counts a SKIPPED required check as passing, so this always
   # runs and fails unless every shard succeeded, or nothing but documentation changed.

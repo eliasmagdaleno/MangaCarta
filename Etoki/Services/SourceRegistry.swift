@@ -114,6 +114,8 @@ final class SourceRegistry: ObservableObject {
     }
 
     func setServerSources(_ servers: [MangaSource]) {
+        // Nonempty lists may contain rebuilt Sources with changed connection settings.
+        if self.servers.isEmpty && servers.isEmpty { return }
         self.servers = servers
         recomposeSources()
     }
