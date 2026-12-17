@@ -21,10 +21,12 @@ enum LocalFolderReconciler {
             }
             return entry
         }
+        // Keep the first entry for duplicate paths, matching the previous lookup semantics.
+        let byPath = Dictionary(entries.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
         var imports: [LocalFolderFile] = []
         for file in scan.files {
             if file.isWaiting && !isReaderScan { continue }
-            guard let old = entries.first(where: { $0.path == file.path }) else {
+            guard let old = byPath[file.path] else {
                 imports.append(file)
                 continue
             }

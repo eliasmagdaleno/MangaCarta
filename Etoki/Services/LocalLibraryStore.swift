@@ -296,15 +296,11 @@ actor LocalLibraryStore {
             let zip = try mapReader { try ZipArchiveReader(url: archive) }
             if EPUBArchiveReader.recognizes(zip, source: source) {
                 let reader = try mapReader { try EPUBArchiveReader(zip: zip) }
-                do {
-                    let result = try await importImages(reader: reader, format: .epub, source: source,
-                        archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
-                        hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
-                        embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
-                    return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
-                } catch {
-                    throw error
-                }
+                let result = try await importImages(reader: reader, format: .epub, source: source,
+                    archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
+                    hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
+                    embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
+                return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
             }
             return LocalImportOutcome(result: try await importImages(reader: ZIPLocalArchiveReader(reader: zip), format: .zip, source: source,
                                     archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
