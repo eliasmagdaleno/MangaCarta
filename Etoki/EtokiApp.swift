@@ -377,7 +377,7 @@ struct EtokiApp: App {
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
                 .environmentObject(localFolders)
-                .overlay(alignment: .bottom) { LocalFolderCopyBanner(coordinator: localFolders).padding(.bottom, 64) }
+                .safeAreaInset(edge: .top, spacing: 0) { LocalFolderCopyBanner(coordinator: localFolders) }
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)
                 .environment(\.extensionStorageError, extensionStorageError)
