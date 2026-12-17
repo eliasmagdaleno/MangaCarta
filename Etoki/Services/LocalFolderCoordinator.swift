@@ -33,6 +33,10 @@ final class LocalFolderCoordinator: ObservableObject {
     private var inBackground = false
     private var didLaunch = false
     private var resumeRequested = false
+    private var confirmationTrigger: LocalFolderScanTrigger?
+    private var activeTrigger: LocalFolderScanTrigger = .launch
+    private var remainingFiles: [LocalFolderFile] = []
+    private var readerCancelled = false
 
     init(bookmarks: LocalFolderBookmarkStore, access: any LocalFolderAccessing = LocalFolderAccess(),
          scanner: @escaping @Sendable (URL) -> LocalFolderScanResult = { LocalFolderScanner().scan($0) },
@@ -87,6 +91,7 @@ final class LocalFolderCoordinator: ObservableObject {
                 defer { lease.close() }
                 let listing = await list(lease.url)
                 try Task.checkCancellation()
+                guard listing.isComplete || !listing.files.isEmpty else { throw LocalFolderAccessError.unavailable }
                 let old = folder
                 let paths = Set(listing.files.map(\.path))
                 let kept = old.flatMap { record in
@@ -97,7 +102,12 @@ final class LocalFolderCoordinator: ObservableObject {
                     importsConfirmed: false, entries: kept?.entries ?? [])
                 try bookmarks.save([record])
                 status = .idle
-            } catch is CancellationError { return } catch { show(error); return }
+            } catch is CancellationError { return } catch {
+                // An unsuccessful choice says nothing about the folder already watched.
+                errorMessage = LocalImportViewModel.message(for: error)
+                if folder == nil { status = .none }
+                return
+            }
             await run(.launch)
         }
         await waitUntilIdle()
@@ -105,17 +115,22 @@ final class LocalFolderCoordinator: ObservableObject {
 
     func confirmImports() async {
         guard var record = folder else { return }
+        let id = record.id
+        let trigger = confirmationTrigger ?? activeTrigger
         do {
             record.importsConfirmed = true
             try bookmarks.save([record])
         } catch { show(error); return }
-        // Confirmation authorizes copying, not an iCloud download. Only Scan now does that.
-        scan(.launch)
+        readerCancelled = false
+        await waitUntilIdle()
+        guard folder?.id == id, folder?.importsConfirmed == true else { return }
+        if !remainingFiles.isEmpty || status != .idle { scan(trigger) }
         await waitUntilIdle()
     }
 
     func scan(_ trigger: LocalFolderScanTrigger) {
         guard task == nil, folder != nil, !inBackground else { return }
+        readerCancelled = false
         task = Task {
             await run(trigger)
             finishRun()
@@ -158,10 +173,12 @@ final class LocalFolderCoordinator: ObservableObject {
     }
 
     func cancelByReader() {
+        readerCancelled = true
+        confirmationTrigger = activeTrigger
         task?.cancel()
         guard var record = folder else { return }
         record.importsConfirmed = false
-        do { try bookmarks.save([record]) } catch { show(error) }
+        do { try bookmarks.save([record]); showConfirmation() } catch { show(error) }
     }
 
     func stopWatching() {
@@ -170,6 +187,8 @@ final class LocalFolderCoordinator: ObservableObject {
             try bookmarks.save([])
             status = .none
             waitingCount = 0
+            remainingFiles = []
+            confirmationTrigger = nil
         } catch { show(error) }
     }
 
@@ -197,6 +216,7 @@ final class LocalFolderCoordinator: ObservableObject {
 
     private func run(_ trigger: LocalFolderScanTrigger, onlyPath: String? = nil) async {
         guard let initial = folder else { return }
+        activeTrigger = trigger
         errorMessage = nil
         newCount = 0
         do {
@@ -210,21 +230,19 @@ final class LocalFolderCoordinator: ObservableObject {
             guard listing.isComplete || !listing.files.isEmpty else { throw LocalFolderAccessError.unavailable }
             isComplete = listing.isComplete
             waitingCount = listing.files.filter(\.isWaiting).count
-            guard let record = folder, record.id == initial.id else { return }
             let ids = await existingItemIds()
             try Task.checkCancellation()
+            guard let record = folder, record.id == initial.id else { return }
             let plan = LocalFolderReconciler.reconcile(entries: record.entries, scan: listing,
                 existingItemIds: ids, isReaderScan: trigger == .reader)
             try update(initial.id) { $0.entries = plan.entries }
-            guard record.importsConfirmed || onlyPath != nil else {
-                let bytes = listing.files.reduce(Int64(0)) { sum, file in
-                    let (next, overflow) = sum.addingReportingOverflow(max(0, file.size))
-                    return overflow ? Int64.max : next
-                }
-                status = .needsConfirmation(files: listing.files.count, bytes: bytes)
+            let files = onlyPath.map { path in listing.files.filter { $0.path == path } } ?? plan.imports
+            remainingFiles = files
+            if !record.importsConfirmed && onlyPath == nil && !files.isEmpty {
+                confirmationTrigger = trigger
+                showConfirmation()
                 return
             }
-            let files = onlyPath.map { path in listing.files.filter { $0.path == path } } ?? plan.imports
             for (index, file) in files.enumerated() {
                 try Task.checkCancellation()
                 try await waitForManualImport()
@@ -233,12 +251,14 @@ final class LocalFolderCoordinator: ObservableObject {
                 try Task.checkCancellation()
                 status = .scanning(completed: index, total: files.count, fileName: file.url.lastPathComponent)
                 try await copy(file, root: lease.url, folderId: initial.id)
+                remainingFiles.removeAll { $0.path == file.path }
             }
             try Task.checkCancellation()
             try update(initial.id) { $0.lastScanAt = now() }
             status = .idle
         } catch is CancellationError {
-            status = folder == nil ? .none : .idle
+            if readerCancelled && folder != nil { showConfirmation() }
+            else { status = folder == nil ? .none : .idle }
         } catch { show(error) }
     }
 
@@ -265,6 +285,11 @@ final class LocalFolderCoordinator: ObservableObject {
             throw LocalImportError.insufficientSpace
         } catch {
             try Task.checkCancellation()
+            let rootAvailable = await Task.detached {
+                (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) != nil
+            }.value
+            try Task.checkCancellation()
+            guard rootAvailable else { throw LocalFolderAccessError.unavailable }
             let message = LocalImportViewModel.message(for: error)
             try update(folderId) {
                 $0.entries = LocalFolderReconciler.recordFailure(file, message: message, entries: $0.entries)
@@ -274,12 +299,21 @@ final class LocalFolderCoordinator: ObservableObject {
 
     private func update(_ id: UUID, _ edit: (inout LocalFolderRecord) -> Void) throws {
         guard var record = folder, record.id == id else { return }
+        let previous = record
         edit(&record)
-        try bookmarks.save([record])
+        if record != previous { try bookmarks.save([record]) }
+    }
+
+    private func showConfirmation() {
+        let bytes = remainingFiles.reduce(Int64(0)) { sum, file in
+            let (next, overflow) = sum.addingReportingOverflow(max(0, file.size))
+            return overflow ? Int64.max : next
+        }
+        status = remainingFiles.isEmpty ? .idle : .needsConfirmation(files: remainingFiles.count, bytes: bytes)
     }
 
     private func show(_ error: Error) {
-        if let accessError = error as? LocalFolderAccessError {
+        if let accessError = error as? LocalFolderAccessError, folder != nil {
             status = .needsFolder(accessError)
         } else {
             errorMessage = LocalImportViewModel.message(for: error)
