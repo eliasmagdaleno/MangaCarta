@@ -18,6 +18,8 @@ final class LocalFolderCoordinator: ObservableObject {
     @Published private(set) var waitingCount = 0
     @Published private(set) var newCount = 0
     @Published private(set) var isComplete = true
+    var isScanning: Bool { task != nil }
+    var importsWereCancelled: Bool { readerCancelled }
     var folder: LocalFolderRecord? { bookmarks.folders.first }
 
     private let bookmarks: LocalFolderBookmarkStore
@@ -33,13 +35,14 @@ final class LocalFolderCoordinator: ObservableObject {
     private var task: Task<Void, Never>?
     private var inBackground = false
     private var didLaunch = false
+    private var launchRequested = false
     private var resumeRequested = false
     private var confirmationTrigger: LocalFolderScanTrigger?
     private var activeTrigger: LocalFolderScanTrigger = .launch
     private var remainingFiles: [LocalFolderFile] = []
     private var readerCancelled = false
 
-    init(bookmarks: LocalFolderBookmarkStore, access: any LocalFolderAccessing = LocalFolderAccess(),
+    init(bookmarks: LocalFolderBookmarkStore, initiallyInBackground: Bool = false, access: any LocalFolderAccessing = LocalFolderAccess(),
          scanner: @escaping @Sendable (URL) -> LocalFolderScanResult = { LocalFolderScanner().scan($0) },
          now: @escaping () -> Date = Date.init,
          existingItemIds: @escaping () async -> Set<String>, hasRoom: @escaping (Int64) async -> Bool,
@@ -47,6 +50,7 @@ final class LocalFolderCoordinator: ObservableObject {
          importer: @escaping (LocalFolderFile) async throws -> String,
          waitForManualImport: @escaping () async throws -> Void = {},
          deletion: @escaping (String) async throws -> Void = { _ in throw CocoaError(.featureUnsupported) }) {
+        self.inBackground = initiallyInBackground
         self.bookmarks = bookmarks
         self.access = access
         self.scanner = scanner
@@ -60,11 +64,11 @@ final class LocalFolderCoordinator: ObservableObject {
         status = bookmarks.folders.isEmpty ? .none : .idle
     }
 
-    convenience init(bookmarks: LocalFolderBookmarkStore, access: any LocalFolderAccessing = LocalFolderAccess(),
+    convenience init(bookmarks: LocalFolderBookmarkStore, initiallyInBackground: Bool = false, access: any LocalFolderAccessing = LocalFolderAccess(),
                      local: LocalLibraryStore, registrar: LocalImportRegistrar,
                      manualImportIsRunning: @escaping () -> Bool,
                      deletion: @escaping (String) async throws -> Void) {
-        self.init(bookmarks: bookmarks, access: access,
+        self.init(bookmarks: bookmarks, initiallyInBackground: initiallyInBackground, access: access,
             existingItemIds: { Set(await local.allRecords().map(\.itemId)) },
             hasRoom: { await local.hasRoom(for: $0) },
             importer: { file in
@@ -153,7 +157,8 @@ final class LocalFolderCoordinator: ObservableObject {
     }
 
     func launch() {
-        guard !didLaunch else { return }
+        launchRequested = true
+        guard !didLaunch, !inBackground else { return }
         didLaunch = true
         scan(.launch)
     }
@@ -161,6 +166,8 @@ final class LocalFolderCoordinator: ObservableObject {
     func returnToForeground() {
         guard inBackground else { return }
         inBackground = false
+        guard launchRequested else { return }
+        if !didLaunch { launch(); return }
         // Let the cancelled run release its lease before starting the return scan.
         if task != nil {
             resumeRequested = true

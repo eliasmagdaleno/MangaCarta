@@ -92,6 +92,7 @@ struct LocalFolderCoordinatorTests {
         fixture.coordinator.returnToForeground()
         await fixture.coordinator.waitUntilIdle()
         #expect(fixture.imported == ["a.cbz"])
+        fixture.coordinator.launch()
         fixture.coordinator.suspendForBackground()
         fixture.coordinator.returnToForeground()
         await fixture.coordinator.waitUntilIdle()
@@ -138,6 +139,7 @@ struct LocalFolderCoordinatorTests {
         fixture.pause = pause
         let confirm = Task { await fixture.coordinator.confirmImports() }
         await wait(pause)
+        fixture.coordinator.launch()
         fixture.coordinator.suspendForBackground()
         await pause.release()
         await confirm.value
@@ -229,6 +231,7 @@ struct LocalFolderCoordinatorTests {
         let reloaded = LocalFolderBookmarkStore(directory: fixture.root.appendingPathComponent("state"))
         #expect(reloaded.folders.first?.entries.map(\.itemId) == ["a.cbz"])
         #expect(reloaded.folders.first?.importsConfirmed == true)
+        fixture.coordinator.launch()
         fixture.coordinator.suspendForBackground()
         await pause.release()
         await confirm.value
@@ -309,6 +312,43 @@ struct LocalFolderCoordinatorTests {
         await coordinator.waitUntilIdle()
         #expect(recorder.events.count == before)
         #expect(library.items.count == 1)
+    }
+
+    @Test func backgroundLaunchWaitsForFirstActive() async throws {
+        let fixture = try FolderCoordinatorFixture()
+        defer { fixture.remove() }
+        try fixture.write("a.cbz")
+        try fixture.bookmarks.save([LocalFolderRecord(id: UUID(), bookmark: Data(), displayName: "Comics", importsConfirmed: true)])
+        var imports = 0
+        let coordinator = LocalFolderCoordinator(bookmarks: fixture.bookmarks, initiallyInBackground: true,
+            access: FolderCoordinatorAccess(url: fixture.folder), existingItemIds: { [] }, hasRoom: { _ in true },
+            importer: { _ in imports += 1; return "copy" })
+        coordinator.launch()
+        await coordinator.waitUntilIdle()
+        #expect(imports == 0)
+        coordinator.returnToForeground()
+        await coordinator.waitUntilIdle()
+        #expect(imports == 1)
+        coordinator.returnToForeground() // A banner or app-switcher return is not backgrounding.
+        await coordinator.waitUntilIdle()
+        #expect(imports == 1)
+    }
+
+    @Test func activationBeforeMigrationWaitsForLaunchHook() async throws {
+        let fixture = try FolderCoordinatorFixture()
+        defer { fixture.remove() }
+        try fixture.write("a.cbz")
+        try fixture.bookmarks.save([LocalFolderRecord(id: UUID(), bookmark: Data(), displayName: "Comics", importsConfirmed: true)])
+        var imports = 0
+        let coordinator = LocalFolderCoordinator(bookmarks: fixture.bookmarks, initiallyInBackground: true,
+            access: FolderCoordinatorAccess(url: fixture.folder), existingItemIds: { [] }, hasRoom: { _ in true },
+            importer: { _ in imports += 1; return "copy" })
+        coordinator.returnToForeground()
+        await coordinator.waitUntilIdle()
+        #expect(imports == 0)
+        coordinator.launch() // The app calls this only after LocalSeriesMigration.
+        await coordinator.waitUntilIdle()
+        #expect(imports == 1)
     }
 
     private func realCoordinator(_ fixture: FolderCoordinatorFixture, local: LocalLibraryStore) -> LocalFolderCoordinator {

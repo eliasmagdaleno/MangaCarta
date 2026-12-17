@@ -43,6 +43,7 @@ struct EtokiApp: App {
     @StateObject private var registry: SourceRegistry
     @StateObject private var serverSettings: ServerSettingsViewModel
     @StateObject private var localImporter: LocalImportViewModel
+    @StateObject private var localFolders: LocalFolderCoordinator
     /// Where a tapped new-chapter notification lands; the Library tab observes it.
     @StateObject private var workNavigator: WorkNavigator
     @StateObject private var notificationPrompt: NotificationAuthorizationPrompt
@@ -314,6 +315,8 @@ struct EtokiApp: App {
                                 readingModes: composed.readingModes)
         localImporter.importFinished = composed.analytics.localImportFinished
         _localImporter = StateObject(wrappedValue: localImporter)
+        _localFolders = StateObject(wrappedValue: composed.makeLocalFolderCoordinator(importer: localImporter,
+            initiallyInBackground: UIApplication.shared.applicationState == .background))
         scheduler.register()
     }
     // swiftlint:enable function_body_length cyclomatic_complexity
@@ -368,6 +371,7 @@ struct EtokiApp: App {
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
+                .environmentObject(localFolders)
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)
                 .environment(\.extensionStorageError, extensionStorageError)
@@ -395,6 +399,7 @@ struct EtokiApp: App {
                     let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
                     await local.refreshAuthoritativeChapterSnapshot()
                     await LocalSeriesMigration.run(local: local, library: library, history: history, works: works)
+                    localFolders.launch()
 #if DEBUG
                     if let analyticsRegion {
                         analyticsConsent.updateRegion(storefrontCountryCode: analyticsRegion,
@@ -463,6 +468,7 @@ struct EtokiApp: App {
 #endif
             switch phase {
             case .active:
+                localFolders.returnToForeground()
                 extensions?.updates?.startForeground()
                 analytics.appActive()
                 Task { await analyticsUploader?.drainIfDue() }
@@ -475,6 +481,7 @@ struct EtokiApp: App {
                     await notifier.schedule(events)
                 }
             case .background:
+                localFolders.suspendForBackground()
                 extensions?.updates?.stopForeground()
                 // Stop before flushing: cancellation is what guarantees no attempt
                 // record is written after `queue.flush()` has already run.
