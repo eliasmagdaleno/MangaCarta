@@ -14,6 +14,9 @@ struct LocalFolderSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("localFolderStatus")
                 .accessibilityElement(children: .combine)
+            if coordinator.folder != nil && !coordinator.isComplete {
+                Text(LocalFolderWording.incomplete).foregroundStyle(Ink.secondary)
+            }
             if coordinator.waitingCount > 0 {
                 Text("\(coordinator.waitingCount) \(coordinator.waitingCount == 1 ? "file is" : "files are") still in iCloud")
                     .foregroundStyle(Ink.secondary)
