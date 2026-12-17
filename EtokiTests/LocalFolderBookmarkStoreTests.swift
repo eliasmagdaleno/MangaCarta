@@ -29,13 +29,12 @@ struct LocalFolderBookmarkStoreTests {
             try bytes.write(to: file)
             let store = LocalFolderBookmarkStore(directory: root)
             #expect(store.folders.isEmpty)
-            #expect(throws: LocalFolderBookmarkStore.StoreError.unreadable) { try store.save([]) }
             #expect(!FileManager.default.fileExists(atPath: file.path))
             let quarantined = try #require(try FileManager.default.contentsOfDirectory(at: root,
                 includingPropertiesForKeys: nil).first { $0.lastPathComponent.hasPrefix("local-folder.json.corrupt-") })
             #expect(try Data(contentsOf: quarantined) == bytes)
-            // A fresh store can remember a newly chosen folder after quarantine.
-            try LocalFolderBookmarkStore(directory: root).save([])
+            // The same store can remember a newly chosen folder after quarantine.
+            try store.save([])
             #expect(try Data(contentsOf: quarantined) == bytes)
         }
     }
@@ -44,13 +43,37 @@ struct LocalFolderBookmarkStoreTests {
         let root = TestDirectory("LocalFolderBookmarkStoreTests").url
         defer { try? FileManager.default.removeItem(at: root) }
         let store = LocalFolderBookmarkStore(directory: root)
-        for path in ["/private/folder/book.cbz", "../book.cbz", "a/../../book.cbz", "a\\book.cbz"] {
+        for path in ["/private/folder/book.cbz", "../book.cbz", "a/../../book.cbz", "a//book.cbz", ".", "a/./book.cbz", ""] {
             let record = LocalFolderRecord(id: UUID(), bookmark: Data([1]), displayName: "Comics", importsConfirmed: false,
                 entries: [.init(path: path, size: 1, modifiedAt: 1)])
             #expect(throws: LocalFolderBookmarkStore.StoreError.invalidPath) { try store.save([record]) }
             #expect(store.folders.isEmpty)
         }
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("local-folder.json").path))
+    }
+
+    @Test func failedQuarantineKeepsBlockingWrites() throws {
+        let root = TestDirectory("LocalFolderBookmarkStoreTests").url
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appendingPathComponent("local-folder.json")
+        let original = Data("broken".utf8)
+        try original.write(to: file)
+        let store = LocalFolderBookmarkStore(directory: root, moveAside: { _, _ in
+            throw CocoaError(.fileWriteNoPermission)
+        })
+        #expect(throws: LocalFolderBookmarkStore.StoreError.unreadable) { try store.save([]) }
+        #expect(try Data(contentsOf: file) == original)
+    }
+
+    @Test func backslashNameRoundTrips() throws {
+        let root = TestDirectory("LocalFolderBookmarkStoreTests").url
+        defer { try? FileManager.default.removeItem(at: root) }
+        let record = LocalFolderRecord(id: UUID(), bookmark: Data(), displayName: "Comics", importsConfirmed: false,
+            entries: [.init(path: "a\\book.cbz", size: 1, modifiedAt: 1)])
+        let store = LocalFolderBookmarkStore(directory: root)
+        try store.save([record])
+        #expect(LocalFolderBookmarkStore(directory: root).folders == [record])
     }
 
     @Test func failedWriteDoesNotPublishNewState() throws {

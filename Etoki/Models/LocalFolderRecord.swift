@@ -21,7 +21,7 @@ struct LocalFolderEntry: Codable, Equatable, Sendable {
     /// Stored paths are components below the bookmark, never another filesystem authority.
     static func isRelativePath(_ path: String) -> Bool {
         let components = path.split(separator: "/", omittingEmptySubsequences: false)
-        return !path.isEmpty && !path.contains("\\") && !path.contains("\0")
+        return !path.isEmpty && !path.contains("\0")
             && components.allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 }
