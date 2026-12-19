@@ -9,8 +9,29 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import os
+
+let debug519 = Logger(subsystem: "DEBUG-519", category: "nav")
+enum Debug519 {
+    static let env = ProcessInfo.processInfo.environment
+    static let pubMS = Int(env["DEBUG519_PUB"] ?? "") ?? 0
+    static let stallMS = Int(env["DEBUG519_STALL"] ?? "") ?? 0
+    static let gapMS = Int(env["DEBUG519_GAP"] ?? "") ?? 50
+    static let noMenu = env["DEBUG519_NOMENU"] == "1"
+    static let noDest = env["DEBUG519_NODEST"] == "1"
+    @MainActor static func start(_ library: LibraryStore) {
+        if pubMS > 0 { Task { @MainActor in while true {
+            try? await Task.sleep(for: .milliseconds(pubMS)); library.objectWillChange.send() } } }
+        if stallMS > 0 { Task { @MainActor in while true {
+            try? await Task.sleep(for: .milliseconds(gapMS)); usleep(UInt32(stallMS * 1000)) } } }
+    }
+}
+extension View {
+    @ViewBuilder func debugIf519<V: View>(_ on: Bool, _ f: (Self) -> V) -> some View { if on { f(self) } else { self } }
+}
 
 struct BookmarksView: View {
+    @MainActor private static var started519 = false
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var works: WorkStore
@@ -46,7 +67,9 @@ struct BookmarksView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        let _ = Self._logChanges()
+        let _ = debug519.notice("[DEBUG-519] library body")
+        return NavigationStack {
             VStack(spacing: 0) {
                 if !library.items.isEmpty {
                     collectionPickerBar
@@ -88,6 +111,7 @@ struct BookmarksView: View {
                                         )
                                     }
                                     .buttonStyle(.plain)
+                                    .debugIf519(!Debug519.noMenu) { $0
                                     .contextMenu {
                                         if item.sourceId == LocalSource.sourceID {
                                             Button(role: .destructive) {
@@ -105,6 +129,7 @@ struct BookmarksView: View {
                                             }
                                             .accessibilityIdentifier("workMuteToggle")
                                         }
+                                    }
                                     }
                                     // The grid's only stable handle for UI tests; the label is
                                     // the title, which varies with whatever is in the library.
@@ -159,6 +184,7 @@ struct BookmarksView: View {
             }
             .background(Ink.background)
             .navigationTitle("Library")
+            .task { if opensNotifiedWorks, !Self.started519 { Self.started519 = true; Debug519.start(library) } }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingImporter = true } label: {
@@ -194,8 +220,10 @@ struct BookmarksView: View {
             }
             // A tapped new-chapter notification opens Updates focused on its Work, never a
             // chapter and no longer the detail page (Updates spec, owner decision 2).
+            .debugIf519(!Debug519.noDest) { $0
             .navigationDestination(item: notifiedWork) { workId in
                 UpdatesView(focusedWork: workId)
+            }
             }
             // A request for a Work no longer saved can't be answered; drop it rather than
             // leave it pending to open the page by surprise if the Work is saved again.
@@ -377,7 +405,7 @@ struct BookmarksView: View {
                       notifiedManga(workId) != nil else { return nil }
                 return workId
             },
-            set: { if $0 == nil, opensNotifiedWorks { workNavigator.requestedWork = nil } }
+            set: { debug519.notice("[DEBUG-519] notifiedWork set nil=\($0 == nil)"); if $0 == nil, opensNotifiedWorks { workNavigator.requestedWork = nil } }
         )
     }
 

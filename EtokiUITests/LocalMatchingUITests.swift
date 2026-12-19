@@ -10,6 +10,39 @@ final class LocalMatchingUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    func testDebug519Loop() {
+        continueAfterFailure = true
+        let env = ProcessInfo.processInfo.environment
+        let count = Int(env["DEBUG519_COUNT"] ?? "10") ?? 10
+        let reps = Int(env["DEBUG519_REPS"] ?? "5") ?? 5
+        var failures = 0, taps = 0
+        for index in 0..<count {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uitest-local-matching", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+            for (key, value) in env where key.hasPrefix("DEBUG519_") { app.launchEnvironment[key] = value }
+            app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = UUID().uuidString
+            app.launch()
+            app.tabBars.buttons["Library"].tap()
+            let card = app.buttons.matching(identifier: "libraryCoverCard")
+                .matching(NSPredicate(format: "label CONTAINS %@", "Series")).firstMatch
+            for rep in 0..<reps {
+                guard card.waitForExistence(timeout: 10) else { print("DEBUG519 iter=\(index).\(rep) nocard"); break }
+                card.tap(); taps += 1
+                let opened = app.staticTexts["Not matched"].waitForExistence(timeout: 4)
+                let menu = app.buttons["Delete from Device"].exists
+                print("DEBUG519 iter=\(index).\(rep) opened=\(opened) library=\(card.exists) menu=\(menu)")
+                if !opened {
+                    failures += 1; attach(app, name: "debug519-fail-\(index)-\(rep)")
+                    if menu || !card.exists { break }
+                    continue
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+        }
+        print("DEBUG519 RESULT \(failures)/\(taps)")
+        XCTAssertEqual(failures, 0)
+    }
+
     func testConflictingRetainedMALShowsRefusalAndKeepsCurrentMatch() {
         let app = launch()
         openLocalWork(app)

@@ -228,6 +228,13 @@ struct MangaDetailView: View {
     }
 
     var body: some View {
+        let _ = debug519.notice("[DEBUG-519] detail body")
+        return debugBody519
+            .onAppear { debug519.notice("[DEBUG-519] detail appear") }
+            .onDisappear { debug519.notice("[DEBUG-519] detail disappear") }
+    }
+
+    private var debugBody519: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gutter.section) {
                 hero
