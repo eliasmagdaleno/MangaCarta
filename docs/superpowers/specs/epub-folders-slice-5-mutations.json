@@ -1,0 +1,185 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "R14",
+      "description": "Bypass the production manual import wait",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "while manualImportIsRunning() { try await Task.sleep(nanoseconds: 50_000_000) }",
+      "new": "_ = manualImportIsRunning",
+      "tests": [
+        "EtokiTests/LocalFolderRecoveryTests"
+      ]
+    },
+    {
+      "id": "R13",
+      "description": "Reader Cancel fails to cancel an ordinary in-flight copy",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        task?.cancel()",
+      "new": "        readerCancelled = true\n        confirmationTrigger = activeTrigger\n        if remainingFiles.first?.isWaiting == true { task?.cancel() }",
+      "tests": [
+        "EtokiTests/LocalFolderRecoveryTests"
+      ]
+    },
+    {
+      "id": "R9",
+      "description": "Skip the cancellable preliminary read for waiting iCloud files",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "            if file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
+      "new": "            if false && file.isWaiting {\n                try await downloadWaitingFile(safeURL)",
+      "tests": [
+        "EtokiTests/LocalFolderRecoveryTests"
+      ]
+    },
+    {
+      "id": "S1",
+      "description": "Copy before count and size confirmation",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "if !record.importsConfirmed && onlyPath == nil && !files.isEmpty {",
+      "new": "if false && !record.importsConfirmed && onlyPath == nil && !files.isEmpty {",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/firstScanCopiesNothingUntilConfirmed()"
+      ]
+    },
+    {
+      "id": "S2",
+      "description": "Ask for confirmation again for later files",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "if !record.importsConfirmed && onlyPath == nil && !files.isEmpty {",
+      "new": "if onlyPath == nil && !files.isEmpty {",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/laterFilesCopyWithoutAsking()"
+      ]
+    },
+    {
+      "id": "S3",
+      "description": "Download waiting iCloud files on launch",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "isReaderScan: onlyPath == nil && trigger == .reader",
+      "new": "isReaderScan: onlyPath == nil",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/automaticScanSkipsICloudAndScanNowDoesNot()"
+      ]
+    },
+    {
+      "id": "S4",
+      "description": "Scan on every active transition",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "        guard inBackground else { return }",
+      "new": "        // Active transitions always scan.",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/launchAndReturnScanButABannerDoesNot()"
+      ]
+    },
+    {
+      "id": "S5",
+      "description": "Continue copying after backgrounding",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "        resumeRequested = false\n        task?.cancel()",
+      "new": "        resumeRequested = false\n        // Do not cancel background work.",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/leavingTheAppRollsBackOneFileAndResumes()"
+      ]
+    },
+    {
+      "id": "S6",
+      "description": "Defer file outcome persistence past the per-file checkpoint",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "            try update(folderId) {\n                $0.entries = LocalFolderReconciler.recordImport(file, itemId: id, entries: $0.entries)\n            }",
+      "new": "            _ = id // outcome deferred until the whole batch ends",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/relaunchAfterEachFileLosesNothing()"
+      ]
+    },
+    {
+      "id": "S7",
+      "description": "Stop at the first bad file",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "                $0.entries = LocalFolderReconciler.recordFailure(file, message: message, entries: $0.entries)\n            }",
+      "new": "                $0.entries = LocalFolderReconciler.recordFailure(file, message: message, entries: $0.entries)\n            }\n            throw error",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/reconcilesNewChangedAndFailedEntries()"
+      ]
+    },
+    {
+      "id": "S8",
+      "description": "Treat a full disk as a file failure",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "        } catch LocalImportError.insufficientSpace {\n            throw LocalImportError.insufficientSpace\n        } catch {",
+      "new": "        } catch {",
+      "tests": [
+        "EtokiTests/LocalFolderRecoveryTests/rawCopyOutOfSpaceStopsWithoutBlamingFile()"
+      ]
+    },
+    {
+      "id": "S9",
+      "description": "Discard entries when folder access is lost",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "            status = .needsFolder(accessError)",
+      "new": "            try? update(folder!.id) { $0.entries = [] }\n            status = .needsFolder(accessError)",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/lostFolderKeepsEveryCopy()"
+      ]
+    },
+    {
+      "id": "S10",
+      "description": "Delete imported copies when watching stops",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "            try bookmarks.save([])",
+      "new": "            let ids = folder?.entries.compactMap(\\.itemId) ?? []\n            task = Task {\n                for id in ids { try? await deletion(id) }\n                finishRun()\n            }\n            try bookmarks.save([])",
+      "tests": [
+        "EtokiTests/AppCompositionTests/testWatchedFolderGraphKeepsCopiesAndRecordsNoAnalytics"
+      ]
+    },
+    {
+      "id": "S11",
+      "description": "Skip the path re-check before opening",
+      "file": "Etoki/Services/LocalFolderCoordinator.swift",
+      "old": "try Self.validate(file.path, under: root, allowMissingLeaf: file.isWaiting)",
+      "new": "root.appendingPathComponent(file.path)",
+      "tests": [
+        "EtokiTests/LocalFolderCoordinatorTests/fileSwappedForALinkIsRefused()"
+      ]
+    },
+    {
+      "id": "S12",
+      "description": "Send a local import analytics event from folder composition",
+      "file": "Etoki/Services/AppComposition.swift",
+      "old": "        var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()",
+      "new": "        analytics.localImportFinished(fileCount: 1)\n        var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()",
+      "tests": [
+        "EtokiTests/AppCompositionTests/testWatchedFolderGraphKeepsCopiesAndRecordsNoAnalytics"
+      ]
+    },
+    {
+      "id": "F1",
+      "description": "Reject valid backslashes in folder filenames",
+      "file": "Etoki/Models/LocalFolderRecord.swift",
+      "old": "return !path.isEmpty && !path.contains(\"\\0\")",
+      "new": "return !path.isEmpty && !path.contains(\"\\\\\") && !path.contains(\"\\0\")",
+      "tests": [
+        "EtokiTests/LocalFolderScanTests"
+      ]
+    },
+    {
+      "id": "F2",
+      "description": "Keep blocking writes after successful quarantine",
+      "file": "Etoki/Services/LocalFolderBookmarkStore.swift",
+      "old": "do { try moveAside(fileURL, quarantine) } catch { loadError = .unreadable }",
+      "new": "do { try moveAside(fileURL, quarantine) } catch { loadError = .unreadable }\n            loadError = .unreadable",
+      "tests": [
+        "EtokiTests/LocalFolderBookmarkStoreTests"
+      ]
+    },
+    {
+      "id": "F3",
+      "description": "Allow overwriting the original when quarantine fails",
+      "file": "Etoki/Services/LocalFolderBookmarkStore.swift",
+      "old": "do { try moveAside(fileURL, quarantine) } catch { loadError = .unreadable }",
+      "new": "do { try moveAside(fileURL, quarantine) } catch { }",
+      "tests": [
+        "EtokiTests/LocalFolderBookmarkStoreTests"
+      ]
+    }
+  ]
+}

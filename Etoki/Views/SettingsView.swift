@@ -81,6 +81,7 @@ struct SettingsView: View {
                         .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
                         .padding(.horizontal, Gutter.page)
+                        LocalFolderSection()
                         Text("Imported files are deleted with the app.")
                             .font(.footnote)
                             .foregroundStyle(Ink.tertiary)

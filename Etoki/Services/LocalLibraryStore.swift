@@ -155,6 +155,7 @@ actor LocalLibraryStore {
     private let rarReader: @Sendable (URL) throws -> any LocalArchiveReading
     private let rarGate: RARDecodeGate
     private let importGate: LocalImportGate
+    private let copyItem: @Sendable (URL, URL) throws -> Void
     private let pageYield: @Sendable () async -> Void
     nonisolated let catalogRevision = LocalCatalogRevision()
 
@@ -166,12 +167,14 @@ actor LocalLibraryStore {
          rarReader: (@Sendable (URL) throws -> any LocalArchiveReading)? = nil,
          rarGate: RARDecodeGate = .shared,
          importGate: LocalImportGate = LocalImportGate(),
+         copyItem: @escaping @Sendable (URL, URL) throws -> Void = { try FileManager.default.copyItem(at: $0, to: $1) },
          pageYield: @escaping @Sendable () async -> Void = { await Task.yield() }) {
         self.root = root
         self.availableCapacity = availableCapacity
         self.rarReader = rarReader ?? { try RARArchiveReader(url: $0, driver: rarDriver) }
         self.rarGate = rarGate
         self.importGate = importGate
+        self.copyItem = copyItem
         self.pageYield = pageYield
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".staging")
@@ -215,7 +218,7 @@ actor LocalLibraryStore {
         var copyError: Error?
         NSFileCoordinator().coordinate(readingItemAt: source, options: [],
                                        error: &coordinationError) { readable in
-            do { try fm.copyItem(at: readable, to: destination) } catch { copyError = error }
+            do { try copyItem(readable, destination) } catch { copyError = error }
         }
         if let error = coordinationError ?? copyError { throw error }
     }
@@ -287,23 +290,17 @@ actor LocalLibraryStore {
                     return LocalImportOutcome(result: result)
                 } catch {
                     await gate.release()
-                    if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
                     throw error
                 }
             }
             let zip = try mapReader { try ZipArchiveReader(url: archive) }
             if EPUBArchiveReader.recognizes(zip, source: source) {
                 let reader = try mapReader { try EPUBArchiveReader(zip: zip) }
-                do {
-                    let result = try await importImages(reader: reader, format: .epub, source: source,
-                        archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
-                        hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
-                        embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
-                    return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
-                } catch {
-                    if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
-                    throw error
-                }
+                let result = try await importImages(reader: reader, format: .epub, source: source,
+                    archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
+                    hash: hash, byteSize: bytes.count, filenameTitle: filenameTitle,
+                    embedded: LocalEmbeddedMetadata(package: reader.package), progress: progress)
+                return LocalImportOutcome(result: result, skippedPageCount: reader.package.skippedPageCount)
             }
             return LocalImportOutcome(result: try await importImages(reader: ZIPLocalArchiveReader(reader: zip), format: .zip, source: source,
                                     archive: archive, item: item, destination: destination, staging: staging, itemId: itemId,
@@ -312,6 +309,7 @@ actor LocalLibraryStore {
         } catch {
             try? fm.removeItem(at: staging)
             if error is CancellationError { throw LocalImportError.cancelled }
+            if isOutOfSpace(error) { throw LocalImportError.insufficientSpace }
             throw error
         }
     }
@@ -470,6 +468,14 @@ actor LocalLibraryStore {
             return
         }
         if let page = pages.first { try writeCover(from: page, to: destination) }
+    }
+
+    /// The copied archive and extracted pages coexist in staging.
+    func hasRoom(for bytes: Int64) -> Bool {
+        guard bytes >= 0 else { return false }
+        let (doubled, overflow) = UInt64(bytes).multipliedReportingOverflow(by: 2)
+        guard !overflow else { return false }
+        do { try ensureCapacity(for: doubled); return true } catch { return false }
     }
 
     /// Free space must cover the remaining declared output plus the staging reserve.

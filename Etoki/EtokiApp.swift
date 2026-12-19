@@ -43,6 +43,7 @@ struct EtokiApp: App {
     @StateObject private var registry: SourceRegistry
     @StateObject private var serverSettings: ServerSettingsViewModel
     @StateObject private var localImporter: LocalImportViewModel
+    @StateObject private var localFolders: LocalFolderCoordinator
     /// Where a tapped new-chapter notification lands; the Library tab observes it.
     @StateObject private var workNavigator: WorkNavigator
     @StateObject private var notificationPrompt: NotificationAuthorizationPrompt
@@ -177,7 +178,7 @@ struct EtokiApp: App {
             fixtureDetailFetch = TitleSourcesUITestFixture.fetchDetail
             fixtureCountDirectory = storage.directory.appendingPathComponent("ListingCounts")
             updateRegistry = TitleSourcesUITestFixture.registry(defaults: defaults)
-        } else if ProcessInfo.processInfo.arguments.contains("-uitest-local-import") {
+        } else if ProcessInfo.processInfo.arguments.contains("-uitest-local-import") || LocalFolderUITestFixture.isRequested {
             let storageID = ProcessInfo.processInfo.environment["MANGACARTA_UI_TEST_STORAGE_ID"] ?? UUID().uuidString
             let suite = "local-import-ui-test-\(storageID)"
             defaults = UserDefaults(suiteName: suite)!
@@ -185,7 +186,12 @@ struct EtokiApp: App {
             directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("MangaCarta-LocalImportUITest-\(storageID)", isDirectory: true)
             try? FileManager.default.removeItem(at: directory)
-            let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
+            let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"), pageYield: {
+                if LocalFolderUITestFixture.isRequested && LocalFolderUITestFixture.state == "scanning" {
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                } else { await Task.yield() }
+            })
+            if LocalFolderUITestFixture.isRequested { try? LocalFolderUITestFixture.prepare(directory: directory) }
             updateRegistry = SourceRegistry(sources: [LocalSource(store: local)])
         } else if ProcessInfo.processInfo.arguments.contains("-uitest-mal-signed-out") {
             (ephemeralCredentials, ephemeralPreferences) = AppComposition.ephemeralMALAccount()
@@ -314,6 +320,8 @@ struct EtokiApp: App {
                                 readingModes: composed.readingModes)
         localImporter.importFinished = composed.analytics.localImportFinished
         _localImporter = StateObject(wrappedValue: localImporter)
+        _localFolders = StateObject(wrappedValue: composed.makeLocalFolderCoordinator(importer: localImporter,
+            initiallyInBackground: UIApplication.shared.applicationState == .background))
         scheduler.register()
     }
     // swiftlint:enable function_body_length cyclomatic_complexity
@@ -368,6 +376,8 @@ struct EtokiApp: App {
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
+                .environmentObject(localFolders)
+                .safeAreaInset(edge: .top, spacing: 0) { LocalFolderCopyBanner(coordinator: localFolders) }
                 .environmentObject(workNavigator)
                 .environment(\.extensionComposition, extensions)
                 .environment(\.extensionStorageError, extensionStorageError)
@@ -395,6 +405,13 @@ struct EtokiApp: App {
                     let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
                     await local.refreshAuthoritativeChapterSnapshot()
                     await LocalSeriesMigration.run(local: local, library: library, history: history, works: works)
+#if DEBUG
+                    if LocalFolderUITestFixture.isRequested {
+                        await LocalFolderUITestFixture.seed(localFolders)
+                        return
+                    }
+#endif
+                    localFolders.launch()
 #if DEBUG
                     if let analyticsRegion {
                         analyticsConsent.updateRegion(storefrontCountryCode: analyticsRegion,
@@ -461,8 +478,16 @@ struct EtokiApp: App {
 #if DEBUG
             if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }
 #endif
+#if DEBUG
+            if LocalFolderUITestFixture.isRequested {
+                if phase == .background { localFolders.suspendForBackground() }
+                if phase == .active { localFolders.returnToForeground() }
+                return
+            }
+#endif
             switch phase {
             case .active:
+                localFolders.returnToForeground()
                 extensions?.updates?.startForeground()
                 analytics.appActive()
                 Task { await analyticsUploader?.drainIfDue() }
@@ -475,6 +500,7 @@ struct EtokiApp: App {
                     await notifier.schedule(events)
                 }
             case .background:
+                localFolders.suspendForBackground()
                 extensions?.updates?.stopForeground()
                 // Stop before flushing: cancellation is what guarantees no attempt
                 // record is written after `queue.flush()` has already run.

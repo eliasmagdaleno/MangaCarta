@@ -120,6 +120,7 @@ struct AppComposition {
     let coOccurrenceEnabled: Bool
     let engine: RecommendationEngine
     let queue: MetadataUpgradeQueue
+    let localFolderBookmarks: LocalFolderBookmarkStore
     let localMatching: LocalMatchingCoordinator
     let malEntityResolver: MALEntityResolver
     let localMatchStore: LocalMatchStore
@@ -424,6 +425,19 @@ struct AppComposition {
     }
 #endif
 
+    func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool,
+                                    access injectedAccess: (any LocalFolderAccessing)? = nil) -> LocalFolderCoordinator {
+        let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
+        let deletion = LocalLibraryDeletion(local: local, library: library, works: works)
+        var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()
+#if DEBUG
+        if LocalFolderUITestFixture.isRequested { access = LocalFolderUITestFixture.access }
+#endif
+        return LocalFolderCoordinator(bookmarks: localFolderBookmarks, initiallyInBackground: initiallyInBackground, access: access,
+            local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes),
+            manualImportIsRunning: { importer.isImporting }, deletion: { try await deletion.deleteImportedFile(itemId: $0) })
+    }
+
     // swiftlint:disable function_body_length
     /// The injected seams below all default to the production object. They exist so a
     /// test can build **this** graph — not a hand-rolled imitation of it — without a
@@ -669,6 +683,7 @@ struct AppComposition {
             analytics?.recommendationFeedback(kind, manga: manga)
         }
 
+        self.localFolderBookmarks = LocalFolderBookmarkStore(directory: directory)
         self.works = wk
         self.analyticsConsent = analyticsConsent
         self.analytics = analytics

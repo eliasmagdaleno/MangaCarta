@@ -106,6 +106,15 @@ struct LocalFolderScanTests {
         }
     }
 
+    @Test func backslashNameDoesNotMakeScanIncomplete() throws {
+        try withFolder { root in
+            try write(root, "a\\book.cbz")
+            let scan = LocalFolderScanner().scan(root)
+            #expect(scan.isComplete)
+            #expect(scan.files.map(\.path) == ["a\\book.cbz"])
+        }
+    }
+
     @Test func ignoresHiddenPackagesAndOtherTypes() throws {
         try withFolder { root in
             for path in [".secret.cbz", ".hidden/book.cbz", "__MACOSX/book.cbz", "Book.epub/page.cbz", "Bundle.app/book.cbz", "x.pdf", "x.jpg", "good.cbr"] {

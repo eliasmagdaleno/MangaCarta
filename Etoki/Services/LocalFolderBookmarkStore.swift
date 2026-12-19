@@ -10,11 +10,14 @@ final class LocalFolderBookmarkStore: ObservableObject {
 
     @Published private(set) var folders: [LocalFolderRecord] = []
     private let directory: URL
+    private let moveAside: (URL, URL) throws -> Void
     private var loadError: StoreError?
     private var fileURL: URL { directory.appendingPathComponent("local-folder.json") }
 
-    init(directory: URL = WorkStore.applicationSupportDirectory()) {
+    init(directory: URL = WorkStore.applicationSupportDirectory(),
+         moveAside: @escaping (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }) {
         self.directory = directory
+        self.moveAside = moveAside
         load()
     }
 
@@ -41,8 +44,7 @@ final class LocalFolderBookmarkStore: ObservableObject {
             let timestamp = ISO8601DateFormatter().string(from: Date())
             let quarantine = directory.appendingPathComponent("local-folder.json.corrupt-\(timestamp)-\(UUID().uuidString)")
             // If moving fails, block writes anyway so the original cannot be overwritten.
-            try? FileManager.default.moveItem(at: fileURL, to: quarantine)
-            loadError = .unreadable
+            do { try moveAside(fileURL, quarantine) } catch { loadError = .unreadable }
         }
     }
 
