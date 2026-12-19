@@ -1,0 +1,56 @@
+# TEMPORARY: reproduces #519 on the CI runner. Never merge.
+name: Diag 519
+on:
+  push:
+    branches: [diag/issue-519]
+permissions:
+  contents: read
+jobs:
+  loop:
+    name: Tap loop (${{ matrix.copy }})
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - run: echo "MAL_CLIENT_ID = ci-placeholder" > Secrets.xcconfig
+      - id: sim
+        run: |
+          name=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | head -1 | xargs)
+          echo "Chosen simulator: $name"; echo "name=$name" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$name" || true
+          xcrun simctl bootstatus "$name" -b
+      - name: Build
+        run: |
+          xcodebuild -scheme Etoki -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            build-for-testing
+      - name: Loop
+        env:
+          TEST_RUNNER_DEBUG519_COUNT: "110"
+          TEST_RUNNER_DEBUG519_REPS: "1"
+        run: |
+          xcrun simctl spawn booted log stream --level debug --style compact \
+            --predicate 'subsystem == "DEBUG-519" OR (subsystem == "com.apple.SwiftUI" AND category CONTAINS "Changed")' \
+            > "$RUNNER_TEMP/app519.log" 2>&1 &
+          logger=$!
+          trap 'kill $logger' EXIT
+          xcodebuild -scheme Etoki -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/loop.xcresult" \
+            test-without-building -only-testing:EtokiUITests/LocalMatchingUITests/testDebug519Loop
+      - name: Upload the app log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app519-${{ matrix.copy }}
+          path: ${{ runner.temp }}/app519.log
+          retention-days: 7
+      - name: Upload the result bundle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcresult519-${{ matrix.copy }}
+          path: ${{ runner.temp }}/loop.xcresult
+          retention-days: 7
