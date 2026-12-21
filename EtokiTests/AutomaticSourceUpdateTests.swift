@@ -74,9 +74,11 @@ final class UpdateTransport: RepositoryTransport, @unchecked Sendable {
     var indexFetches = 0
     var scriptFetches = 0
     var duringScript: (@MainActor () async throws -> Void)?
+    var duringIndex: (@MainActor () async throws -> Void)?
     var failIndex = false
     func fetchIndex(at url: URL) async throws -> RepositoryIndexFetchOutcome {
         indexFetches += 1
+        try await duringIndex?()
         if failIndex { throw URLError(.notConnectedToInternet) }
         return .index(index!)
     }
@@ -214,6 +216,23 @@ final class AutomaticSourceUpdateTests: XCTestCase {
         XCTAssertEqual(states, [.disabled])
         XCTAssertEqual(h.store.source(source)?.localAdultElevation, .mixed)
     }
+    func testCancelledFetchDoesNotConsumeAutomaticCooldown() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed()
+        let coordinator = RepositoryUpdateCoordinator(installer: h.installer, isEnabled: { true }, now: { h.clock })
+        h.transport.duringIndex = {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try Task.checkCancellation()
+        }
+        let check = Task { @MainActor in await coordinator.run(deadline: nil) }
+        await check.value
+        XCTAssertNil(h.store.repository(id)?.lastAutomaticCheckAt)
+        h.transport.duringIndex = nil
+        await coordinator.run(deadline: nil)
+        XCTAssertEqual(h.transport.indexFetches, 2)
+        XCTAssertEqual(h.store.repository(id)?.lastAutomaticCheckAt, h.clock)
+    }
+
     func testCooldownCountsFailedAttempts() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }
         let id = try await h.seed()

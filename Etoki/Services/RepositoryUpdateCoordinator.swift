@@ -62,15 +62,16 @@ final class RepositoryUpdateCoordinator {
             if let attempt = repository.lastAutomaticCheckAt,
                now().timeIntervalSince(attempt) < UpdateTuning.repositoryCheckInterval { continue }
             do {
-                // Persist before contacting the repository: failures count towards the cooldown.
-                try installer.store.commit {
-                    $0.repositories[repository.id]?.lastAutomaticCheckAt = now()
-                    $0.repositories[repository.id]?.lastAutomaticError = nil
-                }
                 if case .movedPermanently(let destination) = try await installer.refresh(repository.id) {
                     throw ExtensionInstallError.indexMoved(from: repository.indexURL, to: destination)
                 }
                 guard !Task.isCancelled else { return }
+                // Count completed checks and host failures, but leave cancelled
+                // checks eligible for the next foreground/background attempt.
+                try installer.store.commit {
+                    $0.repositories[repository.id]?.lastAutomaticCheckAt = now()
+                    $0.repositories[repository.id]?.lastAutomaticError = nil
+                }
                 let bundles = installer.store.snapshot.bundles.values
                     .filter { $0.repositoryID == repository.id }.map(\.bundleId).sorted()
                 for bundle in bundles {
@@ -82,7 +83,10 @@ final class RepositoryUpdateCoordinator {
             } catch {
                 guard !Task.isCancelled else { return }
                 let message = Self.failureMessage(for: error)
-                try? installer.store.commit { $0.repositories[repository.id]?.lastAutomaticError = message }
+                try? installer.store.commit {
+                    $0.repositories[repository.id]?.lastAutomaticCheckAt = now()
+                    $0.repositories[repository.id]?.lastAutomaticError = message
+                }
             }
         }
     }
