@@ -447,6 +447,7 @@ private struct RepositorySettingsSection: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             if status.kind == "pending" || status.kind == "failed" {
                                 Button(RepositorySettingsViewModel.reviewUpdateTitle) { model.reviewUpdate(status) }
+                                    .frame(minWidth: 44, minHeight: 44)
                             }
                         }
                     }
