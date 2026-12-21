@@ -389,13 +389,26 @@ jobs:
         run: |
           tar -czf "$RUNNER_TEMP/hermetic-ui.xcresult.tar.gz" -C "$RUNNER_TEMP" hermetic-ui.xcresult
 
+      # The app's DEBUG navigation trace (Etoki/Services/NavigationDiagnostics.swift, #519).
+      # The xcresult shows that a tap failed; this says whether the detail page's push never
+      # started or opened and was popped. The window covers the whole shard (timeout 60 min).
+      - name: Collect navigation log
+        if: failure() && !cancelled() && steps.hermetic-ui.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          xcrun simctl spawn "${{ steps.sim.outputs.name }}" log show --last 75m --style compact \
+            --predicate 'subsystem == "Etoki.Navigation"' > "$RUNNER_TEMP/navigation.log" 2>&1
+          wc -l "$RUNNER_TEMP/navigation.log"
+
       - name: Upload failed UI results
         if: failure() && !cancelled() && steps.hermetic-ui.outcome == 'failure'
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: ui-results-shard-${{ matrix.shard }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/hermetic-ui.xcresult.tar.gz
+          path: |
+            ${{ runner.temp }}/hermetic-ui.xcresult.tar.gz
+            ${{ runner.temp }}/navigation.log
           retention-days: 7
           compression-level: 0
           if-no-files-found: warn

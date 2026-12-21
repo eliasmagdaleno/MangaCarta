@@ -228,6 +228,10 @@ struct MangaDetailView: View {
     }
 
     var body: some View {
+        // #519: "detail body" means the push started; appear then disappear means it was popped.
+        // A view body takes `let _ =`, not `_ =`.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = NavigationDiagnostics.note("detail body id=\(manga.id) title=\(manga.title)")
         ScrollView {
             VStack(alignment: .leading, spacing: Gutter.section) {
                 hero
@@ -261,9 +265,11 @@ struct MangaDetailView: View {
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            NavigationDiagnostics.note("detail appear id=\(manga.id)")
             applyPinnedSource()
             vm.load()
         }
+        .onDisappear { NavigationDiagnostics.note("detail disappear id=\(manga.id)") }
         .task { await reconcileListingCounts() }
         .task { await loadLocalSize() }
         .task { mangaWebURL = try? await mangaSource?.webURL(forManga: manga.id) }

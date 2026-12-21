@@ -46,6 +46,10 @@ struct BookmarksView: View {
     }
 
     var body: some View {
+        // #519: a healthy run draws Library once at launch and not again before the tap.
+        // A view body takes `let _ =`, not `_ =`.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = NavigationDiagnostics.note("library body items=\(library.items.count)")
         NavigationStack {
             VStack(spacing: 0) {
                 if !library.items.isEmpty {
@@ -377,7 +381,11 @@ struct BookmarksView: View {
                       notifiedManga(workId) != nil else { return nil }
                 return workId
             },
-            set: { if $0 == nil, opensNotifiedWorks { workNavigator.requestedWork = nil } }
+            set: {
+                // #519: a nil written here while a detail page is up could pop it.
+                NavigationDiagnostics.note("library notifiedWork set nil=\($0 == nil)")
+                if $0 == nil, opensNotifiedWorks { workNavigator.requestedWork = nil }
+            }
         )
     }
 
