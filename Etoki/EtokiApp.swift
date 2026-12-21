@@ -232,6 +232,10 @@ struct EtokiApp: App {
                 includesLongRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer-long"),
                 includesSignedIndex: ProcessInfo.processInfo.arguments.contains("-uitest-repository-signed"))
         }
+        if ProcessInfo.processInfo.arguments.contains("-uitest-repository-state") {
+            repositoryTransport = RepositoryTrustUITestTransport()
+            defaults.set(false, forKey: RepositoryUpdateCoordinator.settingsKey)
+        }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {
             $0.hasPrefix("-uitest-")
@@ -255,6 +259,13 @@ struct EtokiApp: App {
                                       listingCountDirectory: fixtureCountDirectory,
                                       analyticsNoticeSuppressed: analyticsNoticeSuppressed)
 #if DEBUG
+        if let transport = repositoryTransport as? RepositoryTrustUITestTransport,
+           let extensions = composed.extensions,
+           let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-uitest-repository-state"),
+           ProcessInfo.processInfo.arguments.indices.contains(index + 1) {
+            let state = ProcessInfo.processInfo.arguments[index + 1]
+            Task { await RepositoryTrustUITestFixture.seed(extensions, transport: transport, state: state) }
+        }
         if let fixtureLocalStore, LocalMatchingUITestFixture.isRequested {
             LocalMatchingUITestFixture.seed(composed, localStore: fixtureLocalStore)
         }
