@@ -10,7 +10,7 @@ request logging, Workers Logs and Logpush are OFF), and update the effective dat
 
 # Etoki Privacy Policy
 
-**Effective:** 16 December 2026
+**Effective:** 21 December 2026
 
 Etoki (formerly MangaCarta) is a manga reader for iPhone. This policy explains what leaves your device, who receives it,
 and how to stop it. Most of what you do in Etoki never leaves your device at all.
@@ -25,6 +25,8 @@ Etoki is made by **Elias Magdaleno**, who is the controller of the data describe
 Your library, reading history, collections, settings, and any files you import (CBZ, ZIP, CBR, RAR, EPUB, PDF) are stored
 only on your iPhone. Etoki has no account system of its own and does not copy these to any server.
 Deleting the app deletes them.
+
+The watched folder's name and file list are stored on your device and are never sent.
 
 ## Usage analytics (only if you agree)
 
@@ -129,6 +131,10 @@ only in your device's Keychain. You can turn sync off or sign out at any time in
 Etoki comes with no manga content. You add sources from repositories you choose, and the app then
 fetches titles, chapters and pages directly from those sites. Those sites receive the requests your device
 makes to them, under their own policies.
+
+When automatic Source updates are enabled, Etoki periodically contacts signed repositories you have added to
+check for Source updates and may download and install eligible updates automatically. Updates requiring your
+approval remain pending in Settings.
 
 Some sources ask the app to send them a **page-loading report**: for each page image downloaded from that
 source, the image address, whether it loaded, whether it came from the cache, its size, and how long it took.
