@@ -1,0 +1,75 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "S515-1",
+      "description": "Retain status after full uninstall",
+      "file": "Etoki/Services/ExtensionInstaller.swift",
+      "old": "if state == .uninstalled,",
+      "new": "if state == .disabled,",
+      "tests": [
+        "EtokiTests/AutomaticSourceUpdateTests/testStatusClearsOnFullUninstallRemovalAndWithdrawal"
+      ]
+    },
+    {
+      "id": "S515-2",
+      "description": "Stop synchronization at a mismatched declaration",
+      "file": "Etoki/Services/ExtensionSourceRegistrar.swift",
+      "old": "                continue\n            }\n            guard let data",
+      "new": "                return\n            }\n            guard let data",
+      "tests": [
+        "EtokiTests/AutomaticSourceUpdateTests/testMismatchedDeclarationFailsClosedWithoutBlockingOtherSources"
+      ]
+    },
+    {
+      "id": "S515-3",
+      "description": "Consume cooldown after cancellation",
+      "file": "Etoki/Services/RepositoryUpdateCoordinator.swift",
+      "old": "} catch is CancellationError {\n                return",
+      "new": "} catch is CancellationError {\n                try? installer.store.commit { $0.repositories[repository.id]?.lastAutomaticCheckAt = now() }\n                return",
+      "tests": [
+        "EtokiTests/AutomaticSourceUpdateTests/testCancelledFetchDoesNotConsumeAutomaticCooldown"
+      ]
+    },
+    {
+      "id": "S515-4",
+      "description": "Drop validated instance during publication gap",
+      "file": "Etoki/Services/ExtensionSourceRegistrar.swift",
+      "old": "if let existing = built[record.qualifiedId], existing.declaration == declaration,",
+      "new": "if let existing = built[record.qualifiedId], existing.declaration == stored,",
+      "tests": [
+        "EtokiTests/AutomaticSourceUpdateTests/testDeclarationUpdateKeepsActiveSourceInEveryPublication"
+      ]
+    },
+    {
+      "id": "S515-5",
+      "description": "Ignore reader adult elevation during publication mismatch",
+      "file": "Etoki/Services/ExtensionSourceRegistrar.swift",
+      "old": "                   existing.isNSFW == (declaration.adult == .adultOnly || record.localAdultElevation != nil),\n                   existing.declaresAdultTitles == (declaration.adult != .none || record.localAdultElevation != nil)",
+      "new": "                   true",
+      "tests": [
+        "EtokiTests/AutomaticSourceUpdateTests/testMismatchDoesNotIgnoreReaderAdultElevation"
+      ]
+    },
+    {
+      "id": "PW-1",
+      "description": "Treat digest mismatch as success",
+      "file": "Etoki/Services/ExtensionInstaller.swift",
+      "old": "guard digest == bundle.scriptSHA256 else {",
+      "new": "guard !script.isEmpty else {",
+      "tests": [
+        "EtokiTests/RepositoryPublicationWindowTests"
+      ]
+    },
+    {
+      "id": "PW-2",
+      "description": "Drop old listing on failed refresh",
+      "file": "Etoki/Services/ExtensionInstaller.swift",
+      "old": "return try await applyIndex(fetchedFrom: record.indexURL, to: record, gesture: .refresh)",
+      "new": "do {\n            return try await applyIndex(fetchedFrom: record.indexURL, to: record, gesture: .refresh)\n        } catch {\n            listings[repositoryID] = nil\n            throw error\n        }",
+      "tests": [
+        "EtokiTests/RepositoryPublicationWindowTests/testNewIndexWithOldSignatureFailsClosedThenRecovers"
+      ]
+    }
+  ]
+}
