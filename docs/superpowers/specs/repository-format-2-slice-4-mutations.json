@@ -70,6 +70,36 @@
       "tests": [
         "EtokiTests/RepositoryPublicationWindowTests/testNewIndexWithOldSignatureFailsClosedThenRecovers"
       ]
+    },
+    {
+      "id": "UI-1",
+      "description": "Speak only the short fingerprint",
+      "file": "Etoki/Views/Components/RepositoryTrustSheet.swift",
+      "old": "Signing key fingerprint: \\(request.key.fingerprint)",
+      "new": "Signing key fingerprint: \\(request.key.shortFingerprint)",
+      "tests": [
+        "EtokiUITests/RepositoryTrustUITests/testTrustSheetLabelsCopyAndDecline"
+      ]
+    },
+    {
+      "id": "UI-2",
+      "description": "Accept when the trust sheet is cancelled",
+      "file": "Etoki/Views/Components/RepositoryTrustSheet.swift",
+      "old": "Button(\"Cancel\", role: .cancel) { answer(false) }",
+      "new": "Button(\"Cancel\", role: .cancel) { answer(true) }",
+      "tests": [
+        "EtokiUITests/RepositoryTrustUITests/testTrustSheetLabelsCopyAndDecline"
+      ]
+    },
+    {
+      "id": "UI-3",
+      "description": "Remove pending update text",
+      "file": "Etoki/Models/RepositorySettingsViewModel.swift",
+      "old": ": \"Update needs your approval\"",
+      "new": ": \"\"",
+      "tests": [
+        "EtokiUITests/RepositoryTrustUITests/testPendingUpdateOpensTheDisclosureSheet"
+      ]
     }
   ]
 }
