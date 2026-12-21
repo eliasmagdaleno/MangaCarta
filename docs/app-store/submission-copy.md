@@ -1,6 +1,6 @@
 # App Store submission copy
 
-**Status: DRAFT for owner editing (updated 2026-10-01).** This file owns the *text* submitted to App Store
+**Status: DRAFT for owner editing (updated 2026-12-21).** This file owns the *text* submitted to App Store
 Connect: review notes, age-rating answers and listing copy. The *decisions* behind that text belong
 to the ADRs, which are linked here rather than repeated:
 
@@ -48,6 +48,9 @@ Placeholders are in `[[double brackets]]`.
 > adult titles, or as adult throughout, requires the user to confirm they are 18 or older (a
 > declared-age gate); if they decline, nothing is installed. Even after that, adult titles stay
 > hidden until the user turns on "Show adult content" in Settings, which is off by default.
+>
+> Updates to installed plug-ins from signed repositories can install automatically; updates that need
+> the user's approval wait in Settings.
 >
 > A plug-in may ask the app to report how its page images loaded to that plug-in's own operator,
 > which served those images. Each report holds the image address, whether the download succeeded,
@@ -137,6 +140,8 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 > EXTEND IT YOURSELF
 > • Advanced users can add plug-in repositories by URL. Etoki does not provide, host or
 >   recommend any repository or content.
+> • Etoki can automatically check signed repositories and install eligible Source updates without a
+>   tap. Updates that need your approval wait in Settings.
 >
 > PRIVATE BY DESIGN
 > • Imported files stay on your device. No account required to read them. No ads.
