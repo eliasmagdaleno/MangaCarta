@@ -134,6 +134,8 @@ enum ExtensionInstallError: Error, Equatable {
     case imageRefererDeclined(localId: String)
     case imageLoadReportsDeclined(localId: String)
     case openAssetOriginsDeclined(localId: String)
+    /// The reader declined an update's disclosures; the installed version is intact.
+    case updateDeclined(localId: String)
     case noUpdateAvailable(bundleId: String)
     /// `validateUpdate` refused; the installed Source is intact.
     case updateRefused(localId: String, SourceDeclarationError)
@@ -191,6 +193,8 @@ enum ExtensionInstallError: Error, Equatable {
             return "The Source was not installed or updated."
         case .openAssetOriginsDeclined:
             return "The Source was not installed or updated."
+        case .updateDeclined:
+            return "The update was cancelled. The installed version was kept."
         case .noUpdateAvailable(let bundleId):
             return "There is no update for '\(bundleId)'."
         case .updateRefused(let localId, let error):
@@ -613,7 +617,7 @@ final class ExtensionInstaller {
                     try recordStatus(bundleId, in: repositoryID, version: transaction.bundle.version,
                                      kind: "pending", disclosures: delta.holds, declined: true)
                 }
-                throw Self.acknowledgementDeclined(localId: item.record.localId, declaration: item.declaration)
+                throw ExtensionInstallError.updateDeclined(localId: item.record.localId)
             }
             try Task.checkCancellation()
         }

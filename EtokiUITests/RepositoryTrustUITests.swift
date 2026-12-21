@@ -91,6 +91,9 @@ final class RepositoryTrustUITests: XCTestCase {
         XCTAssertTrue(app.buttons["repositorySettings.confirmAge"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["Update needs your approval — declined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["The update was cancelled. The installed version was kept."]
+            .waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["The install was cancelled. Nothing was added."].exists)
     }
 
     func testSignedRepositoryPassesAccessibilityAudit() throws {

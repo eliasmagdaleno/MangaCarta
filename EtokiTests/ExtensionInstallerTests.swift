@@ -1114,7 +1114,7 @@ final class ExtensionInstallerTests: XCTestCase {
         acknowledgementAnswer = false
 
         await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repositoryID)) { error in
-            XCTAssertEqual(error as? ExtensionInstallError, .openAssetOriginsDeclined(localId: "site-1"))
+            XCTAssertEqual(error as? ExtensionInstallError, .updateDeclined(localId: "site-1"))
         }
         XCTAssertTrue(acknowledgements.first?.loadsFromOpenOrigins == true)
         XCTAssertTrue(acknowledgements.first?.isUpdate == true)
@@ -1166,7 +1166,7 @@ final class ExtensionInstallerTests: XCTestCase {
         acknowledgementAnswer = false
 
         await XCTAssertThrowsErrorAsync(try await installer.updateBundle("engine", in: repositoryID)) { error in
-            XCTAssertEqual(error as? ExtensionInstallError, .imageLoadReportsDeclined(localId: "site-1"))
+            XCTAssertEqual(error as? ExtensionInstallError, .updateDeclined(localId: "site-1"))
         }
         XCTAssertTrue(acknowledgements.first?.isUpdate == true)
         XCTAssertEqual(installer.store.bundle("engine", in: repositoryID)?.version, 1)

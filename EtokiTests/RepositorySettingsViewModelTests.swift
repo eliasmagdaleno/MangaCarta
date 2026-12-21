@@ -94,6 +94,8 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         let model = try makeModel()
         let message = model.sentence(for: ExtensionInstallError.adultAcknowledgementDeclined(localId: "adult"))
         XCTAssertEqual(message, "The install was cancelled. Nothing was added.")
+        XCTAssertEqual(model.sentence(for: ExtensionInstallError.updateDeclined(localId: "adult")),
+                       "The update was cancelled. The installed version was kept.")
         XCTAssertEqual(model.sentence(for: ExtensionInstallError.imageLoadReportsDeclined(localId: "general")),
                        "The Source was not installed or updated.")
     }
