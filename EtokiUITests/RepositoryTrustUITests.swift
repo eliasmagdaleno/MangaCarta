@@ -72,8 +72,9 @@ final class RepositoryTrustUITests: XCTestCase {
     func testRotationNoticeNamesBothKeysAndDismisses() {
         let app = openState("rotation")
         XCTAssertTrue(app.staticTexts["Signing key changed"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Previous: ")).firstMatch.exists)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Current: ")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Previous: \(fingerprint)"].exists)
+        let replacement = "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c"
+        XCTAssertTrue(app.staticTexts["Current: \(replacement)"].exists)
         let dismiss = app.buttons["Dismiss signing key notice"]
         reveal(dismiss, in: app)
         dismiss.tap()
