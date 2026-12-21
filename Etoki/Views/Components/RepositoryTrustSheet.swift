@@ -26,17 +26,17 @@ struct RepositoryTrustSheet: View {
                     .font(.body.monospaced())
                     .accessibilityLabel("Signing key fingerprint: \(request.key.fingerprint)")
                     .accessibilityIdentifier("repositoryTrust.fingerprint")
-                Button("Copy full fingerprint") {
-                    UIPasteboard.general.string = request.key.fingerprint
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityIdentifier("repositoryTrust.copy")
                 if let previousFingerprint {
                     Text("Previously trusted fingerprint: \(previousFingerprint)")
                         .font(.body.monospaced())
                 }
                 Text("This key authenticates future indexes from this repository. Etoki has not reviewed the repository or its Sources.")
                     .foregroundStyle(Ink.secondary)
+                Button("Copy full fingerprint") {
+                    UIPasteboard.general.string = request.key.fingerprint
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("repositoryTrust.copy")
                 Button("Trust this key") { answer(true) }
                     .buttonStyle(SealFillButtonStyle())
                     .frame(minHeight: 44)
