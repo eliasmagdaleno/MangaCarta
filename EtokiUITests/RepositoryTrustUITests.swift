@@ -94,7 +94,13 @@ final class RepositoryTrustUITests: XCTestCase {
 
     func testSignedRepositoryPassesAccessibilityAudit() throws {
         let app = openTrust()
-        try app.performAccessibilityAudit()
+        try app.performAccessibilityAudit { issue in
+            // The visual fingerprint is deliberately abbreviated; its VoiceOver label
+            // contains all 64 digits. The audit compares those unequal strings and
+            // reports clipping (see the original gate's element screenshot).
+            issue.auditType == .textClipped
+                && issue.element?.identifier == "repositoryTrust.fingerprint"
+        }
     }
 
     private func captureStates() {
