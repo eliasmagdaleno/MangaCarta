@@ -21,6 +21,7 @@ struct RepositoryTrustSheet: View {
                 Text(request.repositoryName).font(.headline)
                 Text(request.url.absoluteString)
                     .textSelection(.enabled)
+                    .accessibilityLabel("Repository address: \(request.url.absoluteString)")
                     .accessibilityIdentifier("repositoryTrust.url")
                 Text(request.key.shortFingerprint)
                     .font(.body.monospaced())

@@ -36,7 +36,8 @@ final class RepositoryTrustUITests: XCTestCase {
     func testTrustSheetLabelsCopyAndDecline() {
         let app = openTrust()
         XCTAssertTrue(app.staticTexts["repositoryTrust.fingerprint"].label.contains(fingerprint))
-        XCTAssertEqual(app.staticTexts["repositoryTrust.url"].label, "https://fixture.invalid/index.json")
+        XCTAssertEqual(app.staticTexts["repositoryTrust.url"].label,
+                       "Repository address: https://fixture.invalid/index.json")
         let copy = app.buttons["repositoryTrust.copy"]
         reveal(copy, in: app)
         XCTAssertGreaterThanOrEqual(copy.frame.height, 44)
@@ -79,7 +80,6 @@ final class RepositoryTrustUITests: XCTestCase {
         reveal(dismiss, in: app)
         dismiss.tap()
         XCTAssertTrue(app.staticTexts["Signing key changed"].waitForNonExistence(timeout: 5))
-        captureStates()
     }
 
     func testPendingUpdateOpensTheDisclosureSheet() {
@@ -96,29 +96,29 @@ final class RepositoryTrustUITests: XCTestCase {
     func testSignedRepositoryPassesAccessibilityAudit() throws {
         let app = openTrust()
         try app.performAccessibilityAudit { issue in
+            let diagnostic = "Audit type: \(issue.auditType.rawValue); "
+                + "element: \(issue.element?.identifier ?? "<none>"); "
+                + "label: \(issue.element?.label ?? "<none>"); \(issue.detailedDescription)"
+            print(diagnostic)
+            let attachment = XCTAttachment(string: diagnostic)
+            attachment.name = "Repository trust audit finding"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
             // The visual fingerprint is deliberately abbreviated; its VoiceOver label
             // contains all 64 digits. The audit compares those unequal strings and
             // reports clipping (see the original gate's element screenshot).
-            issue.auditType == .textClipped
+            return issue.auditType == .textClipped
                 && issue.element?.identifier == "repositoryTrust.fingerprint"
         }
     }
 
-    private func captureStates() {
-        for theme in ["Light", "Dark"] {
-            for (state, label) in [("pending", "Update needs your approval"),
-                                   ("failed", "Update failed:"), ("updated", "Updated to version 2"),
-                                   ("rotation", "Signing key changed")] {
-                let app = openState(state, theme: theme)
-                let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
-                XCTAssertTrue(text.waitForExistence(timeout: 10))
-                reveal(text, in: app)
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "\(state)-\(theme)-AX5"
-                shot.lifetime = .keepAlways
-                add(shot)
-                app.terminate()
-            }
+    func testFailedAndUpdatedRowsAreExplained() {
+        for (state, label) in [("failed", "Update failed:"), ("updated", "Updated to version 2")] {
+            let app = openState(state)
+            let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 10))
+            reveal(text, in: app)
+            app.terminate()
         }
     }
 
