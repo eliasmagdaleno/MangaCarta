@@ -85,8 +85,8 @@
       "id": "UI-2",
       "description": "Accept when the trust sheet is cancelled",
       "file": "Etoki/Views/Components/RepositoryTrustSheet.swift",
-      "old": "Button(\"Cancel\", role: .cancel) { answer(false) }",
-      "new": "Button(\"Cancel\", role: .cancel) { answer(true) }",
+      "old": "Button(role: .cancel) { answer(false) }",
+      "new": "Button(role: .cancel) { answer(true) }",
       "tests": [
         "EtokiUITests/RepositoryTrustUITests/testTrustSheetLabelsCopyAndDecline"
       ]
