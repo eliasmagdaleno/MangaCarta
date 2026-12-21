@@ -73,13 +73,20 @@ final class ExtensionSourceRegistrar {
         for record in records where lifecycle.isActive(record.qualifiedId) {
             // A registered id always has a declaration; a bundle whose script is missing
             // from disk cannot run and is left out rather than registered broken.
-            // A transaction publishes before its registry batch. Exclude just this
-            // Source until both declarations agree; unrelated Sources still sync.
+            guard let declaration = lifecycle.declaration(for: record.qualifiedId) else { continue }
+            // Persistence publishes before the prepared lifecycle batch is applied.
+            // Keep the last validated script/declaration pair during that gap, never
+            // combine the newly persisted script with the old lifecycle declaration.
             guard let stored = try? SourceDeclarationValidator.validate(
                     json: record.declaration, qualifiedId: record.qualifiedId).get(),
-                  let declaration = lifecycle.declaration(for: record.qualifiedId),
-                  stored == declaration,
-                  let data = store.scriptData(for: record.bundleId, in: record.repositoryID),
+                  stored == declaration else {
+                if let existing = built[record.qualifiedId], existing.declaration == declaration {
+                    next[record.qualifiedId] = existing
+                    sources.append(existing)
+                }
+                continue
+            }
+            guard let data = store.scriptData(for: record.bundleId, in: record.repositoryID),
                   let script = String(data: data, encoding: .utf8) else { continue }
             // ADR-0022 A6: `mixed` is visible and filters its titles; `adultOnly`, or the
             // reader's elevation, hides the Source whole.

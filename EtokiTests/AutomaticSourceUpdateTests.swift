@@ -1,3 +1,4 @@
+import Combine
 import CryptoKit
 import XCTest
 @testable import Etoki
@@ -123,15 +124,14 @@ final class AutomaticSourceUpdateTests: XCTestCase {
         let id = try await h.seed(sources: [SourceUpdateHarness.source(), SourceUpdateHarness.source("other")])
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let registry = SourceRegistry(sources: [], defaults: defaults)
-        let registrar = ExtensionSourceRegistrar(store: h.store, lifecycle: h.registry,
-            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: registry)
         let first = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "example")
         let other = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "other")
-        XCTAssertNotNil(registry.source(id: first.rawValue))
         try h.store.commit {
             $0.sources[first]?.declaration = try JSONValue(parsing: JSONSerialization.data(
                 withJSONObject: SourceUpdateHarness.source(adult: "mixed")))
         }
+        let registrar = ExtensionSourceRegistrar(store: h.store, lifecycle: h.registry,
+            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: registry)
         registrar.sync(h.store.snapshot)
         XCTAssertNil(registry.source(id: first.rawValue))
         try h.installer.disable(other)
@@ -139,6 +139,36 @@ final class AutomaticSourceUpdateTests: XCTestCase {
         try h.installer.enable(other)
         XCTAssertNotNil(registry.source(id: other.rawValue))
         XCTAssertNil(registry.source(id: first.rawValue))
+    }
+
+    func testDeclarationUpdateKeepsActiveSourceInEveryPublication() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed(sources: [SourceUpdateHarness.source(), SourceUpdateHarness.source("other")])
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        let registrar = ExtensionSourceRegistrar(store: h.store, lifecycle: h.registry,
+            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: registry)
+        let first = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "example")
+        registry.activeSourceID = first.rawValue
+        let previous = try XCTUnwrap(registry.source(id: first.rawValue) as? ExtensionSource)
+        var publications: [[String]] = []
+        var activeIDs: [String] = []
+        let sources = registry.$sources.sink { publications.append($0.map(\.id)) }
+        let active = registry.$activeSourceID.sink { activeIDs.append($0) }
+        defer { sources.cancel(); active.cancel(); _ = registrar }
+        var updated = SourceUpdateHarness.source()
+        updated["name"] = "Updated Source"
+        try h.offer(2, sources: [updated, SourceUpdateHarness.source("other")])
+        try await h.refresh(id)
+        try await h.installer.updateBundle("example-engine", in: id)
+        XCTAssertGreaterThan(publications.count, 1)
+        XCTAssertTrue(publications.allSatisfy { $0.contains(first.rawValue) })
+        XCTAssertTrue(activeIDs.allSatisfy { $0 == first.rawValue })
+        let current = try XCTUnwrap(registry.source(id: first.rawValue) as? ExtensionSource)
+        XCTAssertFalse(current === previous)
+        XCTAssertNotEqual(current.declaration, previous.declaration)
+        XCTAssertEqual(current.name, "Updated Source")
+        XCTAssertEqual(current.script, "script-2")
     }
 
     func testSignedHigherVersionAppliesThroughTheScheduler() async throws {
