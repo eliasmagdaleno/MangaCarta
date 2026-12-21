@@ -7,7 +7,8 @@ final class RepositoryTrustUITests: XCTestCase {
 
     private func openTrust(largest: Bool = false, theme: String = "Light") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-signed", "-AppleInterfaceStyle", theme]
+        app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-signed", "-AppleInterfaceStyle", theme,
+                                "-appearanceMode", theme.lowercased()]
         if largest {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -118,7 +119,8 @@ final class RepositoryTrustUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-signed", "-uitest-repository-state", state]
         if let theme {
-            app.launchArguments += ["-AppleInterfaceStyle", theme, "-UIPreferredContentSizeCategoryName",
+            app.launchArguments += ["-AppleInterfaceStyle", theme, "-appearanceMode", theme.lowercased(),
+                                    "-UIPreferredContentSizeCategoryName",
                                     "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
