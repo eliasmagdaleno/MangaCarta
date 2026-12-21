@@ -226,6 +226,11 @@ The app builds and the core reading loop is implemented.
   Source — until the reader installs a matching Source and accepts the reconnect prompt
   (`InstalledSourceIDMigration`, Amendment 7). `WeebCentralIdentityMigration` still rewrites bare
   `"weebcentral"` ids from before the bundle.
+- **Signed repositories** (ADR-0003 Amendment 17): format-2 indexes bind an explicitly
+  trusted signing key. Low-risk Source updates apply automatically; disclosure changes wait
+  on their Settings row. Signing-key rotations show both fingerprints and pause automatic
+  updates until dismissed. Publication-window and trust UI verification follow the
+  [format-2 plan](docs/superpowers/plans/2026-12-09-repository-format-2.md).
 - **Image-load reports** shipped 2026-09-28 (#275–#281, ADR-0003 Amendments 9 and 10). A Source
   whose declaration has `network.imageLoadReports` (Host API 1.3) has the host report each
   network page-image load to that Source's endpoint. `ImageCache` measures the load and
