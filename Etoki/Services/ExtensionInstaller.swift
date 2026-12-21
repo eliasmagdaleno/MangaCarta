@@ -134,6 +134,8 @@ enum ExtensionInstallError: Error, Equatable {
     case imageRefererDeclined(localId: String)
     case imageLoadReportsDeclined(localId: String)
     case openAssetOriginsDeclined(localId: String)
+    /// The reader declined an update's disclosures; the installed version is intact.
+    case updateDeclined(localId: String)
     case noUpdateAvailable(bundleId: String)
     /// `validateUpdate` refused; the installed Source is intact.
     case updateRefused(localId: String, SourceDeclarationError)
@@ -191,6 +193,8 @@ enum ExtensionInstallError: Error, Equatable {
             return "The Source was not installed or updated."
         case .openAssetOriginsDeclined:
             return "The Source was not installed or updated."
+        case .updateDeclined:
+            return "The update was cancelled. The installed version was kept."
         case .noUpdateAvailable(let bundleId):
             return "There is no update for '\(bundleId)'."
         case .updateRefused(let localId, let error):
@@ -412,7 +416,13 @@ final class ExtensionInstaller {
         updated.format = index.format
         updated.lastRefreshedAt = now()
         bind(index, decision: decision, to: &updated, at: updated.lastRefreshedAt ?? now())
-        try persist { $0.repositories[record.id] = updated }
+        try persist { snapshot in
+            snapshot.repositories[record.id] = updated
+            snapshot.updateStatuses?.removeAll { status in
+                status.repositoryID == record.id &&
+                    !listing.entries.contains { $0.bundleId == status.bundleId && $0.bundleVersion == status.offeredVersion }
+            }
+        }
         listings[record.id] = listing
         return .refreshed(listing)
     }
@@ -607,7 +617,7 @@ final class ExtensionInstaller {
                     try recordStatus(bundleId, in: repositoryID, version: transaction.bundle.version,
                                      kind: "pending", disclosures: delta.holds, declined: true)
                 }
-                throw Self.acknowledgementDeclined(localId: item.record.localId, declaration: item.declaration)
+                throw ExtensionInstallError.updateDeclined(localId: item.record.localId)
             }
             try Task.checkCancellation()
         }
@@ -781,7 +791,17 @@ final class ExtensionInstaller {
                             registryMove: () throws -> Void) throws {
         guard var record = store.source(id) else { throw ExtensionInstallError.unknownSource(id) }
         record.state = state
-        try persist { $0.sources[id] = record }
+        try persist { snapshot in
+            snapshot.sources[id] = record
+            if state == .uninstalled,
+               !snapshot.sources.values.contains(where: {
+                   $0.repositoryID == record.repositoryID && $0.bundleId == record.bundleId && $0.state != .uninstalled
+               }) {
+                snapshot.updateStatuses?.removeAll {
+                    $0.repositoryID == record.repositoryID && $0.bundleId == record.bundleId
+                }
+            }
+        }
         do {
             try registryMove()
         } catch let error as SourceLifecycleError {
@@ -799,6 +819,7 @@ final class ExtensionInstaller {
         record.state = .removed
         try persist { snapshot in
             snapshot.repositories[repositoryID] = record
+            snapshot.updateStatuses?.removeAll { $0.repositoryID == repositoryID }
             for source in installed {
                 var retained = source
                 retained.state = .uninstalled

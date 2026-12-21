@@ -59,13 +59,6 @@ final class ExtensionSourceRegistrar {
     /// order is install order, oldest first, so the ranking's last tiebreak (ADR-0004)
     /// is stable across launches.
     func sync(_ snapshot: RepositoryStore.Snapshot) {
-        // A transaction publishes its record before applying the prepared registry batch.
-        // Wait for that batch rather than exposing new script bytes with old declarations.
-        for record in snapshot.sources.values where lifecycle.isActive(record.qualifiedId) {
-            if let next = try? SourceDeclarationValidator.validate(json: record.declaration,
-                                                                    qualifiedId: record.qualifiedId).get(),
-               lifecycle.declaration(for: record.qualifiedId) != next { return }
-        }
         // The lifecycle registry is intentionally in-memory. Retained records (notably
         // uninstalled Sources, and Sources refused during launch validation) therefore
         // still need to contribute their qualified ids from the persisted snapshot, or
@@ -80,8 +73,22 @@ final class ExtensionSourceRegistrar {
         for record in records where lifecycle.isActive(record.qualifiedId) {
             // A registered id always has a declaration; a bundle whose script is missing
             // from disk cannot run and is left out rather than registered broken.
-            guard let declaration = lifecycle.declaration(for: record.qualifiedId),
-                  let data = store.scriptData(for: record.bundleId, in: record.repositoryID),
+            guard let declaration = lifecycle.declaration(for: record.qualifiedId) else { continue }
+            // Persistence publishes before the prepared lifecycle batch is applied.
+            // Keep the last validated script/declaration pair during that gap, never
+            // combine the newly persisted script with the old lifecycle declaration.
+            guard let stored = try? SourceDeclarationValidator.validate(
+                    json: record.declaration, qualifiedId: record.qualifiedId).get(),
+                  stored == declaration else {
+                if let existing = built[record.qualifiedId], existing.declaration == declaration,
+                   existing.isNSFW == (declaration.adult == .adultOnly || record.localAdultElevation != nil),
+                   existing.declaresAdultTitles == (declaration.adult != .none || record.localAdultElevation != nil) {
+                    next[record.qualifiedId] = existing
+                    sources.append(existing)
+                }
+                continue
+            }
+            guard let data = store.scriptData(for: record.bundleId, in: record.repositoryID),
                   let script = String(data: data, encoding: .utf8) else { continue }
             // ADR-0022 A6: `mixed` is visible and filters its titles; `adultOnly`, or the
             // reader's elevation, hides the Source whole.

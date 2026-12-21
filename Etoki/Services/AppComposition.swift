@@ -341,6 +341,9 @@ struct AppComposition {
         var includesRefererSource = false
         var includesLongRefererSource = false
         var includesSignedIndex = false
+        var offeredVersion = 1
+        var rotatesKey = false
+        var addsReports = false
 
         private var index: RepositoryIndex {
             var sources = [RepositorySourceRecord(rawJSON: Self.declaration, localID: "fixture")]
@@ -363,21 +366,42 @@ struct AppComposition {
         func fetchIndex(at url: URL) async throws -> RepositoryIndexFetchOutcome {
             guard includesSignedIndex else { return .index(index) }
             // A public deterministic test seed; this key must never sign a real repository.
-            let key = try Curve25519.Signing.PrivateKey(rawRepresentation: Data(32..<64))
+            let oldKey = try Curve25519.Signing.PrivateKey(rawRepresentation: Data(32..<64))
+            let key = rotatesKey ? try Curve25519.Signing.PrivateKey(rawRepresentation: Data(0..<32)) : oldKey
             func encoded(_ data: Data) -> String {
                 data.base64EncodedString().replacingOccurrences(of: "+", with: "-")
                     .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
             }
-            let root = JSONValue.object([
-                "format": .int(2), "name": .string(index.name), "sequence": .int(1),
+            var declarations = index.bundles[0].sources.map(\.rawJSON)
+            if addsReports, case .object(var declaration) = declarations[0],
+               case .object(var network) = declaration["network"] {
+                network["assetOrigins"] = .array([.string("https://fixture.invalid")])
+                network["imageLoadReports"] = .object(["endpoint": .string("https://fixture.invalid/report"),
+                    "origins": .array([.string("https://fixture.invalid")])])
+                declaration["network"] = .object(network)
+                declaration["hostAPI"] = .object(["minimum": .string("1.3"),
+                    "maximumExclusive": .string("2.0")])
+                declarations[0] = .object(declaration)
+            }
+            var fields: [String: JSONValue] = [
+                "format": .int(2), "name": .string(index.name), "sequence": .int(offeredVersion),
                 "publicKey": .string(encoded(key.publicKey.rawRepresentation)),
                 "bundles": .array([.object([
-                    "id": .string("fixture-engine"), "version": .int(1), "script": .string("engine.js"),
+                    "id": .string("fixture-engine"), "version": .int(offeredVersion), "script": .string("engine.js"),
                     "scriptSHA256": .string(index.bundles[0].scriptSHA256),
-                    "sources": .array(index.bundles[0].sources.map(\.rawJSON))
+                    "sources": .array(declarations)
                 ])])
-            ])
-            let bytes = try JSONEncoder().encode(root)
+            ]
+            if rotatesKey {
+                let old = encoded(oldKey.publicKey.rawRepresentation)
+                let replacement = encoded(key.publicKey.rawRepresentation)
+                let reason = "planned rotation"
+                let payload = "{\"publicKey\":\"\(old)\",\"replacement\":\"\(replacement)\",\"reason\":\"\(reason)\"}"
+                fields["previousKeys"] = .array([.object(["publicKey": .string(old),
+                    "replacement": .string(replacement), "reason": .string(reason),
+                    "signature": .string(encoded(try oldKey.signature(for: Data(payload.utf8))))])])
+            }
+            let bytes = try JSONEncoder().encode(JSONValue.object(fields))
             let document = try RepositoryIndexVerifier.verify(document: bytes,
                 signature: Data(encoded(try key.signature(for: bytes)).utf8)).get()
             return .index(try RepositoryIndexValidator.validate(verified: document, indexURL: url).get())

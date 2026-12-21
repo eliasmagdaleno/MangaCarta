@@ -21,28 +21,31 @@ struct RepositoryTrustSheet: View {
                 Text(request.repositoryName).font(.headline)
                 Text(request.url.absoluteString)
                     .textSelection(.enabled)
+                    .accessibilityLabel("Repository address: \(request.url.absoluteString)")
                     .accessibilityIdentifier("repositoryTrust.url")
                 Text(request.key.shortFingerprint)
                     .font(.body.monospaced())
                     .accessibilityLabel("Signing key fingerprint: \(request.key.fingerprint)")
                     .accessibilityIdentifier("repositoryTrust.fingerprint")
-                Button("Copy full fingerprint") {
-                    UIPasteboard.general.string = request.key.fingerprint
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityIdentifier("repositoryTrust.copy")
                 if let previousFingerprint {
                     Text("Previously trusted fingerprint: \(previousFingerprint)")
                         .font(.body.monospaced())
                 }
                 Text("This key authenticates future indexes from this repository. Etoki has not reviewed the repository or its Sources.")
                     .foregroundStyle(Ink.secondary)
+                Button {
+                    UIPasteboard.general.string = request.key.fingerprint
+                } label: {
+                    Text("Copy full fingerprint").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityIdentifier("repositoryTrust.copy")
                 Button("Trust this key") { answer(true) }
                     .buttonStyle(SealFillButtonStyle())
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("repositoryTrust.accept")
-                Button("Cancel", role: .cancel) { answer(false) }
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                Button(role: .cancel) { answer(false) } label: {
+                    Text("Cancel").frame(maxWidth: .infinity, minHeight: 44)
+                }
                     .accessibilityIdentifier("repositoryTrust.cancel")
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -72,8 +75,9 @@ struct RepositoryRotationNoticeView: View {
             Text("Previous: \(notice.oldFingerprint)")
             Text("Current: \(notice.newFingerprint)")
             Text(notice.acceptedAt, format: .dateTime.year().month().day())
-            Button("Dismiss signing key notice", action: acknowledge)
-                .frame(minWidth: 44, minHeight: 44)
+            Button(action: acknowledge) {
+                Text("Dismiss signing key notice").frame(minWidth: 44, minHeight: 44)
+            }
         }
         .font(.footnote)
         .fixedSize(horizontal: false, vertical: true)
