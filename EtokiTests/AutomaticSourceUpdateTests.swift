@@ -116,6 +116,29 @@ final class AutomaticSourceUpdateTests: XCTestCase {
         XCTAssertNotNil(h.store.source(first))
     }
 
+    func testMismatchedDeclarationFailsClosedWithoutBlockingOtherSources() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed(sources: [SourceUpdateHarness.source(), SourceUpdateHarness.source("other")])
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        let registrar = ExtensionSourceRegistrar(store: h.store, lifecycle: h.registry,
+            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: registry)
+        let first = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "example")
+        let other = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "other")
+        XCTAssertNotNil(registry.source(id: first.rawValue))
+        try h.store.commit {
+            $0.sources[first]?.declaration = try JSONValue(parsing: JSONSerialization.data(
+                withJSONObject: SourceUpdateHarness.source(adult: "mixed")))
+        }
+        registrar.sync(h.store.snapshot)
+        XCTAssertNil(registry.source(id: first.rawValue))
+        try h.installer.disable(other)
+        XCTAssertNil(registry.source(id: other.rawValue))
+        try h.installer.enable(other)
+        XCTAssertNotNil(registry.source(id: other.rawValue))
+        XCTAssertNil(registry.source(id: first.rawValue))
+    }
+
     func testSignedHigherVersionAppliesThroughTheScheduler() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }
         let id = try await h.seed()
