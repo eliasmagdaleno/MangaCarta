@@ -89,6 +89,33 @@ final class UpdateTransport: RepositoryTransport, @unchecked Sendable {
 
 @MainActor
 final class AutomaticSourceUpdateTests: XCTestCase {
+    func testStatusClearsOnFullUninstallRemovalAndWithdrawal() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed(sources: [SourceUpdateHarness.source(), SourceUpdateHarness.source("other")])
+        func status() throws {
+            try h.installer.recordStatus("example-engine", in: id, version: 2, kind: "needsApproval",
+                                         disclosures: [], message: "Review")
+        }
+        try status()
+        let first = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "example")
+        let other = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "other")
+        try h.installer.uninstall(first)
+        XCTAssertEqual(h.store.snapshot.updateStatuses?.count, 1)
+        try h.installer.uninstall(other)
+        XCTAssertTrue(h.store.snapshot.updateStatuses?.isEmpty == true)
+        XCTAssertNotNil(h.store.source(first))
+        try status()
+        try h.installer.removeRepository(id)
+        XCTAssertTrue(h.store.snapshot.updateStatuses?.isEmpty == true)
+        _ = try await h.installer.addRepository(at: RepositorySigningFixture.indexURL)
+        XCTAssertTrue(h.store.snapshot.updateStatuses?.isEmpty == true)
+        try status()
+        try h.offer(3, sources: [SourceUpdateHarness.source("replacement")])
+        try await h.refresh(id)
+        XCTAssertTrue(h.store.snapshot.updateStatuses?.isEmpty == true)
+        XCTAssertNotNil(h.store.source(first))
+    }
+
     func testSignedHigherVersionAppliesThroughTheScheduler() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }
         let id = try await h.seed()

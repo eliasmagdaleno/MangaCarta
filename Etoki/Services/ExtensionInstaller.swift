@@ -412,7 +412,13 @@ final class ExtensionInstaller {
         updated.format = index.format
         updated.lastRefreshedAt = now()
         bind(index, decision: decision, to: &updated, at: updated.lastRefreshedAt ?? now())
-        try persist { $0.repositories[record.id] = updated }
+        try persist { snapshot in
+            snapshot.repositories[record.id] = updated
+            snapshot.updateStatuses?.removeAll { status in
+                status.repositoryID == record.id &&
+                    !listing.entries.contains { $0.bundleId == status.bundleId && $0.bundleVersion == status.offeredVersion }
+            }
+        }
         listings[record.id] = listing
         return .refreshed(listing)
     }
@@ -781,7 +787,17 @@ final class ExtensionInstaller {
                             registryMove: () throws -> Void) throws {
         guard var record = store.source(id) else { throw ExtensionInstallError.unknownSource(id) }
         record.state = state
-        try persist { $0.sources[id] = record }
+        try persist { snapshot in
+            snapshot.sources[id] = record
+            if state == .uninstalled,
+               !snapshot.sources.values.contains(where: {
+                   $0.repositoryID == record.repositoryID && $0.bundleId == record.bundleId && $0.state != .uninstalled
+               }) {
+                snapshot.updateStatuses?.removeAll {
+                    $0.repositoryID == record.repositoryID && $0.bundleId == record.bundleId
+                }
+            }
+        }
         do {
             try registryMove()
         } catch let error as SourceLifecycleError {
@@ -799,6 +815,7 @@ final class ExtensionInstaller {
         record.state = .removed
         try persist { snapshot in
             snapshot.repositories[repositoryID] = record
+            snapshot.updateStatuses?.removeAll { $0.repositoryID == repositoryID }
             for source in installed {
                 var retained = source
                 retained.state = .uninstalled
@@ -865,9 +882,6 @@ final class ExtensionInstaller {
         try persist { $0.sources[id] = record }
     }
 
-    /// Effective class = max(declared, local elevation) (design §7.2). `nil` when the
-    /// declared class is unknown — a Source refused at launch has no validated
-    /// declaration to read it from — never `none`.
     func effectiveAdultClassification(for id: QualifiedSourceID) -> AdultClassification? {
         guard let declared = registry.declaration(for: id)?.adult else { return nil }
         guard let elevation = store.source(id)?.localAdultElevation else { return declared }
