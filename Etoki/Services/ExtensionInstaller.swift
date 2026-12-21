@@ -882,6 +882,9 @@ final class ExtensionInstaller {
         try persist { $0.sources[id] = record }
     }
 
+    /// Effective class = max(declared, local elevation) (design §7.2). `nil` when the
+    /// declared class is unknown — a Source refused at launch has no validated
+    /// declaration to read it from — never `none`.
     func effectiveAdultClassification(for id: QualifiedSourceID) -> AdultClassification? {
         guard let declared = registry.declaration(for: id)?.adult else { return nil }
         guard let elevation = store.source(id)?.localAdultElevation else { return declared }
