@@ -49,6 +49,9 @@ Placeholders are in `[[double brackets]]`.
 > declared-age gate); if they decline, nothing is installed. Even after that, adult titles stay
 > hidden until the user turns on "Show adult content" in Settings, which is off by default.
 >
+> Updates to installed plug-ins from signed repositories can install automatically; updates that need
+> the user's approval wait in Settings.
+>
 > A plug-in may ask the app to report how its page images loaded to that plug-in's own operator,
 > which served those images. Each report holds the image address, whether the download succeeded,
 > whether the operator's cache served it, its size and its load time. Reports carry no cookies and
