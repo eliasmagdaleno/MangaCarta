@@ -80,7 +80,9 @@ final class ExtensionSourceRegistrar {
             guard let stored = try? SourceDeclarationValidator.validate(
                     json: record.declaration, qualifiedId: record.qualifiedId).get(),
                   stored == declaration else {
-                if let existing = built[record.qualifiedId], existing.declaration == declaration {
+                if let existing = built[record.qualifiedId], existing.declaration == declaration,
+                   existing.isNSFW == (declaration.adult == .adultOnly || record.localAdultElevation != nil),
+                   existing.declaresAdultTitles == (declaration.adult != .none || record.localAdultElevation != nil) {
                     next[record.qualifiedId] = existing
                     sources.append(existing)
                 }

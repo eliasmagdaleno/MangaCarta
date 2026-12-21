@@ -141,6 +141,26 @@ final class AutomaticSourceUpdateTests: XCTestCase {
         XCTAssertNil(registry.source(id: first.rawValue))
     }
 
+    func testMismatchDoesNotIgnoreReaderAdultElevation() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed()
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        let registrar = ExtensionSourceRegistrar(store: h.store, lifecycle: h.registry,
+            host: FixtureSourceHost(site: PortFixtures.weebCentralSite), registry: registry)
+        let source = ExtensionInstaller.qualifiedID(repositoryID: id, localId: "example")
+        XCTAssertNotNil(registry.source(id: source.rawValue))
+        try h.store.commit {
+            $0.sources[source]?.declaration = try JSONValue(parsing: JSONSerialization.data(
+                withJSONObject: SourceUpdateHarness.source(adult: "mixed")))
+        }
+        XCTAssertNotNil(registry.source(id: source.rawValue))
+        try h.installer.treatAsAdult(source)
+        XCTAssertNil(registry.source(id: source.rawValue))
+        registrar.sync(h.store.snapshot)
+        XCTAssertNil(registry.source(id: source.rawValue))
+    }
+
     func testDeclarationUpdateKeepsActiveSourceInEveryPublication() async throws {
         let h = SourceUpdateHarness(); defer { h.clean() }
         let id = try await h.seed(sources: [SourceUpdateHarness.source(), SourceUpdateHarness.source("other")])
