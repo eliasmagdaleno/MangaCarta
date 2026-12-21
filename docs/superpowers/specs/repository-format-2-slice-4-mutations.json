@@ -36,7 +36,7 @@
       "description": "Drop validated instance during publication gap",
       "file": "Etoki/Services/ExtensionSourceRegistrar.swift",
       "old": "if let existing = built[record.qualifiedId], existing.declaration == declaration,",
-      "new": "if let existing = built[record.qualifiedId], existing.declaration == stored,",
+      "new": "if let existing = built[record.qualifiedId], existing.declaration != declaration,",
       "tests": [
         "EtokiTests/AutomaticSourceUpdateTests/testDeclarationUpdateKeepsActiveSourceInEveryPublication"
       ]
