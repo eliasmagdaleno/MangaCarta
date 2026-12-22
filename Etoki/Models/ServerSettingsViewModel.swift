@@ -9,7 +9,7 @@ enum ServerSettingsCopy {
         "Found \(title) · \(count) \(count == 1 ? "library" : "libraries")"
     }
     static func removal(_ name: String) -> String {
-        "Remove \(name)? Its titles leave Browse and can't be read until you add the server again. Library entries and reading history are kept."
+        "Its titles leave Browse and can't be read until you add the server again. Library entries and reading history are kept."
     }
     static func message(_ error: Error, name: String) -> String {
         if error is OPDSFeedError { return "This address answered, but it isn't an OPDS catalog." }

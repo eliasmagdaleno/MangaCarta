@@ -52,6 +52,11 @@ import Testing
         #expect(model.errorMessage == "Server saved. Couldn't load its titles.")
     }
 
+    @Test func removalOnlyAsksInTitle() {
+        #expect(ServerSettingsCopy.removal("Home") == "Its titles leave Browse and can't be read until you add the server again. "
+            + "Library entries and reading history are kept.")
+    }
+
     @Test func normalizesAddressesAndProbeCandidates() throws {
         #expect(try ServerAddress.normalized("  nas:25600  ").absoluteString == "http://nas:25600")
         #expect(try ServerAddress.normalized("192.168.1.2:8080").scheme == "http")
