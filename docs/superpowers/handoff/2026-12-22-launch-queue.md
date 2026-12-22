@@ -52,8 +52,8 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 **Decided by the owner on 2026-12-22** (details in the [submission copy](../../app-store/submission-copy.md)):
 
-1. **Plug-ins are in version 1.** So a way to report content from a Source is a version 1 item. A proposal is being written; the owner chooses before
-   anything is built that needs a contact address, a server or a policy change.
+1. **Plug-ins are in version 1.** The owner decided on 2026-12-22 that version 1 gets a "Report a problem" email
+   link and a one-sentence notice with a confirm button on every Source install. Not built yet; the proposal is on the local branch `report-content-1222`.
 2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
 3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
 
