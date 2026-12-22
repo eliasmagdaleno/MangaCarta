@@ -373,7 +373,9 @@ extension ServerSourceTests {
         for (adult, identity) in [(true, true), (false, false)] {
             let (source, transport) = source(["{", "{"], adult: adult, identity: identity)
             #expect(try await source.newTitles(limit: 20, offset: 0).count == 2)
-            #expect(await transport.requests.count == 1)
+            let page = try await source.listingPage(operation: "newTitles", query: "", limit: 20, offset: 0)
+            #expect(!page.skipsHiddenPages)
+            #expect(await transport.requests.count == 2)
         }
     }
 

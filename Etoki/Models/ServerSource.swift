@@ -149,7 +149,8 @@ struct ServerSource: MangaSource {
         try Task.checkCancellation()
         guard includeAdult == showAdultContent() else { throw CancellationError() }
         return MangaListingPage(items: results, consumed: selected.count, hasMore: hasMore,
-                                unreadableRatings: unreadable, skipsHiddenPages: true)
+                                unreadableRatings: unreadable,
+                                skipsHiddenPages: !includeAdult && selected.contains { $0.2 })
     }
 
     private func nativeRating(_ listing: URL, cache: inout [URL: KomgaRating]) async throws -> KomgaRating {
