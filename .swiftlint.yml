@@ -6,6 +6,8 @@
 # Only lint our own source — not build output or dependencies.
 included:
   - Etoki
+  - EtokiShared
+  - EtokiWidgets
   - EtokiTests
   - EtokiUITests
 
