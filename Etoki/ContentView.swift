@@ -136,9 +136,12 @@ struct ContentView: View {
             let kind = arguments.firstIndex(of: "-uitest-widget-destination").flatMap {
                 arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil
             } ?? "work"
-            let id = library.items.first(where: { $0.id == "update-fixture" }).flatMap {
-                works.workId(for: ListingKey(sourceId: $0.sourceId ?? LegacySourceID.unattributed, mangaId: $0.id))
-            }?.raw ?? UUID()
+            @MainActor func savedWork(_ mangaId: String) -> UUID? {
+                library.items.first { $0.id == mangaId }.flatMap {
+                    works.workId(for: ListingKey(sourceId: $0.sourceId ?? LegacySourceID.unattributed, mangaId: $0.id))
+                }?.raw
+            }
+            let id = savedWork("update-fixture") ?? UUID()
             let link: WidgetDeepLink
             switch kind {
             case "updates": link = .updates(id)
@@ -148,6 +151,10 @@ struct ContentView: View {
             default: link = .work(id)
             }
             _ = routeWidgetURL(link.url)
+            // A second title's link while the first one's page is still open.
+            guard kind == "two-works", let second = savedWork("failing-fixture") else { return }
+            try? await Task.sleep(for: .seconds(4))
+            _ = routeWidgetURL(WidgetDeepLink.work(second).url)
             #endif
         }
         // The root presents challenges unless a sheet of ours that searches Sources is up;

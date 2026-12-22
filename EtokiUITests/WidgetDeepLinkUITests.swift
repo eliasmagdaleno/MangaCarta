@@ -15,6 +15,19 @@ final class WidgetDeepLinkUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 15))
     }
 
+    /// The second link arrives while the first title's page is open, as it does after going
+    /// Home and tapping another row. The page must change title, not keep the first one's state.
+    func testSecondWorkLinkReplacesTheOpenDetail() {
+        let app = launch("two-works")
+        let first = app.staticTexts["Fixture Update Title"].firstMatch
+        XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 15))
+        let second = app.staticTexts["Second Fixture Title"].firstMatch
+        XCTAssertTrue(first.isHittable)
+        XCTAssertFalse(second.exists)
+        XCTAssertTrue(second.waitForExistence(timeout: 15))
+        XCTAssertFalse(first.isHittable)
+    }
+
     func testUpdatesLinkOpensFocusedUpdates() {
         let app = launch("updates")
         XCTAssertTrue(app.staticTexts["From your widget"].waitForExistence(timeout: 15))
