@@ -182,7 +182,7 @@ recognisable series.
 
 ## 5. Privacy label
 
-`Etoki/PrivacyInfo.xcprivacy` declares optional MyAnimeList sync (#149), image-load
+`MangaCarta/PrivacyInfo.xcprivacy` declares optional MyAnimeList sync (#149), image-load
 reports, and usage analytics (below). Reports (ADR-0003 Amendment 9) are the second way data leaves the device, and the
 amendment requires the label to describe them.
 

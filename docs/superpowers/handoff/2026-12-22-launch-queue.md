@@ -12,12 +12,33 @@ The goal is the first App Store release. Merged since the last handoff:
 
 - **#538** (widgets slice 2): the app publishes the snapshot the widgets read.
 - **#541** (testing pace): the rule is in `CLAUDE.md`, "Testing pace until launch".
-- **#540** (widgets slice 3): @@540@@
+- **#540** (widgets slice 3): merged as 05bb8ab7. CI on `main` was green, UI suites included (run 51166809321). Installed on the owner's phone.
 
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
 @@WORK@@
+
+## Version 1 list: PROPOSED, not approved by the owner
+
+**In, and already built:** importing CBZ, ZIP, CBR, RAR, image EPUB and PDF, plus a watched folder; Library, History, collections and Updates;
+the reader in three modes, remembered per title; read marks and unread counts; new-chapter checks in the background, with notifications;
+Home Screen widgets; the reader's own OPDS servers; repositories and installed Sources with signed updates and the age gate; optional
+MyAnimeList sync; For You and More Like This; light and dark.
+
+**Must be finished first:** the privacy manifest entries and the licence notice; the privacy policy; the submission copy; sample file, art and
+screenshots; one full UI run; one manual pass on a phone and an iPad.
+
+**Later, not in version 1:** cross-device sync, Komga API key and two-way progress, per-Source refresh times, image transforms.
+
+**The owner decides:**
+
+1. **Analytics in version 1, or later?** Suggested: later. It needs the Worker deployed, its region in the policy, and App Attest proven on a phone. But
+   leaving the host empty is not enough: the app would still ask for consent and collect events that go nowhere. A small change must hide the
+   card and the Settings section when there is no host.
+2. **Plug-ins in version 1, or after a first approval?** They are the biggest App Review risk (submission copy, section 4). Rule 4.7.1 also asks for a way
+   to report content, which the app lacks.
+3. **iPad in version 1, or iPhone only?** Dropping iPad later is hard. Nobody has looked at the iPad layout closely.
 
 ## Next
 
