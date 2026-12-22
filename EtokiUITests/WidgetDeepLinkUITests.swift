@@ -31,6 +31,8 @@ final class WidgetDeepLinkUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 15))
         app.open(URL(string: "mangareader://widget/work/\(UUID().uuidString)")!)
         XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Update Title"))
+            .firstMatch.waitForExistence(timeout: 10), "URL opening must retain the isolated fixture")
         XCTAssertFalse(app.staticTexts["From your widget"].exists)
     }
 }
