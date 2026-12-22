@@ -665,7 +665,8 @@ enum UpdatesUITestFixture {
             _ = composition.updates.absorb(workId: failingWork, listing: ListingKey(failing),
                                            rawNumbers: ["1", "2"], now: yesterday)
             var extraWorks: [(work: WorkID, manga: Manga)] = []
-            if state == .updatesHomeLink || state == .notificationTap {
+            // Enough Works below the widget link's that its card can scroll right to the top.
+            if state == .updatesHomeLink || state == .notificationTap || state == .widgetLink {
                 let earlier = Date.now.addingTimeInterval(-3 * 86_400)
                 for index in 1...UpdateTuning.homeSummaryLimit - 1 {
                     let extra = Manga(id: "extra-fixture-\(index)", sourceId: UpdatesScreenUITestSource.sourceID,
