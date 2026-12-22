@@ -77,7 +77,8 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 
 ## UI overhaul: before the freeze (owner, 2026-12-22)
 
-The owner plans a large UI overhaul and polish session, and it is **part of version 1**. The UI is not final, and the ink-and-paper look itself may
+The owner plans a large UI overhaul and polish session, and it is **part of version 1**. It starts only once all feature work is done, because features may still
+change a lot. Order: features, UI overhaul, freeze, screenshots and iPad pass, full UI run, manual pass, submit. The UI is not final, and the ink-and-paper look itself may
 change; that is undecided, so ask before building on it. Until it is done, hold the App Store screenshots, the rest of the iPad pass, the feature
 freeze and the final manual pass: they would have to be done twice. The sample comics were drawn to match the current look, so compare them
 with the final one before taking screenshots.
