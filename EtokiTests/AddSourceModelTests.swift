@@ -261,7 +261,6 @@ extension AddSourceModelTests {
     }
 }
 
-
 extension AddSourceModelTests {
     func testRetryKeepsNoticeForOtherUnreadableSource() async {
         var unreadable = AddModelSource(id: "b")
