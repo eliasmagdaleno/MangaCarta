@@ -399,12 +399,14 @@ private struct RepositorySettingsSection: View {
         _repositories = ObservedObject(wrappedValue: composition.repositories)
     }
 
-    /// Side by side normally; stacked at accessibility text sizes, where sharing one line
-    /// squeezes each button until its title breaks in the middle of a word.
-    private var actionRow: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout())
+    @ViewBuilder
+    private func actionRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8, content: content)
+                .buttonStyle(RepositoryAccessibilityButtonStyle())
+        } else {
+            HStack(content: content)
+        }
     }
 
     var body: some View {
@@ -612,6 +614,19 @@ private struct RepositorySettingsSection: View {
                      + "to the Source installed from \(pending.repositoryName). Nothing is removed if you decline.")
             }
         }
+    }
+}
+
+private struct RepositoryAccessibilityButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Ink.seal)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
     }
 }
 
