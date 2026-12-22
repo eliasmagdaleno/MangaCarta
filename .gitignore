@@ -22,3 +22,6 @@ Secrets.xcconfig
 
 # Container backups taken by scripts/seed-simulator.sh before it re-seeds.
 .simulator-backups/
+
+# wrangler's local cache. It holds the Cloudflare account's name, so it must never be committed.
+.wrangler/
