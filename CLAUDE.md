@@ -47,6 +47,14 @@ xcodebuild -scheme Etoki -destination 'platform=iOS Simulator,name=iPhone 17 Pro
 For interactive work, opening `Etoki.xcodeproj` in Xcode and using ⌘B / ⌘U is
 usually faster than the CLI.
 
+### Testing pace until launch
+
+Owner decision, 2026-12-22. Each change needs the build, SwiftLint and unit tests. CI runs the UI
+suites once per batch of features and before a release (`gh workflow run CI --ref <branch>`), and
+on a PR that edits `EtokiUITests/` or `ci.yml`. A green **Hermetic UI tests** check on any other PR
+means they were skipped, not that they passed. Mutation tests are for risky code only: anything that
+could lose a reader's library or progress, show adult titles that should be hidden, or expose credentials.
+
 ### Mutation testing
 
 Prove a test by breaking the code it guards. Use `scripts/mutate.py`; don't write a one-off

@@ -10,11 +10,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Runs everything, UI suites included: once per batch of features and before a release.
+  #   gh workflow run CI --ref <branch>
+  workflow_dispatch:
 
 # If you push again while a run is still going for the same branch/PR, cancel
 # the older run instead of paying for both.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # The event is in the group so a merge to `main` cannot cancel a batch run started there.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      ui: ${{ steps.ui.outputs.ui }}
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
@@ -89,6 +94,27 @@ jobs:
             echo "Code changed:"
             echo "$code"
           fi
+
+      # Until launch the UI suites run per batch, not per change (owner, 2026-12-22): by hand,
+      # or on a PR that edits the UI tests or this file.
+      - name: Decide whether the UI suites run
+        id: ui
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          CODE: ${{ steps.filter.outputs.code }}
+        run: |
+          ui=false
+          if [ "$CODE" = true ]; then
+            if [ "$EVENT" = workflow_dispatch ]; then
+              ui=true
+            elif [ "$EVENT" = pull_request ]; then
+              changed="$(git diff --name-only "$(git merge-base "origin/$BASE" HEAD)...HEAD")"
+              if echo "$changed" | grep -qE '^EtokiUITests/|^\.github/workflows/ci\.yml$'; then ui=true; fi
+            fi
+          fi
+          echo "ui=$ui" | tee -a "$GITHUB_OUTPUT"
+
   # The analytics Worker's own tests (`server/analytics-worker`). Plain
   # `node --test` over a D1 stand-in built on `node:sqlite` — no packages to
   # install, under a second to run — so it rides an Ubuntu runner, not the
@@ -299,7 +325,7 @@ jobs:
   ui-shards:
     name: UI tests (${{ matrix.shard }} of 3)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ui == 'true'
     runs-on: macos-15
     # One serial job took 37-63 min (45 min of it tests, on run 49686170481), so the suites
     # are split by measured time into three groups of about 13 min each. Each shard builds for
@@ -414,7 +440,7 @@ jobs:
           if-no-files-found: warn
 
   # The required check. GitHub counts a SKIPPED required check as passing, so this always
-  # runs and fails unless every shard succeeded, or nothing but documentation changed.
+  # runs and fails unless every shard succeeded, or this run was not meant to have UI tests.
   ui-tests:
     name: Hermetic UI tests
     needs: [changes, ui-shards]
@@ -425,16 +451,16 @@ jobs:
       - name: Require every UI shard
         env:
           CHANGES: ${{ needs.changes.result }}
-          CODE: ${{ needs.changes.outputs.code }}
+          UI: ${{ needs.changes.outputs.ui }}
           SHARDS: ${{ needs.ui-shards.result }}
         run: |
-          echo "changes=$CHANGES code=$CODE shards=$SHARDS"
+          echo "changes=$CHANGES ui=$UI shards=$SHARDS"
           if [ "$CHANGES" != success ]; then echo "Change detection did not succeed."; exit 1; fi
-          if [ "$CODE" = true ]; then
+          if [ "$UI" = true ]; then
             [ "$SHARDS" = success ] || { echo "A UI shard did not succeed."; exit 1; }
-          elif [ "$CODE" = false ]; then
+          elif [ "$UI" = false ]; then
             [ "$SHARDS" = skipped ] || { echo "Unexpected shard result."; exit 1; }
-            echo "No code changed; the UI suites were skipped."
+            echo "UI suites NOT run for this change; they run once per batch."
           else
             echo "Change detection gave no answer."; exit 1
           fi
