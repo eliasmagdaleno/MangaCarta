@@ -105,6 +105,7 @@ final class LibraryMigrationModel: ObservableObject {
     }
 
     func candidates(from sourceId: String, to targetId: String) {
+        unreadableRatings = false
         rows = library.items(in: nil).compactMap { item in
             let ownKey = ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id)
             let workId = works.workId(for: ownKey)

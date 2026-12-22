@@ -108,6 +108,7 @@ final class LocalMatchViewModel: ObservableObject {
         selectedListing = nil
         pendingRemoteListing = nil
         sourceRows = []
+        unreadableRatings = false
         state = .readingSource
         sourceSearchPending = true
         sourceSearchGeneration += 1

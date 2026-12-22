@@ -21,6 +21,7 @@ final class PagedMangaLoader: ObservableObject {
     @Published var errorMessage: String? = nil
 
     @Published private(set) var unreadableRatings = false
+    @Published private(set) var needsContinuation = false
 
     let pageSize: Int
 
@@ -58,6 +59,7 @@ final class PagedMangaLoader: ObservableObject {
         hasMore = false
         errorMessage = nil
         unreadableRatings = false
+        needsContinuation = false
         isLoading = true
         isLoadingMore = false
         loadTask = Task { await fetchNext(gen: gen) }
@@ -90,6 +92,7 @@ final class PagedMangaLoader: ObservableObject {
         loadTask?.cancel()
         fetchPage = nil
         unreadableRatings = false
+        needsContinuation = false
         items = []
         seenIDs = []
         offset = 0
@@ -101,6 +104,7 @@ final class PagedMangaLoader: ObservableObject {
 
     private func fetchNext(gen: Int) async {
         guard let fetch = fetchPage else { return }
+        needsContinuation = false
         do {
             for skipped in 0..<10 {
                 try Task.checkCancellation()
@@ -111,6 +115,7 @@ final class PagedMangaLoader: ObservableObject {
                 offset += page.consumed
                 unreadableRatings = unreadableRatings || page.unreadableRatings
                 hasMore = page.hasMore && (page.skipsHiddenPages || !fresh.isEmpty)
+                needsContinuation = page.skipsHiddenPages && page.items.isEmpty && hasMore
                 guard page.skipsHiddenPages, page.items.isEmpty, hasMore,
                       !page.unreadableRatings, page.consumed > 0, skipped < 9 else { break }
             }

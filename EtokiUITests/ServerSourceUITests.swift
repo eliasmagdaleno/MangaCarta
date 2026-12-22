@@ -74,7 +74,8 @@ final class ServerSourceUITests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         let source = app.buttons["Browse Home Komga"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
-        let notice = app.staticTexts["Some titles are hidden because their age ratings couldn't be checked."]
+        let notice = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", "Some titles are hidden because their age ratings couldn't be checked.")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Public Domain Series")).firstMatch.exists)
         attach(app, name: "unreadable-rating-notice-with-results")
@@ -82,7 +83,7 @@ final class ServerSourceUITests: XCTestCase {
 
     private func launch(unreadableRating: Bool = false) throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-server-fixture", "komga"]
+        app.launchArguments += ["-uitest-server-fixture", "komga", "-settings.showAdultSources", "NO"]
         // External overrides reach the runner through TEST_RUNNER_MANGACARTA_UI_SERVER_FIXTURE_BASE64.
         let override = ProcessInfo.processInfo.environment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"]
         app.launchEnvironment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"] = try override ?? fixture(unreadableRating: unreadableRating)

@@ -36,6 +36,9 @@ struct PagedMangaGrid: View {
         }
         .padding(.horizontal, Gutter.page)
 
+        if loader.needsContinuation && !loader.isLoadingMore {
+            Button("Continue loading titles") { loader.retry() }.frame(minHeight: 44)
+        }
         if loader.isLoadingMore {
             // Named, because this one *appears* — a reader who has just reached the end
             // of the grid otherwise cannot tell more results are coming from the list

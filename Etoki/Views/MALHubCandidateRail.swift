@@ -74,7 +74,7 @@ struct MALHubPreviewView: View {
     @State private var chapterCounts: [ListingKey: Int] = [:]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.listingCountCache) private var listingCountCache
-    private let resolver: MALHubResolver
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
     private let open: (Manga) -> Void
 
     init(candidate: MALDiscoveryCandidate, detailStore: MALDetailStore,
@@ -90,8 +90,6 @@ struct MALHubPreviewView: View {
         _model = StateObject(wrappedValue: MALHubPreviewModel(
             candidate: candidate, detailStore: detailStore,
             showAdultContent: showAdultContent, fetch: fetchDetail))
-        resolver = MALHubResolver(registry: registry, store: choiceStore,
-                                  showAdultContent: showAdultContent)
     }
 
     var body: some View {
@@ -182,6 +180,12 @@ struct MALHubPreviewView: View {
                 let loader = MALHubChapterCountLoader(registry: registry, cache: listingCountCache)
                 chapterCounts = await loader.load(groups)
             }
+            .onChange(of: showAdultSources) { _, _ in
+                let hadResults = resolution != nil || isResolving
+                cancelResolution()
+                resolution = nil; chapterCounts = [:]; didOpenResolution = false
+                if hadResults { resolve() }
+            }
             .onDisappear {
                 cancelResolution()
                 resolution = nil
@@ -193,6 +197,12 @@ struct MALHubPreviewView: View {
     }
 
     @ViewBuilder private func resolutionView(_ value: MALHubResolution) -> some View {
+        if case .chooser(let groups) = value, groups.contains(where: { $0.unreadableRatings }) {
+            InkNotice(MangaListingPage.ratingNotice)
+        }
+        if case .notFound(let groups) = value, groups.contains(where: { $0.unreadableRatings }) {
+            InkNotice(MangaListingPage.ratingNotice)
+        }
         switch value {
         case .open(let manga):
             Text("Ready to read on \(registry.source(id: manga.sourceId)?.name ?? manga.sourceId)")
@@ -267,6 +277,8 @@ struct MALHubPreviewView: View {
         }
         cancelResolution()
         isResolving = true
+        let resolver = MALHubResolver(registry: registry, store: choiceStore,
+                                      showAdultContent: AdultContentSetting.current())
         resolutionTask = Task {
             let result: MALHubResolution
             if let sourceID {

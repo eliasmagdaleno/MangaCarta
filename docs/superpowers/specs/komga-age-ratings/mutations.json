@@ -1,0 +1,55 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "K1",
+      "description": "18 must be adult",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": ">= 18",
+      "new": "> 18",
+      "tests": [
+        "EtokiTests/ServerSourceTests"
+      ]
+    },
+    {
+      "id": "K2",
+      "description": "unreadable must fail closed",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "} catch { return .unreadable }",
+      "new": "} catch { return .visible }",
+      "tests": [
+        "EtokiTests/KomgaRatingTests"
+      ]
+    },
+    {
+      "id": "K3",
+      "description": "switch on must skip native lookups",
+      "file": "Etoki/Models/ServerSource.swift",
+      "old": "if !includeAdult, isKomga {",
+      "new": "if isKomga {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "K4",
+      "description": "feed identity required",
+      "file": "Etoki/Models/ServerSource.swift",
+      "old": "if !includeAdult, isKomga {",
+      "new": "if !includeAdult {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "K5",
+      "description": "native failures must not sign out",
+      "file": "Etoki/Services/ServerTransport.swift",
+      "old": "if reportsSignIn { await signInRequired(record.id) }",
+      "new": "await signInRequired(record.id)",
+      "tests": [
+        "EtokiTests/ServerTransportTests"
+      ]
+    }
+  ]
+}

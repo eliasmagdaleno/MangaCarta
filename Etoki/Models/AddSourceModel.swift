@@ -179,6 +179,7 @@ final class AddSourceModel: ObservableObject {
     private func perform(spellings: [String]) async {
         lastSpellings = spellings
         emptyMessage = nil
+        unreadableRatings = false
         phase = .searching
         // The search picks the Sources (visible, non-Local, adult per the setting), so "no
         // other Sources" is its answer, not a second guess at the same filter.

@@ -450,3 +450,31 @@ private final class KomgaAdultFlag: @unchecked Sendable {
     func read() -> Bool { lock.withLock { value } }
     func set(_ newValue: Bool) { lock.withLock { value = newValue } }
 }
+
+extension KomgaListingTests {
+    @Test @MainActor func malChooserCarriesNoticeAndFreshSearchChecksPolicy() async throws {
+        let flag = KomgaAdultFlag()
+        let (base, transport) = source(["{"])
+        let adapter = ServerSource(record: base.record,
+            catalog: ServerCatalog(search: ServerOpenSearch(template: "/latest?q={searchTerms}"),
+                                   searchBaseURL: base.record.catalogURL, newTitlesURL: base.catalog.newTitlesURL),
+            transport: transport, redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly,
+            showAdultContent: { flag.read() })
+        let defaults = TestDefaults("KomgaChooser")
+        let directory = TestDirectory("KomgaChooser")
+        defer { defaults.remove(); directory.remove() }
+        let registry = SourceRegistry(sources: [adapter], defaults: defaults.defaults)
+        let store = MALSourceChoiceStore(directory: directory.url)
+        let candidate = MALDiscoveryCandidate(malId: 42, title: "Title 0", coverURL: nil, reason: .recommendation, resolvedListing: nil)
+        func search() async -> MALHubResolution {
+            await MALHubResolver(registry: registry, store: store, showAdultContent: flag.read(),
+                                 alternativeTitles: { _ in [] }).resolve(candidate: candidate)
+        }
+        guard case .chooser(let on) = await search() else { Issue.record("Expected unchecked choice"); return }
+        #expect(on.flatMap(\.choices).count == 1)
+        flag.set(false)
+        guard case .notFound(let off) = await search() else { Issue.record("Expected hidden result"); return }
+        #expect(off.flatMap(\.choices).isEmpty)
+        #expect(off.contains { $0.unreadableRatings })
+    }
+}
