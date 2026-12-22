@@ -13,15 +13,16 @@ The goal is the first App Store release. Merged since the last handoff:
 - **#538** (widgets slice 2): the app publishes the snapshot the widgets read.
 - **#541** (testing pace): the rule is in `CLAUDE.md`, "Testing pace until launch".
 - **#540** (widgets slice 3): merged as 05bb8ab7. CI on `main` was green, UI suites included (run 51166809321). Installed on the owner's phone.
+- **#542** (de1bd4dc) large text in repository settings and the empty Home. **#543** (6395e311) App Attest, app side; not proven on a device.
+- **#546** (ebab7c39) App Store submission copy. **#547** (4574ff78) README and PRODUCT.
 
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
 Open pull requests (2026-12-22, afternoon; check GitHub for their current state). None may be merged without the owner's OK by name:
 
-- **#542** large text in repository settings and the empty Home. **#543** App Attest, app side; not proven on a device.
 - **#544** keeps the focused Updates title clear of the navigation bar; a check of Back from a title was still running.
-- **#545** privacy policy corrections. **Merging it publishes them.** **#546** App Store submission copy. **#547** README and PRODUCT.
+- **#545** privacy policy corrections. **Merging it publishes them.** It includes App Attest wording; the owner has not approved the text.
 - Being prepared: privacy manifest reasons with the missing licence notice, and removal of the two site logos and a MangaDex mention.
 
 ## Version 1 list: PROPOSED, not approved by the owner
@@ -48,7 +49,7 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 ## Next
 
 1. **Agree the version 1 list with the owner**, then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **App Attest:** the app side, then the owner's OK for the capability and the entitlement, then one capture on the owner's iPhone
+2. **App Attest:** the app side is merged (#543). Next: the owner's OK for the capability and the entitlement, then one capture on the owner's iPhone
    ([design](../specs/2026-11-25-app-attest-design.md), Amendment 2). It matters only for a build that sends analytics, which also needs the Worker deployed.
 3. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
@@ -147,8 +148,9 @@ The older list is under "Testing and owner checks".
 
 ## Known test noise
 
-- `UpdatesUITests.testDeliveredNotificationMarkReadAction` (line 176) failed on this Mac and passes on CI. The likely
-  cause was a second Etoki app on the seeded simulator, deleted on 2026-12-21. Not rerun here since.
+- `UpdatesUITests.testDeliveredNotificationMarkReadAction` passes on the seeded simulator again (2026-12-22, one run on `main`). It had failed at line 176, which
+  looks for one Home Screen icon named "Etoki": two Etoki widgets on that Home Screen matched the same name. They were removed before the passing run. Don't
+  leave Etoki widgets on the seeded simulator.
 - `RepositorySettingsUITests.testLongCombinedRefererDisclosureAtAX5…` fails locally on `main` too ("Failed to create screenshot").
 - Seen once each on 2026-12-16, green on rerun or elsewhere: `LibraryMigrateUITests.testCancelDuringSearchChangesNothing`,
   `MALHubUITests.testUnavailableCardIsLabeledWithoutSources`, `AccessibilityAuditUITests.testCoreScreensPassTheAccessibilityAudit` (reader slow to open).
