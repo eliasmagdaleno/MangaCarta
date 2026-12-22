@@ -159,7 +159,7 @@ struct LibraryMigrateSheet: View {
 
     private var reviewView: some View {
         VStack(spacing: 8) {
-if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
+            if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
             if model.isSearching {
                 Text("Searched \(model.searchedCount) of \(model.totalToSearch)")
                     .accessibilityIdentifier("migrateProgress")

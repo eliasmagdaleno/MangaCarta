@@ -217,6 +217,7 @@ private actor AddModelSourceState { var calls = 0; var titles: [String] = []; va
 private struct AddModelSource: MangaSource, @unchecked Sendable {
     let id: String; let results: [Manga]; let chapterCount: Int?; let fails: Bool; let state = AddModelSourceState()
     var name: String { id }
+    var unreadableRatings = false
     init(id: String, results: [Manga] = [], chapterCount: Int? = nil, fails: Bool = false) {
         self.id = id; self.results = results; self.chapterCount = chapterCount; self.fails = fails
     }
@@ -226,6 +227,11 @@ private struct AddModelSource: MangaSource, @unchecked Sendable {
         await state.record(title)
         if fails { throw URLError(.notConnectedToInternet) }
         return results
+    }
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        let items = try await search(title: query, limit: limit, offset: offset)
+        return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty,
+                                unreadableRatings: unreadableRatings)
     }
     func chapters(mangaId: String) async throws -> [Chapter] {
         await state.recordChapter()
@@ -252,5 +258,19 @@ extension AddSourceModelTests {
         await vm.submit()
         XCTAssertTrue(vm.groups.isEmpty)
         XCTAssertFalse(vm.unreadableRatings)
+    }
+}
+
+
+extension AddSourceModelTests {
+    func testRetryKeepsNoticeForOtherUnreadableSource() async {
+        var unreadable = AddModelSource(id: "b")
+        unreadable.unreadableRatings = true
+        let (vm, _, _) = model(current: manga("current", source: "a"),
+                               sources: [unreadable, AddModelSource(id: "c")])
+        await vm.start()
+        XCTAssertTrue(vm.unreadableRatings)
+        await vm.retry(sourceId: "c")
+        XCTAssertTrue(vm.unreadableRatings)
     }
 }

@@ -43,7 +43,7 @@ struct AddSourceSheet: View {
                         .onSubmit { Task { await model.submit() } }
                         .accessibilityIdentifier("addSourceSearchField")
 
-if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
+                    if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
                     content
                 }
                 .padding(Gutter.page)

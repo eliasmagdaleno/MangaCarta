@@ -12,9 +12,7 @@ import SwiftUI
 struct CategoryGridView: View {
     @EnvironmentObject private var registry: SourceRegistry
     let title: String
-    /// Shown only until page one arrives, so pushing in from a rail doesn't flash an
-    /// empty grid. Deliberately NOT seeded into the loader: that would populate its
-    /// `seenIDs`, making page one read as all-duplicates and ending the feed at once.
+    /// Fetch afresh: a retained rail seed may have been loaded under a different adult policy.
     private let pagedFetch: (_ limit: Int, _ offset: Int) async throws -> [Manga]
 
     @StateObject private var loader: PagedMangaLoader
@@ -70,7 +68,7 @@ struct CategoryGridView: View {
             }
             .padding(Gutter.page)
         } else if loader.items.isEmpty && loader.isLoading {
-            // Page one is still in flight — hold the rail's covers in place.
+            // Do not retain unchecked covers while the current policy is applied.
             InkLoading("Loading \(title)")
         } else if loader.items.isEmpty && loadedOnce {
             InkEmptyState(

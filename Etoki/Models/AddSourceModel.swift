@@ -83,9 +83,10 @@ final class AddSourceModel: ObservableObject {
     @Published private(set) var unreadableRatings = false
 
     private var discoveryInvalidated = false
+    private var unreadableSources: Set<String> = []
     func invalidateDiscovery() {
         discoveryInvalidated = true
-        groups = []; unreadableRatings = false; emptyMessage = nil
+        groups = []; unreadableSources = []; unreadableRatings = false; emptyMessage = nil
     }
 
     private let listing: Manga
@@ -118,7 +119,10 @@ final class AddSourceModel: ObservableObject {
         guard !lastSpellings.isEmpty else { return }
         let outcomes = await searcher.search(spellings: lastSpellings, sourceIDs: [sourceId], excluding: excludedSourceIDs)
         guard !discoveryInvalidated, let outcome = outcomes.first else { return }
-        unreadableRatings = outcome.unreadableRatings
+        if outcome.unreadableRatings {
+            unreadableSources.insert(outcome.sourceId)
+        } else { unreadableSources.remove(outcome.sourceId) }
+        unreadableRatings = !unreadableSources.isEmpty
         let replacement = makeGroup(outcome, spellings: lastSpellings)
         groups = groups.map { $0.sourceId == sourceId ? replacement : $0 }
         updateEmptyMessage()
@@ -191,7 +195,8 @@ final class AddSourceModel: ObservableObject {
             emptyMessage = "No other Sources to search"
             return
         }
-        unreadableRatings = outcomes.contains { $0.unreadableRatings }
+        unreadableSources = Set(outcomes.filter { $0.unreadableRatings }.map(\.sourceId))
+        unreadableRatings = !unreadableSources.isEmpty
         groups = outcomes.map { makeGroup($0, spellings: spellings) }
         phase = .loaded
         updateEmptyMessage()
