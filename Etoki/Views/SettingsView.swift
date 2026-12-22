@@ -251,9 +251,11 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         InkSectionHeader("About", eyebrow: "Info")
                         VStack(spacing: 0) {
-                            aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
-                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            aboutRow("Version", "0.1 · WIP")
+                            if !registry.browsableSourceNames.isEmpty {
+                                aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
+                                Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
+                            }
+                            aboutRow("Version", Self.versionText(info: Bundle.main.infoDictionary))
                             Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                             NavigationLink {
                                 AcknowledgementsView()
@@ -296,6 +298,13 @@ struct SettingsView: View {
             }
             .task(id: library.items) { await refreshLocalUsage() }
         }
+    }
+
+    /// "1.0 (3)": the App Store version, then the build.
+    static func versionText(info: [String: Any]?) -> String {
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        guard let build = info?["CFBundleVersion"] as? String else { return version }
+        return "\(version) (\(build))"
     }
 
     private func aboutRow(_ label: String, _ value: String) -> some View {

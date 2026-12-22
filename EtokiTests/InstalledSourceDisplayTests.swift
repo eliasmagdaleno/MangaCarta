@@ -69,4 +69,11 @@ final class InstalledSourceDisplayTests: XCTestCase {
         XCTAssertEqual(SourceLogoView.monogram(for: ""), "")
         XCTAssertEqual(SourceLogoView.monogram(for: " — "), "")
     }
+
+    // MARK: Settings version row
+
+    func testVersionRowShowsTheReleaseVersionAndBuild() {
+        XCTAssertEqual(SettingsView.versionText(info: ["CFBundleShortVersionString": "1.0", "CFBundleVersion": "3"]),
+                       "1.0 (3)")
+    }
 }

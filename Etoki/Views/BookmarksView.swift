@@ -220,7 +220,7 @@ struct BookmarksView: View {
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }
             .confirmationDialog(
-                "Delete \(localItemToDelete?.title ?? "this title") from this iPhone?",
+                "Delete \(localItemToDelete?.title ?? "this title") from this device?",
                 isPresented: Binding(
                     get: { localItemToDelete != nil },
                     set: { if !$0 { localItemToDelete = nil } }
