@@ -603,3 +603,12 @@ The owner accepted every recommended answer below at sign-off.
    behave the same.
 5. **Live Activity.** **Recommendation: none**, revisit only if background offline downloads are
    built (§8).
+
+## Amendment — 2026-12-21: Etoki names for slice 1
+
+The app and scheme are Etoki. The extension target and folder are EtokiWidgets,
+and the shared synchronized folder is EtokiShared. Entitlements live at
+Etoki/Etoki.entitlements and EtokiWidgets/EtokiWidgets.entitlements. Reader-facing
+text says Etoki. The extension bundle id, App Group id, and team in §7 stay
+unchanged; signing remains automatic. The owner approved the placeholder widget,
+App Group entitlement, and second bundle id on this date.

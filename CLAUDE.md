@@ -105,9 +105,10 @@ adapter talks to a content site directly.
 
 ## Adding files to the project
 
-`Models/`, `Services/`, and `Components/` are Xcode 16 **synchronized groups**
+`Models/`, `Services/`, `Components/`, `EtokiShared/`, and `EtokiWidgets/` are Xcode 16 **synchronized groups**
 (`PBXFileSystemSynchronizedRootGroup`) — new files dropped in them are compiled
-automatically. Note `Components/` is synchronized but lives **nested under `Views/`** on
+automatically. `EtokiShared/` belongs to both the app and widget targets;
+`EtokiWidgets/` belongs only to the extension. Note `Components/` is synchronized but lives **nested under `Views/`** on
 disk (`Etoki/Views/Components/`), so a shared UI component goes there and needs no
 `project.pbxproj` edit.
 

@@ -162,6 +162,7 @@
 		C75EAD20008C3F8F0E6181EF /* MALHubResolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE883DE516945BFE4707144 /* MALHubResolutionTests.swift */; };
 		C787921F18536A8B3B41024D /* SourceDeclarationValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766B1DFB618998085A56F4AF /* SourceDeclarationValidatorTests.swift */; };
 		C8DC75A0D3542FC01327FC3B /* unrar-brokenheader.rar in Resources */ = {isa = PBXBuildFile; fileRef = 94726B184B9FEC690BCA1301 /* unrar-brokenheader.rar */; };
+		C926B4D8DF7F9C9DD8DD2B35 /* WidgetSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B96BA41947511B5B38F9E3 /* WidgetSnapshotStoreTests.swift */; };
 		C9E1E195A32E02CF5BFF06B1 /* ExtensionDomainSchemaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A2DC23BFF7D4B3B4BF19B5 /* ExtensionDomainSchemaTests.swift */; };
 		CA4FDD2D41D91CB88329FABE /* RegistryInjectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAF4BBA9362C0353B31F45A /* RegistryInjectionTests.swift */; };
 		CB0A8A0A46DA2F9AC869CB7B /* UpdatesPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6B0D6EFA95731E47110A7B /* UpdatesPresentationTests.swift */; };
@@ -214,6 +215,7 @@
 		FBEB5F2F2AFEBA4908593720 /* LibraryRefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E80918D9E1FCC45D4322C48 /* LibraryRefreshCoordinatorTests.swift */; };
 		FE10DB1D0E9B0AC2F10E3B62 /* LocalImportConcurrencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9BCF2E950129B68A06AFA3 /* LocalImportConcurrencyTests.swift */; };
 		FEEF41F1552E366A45493038 /* MALAccountSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15424202EDA73FD92FCF14A8 /* MALAccountSettingsView.swift */; };
+		E70100000000000000000001 /* EtokiWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E70100000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -231,7 +233,12 @@
 			remoteGlobalIDString = ADE549202C0A9CCA007AE172;
 			remoteInfo = Etoki;
 		};
+		E70100000000000000000004 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = ADE549192C0A9CCA007AE172; proxyType = 1; remoteGlobalIDString = E70100000000000000000005; remoteInfo = EtokiWidgets; };
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E70100000000000000000003 /* Embed Foundation Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (E70100000000000000000001, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		00281DC163B5C45288F860C1 /* AnalyticsEventBufferTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = AnalyticsEventBufferTests.swift; path = AnalyticsEventBufferTests.swift; sourceTree = "<group>"; };
@@ -424,6 +431,7 @@
 		E6677505AA63A911D5507463 /* SourceTitleSearchTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = SourceTitleSearchTests.swift; path = SourceTitleSearchTests.swift; sourceTree = "<group>"; };
 		E667FDCB0E51CEB963BB2E88 /* SimulatorSeedFixture.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; path = SimulatorSeedFixture.swift; sourceTree = "<group>"; };
 		E67D80366C4E496BCA6BBD5F /* TestDefaults.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = TestDefaults.swift; path = TestDefaults.swift; sourceTree = "<group>"; };
+		E8B96BA41947511B5B38F9E3 /* WidgetSnapshotStoreTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = WidgetSnapshotStoreTests.swift; path = WidgetSnapshotStoreTests.swift; sourceTree = "<group>"; };
 		EACB1C0C0BFFBB54676C087D /* ZipArchiveReaderTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = ZipArchiveReaderTests.swift; path = ZipArchiveReaderTests.swift; sourceTree = "<group>"; };
 		ED10F20BF60C2CD05761BFCB /* MALAccountStoreTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALAccountStoreTests.swift; path = MALAccountStoreTests.swift; sourceTree = "<group>"; };
 		ED7F1B3F62C457F2A33C01D1 /* MALHubRailsTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALHubRailsTests.swift; path = MALHubRailsTests.swift; sourceTree = "<group>"; };
@@ -445,7 +453,16 @@
 		FB51DFF353B9F59CF5E0EDBC /* AnalyticsSettingsUITests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = AnalyticsSettingsUITests.swift; path = AnalyticsSettingsUITests.swift; sourceTree = "<group>"; };
 		FBF10887C5C3DFC88E11CCDF /* PerTitleSourcesTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = PerTitleSourcesTests.swift; path = PerTitleSourcesTests.swift; sourceTree = "<group>"; };
 		FFAE063A0FB014D28F63FBD1 /* FulfillmentCoordinatorTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = FulfillmentCoordinatorTests.swift; path = FulfillmentCoordinatorTests.swift; sourceTree = "<group>"; };
+		E70100000000000000000002 /* EtokiWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = EtokiWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		E7010000000000000000000F /* Exceptions for EtokiWidgets */ = {
+				isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+				membershipExceptions = (Info.plist, );
+				target = E70100000000000000000005;
+};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AD2219972E98A7D600F0EC25 /* Components */ = {
@@ -475,6 +492,8 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		E70100000000000000000007 /* EtokiShared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = EtokiShared; sourceTree = "<group>"; };
+		E70100000000000000000008 /* EtokiWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E7010000000000000000000F, ); path = EtokiWidgets; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -500,6 +519,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E7010000000000000000000A /* PBXFrameworksBuildPhase */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -527,6 +547,8 @@
 			isa = PBXGroup;
 			children = (
 				ADE549232C0A9CCA007AE172 /* Etoki */,
+				E70100000000000000000007 /* EtokiShared */,
+				E70100000000000000000008 /* EtokiWidgets */,
 				AD1157092EA0000300CF2434 /* Secrets.xcconfig */,
 				ADE549342C0A9CCD007AE172 /* EtokiTests */,
 				ADE5493E2C0A9CCD007AE172 /* EtokiUITests */,
@@ -538,6 +560,7 @@
 			isa = PBXGroup;
 			children = (
 				ADE549212C0A9CCA007AE172 /* Etoki.app */,
+				E70100000000000000000002 /* EtokiWidgets.appex */,
 				ADE549312C0A9CCD007AE172 /* EtokiTests.xctest */,
 				ADE5493B2C0A9CCD007AE172 /* EtokiUITests.xctest */,
 			);
@@ -728,6 +751,7 @@
 				DC398A22051FDF0F08692467 /* LocalFolderCoordinatorTests.swift */,
 				7CB3E231280D86F364AF604A /* LocalFolderRecoveryTests.swift */,
 				5E53C99863B2900829F46F74 /* RepositoryPublicationWindowTests.swift */,
+				E8B96BA41947511B5B38F9E3 /* WidgetSnapshotStoreTests.swift */,
 			);
 			path = EtokiTests;
 			sourceTree = "<group>";
@@ -790,12 +814,15 @@
 				ADE5491D2C0A9CCA007AE172 /* Sources */,
 				ADE5491E2C0A9CCA007AE172 /* Frameworks */,
 				ADE5491F2C0A9CCA007AE172 /* Resources */,
+				E70100000000000000000003 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E70100000000000000000006 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				E70100000000000000000007 /* EtokiShared */,
 				AD2219972E98A7D600F0EC25 /* Components */,
 				ADEF83D62E96ED2E00CF2434 /* Services */,
 				ADEF83D82E96ED5800CF2434 /* Models */,
@@ -844,6 +871,8 @@
 			productReference = ADE5493B2C0A9CCD007AE172 /* EtokiUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		E70100000000000000000005 /* EtokiWidgets */ = {
+				isa = PBXNativeTarget; buildConfigurationList = E7010000000000000000000C; buildPhases = (E70100000000000000000009,E7010000000000000000000A,E7010000000000000000000B); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (E70100000000000000000007,E70100000000000000000008); name = EtokiWidgets; productName = EtokiWidgets; productReference = E70100000000000000000002; productType = "com.apple.product-type.app-extension"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -883,6 +912,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				E70100000000000000000005 /* EtokiWidgets */,
 				ADE549202C0A9CCA007AE172 /* Etoki */,
 				ADE549302C0A9CCD007AE172 /* EtokiTests */,
 				ADE5493A2C0A9CCD007AE172 /* EtokiUITests */,
@@ -927,6 +957,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E7010000000000000000000B /* PBXResourcesBuildPhase */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -1113,6 +1144,7 @@
 				5565CA9B50585A002B0C6047 /* LocalFolderCoordinatorTests.swift in Sources */,
 				C2EFAA0168B3ADFAAC743B53 /* LocalFolderRecoveryTests.swift in Sources */,
 				D5FCA8A5E6BB3D7408AF1F62 /* RepositoryPublicationWindowTests.swift in Sources */,
+				C926B4D8DF7F9C9DD8DD2B35 /* WidgetSnapshotStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1142,6 +1174,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E70100000000000000000009 /* PBXSourcesBuildPhase */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1155,6 +1188,7 @@
 			target = ADE549202C0A9CCA007AE172 /* Etoki */;
 			targetProxy = ADE5493C2C0A9CCD007AE172 /* PBXContainerItemProxy */;
 		};
+		E70100000000000000000006 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = E70100000000000000000005; targetProxy = E70100000000000000000004; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -1285,6 +1319,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Etoki/Etoki.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Etoki/Preview Content\"";
@@ -1316,6 +1351,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Etoki/Etoki.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Etoki/Preview Content\"";
@@ -1409,6 +1445,44 @@
 			};
 			name = Release;
 		};
+		E7010000000000000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = EtokiWidgets/EtokiWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2BG9SHQYS;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EtokiWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Etoki;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Elias-Magdaleno.Manga-Reader.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Debug; };
+		E7010000000000000000000E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = EtokiWidgets/EtokiWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2BG9SHQYS;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EtokiWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Etoki;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Elias-Magdaleno.Manga-Reader.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1448,6 +1522,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		E7010000000000000000000C /* Build configuration list for PBXNativeTarget "EtokiWidgets" */ = {isa = XCConfigurationList; buildConfigurations = (E7010000000000000000000D,E7010000000000000000000E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
