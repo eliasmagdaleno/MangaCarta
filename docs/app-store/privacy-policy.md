@@ -115,6 +115,10 @@ Events are kept for **12 months** and then deleted automatically. An App Attest 
 last used. The recommendation counts described above
 are replaced every day; they contain no identifiers.
 
+**After data is deleted,** at the end of that time or because you asked, it can still be recovered from the database's
+restore history for **up to 30 days**. Cloudflare keeps this history so that a database can be repaired after a mistake.
+After that it is gone.
+
 ### Deleting your data
 
 - **Turning analytics off** stops recording immediately, deletes the events waiting on your device, deletes
@@ -130,7 +134,24 @@ are replaced every day; they contain no identifiers.
 The recommendation counts are calculated again every day from the events still stored, so deleted events stop
 counting the next day. Copies of the list already downloaded to other devices are replaced within about a week.
 
+Deleted events and keys leave the database when the server confirms the request. They stay in the restore history
+described under "How long it is kept" for up to 30 days.
+
 To ask what is stored under your analytics ID, email **eliasrmagdaleno@gmail.com** with the ID.
+
+### Your rights in Europe
+
+If you are in the European Union, the EEA or the United Kingdom, you can:
+
+- ask for access to the analytics data stored about you, and for a copy of it;
+- ask for it to be corrected or deleted;
+- withdraw your consent at any time, by turning analytics off in **Settings › Privacy**;
+- complain to the data protection authority in your country.
+
+To use the first two, email **eliasrmagdaleno@gmail.com** with your analytics ID (copy it from
+**Settings › Privacy › What is sent**). The ID is the only way to find your data: the server does not know your name or
+email address. Turning analytics off or resetting the ID deletes the ID from your device, so copy it first if you want a
+copy of your data.
 
 ### Legal basis
 
