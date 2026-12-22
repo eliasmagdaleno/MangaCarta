@@ -51,7 +51,8 @@ struct AnalyticsSettingsSection: View {
         .confirmationDialog("Delete analytics data?", isPresented: $showingDelete) {
             Button("Delete", role: .destructive, action: analytics.deleteMyData)
         } message: {
-            Text("This removes everything sent from this device.")
+            Text("This turns analytics off and asks the server to delete everything stored under your analytics ID. "
+                 + "Deleted data stays in the server's restore history for up to 30 days, then it is gone.")
         }
     }
 
