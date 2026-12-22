@@ -183,6 +183,36 @@ final class MangaThemesiaEngineTests: XCTestCase {
         }
     }
 
+    func testEveryAdultTagIsRatedAndNoTagsMeansUnrated() async throws {
+        let cases: [(id: String, tags: String, rating: String?)] = [
+            ("smut", "<a>Action</a><a>SMUT</a>", "erotica"),
+            ("manhwa-hot", "<a>Manhwa Hot</a>", "erotica"),
+            ("hentai", "<a>Adult</a><a>Hentai</a>", "pornographic"),
+            ("ecchi", "<a>Ecchi</a>", "suggestive"),
+            ("young-adult", "<a>Young Adult</a>", "safe"),
+            ("untagged", "", nil)
+        ]
+        for item in cases {
+            await host.transport.setBody(
+                "<h1 class=\"entry-title\">T</h1><span class=\"mgen\">\(item.tags)</span>",
+                forPath: "/comics/\(item.id)/")
+            let value = try await source.mangaDetail(id: item.id)
+            XCTAssertEqual(value.contentRating, item.rating, item.id)
+        }
+    }
+
+    func testExcludedTagsAreRefusedForDetailAndChapters() async throws {
+        for tag in ["Lolicon", "Shotacon"] {
+            let id = tag.lowercased()
+            await host.transport.setBody(
+                "<h1 class=\"entry-title\">T</h1><span class=\"mgen\"><a>Adult</a><a>\(tag)</a></span>"
+                    + "<div id=\"chapterlist\"><li data-num=\"1\"><a href=\"https://en-thunderscans.com/t-chapter-1/\">1</a></li></div>",
+                forPath: "/comics/\(id)/")
+            do { _ = try await source.mangaDetail(id: id); XCTFail("\(tag) detail was served") } catch {}
+            do { _ = try await source.chapters(mangaId: id); XCTFail("\(tag) chapters were served") } catch {}
+        }
+    }
+
     func testPopularAndLatestUseDistinctFeeds() async throws {
         let popular = try await source.popular(limit: 10, offset: 0)
         let latest = try await source.latestUpdates(limitTitles: 10, offset: 0)
