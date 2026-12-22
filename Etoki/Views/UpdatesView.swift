@@ -18,12 +18,13 @@ import SwiftUI
 /// spec owner decision 2).
 struct UpdatesView: View {
     var focusedWork: WorkID?
+    var origin: WorkNavigator.Origin = .notification
 
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var fulfillment: FulfillmentCoordinator
 
     var body: some View {
-        UpdatesScreen(registry: registry, fulfillment: fulfillment, focusedWork: focusedWork)
+        UpdatesScreen(registry: registry, fulfillment: fulfillment, focusedWork: focusedWork, origin: origin)
     }
 }
 
@@ -44,9 +45,11 @@ private struct UpdatesScreen: View {
     @AccessibilityFocusState private var voiceOverFocus: WorkID?
 
     private let focusedWork: WorkID?
+    private let origin: WorkNavigator.Origin
 
-    init(registry: SourceRegistry, fulfillment: FulfillmentCoordinator, focusedWork: WorkID?) {
+    init(registry: SourceRegistry, fulfillment: FulfillmentCoordinator, focusedWork: WorkID?, origin: WorkNavigator.Origin) {
         self.focusedWork = focusedWork
+        self.origin = origin
         _registry = ObservedObject(wrappedValue: registry)
         _loader = StateObject(wrappedValue: UpdatesChapterLoader(
             resolve: UpdatesChapterLoader.live(registry: registry, fulfillment: fulfillment)))
@@ -117,6 +120,7 @@ private struct UpdatesScreen: View {
                     markSeen: { markSeen(group) },
                     openSettings: { selectAppTab(.settings) },
                     isFocused: group.id == focusedWork,
+                    origin: origin,
                     voiceOverFocus: $voiceOverFocus)
                 .padding(.horizontal, Gutter.page)
                 .id(group.id)
@@ -288,6 +292,7 @@ private struct UpdatesWorkGroup: View {
     /// The Work a tapped notification named. Shown by an outline *and* a label, never by
     /// colour alone (spec, Accessibility).
     let isFocused: Bool
+    let origin: WorkNavigator.Origin
     var voiceOverFocus: AccessibilityFocusState<WorkID?>.Binding
 
     @EnvironmentObject private var registry: SourceRegistry
@@ -313,6 +318,8 @@ private struct UpdatesWorkGroup: View {
         .overlay(RoundedRectangle(cornerRadius: 12)
             .strokeBorder(isFocused ? Ink.seal : Ink.hairline, lineWidth: isFocused ? 2 : 1))
     }
+
+    private var focusLabel: String { origin == .widget ? "From your widget" : Self.focusedText }
 
     static let focusedText = "From your notification"
 
@@ -341,7 +348,7 @@ private struct UpdatesWorkGroup: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         if isFocused {
-                            Text(Self.focusedText)
+                            Text(focusLabel)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Ink.seal)
                         }
@@ -361,7 +368,7 @@ private struct UpdatesWorkGroup: View {
                 .contentShape(.rect)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(summary.accessibilityLabel)
-                .accessibilityValue(isFocused ? Self.focusedText : "")
+                .accessibilityValue(isFocused ? focusLabel : "")
                 .accessibilityHint("Opens the title's chapter list")
             }
             .buttonStyle(.plain)

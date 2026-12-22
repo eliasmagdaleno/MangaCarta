@@ -1,53 +1,146 @@
 import SwiftUI
 import WidgetKit
 
-struct PlaceholderEntry: TimelineEntry {
-    let date: Date
-}
-
-struct PlaceholderProvider: TimelineProvider {
-    func placeholder(in context: Context) -> PlaceholderEntry {
-        PlaceholderEntry(date: Date())
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (PlaceholderEntry) -> Void) {
-        completion(placeholder(in: context))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PlaceholderEntry>) -> Void) {
-        completion(Timeline(entries: [placeholder(in: context)], policy: .never))
-    }
-}
-
-@main
-struct EtokiWidgets: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "EtokiPlaceholder", provider: PlaceholderProvider()) { _ in
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Continue Reading")
-                    .font(.inkDisplay(20))
-                    .foregroundStyle(Ink.primary)
-                Text("Nothing in progress — open a saved title to see it here")
-                    .font(.caption)
-                    .foregroundStyle(Ink.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .containerBackground(Ink.background, for: .widget)
-        }
-        .configurationDisplayName("Etoki")
-        .description("Continue reading your saved titles.")
-        .supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-#Preview("Small", as: .systemSmall) {
-    EtokiWidgets()
+#Preview("ContinueReadingWidget Empty systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
 } timeline: {
-    PlaceholderEntry(date: Date())
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 0), directory: nil)
 }
 
-#Preview("Medium", as: .systemMedium) {
-    EtokiWidgets()
+#Preview("ContinueReadingWidget One row systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
 } timeline: {
-    PlaceholderEntry(date: Date())
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 1), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Full systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 4), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Redacted systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(redacted: true), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Long title systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(longTitle: true), directory: nil)
+}
+
+#Preview("ContinueReadingWidget No cover systemSmall", as: .systemSmall) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Empty systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 0), directory: nil)
+}
+
+#Preview("ContinueReadingWidget One row systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 1), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Full systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 4), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Redacted systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(redacted: true), directory: nil)
+}
+
+#Preview("ContinueReadingWidget Long title systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(longTitle: true), directory: nil)
+}
+
+#Preview("ContinueReadingWidget No cover systemMedium", as: .systemMedium) {
+    ContinueReadingWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(), directory: nil)
+}
+
+#Preview("NewChaptersWidget Empty systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 0), directory: nil)
+}
+
+#Preview("NewChaptersWidget One row systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 1), directory: nil)
+}
+
+#Preview("NewChaptersWidget Full systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 4), directory: nil)
+}
+
+#Preview("NewChaptersWidget Redacted systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(redacted: true), directory: nil)
+}
+
+#Preview("NewChaptersWidget Long title systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(longTitle: true), directory: nil)
+}
+
+#Preview("NewChaptersWidget No cover systemSmall", as: .systemSmall) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(), directory: nil)
+}
+
+#Preview("NewChaptersWidget Empty systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 0), directory: nil)
+}
+
+#Preview("NewChaptersWidget One row systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 1), directory: nil)
+}
+
+#Preview("NewChaptersWidget Full systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(count: 4), directory: nil)
+}
+
+#Preview("NewChaptersWidget Redacted systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(redacted: true), directory: nil)
+}
+
+#Preview("NewChaptersWidget Long title systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(longTitle: true), directory: nil)
+}
+
+#Preview("NewChaptersWidget No cover systemMedium", as: .systemMedium) {
+    NewChaptersWidget()
+} timeline: {
+    SnapshotEntry(date: .now, snapshot: WidgetPreviewData.snapshot(), directory: nil)
 }
