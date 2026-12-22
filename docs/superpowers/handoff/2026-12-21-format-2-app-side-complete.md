@@ -1,14 +1,21 @@
 # Handoff: format 2, watched folders and Etoki are all merged; device checks are next to the owner (2026-12-21)
 
 This is the one live handoff. It supersedes `archive/2026-12-16-etoki-done-519-evidence.md`. Every item that was still open there was rechecked against
-the code and GitHub on 2026-12-21, and is carried below or dropped because it is done. Recheck GitHub, Orca, power and disk before acting. Local notes
+the code and GitHub on 2026-12-21, and is carried below or dropped because it is done. Updated the same evening. Recheck GitHub, Orca, power and disk before acting. Local notes
 (git-ignored, main checkout): the last START HERE in `.remember/main-session-2026-12-15.md`.
 
 **How to read this:** everything down to "Reference" is current state and open work. "Reference" is lessons and operating notes, for looking things up.
 
 ## State
 
-`main` is `e28ab9a`. No app PR is open, no worker is running and nobody holds the `xcodebuild` lease. Merged since the last handoff:
+No worker is running and nobody holds the `xcodebuild` lease. **Check these two first.** The owner approved merging both once green, #532 first; if the script
+that does it stopped, finish it by hand:
+
+- **#532**: #514 items 2 to 5, #516's `RepositoryStore` half, and the `TagPairSeedingTests` file name. Both changed texts are owner-approved. When it is merged,
+  #514 can close; #516 keeps only item 3 (a device check).
+- **#533**: the app's fixture copy of the MangaThemesia engine follows the published version 2. No app code.
+
+Merged since the last handoff:
 
 - **#524**: a failed UI shard uploads its result bundle; no Source-list republish when no server was ever saved.
 - **#526**: EPUB and folders slice 5, the watched folder. All five slices of the [plan](../plans/2026-12-09-epub-folders.md) are in.
@@ -19,24 +26,31 @@ the code and GitHub on 2026-12-21, and is carried below or dropped because it is
 
 ## Next
 
-1. **Engines repository half of format 2** (plan section 8: signing script, pull-request checks, release workflow). Brief:
-   `.remember/briefs/format2-engines-repo.md` (git-ignored, main checkout). **Dispatch, push and release each need their own owner OK; none is given.**
-   Section 8.4 is the owner's alone. The live index is still format 1, and ADR-0003 Amendment 17 decision 6 says when it may switch.
+1. **Engines repository half of format 2** (plan section 8). Pushed to its `main`: the signing script, versioned bundle copies, the publication checks and the
+   check workflow, which passed on GitHub. **Held back:** the release workflow and `.nojekyll`, on the local branch `tooling/format-2` (backup and report in
+   `.remember/research/format2-engines/`, main checkout). That branch predates the pushed commits, so rebuild those two files on top of the current `main`.
+   They wait for the owner's section 8.4 steps, a trial on a test repository (section 8.5) and ADR-0003 Amendment 17 decision 6. The live index is still
+   format 1. The README's wording for the switch is in the report. Each push or release needs its own owner OK.
 2. **Komga native ratings:** read each server's own rating
    ([ADR-0022 Amendment 8](../../adr/0022-no-adult-source-in-the-release-build.md)). The exact rule goes to the owner before any code.
    The design's optional slice 6 (API key, chapter numbers, two-way progress) comes after v1 has been used on a real server.
 3. **Widgets and cross-device sync**, only if they don't need the paid membership. For widgets, first check whether a personal team can sign the App Group.
    Sync (ADR-0028) must carry `removedListings` and `handLinkedListings`; check whether it needs iCloud, and so the membership.
 4. **Small fixes, not started:**
-   - #514 items 2 to 5 (server settings). Items 1 and 6 were done in #518.
-   - #516: `RepositoryStore` still blocks saving for the whole session after moving an unreadable file aside (the folder half of item 2, and item 1, were
-     done in #526). Item 3 is a device check, below.
-   - `TagPairSeedingTests.preferences(in:)` looks for a file named "MangaCarta", but it is named after the bundle ID, so it never matches.
    - Madara's `&amp;` decoding order is caught only by the hash-pin test; it has no behavioural test.
    - `AppComposition.swift:45` was seen to warn (main-actor `EntityResolutionStore.shared` as an `EnvironmentKey` default). Check CI's Swift 6.0 if fixing it.
    - Cosmetic: the analytics notice in the no-Sources Home state reads as two bands.
 5. **Per-Source refresh cadence:** blocked on measured device data. Don't guess.
 6. **App Attest:** the Worker side is merged. The entitlement, device capture and app client wait for the owner's enrollment.
+
+## Published engines
+
+Thunderscans (`mangathemesia`) is version 2 since 2026-12-21, engines `main` `93ce94a`. Owner-approved rule: Hentai and Pornographic rate as pornographic;
+Adult, Erotica, Smut and Manhwa Hot as erotica; Ecchi and Mature as suggestive; any other tag as safe; no tags as unrated. Titles tagged Lolicon or
+Shotacon are refused for details and chapters, whatever the adult switch says. Browse cards carry no tags, so such a card can still appear in a list; the site had
+no titles with those tags on 2026-12-21. The other engines don't have that refusal: whether they should is the owner's call.
+
+**When publishing an engine:** released bundles never change, so a fix is a new version with its own `bundles/<id>/<version>/` copy as well as the old path.
 
 ## Open issues
 
@@ -79,6 +93,7 @@ New since the last handoff; the older list is under "Testing and owner checks".
   - Archiving a retired session deletes its worktree.
 - **Keep** (owner, 2026-12-16): Orca worktrees `image-followup`, `lm6-turn1` and `mangabox-recon`; they hold unmerged commits. The last has the MangaBox,
   MangaKakalot and MangaGoku research. Leave `.worktrees/device-build` alone too (device check 1 below).
+- `/tmp/sources-*` are clones and worktrees of the engines repository from this session; `/tmp` can be wiped, and everything needed is in the backups above.
 - `stash@{0}` and `stash@{1}` are old Xcode churn and safe to drop. If `Etoki/Info.plist` ever shows an uncommitted rewrite that drops
   `LSSupportsOpeningDocumentsInPlace` (#294), never commit it.
 
