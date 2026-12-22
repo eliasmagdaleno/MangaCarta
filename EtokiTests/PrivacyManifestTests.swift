@@ -3,6 +3,30 @@ import XCTest
 @testable import Etoki
 
 final class PrivacyManifestTests: XCTestCase {
+    func testRequiredReasonAPIs() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: Data(contentsOf: url), format: nil) as? [String: Any])
+        let types = try XCTUnwrap(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        let expected = [
+            "FileTimestamp": ["3B52.1", "C617.1"],
+            "DiskSpace": ["E174.1"],
+            "SystemBootTime": ["35F9.1"],
+            "UserDefaults": ["CA92.1"],
+        ]
+
+        XCTAssertEqual(types.count, expected.count)
+        for (category, reasons) in expected {
+            let matches = types.filter {
+                $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategory\(category)"
+            }
+            XCTAssertEqual(matches.count, 1, category)
+            let entry = try XCTUnwrap(matches.first, category)
+            let actualReasons = try XCTUnwrap(entry["NSPrivacyAccessedAPITypeReasons"] as? [String], category)
+            XCTAssertEqual(actualReasons.sorted(), reasons, category)
+        }
+    }
+
     func testAnalyticsEntries() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(

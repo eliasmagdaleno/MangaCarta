@@ -197,8 +197,7 @@ struct MangaDetailView: View {
                     showingRemoveConfirmation = true
                 })
         } else {
-            SourceStamp(sourceID: manga.sourceId,
-                        name: mangaSource?.name ?? manga.sourceId)
+            SourceStamp(name: mangaSource?.name ?? manga.sourceId)
         }
     }
 
