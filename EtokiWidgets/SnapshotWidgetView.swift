@@ -60,24 +60,27 @@ struct SnapshotWidgetView: View {
                 Text(presentation.title)
                     .font(.system(.caption, design: .serif).bold())
                     .lineLimit(2)
+                    .layoutPriority(1)
                     .foregroundStyle(Ink.primary)
                     .widgetAccentable()
                     .privacySensitive()
                 if !row.isRedacted {
                     Text(presentation.metadata)
                         .font(.system(.caption2, design: .monospaced))
+                        .lineLimit(1)
                         .foregroundStyle(Ink.secondary)
                     ViewThatFits(in: .vertical) {
                         Text(row.date, style: .relative).font(.caption2).foregroundStyle(Ink.tertiary)
                         EmptyView()
                     }
                     .accessibilityHidden(true)
+                    .layoutPriority(-1)
                 }
             }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(presentation.label)
         .accessibilityHint(WidgetRowPresentation.hint)
     }

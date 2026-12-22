@@ -1,9 +1,7 @@
 import Foundation
 
-/// The navigation sink a new-chapter notification routes into. The composition hands `open`
-/// to the notifier as its `openWork`; the Library tab observes `requestedWork` and pushes
-/// Updates focused on the Work (Updates spec, owner decision 2). It never opens a chapter
-/// (ADR-0021).
+/// One pending Library-stack destination. Notifications keep the focused Updates route;
+/// widget requests also carry the detail destination and their distinct origin.
 @MainActor
 final class WorkNavigator: ObservableObject {
     enum Destination: Hashable { case detail, updates }
@@ -14,6 +12,7 @@ final class WorkNavigator: ObservableObject {
         let origin: Origin
     }
     @Published var request: Request?
+    /// Notification compatibility for existing consumers and composition tests.
     var requestedWork: WorkID? {
         get { request?.work }
         set {
