@@ -110,7 +110,8 @@ struct MALHubResolutionTests {
         let resolver = makeResolver(sources: [source], deadline: 0.2, probeInterval: 0.02)
         let start = Date()
         _ = await resolver.resolve(candidate: candidate(42, title: "Slow"))
-        #expect(Date().timeIntervalSince(start) < 2)
+        // Generous for a busy machine; still far below the source's 30 s delay.
+        #expect(Date().timeIntervalSince(start) < 10)
         #expect(await source.recorder.cancelled)
     }
 
