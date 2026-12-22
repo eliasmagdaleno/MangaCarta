@@ -1,6 +1,6 @@
 import Foundation
 
-enum AnalyticsUploadResult: Equatable { case accepted, rejected, retry }
+enum AnalyticsUploadResult: Equatable { case accepted, rejected, retry, attestationRejected }
 
 @MainActor
 protocol AnalyticsTransport: AnyObject {
@@ -14,7 +14,7 @@ protocol CoOccurrenceFetching {
 }
 
 @MainActor
-final class URLSessionAnalyticsTransport: AnalyticsTransport, CoOccurrenceFetching {
+final class URLSessionAnalyticsTransport: AnalyticsTransport, CoOccurrenceFetching, AppAttestTransport {
     private let host: String
     private let session: URLSession
 
@@ -35,11 +35,33 @@ final class URLSessionAnalyticsTransport: AnalyticsTransport, CoOccurrenceFetchi
     }
 
     func sendBatch(_ body: Data) async -> AnalyticsUploadResult {
-        var request = URLRequest(url: URL(string: "https://\(host)/v1/events")!)
+        await perform(post("/v1/events", body: body))
+    }
+
+    func sendAttestedBatch(_ body: Data) async -> AnalyticsUploadResult {
+        await perform(post("/v1/events", body: body), isAttested: true)
+    }
+
+    func fetchChallenge(install: String) async -> Data? {
+        struct Challenge: Decodable { let challenge: Data }
+        guard let body = try? JSONEncoder().encode(["install": install]),
+              let (data, response) = try? await session.data(for: post("/v1/challenges", body: body)),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONDecoder().decode(Challenge.self, from: data).challenge
+    }
+
+    func registerAttestation(install: String, key: String, attestation: String) async -> Int? {
+        guard let body = try? JSONEncoder().encode(["install": install, "key": key, "attestation": attestation]),
+              let (_, response) = try? await session.data(for: post("/v1/attestations", body: body)) else { return nil }
+        return (response as? HTTPURLResponse)?.statusCode
+    }
+
+    private func post(_ path: String, body: Data) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://\(host)\(path)")!)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        return await perform(request)
+        return request
     }
 
     func deleteInstall(_ id: UUID) async -> AnalyticsUploadResult {
@@ -61,13 +83,14 @@ final class URLSessionAnalyticsTransport: AnalyticsTransport, CoOccurrenceFetchi
         }
     }
 
-    private func perform(_ request: URLRequest) async -> AnalyticsUploadResult {
+    private func perform(_ request: URLRequest, isAttested: Bool = false) async -> AnalyticsUploadResult {
         do {
             let (_, response) = try await session.data(for: request)
             guard let status = (response as? HTTPURLResponse)?.statusCode else { return .retry }
             if (200..<300).contains(status) { return .accepted }
             // Request Timeout and Too Many Requests are temporary, not a verdict on the body.
             if status == 408 || status == 429 { return .retry }
+            if isAttested, status == 409 { return .attestationRejected }
             if (400..<500).contains(status) { return .rejected }
             return .retry
         } catch { return .retry }

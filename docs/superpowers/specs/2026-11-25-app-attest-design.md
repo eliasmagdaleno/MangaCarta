@@ -193,3 +193,11 @@ slice plan:
 
    Apple's sample attestation proves every attestation check against a genuine Apple-signed object, but for another
    App ID.
+
+## Amendment 3 (2026-12-22): client persistence and retry
+
+The client stores the key identifier and registration state beside the analytics install file and
+erases them with the local analytics state. It makes at most one registration attempt per drain.
+An unregistered key retained for a later drain requests a fresh challenge because the ordinary
+drain interval exceeds the Worker's challenge lifetime. If the Worker cannot accept the wrapper
+within its size limits, the client uses the original v1 bytes.
