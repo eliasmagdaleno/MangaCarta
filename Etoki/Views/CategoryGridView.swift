@@ -58,7 +58,7 @@ struct CategoryGridView: View {
     @ViewBuilder
     private var content: some View {
         if loader.unreadableRatings { InkNotice(MangaListingPage.ratingNotice).padding(Gutter.page) }
-        if loader.items.isEmpty && loader.hasMore && !loader.isLoading {
+        if loader.items.isEmpty && loader.hasMore && !loader.isLoading && loader.errorMessage == nil {
             Button("Continue loading titles") { loader.retry() }.frame(minHeight: 44)
         }
         if let error = loader.errorMessage, loader.items.isEmpty {
@@ -71,7 +71,7 @@ struct CategoryGridView: View {
             .padding(Gutter.page)
         } else if loader.items.isEmpty && loader.isLoading {
             if loader.initialItems.isEmpty { InkLoading("Loading \(title)") } else { seededGrid }
-        } else if loader.items.isEmpty && loadedOnce {
+        } else if loader.items.isEmpty && loadedOnce && !loader.hasMore {
             InkEmptyState(
                 symbol: "tray",
                 title: "No results",
@@ -97,6 +97,8 @@ struct CategoryGridView: View {
             }
         }
         .padding(.horizontal, Gutter.page)
+        .padding(.top, 8)
+        .padding(.bottom, 32)
     }
 
 }
