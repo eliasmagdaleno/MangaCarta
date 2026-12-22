@@ -63,6 +63,7 @@ struct OPDSFeed: Equatable, Sendable {
     /// Feed-level links only, never an entry's.
     let links: [OPDSLink]
     let entries: [OPDSEntry]
+    var isKomga = false
 
     func link(rel: String) -> OPDSLink? { links.first { $0.rel == rel } }
 }
@@ -117,6 +118,9 @@ private final class FeedDelegate: NSObject, XMLParserDelegate {
     /// Set only when the Atom `<feed>` root closes.
     private(set) var feed: OPDSFeed?
 
+    private var authorName: String?
+    private var authorURI: String?
+    private var isKomga = false
     private var id: String?
     private var title = ""
     private var subtitle: String?
@@ -152,7 +156,7 @@ private final class FeedDelegate: NSObject, XMLParserDelegate {
             addEntryLink(attributes)
         case "entry/category":
             entry?.categories += [Self.text(attributes["label"]) ?? Self.text(attributes["term"])].compactMap { $0 }
-        case "id", "title", "subtitle", "entry/id", "entry/title", "entry/summary",
+        case "author/name", "author/uri", "id", "title", "subtitle", "entry/id", "entry/title", "entry/summary",
              "entry/content", "entry/author/name":
             buffer = ""
             textDepth = path.count
@@ -176,8 +180,12 @@ private final class FeedDelegate: NSObject, XMLParserDelegate {
                                      links: finished.links, stream: finished.stream))
             entry = nil
         }
+        if path == ["feed", "author"] {
+            isKomga = isKomga || (authorName == "Komga" && authorURI == "https://github.com/gotson/komga")
+            authorName = nil; authorURI = nil
+        }
         if path.count == 1 {
-            feed = OPDSFeed(id: id, title: title, subtitle: subtitle, links: links, entries: entries)
+            feed = OPDSFeed(id: id, title: title, subtitle: subtitle, links: links, entries: entries, isKomga: isKomga)
         }
         path.removeLast()
     }
@@ -186,6 +194,8 @@ private final class FeedDelegate: NSObject, XMLParserDelegate {
         textDepth = nil
         let value = Self.text(buffer)
         switch path.dropFirst().joined(separator: "/") {
+        case "author/name": authorName = value
+        case "author/uri": authorURI = value
         case "id": id = value
         case "title": title = value ?? ""
         case "subtitle": subtitle = value

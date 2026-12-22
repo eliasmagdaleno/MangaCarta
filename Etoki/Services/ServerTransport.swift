@@ -25,6 +25,11 @@ enum ServerError: Error, LocalizedError, Equatable, Sendable {
 
 protocol ServerTransport: Sendable {
     func get(_ url: URL) async throws -> Data
+    func getRating(_ url: URL) async throws -> Data
+}
+
+extension ServerTransport {
+    func getRating(_ url: URL) async throws -> Data { try await get(url) }
 }
 
 enum ServerRequestPolicy {
@@ -118,7 +123,11 @@ struct URLSessionServerTransport: ServerTransport {
     var configuration: @Sendable () -> URLSessionConfiguration = { .ephemeral }
     var signInRequired: @Sendable (UUID) async -> Void = { _ in }
 
-    func get(_ url: URL) async throws -> Data {
+    func get(_ url: URL) async throws -> Data { try await load(url, reportsSignIn: true) }
+
+    func getRating(_ url: URL) async throws -> Data { try await load(url, reportsSignIn: false) }
+
+    private func load(_ url: URL, reportsSignIn: Bool) async throws -> Data {
         do {
             let credential = try await credentials.load(serverID: record.id)
             let request = try ServerRequestPolicy.authorizedRequest(for: url, record: record, credential: credential)
@@ -130,7 +139,7 @@ struct URLSessionServerTransport: ServerTransport {
             config.timeoutIntervalForResource = 30
             return try await ServerDataLoad(record: record, credential: credential).load(request, configuration: config)
         } catch ServerError.unauthorized {
-            await signInRequired(record.id)
+            if reportsSignIn { await signInRequired(record.id) }
             throw ServerError.unauthorized
         } catch let error as URLError {
             switch error.code {

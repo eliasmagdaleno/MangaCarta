@@ -29,6 +29,8 @@ protocol MangaSource {
     /// used by cross-catalogue resolution.
     var publishesExternalIds: Bool { get }
 
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage
+
     /// Search the source by title. Results carry `coverURL` and `sourceId`.
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga]
     /// Whether this source can browse by a genre/tag name (see `mangaByTag`). The detail
@@ -178,4 +180,26 @@ extension MangaSource {
     var homeRailEyebrows: [String] { [] }
     /// Whether the middle (latest-updates) rail shows the tinted "NEW" badge.
     var latestRailShowsNewBadge: Bool { true }
+}
+
+
+/// Listing progress is measured before filtering. No state crosses loads.
+struct MangaListingPage: Codable {
+    let items: [Manga]
+    let consumed: Int
+    let hasMore: Bool
+    var unreadableRatings = false
+    var skipsHiddenPages = false
+}
+
+extension MangaSource {
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        let items: [Manga]
+        switch operation {
+        case "search": items = try await search(title: query, limit: limit, offset: offset)
+        case "newTitles": items = try await newTitles(limit: limit, offset: offset)
+        default: throw SourceError.unsupported(operation)
+        }
+        return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+    }
 }

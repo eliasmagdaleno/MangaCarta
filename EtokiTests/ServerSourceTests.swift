@@ -219,3 +219,24 @@ private actor CancellingServerTransport: ServerTransport {
         return first
     }
 }
+
+
+extension ServerSourceTests {
+    // Synthetic SeriesDto JSON bodies based on Komga 1.30.3's published schema.
+    @Test(arguments: [17, 18, 19]) func komgaNativeAgeRating(age: Int) async throws {
+        let record = ServerRecord(name: "Komga", catalogURL: URL(string: "https://server.local/base/opds/v1.2/catalog")!)
+        let listing = Data("""
+        <feed xmlns="http://www.w3.org/2005/Atom"><title>Latest</title>
+        <author><name>Komga</name><uri>https://github.com/gotson/komga</uri></author>
+        <entry><title>Series</title><link rel="subsection" href="/base/opds/v1.2/series/one"/></entry></feed>
+        """.utf8)
+        let transport = ServerFixtureTransport(["/latest": listing,
+            "/base/api/v1/series/one": Data("{\"metadata\":{\"ageRating\":\(age)}}".utf8)])
+        let source = ServerSource(record: record,
+            catalog: ServerCatalog(search: nil, searchBaseURL: nil, newTitlesURL: URL(string: "https://server.local/latest")!),
+            transport: transport, redactedHref: { $0 }, contentPolicy: .opdsEvidenceOnly, showAdultContent: { false })
+        let result = try await source.newTitles(limit: 20, offset: 0)
+        #expect(result.count == (age >= 18 ? 0 : 1))
+        #expect(await transport.requests.count == 2)
+    }
+}
