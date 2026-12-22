@@ -34,6 +34,8 @@ struct SourceLogoView: View {
                 Text(monogram)
                     .font(.inkDisplay(size * 0.62))
                     .foregroundStyle(Ink.seal)
+                    // The tile has a fixed size, so its letter must not outgrow it.
+                    .dynamicTypeSize(.large)
             )
             .accessibilityHidden(true)
     }

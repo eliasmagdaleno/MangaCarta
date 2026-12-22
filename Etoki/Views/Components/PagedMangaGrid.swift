@@ -14,9 +14,12 @@ struct PagedMangaGrid: View {
     @EnvironmentObject private var registry: SourceRegistry
     @ObservedObject var loader: PagedMangaLoader
 
-    private let columns = [
-        GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
-    ]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var columns: [GridItem] {
+        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+                          isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
