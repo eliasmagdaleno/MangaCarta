@@ -26,15 +26,28 @@ final class WidgetDeepLinkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
     }
 
+    private var unknownLink: URL { URL(string: "mangareader://widget/work/\(UUID().uuidString)")! }
+
+    // The system opens the URL, as it does for a widget tap. `XCUIApplication.open` relaunches
+    // the app, and on CI (Xcode 16.4, iOS 26.2) that relaunch never delivered the URL.
     func testUnknownLinkOpensLibrary() {
-        // `open` relaunches with the same arguments, so a fixture link would race this URL.
         let app = launch("none")
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["libraryMoreMenu"].exists)
-        app.open(URL(string: "mangareader://widget/work/\(UUID().uuidString)")!)
+        XCUIDevice.shared.system.open(unknownLink)
         XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Update Title"))
             .firstMatch.waitForExistence(timeout: 10), "URL opening must retain the isolated fixture")
         XCTAssertFalse(app.staticTexts["From your widget"].exists)
+    }
+
+    /// The system starts the app without the fixture arguments, so this only checks the route.
+    func testUnknownLinkOpensLibraryFromAClosedApp() {
+        let app = launch("none")
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+        app.terminate()
+        XCUIDevice.shared.system.open(unknownLink)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
     }
 }
