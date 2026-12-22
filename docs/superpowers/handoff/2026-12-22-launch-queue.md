@@ -18,13 +18,13 @@ The goal is the first App Store release. Merged since the last handoff:
 - **#550** (455faca4) privacy manifest reasons and the Public Suffix List notice. **#551** (295d1793) the two site logos are gone; letters replace them.
 
 - **#544** (6f58af2e) keeps the focused Updates title clear of the navigation bar, and keeps the reader's place after Back. All three UI groups passed.
+- **#552** (73bc050a) the App Attest capture from the owner's iPhone, and a fix to the test that makes it.
 
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
 Open pull requests (2026-12-22, evening; check GitHub for their current state):
 
-- **#552** the App Attest capture from the owner's iPhone, and a fix to the test that makes it. Merge approved once CI is green.
 - **#545** privacy policy corrections, now naming the EU. **Merging it publishes them.** The owner has not approved the wording, and the logging check
   (step 3 below) comes first.
   Since 2026-12-22 it also covers the restore history (up to 30 days) and the rights of readers in Europe, at the owner's request.
@@ -67,7 +67,7 @@ must fill in the id first (`wrangler d1 list` shows it).
 
 Every step marked **owner** needs the owner's OK by name, even where an agent can type the commands.
 
-1. Merge #552.
+1. Done: #552 is merged.
 2. Merge #553, which adds `.wrangler/` to `.gitignore`: running wrangler leaves a cache folder that holds the account's name.
 3. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
 4. **Owner OK** on the policy wording and the merge of #545, which publishes it. Set its effective date to that day.
@@ -77,7 +77,7 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 ## Next
 
 1. **Finish the version 1 items above** (reporting content, iPad, encryption form), then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **After #552 merges:** run the full CI once on `main` (`gh workflow run CI --ref main`) and read the UI suites.
+2. **Read the full CI run on `main`** (run 51188932392, started 2026-12-22 after #544 and #552), the three UI groups included.
 3. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
    the old local branch `tooling/format-2`, whose site files would have been unreadable to Pages. `.nojekyll` is no longer needed. Next are the owner's OK to
