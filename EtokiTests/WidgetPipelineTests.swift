@@ -169,7 +169,8 @@ struct WidgetPipelineTests {
         f.defaults.set(true, forKey: AdultContentSetting.key)
         f.coverURL = URL(string: "https://fixture.invalid/missing.jpg")
         f.save("book"); f.read("book")
-        let cache = ImageCache(directory: f.directory.appendingPathComponent("remote-cache"), fetcher: { _ in
+        let cache = ImageCache(directory: f.directory.appendingPathComponent("remote-cache"),
+                               resolver: PublicImageResolver(), fetcher: { _ in
             Issue.record("Publishing fetched a remote cover")
             return Data()
         })
