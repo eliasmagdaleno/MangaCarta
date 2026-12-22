@@ -130,6 +130,68 @@ final class RepositorySettingsViewModelTests: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: RepositorySettingsViewModel.declaredAgeKey))
     }
 
+    func testInstallNoticeIsOneSentenceOnInstallsAndAbsentOnUpdates() {
+        func acknowledgement(_ adult: AdultClassification, isUpdate: Bool) -> AdultInstallAcknowledgement {
+            AdultInstallAcknowledgement(sourceName: "Plain Source", repositoryName: "Repo",
+                                        classification: adult, isUpdate: isUpdate)
+        }
+        for adult in [AdultClassification.none, .mixed, .adultOnly] {
+            XCTAssertEqual(RepositorySettingsViewModel.installNotice(for: acknowledgement(adult, isUpdate: false)),
+                           "Plain Source will receive your searches, the titles you open, and "
+                           + "titles from your library that Etoki looks up there.")
+            XCTAssertNil(RepositorySettingsViewModel.installNotice(for: acknowledgement(adult, isUpdate: true)))
+        }
+        let plain = acknowledgement(.none, isUpdate: false)
+        XCTAssertEqual(RepositorySettingsViewModel.ageConfirmationCopy(for: plain, asksForAge: false), "")
+        XCTAssertEqual(RepositorySettingsViewModel.acknowledgementTitle(
+            for: .init(acknowledgement: plain, asksForAge: false)), "Install this Source?")
+    }
+
+    func testAcknowledgementTitleNamesTheStrongestDisclosure() {
+        func title(_ adult: AdultClassification = .none, reports: Bool = false, open: Bool = false,
+                   previous: AdultClassification? = nil, asksForAge: Bool = false) -> String {
+            RepositorySettingsViewModel.acknowledgementTitle(for: .init(
+                acknowledgement: AdultInstallAcknowledgement(
+                    sourceName: "S", repositoryName: "R", classification: adult, sendsImageLoadReports: reports,
+                    loadsFromOpenOrigins: open, previousClassification: previous), asksForAge: asksForAge))
+        }
+        XCTAssertEqual(title(.mixed, asksForAge: true), "Confirm your age")
+        XCTAssertEqual(title(.mixed, previous: AdultClassification.none), "Source classification changed")
+        XCTAssertEqual(title(.mixed, reports: true), "Adult Source")
+        XCTAssertEqual(title(reports: true, open: true), "Open image origins")
+        XCTAssertEqual(title(reports: true), "Image-load reports")
+    }
+
+    func testCancellingAnOrdinaryInstallAddsNothingAndConfirmingInstallsWithoutAnAgeAnswer() async throws {
+        let composition = AppComposition(defaults: defaults, directory: directory, repositoryTransport:
+            AppComposition.RepositorySettingsUITestTransport(includesPlainSource: true))
+        let model = RepositorySettingsViewModel(composition: try XCTUnwrap(composition.extensions), defaults: defaults)
+        let repository = try await model.composition.installer.addRepository(
+            at: URL(string: "https://fixture.invalid/index.json")!)
+        let sourceID = ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: "plain")
+
+        model.install(localId: "plain", from: repository.id)
+        for _ in 0..<200 where model.pendingAcknowledgement == nil { await Task.yield() }
+        XCTAssertEqual(model.pendingAcknowledgement?.asksForAge, false)
+        model.answerAgeGate(false)
+        for _ in 0..<200 where model.errorMessage == nil { await Task.yield() }
+        XCTAssertEqual(model.errorMessage, "The install was cancelled. Nothing was added.")
+        XCTAssertNil(model.composition.repositories.source(sourceID))
+
+        model.install(localId: "plain", from: repository.id)
+        for _ in 0..<200 where model.pendingAcknowledgement == nil { await Task.yield() }
+        model.answerAgeGate(true)
+        for _ in 0..<200 where model.composition.repositories.source(sourceID) == nil { await Task.yield() }
+        let record = try XCTUnwrap(model.composition.repositories.source(sourceID))
+        XCTAssertFalse(defaults.bool(forKey: RepositorySettingsViewModel.declaredAgeKey),
+                       "an ordinary install must not count as an age answer")
+
+        let report = model.problemReport(for: record, appVersion: "1.0 (3)")
+        XCTAssertEqual(report.source, .init(name: "Plain Source", id: "plain", version: 1))
+        XCTAssertFalse(report.body.contains(repository.id.uuidString.lowercased()))
+        XCTAssertFalse(report.body.contains("fixture.invalid"))
+    }
+
     func testConfirmingAgeOncePersistsForLaterAcknowledgements() async throws {
         let model = try makeModel()
         let acknowledgement = AdultInstallAcknowledgement(sourceName: "Adult Source",

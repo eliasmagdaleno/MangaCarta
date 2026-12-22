@@ -1104,3 +1104,26 @@ update or a valid rotation. The notice makes a rotation visible and pauses autom
 the reader acknowledges it. A signature says who published a Source, not that MangaCarta reviewed it.
 
 **Why on by default.** Security and engine fixes otherwise reach only readers who watch Settings.
+
+## Amendment 18 — every install asks first (2026-12-22)
+
+**Accepted by the owner, 2026-12-22:** "yes, add the report link and install notice to version 1".
+
+Before this, only a Source with something special to disclose showed a sheet: an adult class, image-load
+reports, open asset origins or a Referer. An ordinary Source installed on one tap, without saying that it
+would receive what the reader does in the app. App Review Guideline 4.7.3 asks for consent before data
+is shared with plug-in software.
+
+1. **Every Source install shows the acknowledgement sheet**, including a reinstall after an uninstall. It
+   carries one plain sentence saying what the Source will receive, and a confirm button.
+2. **There is one sheet, never two.** Where Amendments 10, 13, 15 or 16 or ADR-0022 Amendment 2 already require a
+   sheet, the sentence goes on that one and its existing button confirms both.
+3. **Cancelling installs nothing:** no record, no script and no registry entry, as before.
+4. **Updates are unchanged.** The reader agreed when installing, so an update asks only when it changes a
+   disclosure, and low-risk automatic updates stay silent (Amendment 17).
+
+The sentence names titles from the library as well as searches and opened titles. Matching, migrating and
+update checks look titles up in installed Sources without the reader typing a search, so a sentence about
+searches alone would be untrue.
+
+This lowers a review risk. It does not show that Apple accepts the sheet as sufficient under 4.7.3.

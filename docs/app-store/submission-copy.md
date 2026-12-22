@@ -58,10 +58,16 @@ Placeholders are in `[[double brackets]]`.
 > in a sandboxed JavaScriptCore context with a fixed host API. They return titles, chapters and page addresses; the
 > screens and features are all in the app.
 > The app ships with no repository and no repository URL, and neither our App Store page nor our
-> website lists one. Each plug-in declares a content class. Installing one declared as containing
+> website lists one. Before any plug-in is installed, the app says what it will receive (searches, the titles the
+> user opens, and titles from the library that the app looks up there), and the user confirms or cancels.
+> Each plug-in declares a content class. Installing one declared as containing
 > adult titles, or as adult throughout, requires the user to confirm they are 18 or older (a
 > declared-age gate); if they decline, nothing is installed. Even after that, adult titles stay
 > hidden until the user turns on "Show adult content" in Settings, which is off by default.
+>
+> **Reporting a problem.** Settings › About and every installed plug-in's row have a **Report a problem** link. It
+> opens an email to the developer that the user can read before sending. From a plug-in's row, the draft
+> names that plug-in. On a device with no mail account, the app shows the address and the text to copy.
 >
 > Updates to installed plug-ins from signed repositories can install automatically; updates that need
 > the user's approval wait in Settings.
@@ -221,11 +227,11 @@ Plan, the same five shots on each device, in this order:
 | **5.2.3** ("should not facilitate illegal file sharing or … download media from third-party sources … without explicit authorization") | Plug-ins that fetch and cache chapters from third-party sites can read as facilitating infringement. An offline-download feature would make this worse. | No bundled or built-in Source, and no default or linked repository (A6). No site names and no "free manga" in our copy; two old site logos and one mention in the app are still to be removed. The first-run screen and description both state the app provides no content. No sharing or export of plug-in content. Takedown requests are honoured promptly. |
 | **5.2.1** (no protected third-party material without permission) | Copyrighted art in screenshots, the sample file or metadata. | Only owner-supplied original or public-domain art. Keywords avoid series titles and trademarks (also required by 2.3.7). |
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
-| **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the fallback is a report/contact link, and then having the installer refuse adult classes (ADR-0022 A2 consequences). |
+| **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the app already has a report link (see 4.7.1); the next fallback is having the installer refuse adult classes (ADR-0022 A2 consequences). |
 | **2.5.2** (downloaded code must not add or change features) | Plug-ins are downloaded JavaScript, and signed low-risk updates install without a tap. **This is the biggest review risk.** | They run in JavaScriptCore behind a fixed host API and return data, not screens. Apple allows plug-ins only under 4.7, so the 4.7 rows below decide this. |
-| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | **Gap.** There is an adult filter, and a Source can be disabled or removed. There is **no way in the app to report a plug-in or its content.** | Adding a "Report a problem" link in Settings and on a Source's row would close most of it. Owner's call; not built. |
+| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | There is an adult filter, a "Report a problem" email link, and a Source can be disabled or removed. There are no user accounts or posts, so there is nobody to block. | The link is in Settings › About and on each Source's row. Reports arrive by email, so the owner has to read that inbox and answer in good time. |
 | **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | The host API gives plug-ins network requests, a web view and HTML parsing, through the app. | Our reading is that a fixed, limited API is not "exposing native platform APIs". Apple may disagree. |
-| **4.7.3** (consent before sharing data with a plug-in) | Plug-ins receive searches and the titles opened. | The install step and the extra sheet for reports, open addresses and Referer. An ordinary plug-in shows no such sheet. |
+| **4.7.3** (consent before sharing data with a plug-in) | Plug-ins receive searches, the titles opened, and library titles the app looks up. | Every install shows a sheet that says so, with a confirm button (ADR-0003 Amendment 18). Reports, open addresses and Referer are disclosed on the same sheet. Consent is asked once per install, not each time; Apple may read "each instance" more strictly. |
 | **4.7.4** (index of the software offered, with universal links) | The app offers no plug-ins of its own, so there is nothing to index. A reviewer may still ask. | The notes say the app ships and suggests no repository. |
 | **4.7.5** (identify software above the app's rating; age gate) | Adult plug-ins. | Each plug-in declares its class; adult ones need the declared-age gate. |
 
