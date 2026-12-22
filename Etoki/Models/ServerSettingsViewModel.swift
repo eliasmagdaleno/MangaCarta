@@ -142,7 +142,7 @@ enum ServerSettingsCopy {
                         root: candidate, bytes: bytes, transport: transport))
                     guard session == token, draft == snapshot, !Task.isCancelled else { return false }
                     if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { name = feed.title }
-                    record.name = name
+                    record.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     record.catalog = try catalog.redacted(record: record, pathKey: credential.pathKey)
                     resultMessage = ServerSettingsCopy.found(feed.title, count: feed.entries.count)
                     connectionState.update(record.id, state: .reachable)

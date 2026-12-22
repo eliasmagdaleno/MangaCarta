@@ -27,6 +27,16 @@ import Testing
         #expect(try await harness.store.records().first == saved)
     }
 
+    @Test func successfulProbeKeepsTrimmedName() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        model.name = "  Home \n"
+        #expect(await model.testAndSave())
+        #expect(try await harness.store.records().first?.name == "Home")
+        #expect(model.records.first?.name == "Home")
+    }
+
     @Test func normalizesAddressesAndProbeCandidates() throws {
         #expect(try ServerAddress.normalized("  nas:25600  ").absoluteString == "http://nas:25600")
         #expect(try ServerAddress.normalized("192.168.1.2:8080").scheme == "http")
