@@ -20,9 +20,12 @@ struct CategoryGridView: View {
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
     private let listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)?
 
-    private let columns = [
-        GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
-    ]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var columns: [GridItem] {
+        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+                          isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     /// An infinite-scroll grid over a paged feed.
     /// - Parameter pageSize: Raise it for feeds that shrink after server-side dedupe

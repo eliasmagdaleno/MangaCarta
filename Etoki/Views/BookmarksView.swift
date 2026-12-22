@@ -36,9 +36,12 @@ struct BookmarksView: View {
     /// answers a notification as well.
     private let opensNotifiedWorks: Bool
 
-    private let columns = [
-        GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
-    ]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var columns: [GridItem] {
+        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+                          isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     init(opensNotifiedWorks: Bool = false) {
         _selectedCollectionId = State(initialValue: "all")
