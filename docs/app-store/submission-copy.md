@@ -270,7 +270,8 @@ reasoning, and Amendment 3 records the slice-2 build.
   the app version, a format version and one event from a closed list: titles saved, removed or finished, by MyAnimeList and AniList
   number only; responses to recommendations; and feature-use counts. It never carries titles, search text, Source
   ids, anything about local files except a rough count per import, or anything about adult titles. The server stores no IP address or user agent,
-  and keeps raw events for 12 months.
+  and keeps raw events for 12 months. Deleted events stay in the database's restore history for up to 30 days more, as the
+  [privacy policy](privacy-policy.md) says.
 - **Answers.**
   - Identifiers › **Device ID**: **linked**, **not used for tracking**, purpose **Analytics**. The random install id
     is the conservative fit for Apple's "other device-level ID". It is linked because a persistent id with a usage
