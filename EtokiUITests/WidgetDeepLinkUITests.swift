@@ -27,8 +27,10 @@ final class WidgetDeepLinkUITests: XCTestCase {
     }
 
     func testUnknownLinkOpensLibrary() {
-        let app = launch("work")
-        XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 15))
+        // `open` relaunches with the same arguments, so a fixture link would race this URL.
+        let app = launch("none")
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["libraryMoreMenu"].exists)
         app.open(URL(string: "mangareader://widget/work/\(UUID().uuidString)")!)
         XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Update Title"))

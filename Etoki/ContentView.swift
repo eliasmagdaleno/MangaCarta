@@ -136,6 +136,7 @@ struct ContentView: View {
             case "updates": link = .updates(id)
             case "library": link = .library
             case "unknown": link = .work(UUID())
+            case "none": return // The test opens its own URL, which relaunches with these arguments.
             default: link = .work(id)
             }
             _ = routeWidgetURL(link.url)
