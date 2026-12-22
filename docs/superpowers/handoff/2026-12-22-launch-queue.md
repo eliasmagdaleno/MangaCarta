@@ -26,9 +26,12 @@ CloudKit are no longer blocked by enrollment.
 
 Open pull requests (2026-12-22, evening; check GitHub for their current state):
 
-- **#553** ignores `.wrangler/`. Its merge is not approved yet.
+- **#553** (4b0c4e72) ignores `.wrangler/`.
+- **Open, waiting for the owner's OK to merge:** **#555** delete dialog wording and **#556** submission copy, both to match the published policy (30 days
+  of restore history); iPad fixes **#557** (reader and import banner), **#558** (Settings), **#559** (cover grid). The four code branches were built together
+  and `InstalledSourceDisplayTests` passed (8 of 8). No UI suites were run on them. Once #555 is in, amend the analytics design: its section 14 quotes the old dialog.
 - No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (design proposal for reporting Sources),
-  `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (list of iPad layout problems), `store-art-1222` (original sample
+  `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (a failed pass that checked nothing: ignore it), `store-art-1222` (original sample
   comics for the screenshots).
 - **Not fixed on `main`:** tapping a `.cbz` in Files can unzip it when another comic app has claimed the type (device check 1 below).
 
@@ -54,7 +57,7 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
 3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
 
-**Still open:** a record that the owner checked Cloudflare logging is off. The published policy already says so.
+**Cloudflare logging:** the owner confirmed on 2026-12-22 that Workers Logs, Traces and Preview URLs are off and that there are no Logpush jobs.
 
 ## Analytics: what is left
 
@@ -66,8 +69,8 @@ must fill in the id first (`wrangler d1 list` shows it).
 Every step marked **owner** needs the owner's OK by name, even where an agent can type the commands.
 
 1. Done: #552 is merged.
-2. Merge #553, which adds `.wrangler/` to `.gitignore`: running wrangler leaves a cache folder that holds the account's name.
-3. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
+2. Done: #553 is merged. Running wrangler leaves a `.wrangler/` cache folder that holds the account's name, so it stays ignored.
+3. Done: the owner confirmed that logging is off (above). The policy's "Your IP address is not stored" depends on it staying off.
 4. Done: the policy (#545) is merged and published.
 5. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
 6. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
@@ -75,16 +78,20 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 ## Next
 
 1. **Finish the version 1 items above** (reporting content, iPad, encryption form), then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **Read the full CI run on `main`** (run 51188932392, started 2026-12-22 after #544 and #552), the three UI groups included.
-3. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
+2. **Read the full CI run on `main`** (run 51188932392, on 10b30fb0), the three UI groups included. The earlier run 51187561876 was cancelled, so it proves
+   nothing. A merge to `main` can cancel a run in progress there, so merge nothing until it ends. The iPad PRs change UI: after they land, one more full run is needed.
+3. **Finish the iPad pass.** Done on a 13-inch simulator: empty Home, Library, title page, paged reader, Settings, History; portrait, landscape, a narrow window. Not
+   checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
+   Then the iPhone and iPad App Store screenshots, from the sample comics in `store-art-1222`.
+4. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
    the old local branch `tooling/format-2`, whose site files would have been unreadable to Pages. `.nojekyll` is no longer needed. Next are the owner's OK to
    push, the owner's section 8.4 steps, and a trial on a test repository (8.5). The live index is still format 1.
-4. **Cross-device sync** (ADR-0028): possible now. Suggested for after launch; the owner hasn't decided. It must carry `removedListings` and
+5. **Cross-device sync** (ADR-0028): possible now. Suggested for after launch; the owner hasn't decided. It must carry `removedListings` and
    `handLinkedListings`. **Komga's optional slice 6** (API key, chapter numbers, two-way progress) comes after v1 has been used on a real server.
-5. **Small fixes, not started:** `AppComposition.swift` was seen to warn (main-actor `EntityResolutionStore.shared` as an `EnvironmentKey` default). Check
+6. **Small fixes, not started:** `AppComposition.swift` was seen to warn (main-actor `EntityResolutionStore.shared` as an `EnvironmentKey` default). Check
    CI's Swift 6.0 if fixing it.
-6. **Per-Source refresh cadence:** blocked on measured device data. Don't guess.
+7. **Per-Source refresh cadence:** blocked on measured device data. Don't guess.
 
 ## Published engines
 
@@ -124,7 +131,6 @@ The older list is under "Testing and owner checks".
 
 - Change the app's name to Etoki in the MyAnimeList account settings (name only: keep the client ID and redirect address), and use it in the icon brief.
 - **App Review demo server:** decided (ADR-0029 Amendment 1); hosting and cost are open. Ask before anything is set up or paid for.
-- **Owner:** the Cloudflare logging check and the policy wording, under "Analytics: what is left".
 
 ## Still the owner's call
 
