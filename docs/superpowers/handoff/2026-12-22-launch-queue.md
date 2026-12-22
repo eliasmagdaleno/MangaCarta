@@ -17,7 +17,12 @@ The goal is the first App Store release. Merged since the last handoff:
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
-@@WORK@@
+Open pull requests (2026-12-22, afternoon; check GitHub for their current state). None may be merged without the owner's OK by name:
+
+- **#542** large text in repository settings and the empty Home. **#543** App Attest, app side; not proven on a device.
+- **#544** keeps the focused Updates title clear of the navigation bar; a check of Back from a title was still running.
+- **#545** privacy policy corrections. **Merging it publishes them.** **#546** App Store submission copy. **#547** README and PRODUCT.
+- Being prepared: privacy manifest reasons with the missing licence notice, and removal of the two site logos and a MangaDex mention.
 
 ## Version 1 list: PROPOSED, not approved by the owner
 
