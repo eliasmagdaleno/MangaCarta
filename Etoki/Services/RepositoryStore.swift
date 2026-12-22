@@ -143,17 +143,21 @@ final class RepositoryStore: ObservableObject {
     @Published private(set) var snapshot = Snapshot()
 
     private let directory: URL
+    private let moveAside: (URL, URL) throws -> Void
     private var loaded = false
     private var loadedSuccessfully = false
     private var loadError: StoreError?
+    private var quarantinedUnreadableFile = false
 
     private var fileURL: URL { directory.appendingPathComponent("repositories.json") }
     private var scriptsDirectory: URL {
         directory.appendingPathComponent("extension-scripts", isDirectory: true)
     }
 
-    init(directory: URL = WorkStore.applicationSupportDirectory()) {
+    init(directory: URL = WorkStore.applicationSupportDirectory(),
+         moveAside: @escaping (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }) {
         self.directory = directory
+        self.moveAside = moveAside
         try? loadIfNeeded()
     }
 
@@ -198,10 +202,14 @@ final class RepositoryStore: ObservableObject {
     /// if the write succeeded. A thrown error from `mutate` or from the write leaves both
     /// memory and disk untouched.
     func commit(_ mutate: (inout Snapshot) throws -> Void) throws {
-        try loadIfNeeded()
+        do { try loadIfNeeded() } catch {
+            guard quarantinedUnreadableFile else { throw error }
+        }
         var staged = snapshot
         try mutate(&staged)
         try write(staged)
+        loadError = nil
+        quarantinedUnreadableFile = false
         loadedSuccessfully = true
         snapshot = staged
     }
@@ -318,6 +326,7 @@ final class RepositoryStore: ObservableObject {
         guard !loaded else { return }
         loaded = true
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        // A file that can't be read may only be locked for now, so it is never moved aside.
         guard let data = try? Data(contentsOf: fileURL) else {
             loadError = .unreadable
             throw StoreError.unreadable
@@ -327,12 +336,13 @@ final class RepositoryStore: ObservableObject {
             payload = try JSONDecoder().decode(RepositoryStorePersisted.self, from: data)
         } catch {
             let timestamp = ISO8601DateFormatter().string(from: Date())
-            let corruptURL = directory.appendingPathComponent("repositories.json.corrupt-\(timestamp)")
+            let corruptURL = directory.appendingPathComponent("repositories.json.corrupt-\(timestamp)-\(UUID().uuidString)")
             do {
-                try FileManager.default.moveItem(at: fileURL, to: corruptURL)
+                try moveAside(fileURL, corruptURL)
+                quarantinedUnreadableFile = true
             } catch {
-                // Keep the original in place when quarantine itself fails; either way,
-                // the unreadable state prevents a later commit from overwriting it.
+                // Preserve the original if moving it aside fails.
+                quarantinedUnreadableFile = false
             }
             loadError = .unreadable
             throw StoreError.unreadable

@@ -9,6 +9,54 @@ import Testing
     <entry><title>Library</title><link rel="subsection" href="/libraries/1"/></entry></feed>
     """.utf8)
 
+    @Test(arguments: [ServerError.unreachable, .unauthorized])
+    func failedEditDoesNotChangeSavedStatus(failure: ServerError) async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        let saved = try #require(model.records.first)
+        let editing = ServerSettingsViewModel(store: harness.store, credentials: harness.credentials,
+            registry: harness.registry, connectionState: model.connectionState,
+            makeTransport: { _, _ in Probe(replies: [:], failure: failure) })
+        await editing.beginEdit(saved)
+        editing.address = "https://other.local"
+        #expect(!(await editing.testAndSave()))
+        editing.cancel()
+        #expect(model.connectionState.value(for: saved.id) == "Reachable")
+        #expect(try await harness.store.records().first == saved)
+    }
+
+    @Test func successfulProbeKeepsTrimmedName() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        model.name = "  Home \n"
+        #expect(await model.testAndSave())
+        #expect(try await harness.store.records().first?.name == "Home")
+        #expect(model.records.first?.name == "Home")
+    }
+
+    @Test func registrationFailureReportsSavedRecord() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let registrar = ServerSourceRegistrar(store: harness.store, credentials: harness.credentials,
+            registry: harness.registry, makeSource: { _ in throw ServerError.unreachable })
+        let root = self.root
+        let model = ServerSettingsViewModel(store: harness.store, credentials: harness.credentials,
+            registry: harness.registry, makeTransport: { _, _ in Probe(replies: ["": root]) },
+            registrar: registrar)
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(!(await model.testAndSave()))
+        #expect(try await harness.store.records().count == 1)
+        #expect(model.records.count == 1)
+        #expect(model.errorMessage == "Server saved. Couldn't load its titles.")
+    }
+
+    @Test func removalOnlyAsksInTitle() {
+        #expect(ServerSettingsCopy.removal("Home") == "Its titles leave Browse and can't be read until you add the server again. "
+            + "Library entries and reading history are kept.")
+    }
+
     @Test func normalizesAddressesAndProbeCandidates() throws {
         #expect(try ServerAddress.normalized("  nas:25600  ").absoluteString == "http://nas:25600")
         #expect(try ServerAddress.normalized("192.168.1.2:8080").scheme == "http")

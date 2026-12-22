@@ -912,22 +912,55 @@ final class ExtensionInstallerTests: XCTestCase {
         XCTAssertEqual(installer.store.source(qualifiedId), sourceBefore)
     }
 
-    func testCorruptRepositoryFileIsQuarantinedAndCommitRefusesToOverwriteIt() throws {
+    func testFailedRepositoryQuarantineKeepsWritesBlocked() throws {
+        let original = Data("invalid".utf8)
+        let file = directory.appendingPathComponent("repositories.json")
+        try original.write(to: file)
+        let store = RepositoryStore(directory: directory, moveAside: { _, _ in
+            throw RepositoryStore.StoreError.unreadable
+        })
+        for _ in 0..<2 {
+            XCTAssertThrowsError(try store.loadIfNeeded())
+            XCTAssertThrowsError(try store.commit { _ in })
+            XCTAssertEqual(try Data(contentsOf: file), original)
+        }
+    }
+
+    /// A file iOS still has locked is not corrupt: moving it aside would lose the reader's Sources.
+    func testRepositoryFileThatCannotBeReadIsNeverMovedOrReplaced() throws {
+        let original = Data("{ still locked".utf8)
+        let file = directory.appendingPathComponent("repositories.json")
+        try original.write(to: file)
+        let manager = FileManager.default
+        try manager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        XCTAssertNil(try? Data(contentsOf: file), "the fixture must be unreadable")
+        let store = RepositoryStore(directory: directory)
+
+        XCTAssertThrowsError(try store.loadIfNeeded())
+        XCTAssertThrowsError(try store.commit { _ in })
+
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+    }
+
+    func testCorruptRepositoryFileIsQuarantinedAndCommitRecovers() throws {
         let original = Data("{ definitely not valid JSON".utf8)
         let repositoryFile = directory.appendingPathComponent("repositories.json")
         try original.write(to: repositoryFile)
         let store = RepositoryStore(directory: directory)
 
-        XCTAssertThrowsError(try store.commit { _ in }) { error in
-            XCTAssertEqual(error as? RepositoryStore.StoreError, .unreadable)
-        }
+        XCTAssertThrowsError(try store.loadIfNeeded())
+        XCTAssertThrowsError(try store.commit { _ in throw RepositoryStore.StoreError.write("test failure") })
+        XCTAssertThrowsError(try store.loadIfNeeded(), "a failed save must keep the unreadable status")
+        XCTAssertNoThrow(try store.commit { _ in })
+        XCTAssertNoThrow(try store.loadIfNeeded(), "only a successful save clears the unreadable status")
 
         let quarantined = try FileManager.default.contentsOfDirectory(at: directory,
                                                                         includingPropertiesForKeys: nil)
             .first { $0.lastPathComponent.hasPrefix("repositories.json.corrupt-") }
         XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(quarantined)), original)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: repositoryFile.path),
-                       "the original corrupt path must not be replaced by an empty snapshot")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: repositoryFile.path))
+        XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(contentsOf: repositoryFile)))
     }
 
     func testEraseDataIsTheOnlyPathThatRemovesStorageAndTheRecordAndItNeedsAnUninstall() async throws {
