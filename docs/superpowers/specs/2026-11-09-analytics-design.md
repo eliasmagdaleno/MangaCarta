@@ -1127,3 +1127,18 @@ reached inside the reader were not counted. The event is recorded **once per cha
 
 `mode` is the reading mode in force when the event is recorded. The payload, the consent gate and the Worker are
 unchanged.
+
+## Amendment 7 (2026-12-22): analytics ships in version 1
+
+**Owner decision (2026-12-22): the first App Store release includes analytics.** The design, the consent card and the event list are unchanged.
+
+- The release needs the Worker deployed, `ANALYTICS_HOST` set on the Mac that archives it, and the database's location in the privacy policy.
+  Without the host, the app still asks for consent and collects events, but sends nothing. So a missing host now blocks the release.
+- App Attest is wanted before release but is not what makes sending work: without it, events still arrive as `attested=0`. Only attested events
+  feed the shared recommendation table.
+- **Database location: not decided.** Recommended: `--jurisdiction eu`. It is the only choice of the ones in the Worker README that Cloudflare enforces for readers
+  in Europe; a location hint is not a guarantee. It can only be set when the database is created. The cost is a slightly slower upload from far away, which
+  happens in the background. It covers the database only: the Worker can run anywhere
+  ([Cloudflare](https://developers.cloudflare.com/d1/configuration/data-location/)).
+
+This decision does not approve deploying, creating the database, changing the Apple developer account or publishing the policy. Each needs the owner's OK.

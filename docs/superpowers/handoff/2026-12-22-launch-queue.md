@@ -32,6 +32,9 @@ the reader in three modes, remembered per title; read marks and unread counts; n
 Home Screen widgets; the reader's own OPDS servers; repositories and installed Sources with signed updates and the age gate; optional
 MyAnimeList sync; For You and More Like This; light and dark.
 
+**In, decided by the owner on 2026-12-22:** usage analytics, only with the reader's consent
+([analytics design, Amendment 7](../specs/2026-11-09-analytics-design.md)). The app side is built; the steps left are under "Analytics: what is left".
+
 **Must be finished first:** the privacy manifest entries and the licence notice; the privacy policy; the submission copy; sample file, art and
 screenshots; one full UI run; one manual pass on a phone and an iPad.
 
@@ -39,12 +42,25 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 **The owner decides:**
 
-1. **Analytics in version 1, or later?** Suggested: later. It needs the Worker deployed, its region in the policy, and App Attest proven on a phone. But
-   leaving the host empty is not enough: the app would still ask for consent and collect events that go nowhere. A small change must hide the
-   card and the Settings section when there is no host.
-2. **Plug-ins in version 1, or after a first approval?** They are the biggest App Review risk (submission copy, section 4). Rule 4.7.1 also asks for a way
+1. **Plug-ins in version 1, or after a first approval?** They are the biggest App Review risk (submission copy, section 4). Rule 4.7.1 also asks for a way
    to report content, which the app lacks.
-3. **iPad in version 1, or iPhone only?** Dropping iPad later is hard. Nobody has looked at the iPad layout closely.
+2. **iPad in version 1, or iPhone only?** Dropping iPad later is hard. Nobody has looked at the iPad layout closely.
+
+## Analytics: what is left
+
+Every step marked **owner** needs the owner's OK by name, even where an agent can type the commands.
+
+1. **Owner:** choose the database location. Recommended: the EU jurisdiction (reasons in Amendment 7).
+2. **Owner:** in the Apple developer account, switch on App Attest for `Elias-Magdaleno.Manga-Reader` and check that the prefix is `V2BG9SHQYS`.
+3. Merge the entitlement PR (`feat/app-attest-entitlement`), **owner OK**. Not before step 2: device builds may stop signing.
+4. **Owner's iPhone, plugged in:** run `AppAttestCaptureTests` once. An agent then commits the output as `device-capture.json` and runs the Worker tests.
+5. **Owner:** Cloudflare account and `wrangler login`. Then, with an OK, an agent can create the database and tables and deploy (Worker README, steps 4 to 7).
+6. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
+7. Smoke test (README step 9), then set `ANALYTICS_HOST` in the archiving Mac's `Secrets.xcconfig`.
+8. **Owner's iPhone:** agree to analytics, see events arrive with `attested=1`, turn analytics off, see the rows disappear.
+9. Add the location to the privacy policy, then **owner OK** on the wording and the merge, which publishes it.
+10. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
+11. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
 
 ## Next
 
