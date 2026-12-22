@@ -1,5 +1,6 @@
 import Foundation
 import WidgetKit
+import UIKit
 
 @MainActor
 protocol WidgetReloading { func reloadAllTimelines() }
@@ -16,11 +17,19 @@ final class WidgetSnapshotPublisher {
     private let cache: ImageCache
     private let registry: SourceRegistry
     private let reloader: any WidgetReloading
+    private let writer: (Data, URL) throws -> Void
+    private let render: @Sendable (UIImage) -> Data?
     private var generation = 0
     private var coverTask: Task<Void, Never>?
 
     init(builder: WidgetSnapshotBuilder, directory: URL?, cache: ImageCache, registry: SourceRegistry,
-         reloader: any WidgetReloading) {
+         reloader: any WidgetReloading,
+         render: @escaping @Sendable (UIImage) -> Data? = WidgetCoverRenderer.jpeg,
+         writer: @escaping (Data, URL) throws -> Void = { data, url in
+             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+         }) {
+        self.render = render
+        self.writer = writer
         self.builder = builder
         self.directory = directory
         self.cache = cache
@@ -42,7 +51,9 @@ final class WidgetSnapshotPublisher {
         var built = builder.build(now: .now)
         let coversDirectory = directory.appendingPathComponent("covers", isDirectory: true)
         try? FileManager.default.createDirectory(at: coversDirectory, withIntermediateDirectories: true)
-        let requests = Dictionary(built.covers.map { ($0.workID, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen: Set<UUID> = []
+        let ordered = built.covers.filter { seen.insert($0.workID).inserted }
+        let requests = Dictionary(ordered.map { ($0.workID, $0) }, uniquingKeysWith: { first, _ in first })
         attachExistingCovers(to: &built.snapshot, requests: requests, directory: coversDirectory)
         guard writeIfChanged(built.snapshot, directory: directory) else { return }
         collectCovers(snapshot: built.snapshot, directory: coversDirectory)
@@ -50,21 +61,27 @@ final class WidgetSnapshotPublisher {
         coverTask = Task { [weak self] in
             guard let self else { return }
             var completed = snapshot
-            for request in requests.values {
+            for request in ordered {
                 guard !Task.isCancelled, generation == current, hasTime(budget) else { break }
                 let file = coversDirectory.appendingPathComponent(request.fileName)
-                if FileManager.default.fileExists(atPath: file.path) { continue }
-                let policy = registry.coverImagePolicy(for: request.sourceID)
-                guard let image = await cache.cachedImage(for: request.url, pagePolicy: policy) else { continue }
-                let data = await Task.detached(priority: .utility) { WidgetCoverRenderer.jpeg(image) }.value
-                guard !Task.isCancelled, generation == current, hasTime(budget), let data else { break }
+                guard let image = await missingCover(request, directory: coversDirectory) else { continue }
+                let render = self.render
+                let data = await Task.detached(priority: .utility) { render(image) }.value
+                guard !Task.isCancelled, generation == current, hasTime(budget) else { break }
+                guard let data else { continue }
                 try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
             guard !Task.isCancelled, generation == current else { return }
             attachExistingCovers(to: &completed, requests: requests, directory: coversDirectory)
-            _ = writeIfChanged(completed, directory: directory)
+            guard writeIfChanged(completed, directory: directory) else { return }
             collectCovers(snapshot: completed, directory: coversDirectory)
         }
+    }
+
+    private func missingCover(_ request: WidgetCoverRequest, directory: URL) async -> UIImage? {
+        if FileManager.default.fileExists(atPath: directory.appendingPathComponent(request.fileName).path) { return nil }
+        let policy = registry.coverImagePolicy(for: request.sourceID)
+        return await cache.cachedImage(for: request.url, pagePolicy: policy)
     }
 
     func waitForCovers() async { await coverTask?.value }
@@ -89,17 +106,26 @@ final class WidgetSnapshotPublisher {
         snapshot.newChapters = snapshot.newChapters.map(attach)
     }
 
-    /// False means the text commit failed; no cover work or garbage collection is then safe.
+    /// Failed commits purge published data and reload once when anything was removed.
     private func writeIfChanged(_ snapshot: WidgetSnapshot, directory: URL) -> Bool {
         let url = directory.appendingPathComponent("snapshot.json")
         if let previous = WidgetSnapshot.read(from: url), snapshot.hasSameContent(as: previous) { return true }
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            try encoder.encode(snapshot).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try writer(encoder.encode(snapshot), url)
             reloader.reloadAllTimelines()
             return true
-        } catch { return false }
+        } catch {
+            let covers = directory.appendingPathComponent("covers")
+            let files = ((try? FileManager.default.contentsOfDirectory(at: covers, includingPropertiesForKeys: nil)) ?? []) + [url]
+            var removed = false
+            for file in files where FileManager.default.fileExists(atPath: file.path) {
+                do { try FileManager.default.removeItem(at: file); removed = true } catch { }
+            }
+            if removed { reloader.reloadAllTimelines() }
+            return false
+        }
     }
 
     private func collectCovers(snapshot: WidgetSnapshot, directory: URL) {

@@ -33,7 +33,7 @@ struct WidgetSnapshotBuilder {
             return $0.0.id.raw.uuidString < $1.0.id.raw.uuidString
         }
         let reading = recent.prefix(4).map { summary, entry in
-            let item = library.items.first { $0.id == summary.displayManga.id && $0.sourceId == summary.displayManga.sourceId }
+            let item = library.items.first { $0.id == summary.displayManga.id && ($0.sourceId ?? LegacySourceID.unattributed) == summary.displayManga.sourceId }
             let unread = item.map { history.unreadCount(for: $0) } ?? 0
             let progress: WidgetWorkRow.Progress = entry.isComplete
                 ? .finishedChapter(chapter: entry.chapterNumber, unread: unread)

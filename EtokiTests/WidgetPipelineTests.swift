@@ -16,9 +16,6 @@ struct WidgetPipelineTests {
         publisher.publish(budget: .foreground)
         let url = f.directory.appendingPathComponent("snapshot.json")
         let first = try Data(contentsOf: url)
-        let artifact = FileManager.default.temporaryDirectory.appendingPathComponent("WidgetSnapshotFixture")
-        try FileManager.default.createDirectory(at: artifact, withIntermediateDirectories: true)
-        try first.write(to: artifact.appendingPathComponent("snapshot.json"), options: .atomic)
         let json = try #require(String(data: first, encoding: .utf8))
         #expect(!json.contains("private-title"))
         #expect(!json.contains("fixture-source"))
@@ -28,6 +25,149 @@ struct WidgetPipelineTests {
         publisher.publish(budget: .foreground)
         #expect(try Data(contentsOf: url) == first)
         #expect(reload.count == 1)
+    }
+
+    @Test func failedWritePurgesAllPublishedDataOnce() async throws {
+        let f = WidgetFixture()
+        defer { f.clean() }
+        f.defaults.set(true, forKey: AdultContentSetting.key)
+        f.save("private-title"); f.read("private-title")
+        var fails = false
+        let reload = WidgetReloadSpy()
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
+            registry: f.registry, reloader: reload, writer: { data, url in
+                if fails { throw CocoaError(.fileWriteOutOfSpace) }
+                try data.write(to: url, options: .atomic)
+            })
+        publisher.publish(budget: .foreground)
+        await publisher.waitForCovers()
+        let covers = f.directory.appendingPathComponent("covers")
+        try Data([1]).write(to: covers.appendingPathComponent("old.jpg"))
+        fails = true
+        f.defaults.set(false, forKey: AdultContentSetting.key)
+        publisher.publish(budget: .foreground)
+        #expect(!FileManager.default.fileExists(atPath: f.directory.appendingPathComponent("snapshot.json").path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: covers.path).isEmpty)
+        #expect(reload.count == 2)
+        publisher.publish(budget: .foreground)
+        #expect(reload.count == 2)
+    }
+
+    @Test func directorySelection() {
+        let app = URL(fileURLWithPath: "/app"), fixture = URL(fileURLWithPath: "/fixture")
+        let group = URL(fileURLWithPath: "/group"), tmp = URL(fileURLWithPath: "/tmp")
+        func select(_ directory: URL, _ args: [String] = [], _ host: Bool = false) -> URL? {
+            WidgetDirectory.select(directory: directory, locations: (app, group, tmp), arguments: args, unitTestHost: host,
+                                   injected: nil)
+        }
+        #expect(select(app) == group)
+        #expect(select(app, ["-uitest-launch"]) == app.appendingPathComponent("Widgets"))
+        #expect(select(fixture, [], true) == fixture.appendingPathComponent("Widgets"))
+        #expect(select(app, [], true) == tmp.appendingPathComponent("WidgetUnitTestHost"))
+        #expect(WidgetDirectory.select(directory: app, locations: (app, group, tmp), arguments: [], unitTestHost: true,
+                                       injected: fixture) == fixture)
+    }
+
+    @Test func legacyNilSourceCountsUnread() throws {
+        let f = WidgetFixture(sourceID: LegacySourceID.unattributed)
+        defer { f.clean() }
+        let item = LibraryItem(id: "legacy", title: "legacy", coverURL: nil, chapterNumbers: ["1", "2"], sourceId: nil)
+        f.defaults.set(try JSONEncoder().encode([item]), forKey: "library.items")
+        let library = LibraryStore(defaults: f.defaults, works: f.works)
+        f.defaults.set(true, forKey: AdultContentSetting.key)
+        f.history.record(manga: f.manga("legacy"), chapter: Chapter(id: "one", number: "1", title: nil),
+                         position: ReadingPosition(page: 9), pageCount: 10)
+        let builder = WidgetSnapshotBuilder(works: f.works, library: library, history: f.history, updates: f.updates,
+                                            registry: f.registry, defaults: f.defaults)
+        #expect(builder.build(now: .now).snapshot.continueReading.first?.progress == .finishedChapter(chapter: "1", unread: 1))
+    }
+
+    @Test func publisherUsesSourcePolicyAndPrivacyBytes() async throws {
+        let server = ServerTestFeed.source(transport: ServerFixtureTransport([:]))
+        for source in [nil, server as MangaSource?, ReviewSource(isNSFW: true)] {
+            let f = WidgetFixture(sources: source.map { [$0] } ?? [], sourceID: source?.id ?? "unknown")
+            defer { f.clean() }
+            f.save("secret-title"); f.read("secret-title")
+            let id = f.works.mint(from: f.manga("secret-title")), key = ListingKey(f.manga("secret-title"))
+            _ = f.updates.absorb(workId: id, listing: key, rawNumbers: ["1"], now: .distantPast)
+            _ = f.updates.absorb(workId: id, listing: key, rawNumbers: ["1", "2"], now: .now)
+            let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
+                                                    registry: f.registry, reloader: WidgetReloadSpy())
+            publisher.publish(budget: .foreground)
+            await publisher.waitForCovers()
+            let url = f.directory.appendingPathComponent("snapshot.json")
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let snapshot = try #require(WidgetSnapshot.read(from: url))
+            #expect(snapshot.continueReading.count == 1 && snapshot.newChapters.count == 1)
+            #expect(!text.contains("secret-title") && !text.contains("chapter") && !text.contains("coverFile"))
+        }
+        let source = ReviewSource()
+        let f = WidgetFixture(sources: [source], sourceID: source.id)
+        defer { f.clean() }
+        f.coverURL = URL(string: "https://fixture.invalid/policy.jpg")!
+        f.save("book"); f.read("book")
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
+        let disk = ImageDiskCache(directory: f.directory.appendingPathComponent("cache"), maxBytes: 100_000)
+        await disk.store(try #require(image.jpegData(compressionQuality: 0.7)),
+                         for: ImageCache.key(for: f.coverURL!, pagePolicy: source.coverImagePolicy))
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
+                                                registry: f.registry, reloader: WidgetReloadSpy())
+        publisher.publish(budget: .foreground)
+        await publisher.waitForCovers()
+        #expect(WidgetSnapshot.read(from: f.directory.appendingPathComponent("snapshot.json"))?.continueReading.first?.coverFile != nil)
+    }
+
+    @Test func unencodableCoverDoesNotBlockLaterRows() async throws {
+        let f = WidgetFixture()
+        defer { f.clean() }
+        f.defaults.set(true, forKey: AdultContentSetting.key)
+        for width in [12, 11] {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: 10), format: format).image { _ in }
+            let url = f.directory.appendingPathComponent("cover-\(width).png")
+            try #require(image.pngData()).write(to: url)
+            f.coverURL = url
+            f.save("book-\(width)"); f.read("book-\(width)")
+        }
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
+            registry: f.registry, reloader: WidgetReloadSpy(), render: { image in
+                image.size.width == 11 ? nil : WidgetCoverRenderer.jpeg(image)
+            })
+        publisher.publish(budget: .foreground)
+        await publisher.waitForCovers()
+        let rows = try #require(WidgetSnapshot.read(from: f.directory.appendingPathComponent("snapshot.json"))).continueReading
+        #expect(rows.map(\.title) == ["book-11", "book-12"])
+        #expect(rows[0].coverFile == nil && rows[1].coverFile != nil)
+    }
+
+    @Test func noiseCoverLimits() throws {
+        for monochrome in [false, true] {
+            let image = try noiseImage(monochrome: monochrome)
+            let high = try #require(image.jpegData(compressionQuality: 0.7))
+            let low = try #require(image.jpegData(compressionQuality: 0.5))
+            #expect(high.count > 48 * 1024)
+            if !monochrome { #expect(low.count <= 48 * 1024) }
+            let result = WidgetCoverRenderer.jpeg(image)
+            #expect(monochrome ? result == nil : (result != nil && result!.count <= 48 * 1024))
+        }
+    }
+
+    @Test func cancellationDuringSuspendedFetchHasNoCallback() async {
+        let gate = ReviewFetchGate()
+        let source = ReviewSource(gate: gate)
+        let f = WidgetFixture(sources: [source], sourceID: source.id)
+        defer { f.clean() }
+        f.save("suspended")
+        var calls = 0
+        let coordinator = LibraryRefreshCoordinator(works: f.works, library: f.library, history: f.history,
+            updates: f.updates, registry: f.registry, didFinishRun: { _ in calls += 1 })
+        let task = Task { await coordinator.run(budget: .foreground) }
+        await gate.waitUntilFetching()
+        task.cancel()
+        await gate.release()
+        _ = await task.value
+        #expect(calls == 0)
     }
 
     @Test func savedOnlyRecencyAndCap() {
@@ -293,4 +433,57 @@ private final class WidgetFixture {
         defaults.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: directory)
     }
+}
+
+private struct ReviewSource: MangaSource {
+    var isNSFW = false
+    var gate: ReviewFetchGate?
+    let id = "review-source"
+    var name: String { id }
+    var pageImagePolicy: PageImagePolicy? { PageImagePolicy(sourceID: QualifiedSourceID(rawValue: id), referer: nil) }
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func mangaDetail(id: String) async throws -> MangaDetail {
+        MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
+    }
+    func chapters(mangaId: String) async throws -> [Chapter] {
+        if let gate { await gate.fetch() }
+        return []
+    }
+    func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+}
+
+private func noiseImage(monochrome: Bool) throws -> UIImage {
+    var state: UInt64 = 12345
+    var bytes = [UInt8](repeating: 255, count: 240 * 360 * 4)
+    for pixel in 0..<(240 * 360) {
+        for channel in 0..<3 {
+            state = state &* 6364136223846793005 &+ 1
+            bytes[pixel * 4 + channel] = UInt8(truncatingIfNeeded: state >> 32)
+        }
+        if !monochrome { for channel in 0..<3 { bytes[pixel * 4 + channel] /= 2 } }
+    }
+    let provider = try #require(CGDataProvider(data: Data(bytes) as CFData))
+    let image = try #require(CGImage(width: 240, height: 360, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 960,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+    return UIImage(cgImage: image)
+}
+
+private actor ReviewFetchGate {
+    private var fetching = false
+    private var started: CheckedContinuation<Void, Never>?
+    private var suspended: CheckedContinuation<Void, Never>?
+    func fetch() async {
+        await withCheckedContinuation { continuation in
+            suspended = continuation
+            fetching = true
+            started?.resume(); started = nil
+        }
+    }
+    func waitUntilFetching() async {
+        if fetching { return }
+        await withCheckedContinuation { started = $0 }
+    }
+    func release() { suspended?.resume(); suspended = nil }
 }

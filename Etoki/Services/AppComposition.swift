@@ -758,12 +758,11 @@ struct AppComposition {
         // An injected storage root isolates every unit/UI fixture from the real group.
         let isUnitTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
             || NSClassFromString("XCTestCase") != nil
-        let isolatedWidgets = isUnitTestHost
-            ? FileManager.default.temporaryDirectory.appendingPathComponent("WidgetUnitTestHost")
-            : directory.appendingPathComponent("Widgets")
-        let usesGroup = !isUnitTestHost && directory == WorkStore.applicationSupportDirectory()
-            && !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") })
-        let widgetRoot = widgetDirectory ?? (usesGroup ? WidgetSnapshotPublisher.groupDirectory() : isolatedWidgets)
+        let widgetRoot = WidgetDirectory.select(directory: directory,
+            locations: (WorkStore.applicationSupportDirectory(), WidgetSnapshotPublisher.groupDirectory(),
+                        FileManager.default.temporaryDirectory),
+            arguments: ProcessInfo.processInfo.arguments, unitTestHost: isUnitTestHost,
+            injected: widgetDirectory)
         let publisher = WidgetSnapshotPublisher(
             builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
                                            registry: resolvedRegistry, defaults: defaults),
