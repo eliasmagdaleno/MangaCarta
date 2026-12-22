@@ -102,9 +102,11 @@ struct SnapshotWidgetView: View {
             VStack(alignment: .leading, spacing: 1) {
                 title(presentation).lineLimit(1)
                 if !row.isRedacted {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { metadata(presentation.metadata); date(row) }
-                        metadata(presentation.metadata)
+                    // A relative date claims all the width it is offered, so it takes what
+                    // progress leaves; ViewThatFits always judged it too wide and dropped it.
+                    HStack(spacing: 8) {
+                        metadata(presentation.metadata).layoutPriority(1)
+                        date(row)
                     }
                     .lineLimit(1)
                 }
