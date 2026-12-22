@@ -5,5 +5,11 @@
 | K3 | switch on must skip native lookups | KILLED | `KomgaListingTests/switchOnAndNonKomgaIdentityNeverLookUp()` +2 more |
 | K4 | feed identity required | KILLED | `KomgaListingTests/switchOnAndNonKomgaIdentityNeverLookUp()` |
 | K5 | native failures must not sign out | KILLED | `ServerTransportTests/nativeRatingFailuresNeverRequireSignIn()` |
+| R1 | category reappearance must preserve loaded pages | KILLED | `DiscoveryReviewTests/categoryReappearancePreservesPagesAndPolicyChangeDropsSeeds()` |
+| R2 | same-policy Home refresh must retain rails | KILLED | `DiscoveryReviewTests/homeRefreshKeepsExistingRailsEvenWhenItFails()` |
+| R2b | Home policy change must clear unchecked rails | KILLED | `KomgaListingTests/homeSwitchOffClearsUncheckedResultsAndNoticeOnReload()` |
+| R5 | native rating batch ceiling is four | KILLED | `KomgaListingTests/cancellingRatingBatchCancelsEveryOutstandingLookup()` +1 more |
+| R5b | native ratings complete out of order but feed order survives | KILLED | `KomgaListingTests/filteredOffsetsCountFeedEntriesAndDuplicateSeriesLookUpOnce()` +2 more |
+| R6 | missing native address is unreadable | KILLED | `KomgaListingTests/komgaSeriesWithoutNativeAddressIsHidden()` |
 
-5 killed, 0 survived, 0 equivalent, 0 error (of 5).
+11 killed, 0 survived, 0 equivalent, 0 error (of 11).

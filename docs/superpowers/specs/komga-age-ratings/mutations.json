@@ -25,8 +25,8 @@
       "id": "K3",
       "description": "switch on must skip native lookups",
       "file": "Etoki/Models/ServerSource.swift",
-      "old": "if !includeAdult, isKomga {",
-      "new": "if isKomga {",
+      "old": "let ratings = includeAdult ? [:] : try await KomgaRating.load(",
+      "new": "let ratings = try await KomgaRating.load(",
       "tests": [
         "EtokiTests/KomgaListingTests"
       ]
@@ -34,9 +34,9 @@
     {
       "id": "K4",
       "description": "feed identity required",
-      "file": "Etoki/Models/ServerSource.swift",
-      "old": "if !includeAdult, isKomga {",
-      "new": "if !includeAdult {",
+      "file": "Etoki/Models/OPDSFeed.swift",
+      "old": "isKomga: isKomga)",
+      "new": "isKomga: true)",
       "tests": [
         "EtokiTests/KomgaListingTests"
       ]

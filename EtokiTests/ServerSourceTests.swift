@@ -484,23 +484,27 @@ extension KomgaListingTests {
 @Suite @MainActor struct DiscoveryReviewTests {
     @Test func categoryReappearancePreservesPagesAndPolicyChangeDropsSeeds() async {
         let seed = ServerTestFeed.manga(ServerTestFeed.source(transport: ServerFixtureTransport([:])))
+        let second = Manga(id: "second", sourceId: seed.sourceId, title: "Second",
+                           description: "", status: "unknown", year: nil, coverURL: nil, malId: nil)
         let loader = PagedMangaLoader(initialItems: [seed])
         var calls = 0
-        let fetch: (Int, Int) async throws -> MangaListingPage = { _, _ in
+        let fetch: (Int, Int) async throws -> MangaListingPage = { _, offset in
             calls += 1
-            return MangaListingPage(items: [seed], consumed: 24, hasMore: false)
+            return MangaListingPage(items: offset == 0 ? [seed] : [second], consumed: 24, hasMore: offset == 0)
         }
         loader.loadCategory(showAdult: true, fetch: fetch)
         #expect(loader.initialItems == [seed])
         for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
+        loader.loadMoreIfNeeded(current: seed)
+        for _ in 0..<1000 { if !loader.isLoadingMore { break }; await Task.yield() }
         loader.loadCategory(showAdult: true, fetch: fetch)
-        #expect(loader.items == [seed])
+        #expect(loader.items == [seed, second])
         for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
-        #expect(calls == 1)
+        #expect(calls == 2)
         loader.loadCategory(showAdult: false, fetch: fetch)
         #expect(loader.items.isEmpty && loader.initialItems.isEmpty)
         for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
-        #expect(calls == 2)
+        #expect(calls == 3)
     }
 
     @Test func homeRefreshKeepsExistingRailsEvenWhenItFails() async throws {
@@ -516,11 +520,15 @@ extension KomgaListingTests {
         vm.loadHome()
         for _ in 0..<1000 { if !vm.newTitles.isEmpty { break }; await Task.yield() }
         let previous = try #require(vm.newTitles.first)
+        vm.popular = [previous]
+        vm.latestUpdates = [MangaUpdate(chapterId: "one", manga: previous)]
         await transport.set(nil, for: "/latest")
         vm.refresh()
-        #expect(vm.newTitles == [previous])
+        #expect(vm.newTitles == [previous] && vm.popular == [previous])
+        #expect(vm.latestUpdates.map(\.manga) == [previous])
         for _ in 0..<1000 { if vm.errorMessage != nil { break }; await Task.yield() }
-        #expect(vm.errorMessage != nil && vm.newTitles == [previous])
+        #expect(vm.errorMessage != nil && vm.newTitles == [previous] && vm.popular == [previous])
+        #expect(vm.latestUpdates.map(\.manga) == [previous])
     }
 }
 
