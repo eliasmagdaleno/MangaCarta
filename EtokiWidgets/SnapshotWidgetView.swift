@@ -7,82 +7,147 @@ struct SnapshotWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var isSmall: Bool { family == .systemSmall }
+
     private var rows: [WidgetWorkRow] {
         let rows = kind == .reading ? entry.snapshot?.continueReading : entry.snapshot?.newChapters
-        return Array((rows ?? []).prefix(family == .systemSmall ? 1 : typeSize.isAccessibilitySize ? 2 : 3))
+        return Array((rows ?? []).prefix(isSmall ? 1 : typeSize.isAccessibilitySize ? 2 : 3))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(kind.title)
-                .font(.system(.caption, design: .serif).bold())
-                .foregroundStyle(Ink.secondary)
+        Group {
             if rows.isEmpty {
-                Text(kind.empty)
-                    .font(.system(.subheadline, design: .serif).weight(.semibold))
-                    .foregroundStyle(Ink.primary)
-                    .frame(maxHeight: .infinity, alignment: .leading)
-            } else {
-                ForEach(rows) { row in
-                    if family == .systemSmall {
-                        widgetRow(row)
-                    } else {
-                        Link(destination: WidgetRowPresentation(row: row, kind: kind).link) { widgetRow(row) }
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    heading
+                    Text(kind.empty)
+                        .font(.system(.subheadline, design: .serif).weight(.semibold))
+                        .foregroundStyle(Ink.primary)
+                        .frame(maxHeight: .infinity, alignment: .leading)
                 }
-                if kind == .reading {
-                    Rectangle().fill(Ink.seal).frame(height: 1)
-                } else if let total = entry.snapshot?.newChaptersTotal, total > 0 {
-                    Text(family == .systemSmall ? (total > 1 ? WidgetRowPresentation.more(total: total) : "")
-                         : WidgetRowPresentation.footer(total: total))
-                        .font(.system(.caption2, design: .monospaced))
-                        .foregroundStyle(Ink.seal)
+            } else if isSmall {
+                content(rows)
+            } else {
+                // Shorter phones and larger text show fewer rows; the heading and footer never clip.
+                ViewThatFits(in: .vertical) {
+                    content(rows)
+                    content(Array(rows.prefix(2)))
+                    content(Array(rows.prefix(1)))
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .containerBackground(Ink.background, for: .widget)
-        .widgetURL(family == .systemSmall ? rows.first.map { WidgetRowPresentation(row: $0, kind: kind).link }
+        .widgetURL(isSmall ? rows.first.map { WidgetRowPresentation(row: $0, kind: kind).link }
                    ?? WidgetDeepLink.library.url : WidgetDeepLink.library.url)
         .accessibilityHint(WidgetRowPresentation.hint)
         .redacted(reason: entry.placeholder ? .placeholder : [])
     }
 
-    private func widgetRow(_ row: WidgetWorkRow) -> some View {
+    private var heading: some View {
+        Text(kind.title)
+            .font(.system(.caption, design: .serif).bold())
+            .lineLimit(1)
+            .foregroundStyle(Ink.secondary)
+    }
+
+    private func content(_ rows: [WidgetWorkRow]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            heading
+            ForEach(rows) { row in
+                if isSmall {
+                    smallRow(row)
+                } else {
+                    Link(destination: WidgetRowPresentation(row: row, kind: kind).link) { mediumRow(row) }
+                }
+            }
+            if kind == .reading {
+                Rectangle().fill(Ink.seal).frame(height: 1)
+            } else if let total = entry.snapshot?.newChaptersTotal, total > (isSmall ? 1 : 0) {
+                Text(isSmall ? WidgetRowPresentation.more(total: total) : WidgetRowPresentation.footer(total: total))
+                    .font(.system(.caption2, design: .monospaced))
+                    .lineLimit(1)
+                    .foregroundStyle(Ink.seal)
+            }
+        }
+    }
+
+    private func smallRow(_ row: WidgetWorkRow) -> some View {
         let presentation = WidgetRowPresentation(row: row, kind: kind)
         return HStack(alignment: .center, spacing: 8) {
-            WidgetCover(row: row, directory: entry.directory)
-                .frame(width: family == .systemSmall ? 44 : 28, height: family == .systemSmall ? 66 : 40)
-                .clipShape(.rect(cornerRadius: 8))
-                .privacySensitive()
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(presentation.title)
-                    .font(.system(.caption, design: .serif).bold())
-                    .lineLimit(2)
-                    .layoutPriority(1)
-                    .foregroundStyle(Ink.primary)
-                    .widgetAccentable()
-                    .privacySensitive()
+            cover(row, width: 44, height: 66)
+            ViewThatFits(in: .vertical) {
+                smallText(row, presentation, showsDate: true)
+                smallText(row, presentation, showsDate: false)
+            }
+            Spacer(minLength: 0)
+        }
+        .modifier(RowAccessibility(label: presentation.label))
+    }
+
+    private func smallText(_ row: WidgetWorkRow, _ presentation: WidgetRowPresentation,
+                           showsDate: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title(presentation).lineLimit(row.isRedacted ? 4 : 2)
+            if !row.isRedacted {
+                metadata(presentation.shortMetadata).lineLimit(2)
+                if showsDate { date(row).minimumScaleFactor(0.8) }
+            }
+        }
+    }
+
+    private func mediumRow(_ row: WidgetWorkRow) -> some View {
+        let presentation = WidgetRowPresentation(row: row, kind: kind)
+        return HStack(alignment: .center, spacing: 8) {
+            cover(row, width: 20, height: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                title(presentation).lineLimit(1)
                 if !row.isRedacted {
-                    Text(presentation.metadata)
-                        .font(.system(.caption2, design: .monospaced))
-                        .lineLimit(1)
-                        .foregroundStyle(Ink.secondary)
-                    ViewThatFits(in: .vertical) {
-                        Text(row.date, style: .relative).font(.caption2).foregroundStyle(Ink.tertiary)
-                        EmptyView()
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { metadata(presentation.metadata); date(row) }
+                        metadata(presentation.metadata)
                     }
-                    .accessibilityHidden(true)
-                    .layoutPriority(-1)
+                    .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(presentation.label)
-        .accessibilityHint(WidgetRowPresentation.hint)
+        .modifier(RowAccessibility(label: presentation.label))
+    }
+
+    private func title(_ presentation: WidgetRowPresentation) -> some View {
+        Text(presentation.title)
+            .font(.system(.caption, design: .serif).bold())
+            .foregroundStyle(Ink.primary)
+            .widgetAccentable()
+            .privacySensitive()
+    }
+
+    private func metadata(_ text: String) -> some View {
+        Text(text).font(.system(.caption2, design: .monospaced)).foregroundStyle(Ink.secondary)
+    }
+
+    private func date(_ row: WidgetWorkRow) -> some View {
+        Text(row.date, style: .relative).font(.caption2).lineLimit(1).foregroundStyle(Ink.tertiary)
+    }
+
+    private func cover(_ row: WidgetWorkRow, width: CGFloat, height: CGFloat) -> some View {
+        WidgetCover(row: row, directory: entry.directory)
+            .frame(width: width, height: height)
+            .clipShape(.rect(cornerRadius: isSmall ? 8 : 4))
+            .privacySensitive()
+            .accessibilityHidden(true)
+    }
+}
+
+private struct RowAccessibility: ViewModifier {
+    let label: String
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityHint(WidgetRowPresentation.hint)
     }
 }
 

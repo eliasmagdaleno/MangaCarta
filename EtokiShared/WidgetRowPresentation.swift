@@ -37,6 +37,11 @@ struct WidgetRowPresentation {
         }
     }
 
+    /// The small widget's narrow column has no room for "2 new chapters".
+    var shortMetadata: String {
+        !row.isRedacted && kind == .updates ? "\(row.newChapterCount) new" : metadata
+    }
+
     /// Relative time stays in a self-updating Text, never a frozen spoken string.
     var label: String {
         guard !row.isRedacted else { return title }
