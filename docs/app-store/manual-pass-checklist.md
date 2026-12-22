@@ -28,7 +28,7 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 - [ ] **Must** Do: Import a multi-volume archive. See: Etoki refuses it with an explanation.
 - [ ] **Must** Do: Import a copy-protected EPUB. See: Etoki refuses it with an explanation.
 - [ ] **Must** Do: Import a text EPUB. See: Etoki refuses it with an explanation.
-- [ ] **Must** Do: In Files, tap a `.cbz` file. See: Etoki opens it instead of Files unzipping it.
+- [ ] **Must** Do: In Files, tap a `.cbz` file. See: Etoki opens it instead of Files unzipping it. If Files makes a folder, another comic app on the phone has claimed the file type: note which one. This failed on 2026-10-08 and the fix is not merged.
 - [ ] **Must** Do: In Files, tap an iCloud CBZ before it has downloaded. See: import completes after download and the source remains in iCloud Drive.
 - [ ] **Must** Do: In Files, long-press a CBZ and choose **Open With**. See: Etoki is offered.
 - [ ] **Must** Do: In Files, use Share on a CBZ and choose Etoki. See: the title appears in **Library**.
@@ -37,9 +37,9 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 
 - [ ] **Must** Do: Open **Library**. See: imported titles and covers appear.
 - [ ] **Must** Do: Open a multi-chapter title. See: chapter rows appear.
-- [ ] **Must** Do: In a chapter, open **Reading mode** and choose the exact displayed right-to-left option. See: page order reads right to left.
-- [ ] **Must** Do: In **Reading mode**, choose the exact displayed left-to-right option. See: page order reads left to right.
-- [ ] **Must** Do: In **Reading mode**, choose the exact displayed vertical option. See: pages scroll vertically.
+- [ ] **Must** Do: In a chapter, open **Reading mode** and choose **Right to Left**. See: page order reads right to left.
+- [ ] **Must** Do: In **Reading mode**, choose **Left to Right**. See: page order reads left to right.
+- [ ] **Must** Do: In **Reading mode**, choose **Webtoon (Vertical)**. See: pages scroll vertically.
 - [ ] **Must** Do: Pinch to zoom in a paged mode and drag. See: the page enlarges and pans.
 - [ ] **Must** Do: Mark one chapter read using its on-screen action. See: its unread count decreases.
 - [ ] **Must** Do: Mark that chapter unread. See: its unread count increases.
@@ -53,8 +53,8 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 - [ ] **Must** Do: Allow notifications at the system prompt. See: Etoki's notification setting reflects permission.
 - [ ] **Must** Do: Trigger a new chapter check for a saved title. See: the title appears in **Updates**.
 - [ ] **Must** Do: Tap a new-chapter notification from a cold launch. See: Etoki opens that title in **Updates**.
-- [ ] **Must** Do: Use notification action **Mark Read**. See: the chapter becomes read.
-- [ ] **Must** Do: Use notification action **Mute**. See: the title is muted in **Updates**.
+- [ ] **Must** Do: Close Etoki fully, long-press a new-chapter notification and tap **Mark Read**. See: the chapter becomes read.
+- [ ] **Must** Do: Close Etoki fully, long-press another one and tap **Mute**. See: the title is muted in **Updates**.
 
 ## Widgets and watched folder
 
@@ -96,8 +96,8 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 ## Analytics, access, and reliability
 
 - [ ] **Must** Do: On a fresh install leave analytics consent off and use the app. See: [worker instructions](../../server/analytics-worker/README.md) show no events arrived.
-- [ ] **Must** Do: Turn analytics on at **Settings** › **Privacy** › the analytics consent control. See: [worker instructions](../../server/analytics-worker/README.md) show events arrived.
-- [ ] **Must** Do: Turn analytics off at **Settings** › **Privacy** › the analytics consent control. See: [worker instructions](../../server/analytics-worker/README.md) show the events were removed.
+- [ ] **Must** Do: Turn analytics on at **Settings** › **Privacy** › **Share usage to improve recommendations**. See: [worker instructions](../../server/analytics-worker/README.md) show events arrived.
+- [ ] **Must** Do: Turn analytics off at **Settings** › **Privacy** › **Share usage to improve recommendations**. See: [worker instructions](../../server/analytics-worker/README.md) show the events were removed.
 - [ ] **Must** Do: Set the largest text size in iOS Settings and open **Library**. See: title names and actions are visible.
 - [ ] **Must** Do: With large text, open **Settings** › **Repositories**. See: repository rows and actions remain visible.
 - [ ] **Must** Do: Turn VoiceOver on and move through **Library**. See: each title and action is announced.
