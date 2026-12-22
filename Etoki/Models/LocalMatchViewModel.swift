@@ -33,6 +33,7 @@ final class LocalMatchViewModel: ObservableObject {
     @Published private(set) var combineWarning: String?
     @Published private(set) var completionMessage: String?
     @Published private(set) var confirmation: LocalMatchingCoordinator.Confirmation?
+    @Published private(set) var unreadableRatings = false
     @Published private(set) var sourceRows: [SourceRow] = []
     @Published private(set) var selectedListing: Manga?
     @Published private(set) var sourceSearchPending = false
@@ -91,6 +92,7 @@ final class LocalMatchViewModel: ObservableObject {
         selectedListing = manga
     }
     func dismiss() {
+        sourceRows = []; selectedListing = nil; unreadableRatings = false
         dismissed = true
         sourceSearchGeneration += 1
         sourceSearchPending = false
@@ -151,6 +153,7 @@ final class LocalMatchViewModel: ObservableObject {
         let outcomes = await searchSources(candidate.titles)
         guard !dismissed, generation == sourceSearchGeneration, state == .readingSource else { return }
         sourceSearchPending = false
+        unreadableRatings = outcomes.contains { $0.unreadableRatings }
         var rows: [SourceRow] = []
         for outcome in outcomes {
             switch outcome.result {

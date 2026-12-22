@@ -182,9 +182,9 @@ extension MangaSource {
     var latestRailShowsNewBadge: Bool { true }
 }
 
-
 /// Listing progress is measured before filtering. No state crosses loads.
 struct MangaListingPage: Codable {
+    static let ratingNotice = "Some titles are hidden because their age ratings couldn't be checked."
     let items: [Manga]
     let consumed: Int
     let hasMore: Bool
@@ -201,5 +201,23 @@ extension MangaSource {
         default: throw SourceError.unsupported(operation)
         }
         return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+    }
+}
+
+extension MangaSource {
+    /// A bounded first window for non-paged discovery surfaces.
+    func listingWindow(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        var consumed = 0
+        for skipped in 0..<10 {
+            try Task.checkCancellation()
+            let page = try await listingPage(operation: operation, query: query, limit: limit, offset: offset + consumed)
+            consumed += page.consumed
+            if !page.skipsHiddenPages || !page.items.isEmpty || !page.hasMore || page.unreadableRatings
+                || page.consumed == 0 || skipped == 9 {
+                return MangaListingPage(items: page.items, consumed: consumed, hasMore: page.hasMore,
+                                        unreadableRatings: page.unreadableRatings, skipsHiddenPages: page.skipsHiddenPages)
+            }
+        }
+        throw CancellationError()
     }
 }

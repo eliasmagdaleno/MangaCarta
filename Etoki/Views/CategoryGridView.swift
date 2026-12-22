@@ -15,11 +15,12 @@ struct CategoryGridView: View {
     /// Shown only until page one arrives, so pushing in from a rail doesn't flash an
     /// empty grid. Deliberately NOT seeded into the loader: that would populate its
     /// `seenIDs`, making page one read as all-duplicates and ending the feed at once.
-    private let initialItems: [Manga]
     private let pagedFetch: (_ limit: Int, _ offset: Int) async throws -> [Manga]
 
     @StateObject private var loader: PagedMangaLoader
     @State private var loadedOnce = false
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
+    private let listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)?
 
     private let columns = [
         GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
@@ -31,10 +32,11 @@ struct CategoryGridView: View {
     init(title: String,
          initialItems: [Manga] = [],
          pageSize: Int = 24,
-         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga]) {
+         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga],
+         listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)? = nil) {
         self.title = title
-        self.initialItems = initialItems
         self.pagedFetch = pagedFetch
+        self.listingFetch = listingFetch
         _loader = StateObject(wrappedValue: PagedMangaLoader(pageSize: pageSize))
     }
 
@@ -45,15 +47,20 @@ struct CategoryGridView: View {
         .background(Ink.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            guard !loadedOnce else { return }
+        .task(id: showAdultSources) {
             loadedOnce = true
-            loader.load(fetch: pagedFetch)
+            if let listingFetch {
+                loader.loadPages(fetch: listingFetch)
+            } else { loader.load(fetch: pagedFetch) }
         }
     }
 
     @ViewBuilder
     private var content: some View {
+        if loader.unreadableRatings { InkNotice(MangaListingPage.ratingNotice).padding(Gutter.page) }
+        if loader.items.isEmpty && loader.hasMore && !loader.isLoading {
+            Button("Continue loading titles") { loader.retry() }.frame(minHeight: 44)
+        }
         if let error = loader.errorMessage, loader.items.isEmpty {
             VStack(spacing: 14) {
                 InkNotice(error)
@@ -64,7 +71,7 @@ struct CategoryGridView: View {
             .padding(Gutter.page)
         } else if loader.items.isEmpty && loader.isLoading {
             // Page one is still in flight — hold the rail's covers in place.
-            placeholderGrid
+            InkLoading("Loading \(title)")
         } else if loader.items.isEmpty && loadedOnce {
             InkEmptyState(
                 symbol: "tray",
@@ -79,31 +86,4 @@ struct CategoryGridView: View {
         }
     }
 
-    /// The seeded covers from the rail, rendered while page one loads. Static — the
-    /// loader owns paging, so these carry no load-more hook and are replaced wholesale.
-    private var placeholderGrid: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
-            ForEach(initialItems) { manga in
-                NavigationLink(destination: MangaDetailView(manga: manga, registry: registry)) {
-                    MangaCoverCard(
-                        title: manga.title,
-                        coverURL: manga.coverURL,
-                        coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
-                        stamp: manga.year.map { String($0) },
-                        fill: true
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, Gutter.page)
-        .padding(.top, 8)
-        .padding(.bottom, 32)
-        .overlay(alignment: .bottom) {
-            if initialItems.isEmpty {
-                InkLoading("Loading \(title)")
-                    .padding(.vertical, 40)
-            }
-        }
-    }
 }

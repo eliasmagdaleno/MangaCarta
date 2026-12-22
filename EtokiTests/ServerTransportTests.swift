@@ -131,3 +131,33 @@ private final class ServerWireProtocol: URLProtocol {
     }
     override func stopLoading() {}
 }
+
+extension ServerTransportTests {
+    @Test func nativeRatingFailuresNeverRequireSignIn() async throws {
+        let record = ServerRecord(name: "Home", catalogURL: URL(string: "https://server.local/opds")!)
+        let credentials = ServerCredentialStore(dataStore: ServerTestSecrets(),
+            markerStore: MALInMemoryInstallationMarkerStore(marker: "installed"))
+        let calls = RatingSignInCalls()
+        let transport = URLSessionServerTransport(record: record, credentials: credentials, configuration: {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [ServerWireProtocol.self]
+            return config
+        }, signInRequired: { _ in await calls.record() })
+        for status in [401, 403, 404, 500] {
+            ServerWireProtocol.state.set(status: status)
+            #expect(try await KomgaRating.read(record.catalogURL, transport: transport) == .unreadable)
+            #expect(await calls.count == 0)
+        }
+        ServerWireProtocol.state.set(status: 200, error: URLError(.timedOut))
+        #expect(try await KomgaRating.read(record.catalogURL, transport: transport) == .unreadable)
+        #expect(await calls.count == 0)
+        ServerWireProtocol.state.set(status: 401)
+        await #expect(throws: ServerError.unauthorized) { try await transport.get(record.catalogURL) }
+        #expect(await calls.count == 1)
+    }
+}
+
+private actor RatingSignInCalls {
+    private(set) var count = 0
+    func record() { count += 1 }
+}

@@ -79,7 +79,6 @@ enum ServerTestFeed {
     }
 }
 
-
 extension ServerSourceTests {
     private func feed(_ entries: String, next: String? = nil) -> Data {
         let link = next.map { "<link rel=\"next\" href=\"\($0)\"/>" } ?? ""
@@ -220,7 +219,6 @@ private actor CancellingServerTransport: ServerTransport {
     }
 }
 
-
 extension ServerSourceTests {
     // Synthetic SeriesDto JSON bodies based on Komga 1.30.3's published schema.
     @Test(arguments: [17, 18, 19]) func komgaNativeAgeRating(age: Int) async throws {
@@ -239,4 +237,216 @@ extension ServerSourceTests {
         #expect(result.count == (age >= 18 ? 0 : 1))
         #expect(await transport.requests.count == 2)
     }
+}
+
+@Suite struct KomgaRatingTests {
+    // Synthetic JSON from the published SeriesDto schema, never server recordings.
+    @Test(arguments: ["{\"metadata\":{\"ageRating\":17}}", "{\"metadata\":{\"ageRating\":null}}", "{\"metadata\":{}}"])
+    func visibleBodies(_ body: String) async throws {
+        #expect(try await read(Data(body.utf8)) == .visible)
+    }
+
+    @Test(arguments: ["{\"metadata\":{\"ageRating\":\"18\"}}", "{", "{\"metadata\":null}",
+                      "{\"metadata\":{\"ageRating\":true}}", "{\"metadata\":{\"ageRating\":2147483648}}"])
+    func unreadableBodies(_ body: String) async throws {
+        #expect(try await read(Data(body.utf8)) == .unreadable)
+    }
+
+    @Test func oversizedAndFailures() async throws {
+        #expect(try await read(Data(repeating: 32, count: OPDSFeedParser.maximumBytes + 1)) == .unreadable)
+        for error in [ServerError.unauthorized, .httpStatus(404), .httpStatus(500), .tooLarge] {
+            #expect(try await KomgaRating.read(url, transport: Failing(error: error)) == .unreadable)
+        }
+        #expect(try await KomgaRating.read(url, transport: Failing(error: URLError(.timedOut))) == .unreadable)
+        await #expect(throws: CancellationError.self) {
+            try await KomgaRating.read(url, transport: Failing(error: CancellationError()))
+        }
+        await #expect(throws: CancellationError.self) {
+            try await KomgaRating.read(url, transport: Failing(error: URLError(.cancelled)))
+        }
+    }
+
+    @Test func hostileComponentsAndBasePath() throws {
+        let record = ServerRecord(name: "Test", catalogURL: URL(string: "https://server.local/proxy/opds/v1.2/catalog")!)
+        let good = URL(string: "https://server.local/proxy/opds/v1.2/series/a%20b")!
+        #expect(try KomgaRating.url(for: good, record: record)?.path == "/proxy/api/v1/series/a b")
+        for id in ["a/b", "%2F", "%252F", "%5C", ".", "..", "a?x=1", "a#fragment", ""] {
+            let candidate = URL(string: "https://server.local/proxy/opds/v1.2/series/" + id)!
+            #expect(throws: ServerError.self) { try KomgaRating.url(for: candidate, record: record) }
+        }
+    }
+
+    private var url: URL { URL(string: "https://server.local/api/v1/series/one")! }
+    private func read(_ bytes: Data) async throws -> KomgaRating {
+        try await KomgaRating.read(url, transport: ServerFixtureTransport([url.path: bytes]))
+    }
+    private struct Failing: ServerTransport {
+        let error: Error
+        func get(_ url: URL) async throws -> Data { throw error }
+    }
+}
+
+@Suite @MainActor struct KomgaPagingTests {
+    @Test func hiddenPagesAreBoundedAndContinueExplicitly() async {
+        let loader = PagedMangaLoader(pageSize: 2)
+        var offsets: [Int] = []
+        loader.loadPages { _, offset in
+            offsets.append(offset)
+            return MangaListingPage(items: [], consumed: 2, hasMore: true, skipsHiddenPages: true)
+        }
+        await settled(loader)
+        #expect(offsets == Array(stride(from: 0, to: 20, by: 2)))
+        #expect(loader.hasMore)
+        for _ in 0..<20 { await Task.yield() }
+        #expect(offsets.count == 10)
+        loader.retry()
+        await settled(loader)
+        #expect(offsets.count == 20)
+        #expect(offsets[10] == 20)
+    }
+
+    @Test func unreadablePageStopsAndNoticeClearsOnReload() async {
+        let loader = PagedMangaLoader(pageSize: 2)
+        var calls = 0
+        loader.loadPages { _, _ in
+            calls += 1
+            return MangaListingPage(items: [], consumed: 2, hasMore: true,
+                                    unreadableRatings: true, skipsHiddenPages: true)
+        }
+        await settled(loader)
+        #expect(calls == 1 && loader.hasMore && loader.unreadableRatings)
+        loader.load { _, _ in [] }
+        #expect(!loader.unreadableRatings)
+        await settled(loader)
+        #expect(!loader.hasMore)
+    }
+
+    @Test func consumesHiddenPageBeforeVisiblePage() async {
+        let loader = PagedMangaLoader(pageSize: 2)
+        let manga = ServerTestFeed.manga(ServerTestFeed.source(transport: ServerFixtureTransport([:])))
+        var offsets: [Int] = []
+        loader.loadPages { _, offset in
+            offsets.append(offset)
+            return MangaListingPage(items: offset == 0 ? [] : [manga], consumed: 2,
+                                    hasMore: offset == 0, skipsHiddenPages: true)
+        }
+        await settled(loader)
+        #expect(offsets == [0, 2])
+        #expect(loader.items == [manga])
+    }
+
+    private func settled(_ loader: PagedMangaLoader) async {
+        for _ in 0..<10000 {
+            if !loader.isLoading && !loader.isLoadingMore { return }
+            await Task.yield()
+        }
+        Issue.record("Pager did not settle")
+    }
+}
+
+@Suite struct KomgaListingTests {
+    private func source(_ bodies: [String], adult: Bool = false, identity: Bool = true) -> (ServerSource, ServerFixtureTransport) {
+        let record = ServerRecord(name: "Test", catalogURL: URL(string: "https://server.local/base/opds/v1.2/catalog")!)
+        let author = identity ? "<author><name>Komga</name><uri>https://github.com/gotson/komga</uri></author>" : ""
+        let entries = bodies.indices.map {
+            "<entry><title>Title \($0)</title><link rel=\"subsection\" href=\"/base/opds/v1.2/series/\($0)\"/></entry>"
+        }.joined()
+        var replies = ["/latest": Data("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Latest</title>\(author)\(entries)</feed>".utf8)]
+        for (id, body) in bodies.enumerated() { replies["/base/api/v1/series/\(id)"] = Data(body.utf8) }
+        let transport = ServerFixtureTransport(replies)
+        return (ServerSource(record: record,
+            catalog: ServerCatalog(search: nil, searchBaseURL: nil, newTitlesURL: URL(string: "https://server.local/latest")!),
+            transport: transport, redactedHref: { $0 }, contentPolicy: .opdsEvidenceOnly, showAdultContent: { adult }), transport)
+    }
+
+    // Synthetic SeriesDto bodies, including deliberately invalid responses.
+    @Test func mixedPagePreservesOrderAndReportsUnreadable() async throws {
+        let (source, transport) = source(["{\"metadata\":{\"ageRating\":17}}", "{\"metadata\":{\"ageRating\":18}}",
+            "{", "{\"metadata\":{\"ageRating\":null}}", "{\"metadata\":{}}"])
+        let page = try await source.listingPage(operation: "newTitles", query: "", limit: 20, offset: 0)
+        #expect(page.items.map(\.title) == ["Title 0", "Title 3", "Title 4"])
+        #expect(page.consumed == 5 && !page.hasMore && page.unreadableRatings)
+        #expect(await transport.requests.count == 6)
+    }
+
+    @Test func switchOnAndNonKomgaIdentityNeverLookUp() async throws {
+        for (adult, identity) in [(true, true), (false, false)] {
+            let (source, transport) = source(["{", "{"], adult: adult, identity: identity)
+            #expect(try await source.newTitles(limit: 20, offset: 0).count == 2)
+            #expect(await transport.requests.count == 1)
+        }
+    }
+
+    @Test func recordedOtherServersDoNotLookUp() async throws {
+        for dialect in ["kavita", "suwayomi"] {
+            let feed = try OPDSFixture.data("\(dialect)/root.xml")
+            let (source, transport) = source([])
+            await transport.set(feed, for: "/latest")
+            // Root navigation entries may be inspected, but must never call the native rating API.
+            _ = try? await source.newTitles(limit: 20, offset: 0)
+            #expect(await transport.requests.allSatisfy { !$0.path.contains("/api/v1/series/") })
+        }
+    }
+
+    @Test func identityMustMatchOneFeedAuthor() throws {
+        for author in ["<author><name>Komga</name></author>",
+                       "<author><name>Other</name><uri>https://github.com/gotson/komga</uri></author>",
+                       "<author><name>Komga</name></author><author><uri>https://github.com/gotson/komga</uri></author>"] {
+            let data = Data("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>T</title>\(author)</feed>".utf8)
+            #expect(try !OPDSFeedParser.parse(data).isKomga)
+        }
+        for path in ["komga/search-result.xml", "komga/latest-series-page-1.xml", "komga/latest-series-page-2.xml"] {
+            #expect(try OPDSFixture.feed(path).isKomga)
+        }
+    }
+}
+
+extension KomgaListingTests {
+    @Test func filteredOffsetsCountFeedEntriesAndDuplicateSeriesLookUpOnce() async throws {
+        let (source, transport) = source(["{\"metadata\":{\"ageRating\":18}}", "{\"metadata\":{}}"])
+        let first = try await source.listingPage(operation: "newTitles", query: "", limit: 1, offset: 0)
+        #expect(first.items.isEmpty && first.consumed == 1 && first.hasMore)
+        let second = try await source.listingPage(operation: "newTitles", query: "", limit: 1, offset: 1)
+        #expect(second.items.map(\.title) == ["Title 1"])
+        #expect(second.consumed == 1 && !second.hasMore)
+        let duplicate = """
+        <feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>
+        <author><name>Komga</name><uri>https://github.com/gotson/komga</uri></author>
+        <entry><title>A</title><link rel="subsection" href="/base/opds/v1.2/series/1"/></entry>
+        <entry><title>B</title><link rel="subsection" href="/base/opds/v1.2/series/1"/></entry></feed>
+        """
+        await transport.set(Data(duplicate.utf8), for: "/latest")
+        let before = await transport.requests.count
+        let page = try await source.listingPage(operation: "newTitles", query: "", limit: 20, offset: 0)
+        #expect(page.items.map(\.title) == ["A", "B"])
+        #expect(await transport.requests.count == before + 2)
+    }
+
+    @Test @MainActor func homeSwitchOffClearsUncheckedResultsAndNoticeOnReload() async throws {
+        let flag = KomgaAdultFlag()
+        var (source, transport) = source(["{"], adult: true)
+        source.showAdultContent = { flag.read() }
+        let vm = HomeViewModel(source: source)
+        vm.loadHome()
+        for _ in 0..<10000 { if !vm.newTitles.isEmpty { break }; await Task.yield() }
+        #expect(vm.newTitles.count == 1)
+        #expect(await transport.requests.count == 1)
+        flag.set(false)
+        vm.refresh()
+        #expect(vm.newTitles.isEmpty)
+        for _ in 0..<10000 { if vm.unreadableRatings { break }; await Task.yield() }
+        #expect(vm.newTitles.isEmpty && vm.unreadableRatings)
+        flag.set(true)
+        vm.refresh()
+        #expect(!vm.unreadableRatings)
+        for _ in 0..<10000 { if !vm.newTitles.isEmpty { break }; await Task.yield() }
+        #expect(vm.newTitles.count == 1)
+    }
+}
+
+private final class KomgaAdultFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = true
+    func read() -> Bool { lock.withLock { value } }
+    func set(_ newValue: Bool) { lock.withLock { value = newValue } }
 }

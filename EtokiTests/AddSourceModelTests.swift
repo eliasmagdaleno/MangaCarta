@@ -240,3 +240,17 @@ private extension AddModelSourceState {
     func record(_ title: String) { calls += 1; titles.append(title) }
     func recordChapter() { chapterCalls += 1 }
 }
+
+extension AddSourceModelTests {
+    func testPolicyInvalidationClearsCachedDiscoveryAndRejectsLaterSearch() async {
+        let current = manga("current", source: "a")
+        let (vm, _, _) = model(current: current, sources: [AddModelSource(id: "b", results: [manga("unchecked", source: "b")])])
+        await vm.start()
+        XCTAssertFalse(vm.groups.isEmpty)
+        vm.invalidateDiscovery()
+        XCTAssertTrue(vm.groups.isEmpty)
+        await vm.submit()
+        XCTAssertTrue(vm.groups.isEmpty)
+        XCTAssertFalse(vm.unreadableRatings)
+    }
+}

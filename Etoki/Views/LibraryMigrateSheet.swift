@@ -3,6 +3,7 @@ import SwiftUI
 struct LibraryMigrateSheet: View {
     let registry: SourceRegistry
     let works: WorkStore
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: LibraryMigrationModel
     @State private var fromID: String?
@@ -48,6 +49,7 @@ struct LibraryMigrateSheet: View {
                 }
             }
             .navigationTitle("Migrate Sources")
+        .onChange(of: showAdultSources) { _, _ in model.invalidateDiscovery(); dismiss() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .safeAreaInset(edge: .bottom) {
@@ -157,6 +159,7 @@ struct LibraryMigrateSheet: View {
 
     private var reviewView: some View {
         VStack(spacing: 8) {
+if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
             if model.isSearching {
                 Text("Searched \(model.searchedCount) of \(model.totalToSearch)")
                     .accessibilityIdentifier("migrateProgress")

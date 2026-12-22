@@ -448,3 +448,14 @@ private final class MigrationRefreshCounter: @unchecked Sendable {
     var value: Int { lock.lock(); defer { lock.unlock() }; return count }
     func increment() { lock.lock(); count += 1; lock.unlock() }
 }
+
+extension LibraryMigrationModelTests {
+    func testPolicyInvalidationClearsCachedChoices() async {
+        let f = fixture([("a1", 1, [])])
+        await f.model.start(from: "a", to: "b")
+        XCTAssertFalse(f.model.rows.isEmpty)
+        f.model.invalidateDiscovery()
+        XCTAssertTrue(f.model.rows.isEmpty)
+        XCTAssertFalse(f.model.unreadableRatings)
+    }
+}

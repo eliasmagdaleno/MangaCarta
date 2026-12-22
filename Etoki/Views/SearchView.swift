@@ -113,6 +113,11 @@ private struct SearchResults: View {
     let onRetry: () -> Void
 
     var body: some View {
+        if loader.unreadableRatings { InkNotice(MangaListingPage.ratingNotice).padding(.horizontal, Gutter.page) }
+        if loader.items.isEmpty && loader.hasMore && !loader.isLoading {
+            Button("Continue loading titles") { loader.retry() }
+                .frame(minHeight: 44)
+        }
         if !hasSearched {
             emptyState(
                 title: "Search \(sourceName)",

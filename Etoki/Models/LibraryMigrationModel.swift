@@ -129,6 +129,11 @@ final class LibraryMigrationModel: ObservableObject {
         }
     }
 
+    func invalidateDiscovery() {
+        cancel()
+        rows = []; unreadableRatings = false
+    }
+
     func cancel() {
         cancelled = true
         cancelSearch?()
@@ -181,8 +186,11 @@ final class LibraryMigrationModel: ObservableObject {
         return [work.displayTitle] + work.knownTitles.filter { $0 != work.displayTitle }
     }
 
+    @Published private(set) var unreadableRatings = false
+
     private func apply(_ outcomes: [SourceTitleSearch.SourceOutcome], at index: Int, targetId: String) {
         guard let outcome = outcomes.first(where: { $0.sourceId == targetId }) else { rows[index].status = .couldNotCheck; return }
+        unreadableRatings = unreadableRatings || outcome.unreadableRatings
         guard case .found(let mangas) = outcome.result else { rows[index].status = .couldNotCheck; return }
         guard !mangas.isEmpty else { rows[index].status = .notFound; return }
         let work = rows[index].workId.flatMap(works.work)
@@ -235,6 +243,7 @@ final class LibraryMigrationModel: ObservableObject {
             }
             for _ in 0..<min(concurrency, indexes.count) { add() }
             while let (i, values) = await group.next() {
+                guard !cancelled else { continue }
                 if let chosen = rows[i].chosen {
                     rows[i].chosen?.chapterCount = values[chosen.id]
                     rows[i].chosen?.countRequested = true

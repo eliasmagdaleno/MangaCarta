@@ -12,6 +12,7 @@ final class HomeViewModel: ObservableObject {
     @Published var popular: [Manga] = []
     @Published var latestUpdates: [MangaUpdate] = []
     @Published var newTitles: [Manga] = []
+    @Published private(set) var unreadableRatings = false
 
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
@@ -72,6 +73,8 @@ final class HomeViewModel: ObservableObject {
         }
         loadedSourceID = activeID
         loadTask?.cancel()
+        // A policy change must remove previously unchecked discovery immediately.
+        popular = []; latestUpdates = []; newTitles = []; unreadableRatings = false
         loadTask = Task {
             await loadHomeAsync()
         }
@@ -91,8 +94,9 @@ final class HomeViewModel: ObservableObject {
                 ? source.popular(limit: 20, offset: 0) : []
             async let updatesTask: [MangaUpdate] = source.homeFeedCapabilities.contains(.latestUpdates)
                 ? source.latestUpdates(limitTitles: 20) : []
-            async let newTitlesTask: [Manga] = source.homeFeedCapabilities.contains(.newTitles)
-                ? source.newTitles(limit: 20, offset: 0) : []
+            async let newTitlesTask: MangaListingPage = source.homeFeedCapabilities.contains(.newTitles)
+                ? source.listingWindow(operation: "newTitles", query: "", limit: 20, offset: 0)
+                : MangaListingPage(items: [], consumed: 0, hasMore: false)
 
             let popular = try await popularTask
             let updates = try await updatesTask
@@ -101,7 +105,8 @@ final class HomeViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self.popular = popular
             self.latestUpdates = updates
-            self.newTitles = newTitles
+            self.newTitles = newTitles.items
+            self.unreadableRatings = newTitles.unreadableRatings
         } catch is CancellationError {
             // Superseded, not failed — don't surface cancellation as an error.
             return
@@ -149,9 +154,10 @@ final class HomeViewModel: ObservableObject {
         let expectedID = source.id
         Task {
             do {
-                let items = try await source.newTitles(limit: limit, offset: offset)
+                let page = try await source.listingWindow(operation: "newTitles", query: "", limit: limit, offset: offset)
                 guard self.source?.id == expectedID else { return }
-                self.newTitles = items
+                self.newTitles = page.items
+                self.unreadableRatings = page.unreadableRatings
             } catch is CancellationError {
             } catch {
                 guard self.source?.id == expectedID else { return }

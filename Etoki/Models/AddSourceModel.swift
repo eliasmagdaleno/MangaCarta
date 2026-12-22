@@ -80,6 +80,13 @@ final class AddSourceModel: ObservableObject {
     @Published private(set) var groups: [AddSourceGroup] = []
     @Published private(set) var emptyMessage: String?
     @Published var didAdd = false
+    @Published private(set) var unreadableRatings = false
+
+    private var discoveryInvalidated = false
+    func invalidateDiscovery() {
+        discoveryInvalidated = true
+        groups = []; unreadableRatings = false; emptyMessage = nil
+    }
 
     private let listing: Manga
     private let registry: SourceRegistry
@@ -110,7 +117,8 @@ final class AddSourceModel: ObservableObject {
     func retry(sourceId: String) async {
         guard !lastSpellings.isEmpty else { return }
         let outcomes = await searcher.search(spellings: lastSpellings, sourceIDs: [sourceId], excluding: excludedSourceIDs)
-        guard let outcome = outcomes.first else { return }
+        guard !discoveryInvalidated, let outcome = outcomes.first else { return }
+        unreadableRatings = outcome.unreadableRatings
         let replacement = makeGroup(outcome, spellings: lastSpellings)
         groups = groups.map { $0.sourceId == sourceId ? replacement : $0 }
         updateEmptyMessage()
@@ -175,12 +183,14 @@ final class AddSourceModel: ObservableObject {
         // The search picks the Sources (visible, non-Local, adult per the setting), so "no
         // other Sources" is its answer, not a second guess at the same filter.
         let outcomes = await searcher.search(spellings: spellings, excluding: excludedSourceIDs)
+        guard !discoveryInvalidated else { return }
         guard !outcomes.isEmpty else {
             phase = .noOtherSources
             groups = []
             emptyMessage = "No other Sources to search"
             return
         }
+        unreadableRatings = outcomes.contains { $0.unreadableRatings }
         groups = outcomes.map { makeGroup($0, spellings: spellings) }
         phase = .loaded
         updateEmptyMessage()

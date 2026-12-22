@@ -26,7 +26,10 @@ enum KomgaRating {
 
     private struct Series: Decodable {
         let metadata: Metadata
-        struct Metadata: Decodable { let ageRating: Int32? }
+    }
+
+    private struct Metadata: Decodable {
+        let ageRating: Int32?
     }
 
     static func read(_ url: URL, transport: any ServerTransport) async throws -> KomgaRating {
@@ -37,8 +40,10 @@ enum KomgaRating {
             guard data.count <= OPDSFeedParser.maximumBytes else { return .unreadable }
             let series = try JSONDecoder().decode(Series.self, from: data)
             return (series.metadata.ageRating ?? 0) >= 18 ? .adult : .visible
-        } catch is CancellationError { throw CancellationError() }
-        catch let error as URLError where error.code == .cancelled { throw CancellationError() }
-        catch { return .unreadable }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch { return .unreadable }
     }
 }

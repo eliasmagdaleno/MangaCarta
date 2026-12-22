@@ -80,6 +80,9 @@ private struct HomeScreen: View {
                         }
                     }
 
+                    if vm.unreadableRatings {
+                        InkNotice(MangaListingPage.ratingNotice).padding(.horizontal, Gutter.page)
+                    }
                     if let err = vm.errorMessage {
                         VStack(alignment: .leading, spacing: 10) {
                             InkNotice("Home couldn't update. \(err)")
@@ -225,6 +228,8 @@ private struct HomeScreen: View {
                                 stamp: yearStamp,
                                 pagedFetch: { limit, offset in
                                     try await source.newTitles(limit: limit, offset: offset)
+                                }, listingFetch: { limit, offset in
+                                    try await source.listingPage(operation: "newTitles", query: "", limit: limit, offset: offset)
                                 })
                     }
                 }
@@ -288,8 +293,9 @@ private struct HomeScreen: View {
                          stamp: @escaping (Manga) -> String?,
                          tinted: Bool = false,
                          pageSize: Int = 24,
-                         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga]) -> some View {
-        if !items.isEmpty {
+                         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga],
+                         listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)? = nil) -> some View {
+        if !items.isEmpty || listingFetch != nil {
             VStack(alignment: .leading, spacing: 14) {
                 (dynamicTypeSize.isAccessibilitySize
                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -297,7 +303,7 @@ private struct HomeScreen: View {
                     InkSectionHeader(title, eyebrow: eyebrow)
                     NavigationLink {
                         CategoryGridView(title: title, initialItems: items,
-                                         pageSize: pageSize, pagedFetch: pagedFetch)
+                                         pageSize: pageSize, pagedFetch: pagedFetch, listingFetch: listingFetch)
                     } label: {
                         HStack(spacing: 3) {
                             Text("See all")
