@@ -51,8 +51,8 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 Every step marked **owner** needs the owner's OK by name, even where an agent can type the commands.
 
-1. **Owner:** choose the database location. Recommended: the EU jurisdiction (reasons in Amendment 7).
-2. **Owner:** in the Apple developer account, switch on App Attest for `Elias-Magdaleno.Manga-Reader` and check that the prefix is `V2BG9SHQYS`.
+1. **Done (owner, 2026-12-22):** the database uses Cloudflare's EU jurisdiction. It can only be set at creation (Amendment 7).
+2. **Done, says the owner (2026-12-22):** App Attest is on for `Elias-Magdaleno.Manga-Reader`. A signed device build is what proves it, and the prefix.
 3. Merge the entitlement PR (`feat/app-attest-entitlement`), **owner OK**. Not before step 2: device builds may stop signing.
 4. **Owner's iPhone, plugged in:** run `AppAttestCaptureTests` once. An agent then commits the output as `device-capture.json` and runs the Worker tests.
 5. **Owner:** Cloudflare account and `wrangler login`. Then, with an OK, an agent can create the database and tables and deploy (Worker README, steps 4 to 7).
@@ -116,13 +116,13 @@ The older list is under "Testing and owner checks".
 
 - Change the app's name to Etoki in the MyAnimeList account settings (name only: keep the client ID and redirect address), and use it in the icon brief.
 - **App Review demo server:** decided (ADR-0029 Amendment 1); hosting and cost are open. Ask before anything is set up or paid for.
-- Every Cloudflare step. After the Worker deploys, add its region to the privacy policy and bump the date.
-- The App Attest steps, now that the membership is active.
+- Every Cloudflare step. The policy draft (#545) already names the EU; bump its date on the day it merges.
+- The App Attest steps left under "Analytics: what is left".
 
 ## Still the owner's call
 
 - Image transforms (#445 question 3: the research says no); making **Worker tests** a required check (today: Build & unit tests, SwiftLint, Hermetic UI
-  tests); a plain Pages theme (the current one loads `anchor.min.js` from cdnjs); the D1 region.
+  tests); a plain Pages theme (the current one loads `anchor.min.js` from cdnjs).
 - **#477's named gaps** (the owner declined installing a RAR creator): no real-archive fixture for image CBRs, solid archives or link entries. Worst-case
   decoder memory is documented but not proved by a test.
 - **Cleanup, only with an OK:**

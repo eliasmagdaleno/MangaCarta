@@ -1136,7 +1136,7 @@ unchanged.
   Without the host, the app still asks for consent and collects events, but sends nothing. So a missing host now blocks the release.
 - App Attest is wanted before release but is not what makes sending work: without it, events still arrive as `attested=0`. Only attested events
   feed the shared recommendation table.
-- **Database location: not decided.** Recommended: `--jurisdiction eu`. It is the only choice of the ones in the Worker README that Cloudflare enforces for readers
+- **Database location: `--jurisdiction eu`** (owner, 2026-12-22). It is the only choice of the ones in the Worker README that Cloudflare enforces for readers
   in Europe; a location hint is not a guarantee. It can only be set when the database is created. The cost is a slightly slower upload from far away, which
   happens in the background. It covers the database only: the Worker can run anywhere
   ([Cloudflare](https://developers.cloudflare.com/d1/configuration/data-location/)).
