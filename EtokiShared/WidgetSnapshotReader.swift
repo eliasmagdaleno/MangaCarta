@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Read-only file access shared with the app's tests. No stores or network capabilities.
 struct WidgetSnapshotReader {
@@ -14,5 +15,10 @@ struct WidgetSnapshotReader {
               !name.contains("/"), !name.contains("\\"), !name.contains(":"),
               (name as NSString).lastPathComponent == name else { return nil }
         return directory.appendingPathComponent("covers", isDirectory: true).appendingPathComponent(name)
+    }
+
+    func coverImage(for row: WidgetWorkRow) -> UIImage? {
+        guard !row.isRedacted, let url = coverURL(row.coverFile) else { return nil }
+        return UIImage(contentsOfFile: url.path)
     }
 }

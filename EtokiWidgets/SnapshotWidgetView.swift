@@ -91,9 +91,7 @@ private struct WidgetCover: View {
     let directory: URL?
 
     var body: some View {
-        if !row.isRedacted,
-           let url = WidgetSnapshotReader(directory: directory).coverURL(row.coverFile),
-           let image = UIImage(contentsOfFile: url.path) {
+        if let image = WidgetSnapshotReader(directory: directory).coverImage(for: row) {
             if #available(iOS 18.0, *) {
                 Image(uiImage: image).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFill()
             } else {
