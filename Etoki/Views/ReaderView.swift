@@ -255,6 +255,7 @@ struct ReaderView: View {
         .statusBarHidden(!chromeVisible)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
+        .background(TabSidebarHider())
         .task {
             recordChapterOpen()
             readingModes.commitStagedHint(for: listingKey)
