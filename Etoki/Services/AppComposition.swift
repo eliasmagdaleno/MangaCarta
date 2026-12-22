@@ -756,9 +756,14 @@ struct AppComposition {
                                                          serverSessionFetcher: serverImageFetcher,
                                                          reporter: self.imageLoadReporter)
         // An injected storage root isolates every unit/UI fixture from the real group.
-        let widgetRoot = widgetDirectory ?? (directory == WorkStore.applicationSupportDirectory()
+        let isUnitTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+        let isolatedWidgets = isUnitTestHost
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("WidgetUnitTestHost")
+            : directory.appendingPathComponent("Widgets")
+        let usesGroup = !isUnitTestHost && directory == WorkStore.applicationSupportDirectory()
             && !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") })
-            ? WidgetSnapshotPublisher.groupDirectory() : directory.appendingPathComponent("Widgets"))
+        let widgetRoot = widgetDirectory ?? (usesGroup ? WidgetSnapshotPublisher.groupDirectory() : isolatedWidgets)
         let publisher = WidgetSnapshotPublisher(
             builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
                                            registry: resolvedRegistry, defaults: defaults),
