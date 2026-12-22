@@ -97,18 +97,24 @@ library. If you have not agreed, the app does not download it.
 ### Where it goes
 
 Events are sent in batches to a server run for Etoki on **Cloudflare** (Cloudflare, Inc., a US company).
-**Your IP address is not stored.** The server reads only the event contents, and
+**Your IP address is not stored.** The server reads only the event contents and the check described below, and
 Cloudflare's request logging for this service is switched off.
+
+To help show that events come from a genuine copy of Etoki, the app may use Apple's **App Attest** service. If you have
+agreed to analytics, your device creates a key for your analytics ID and asks Apple to confirm it. Etoki's server
+stores the public half of that key, its identifier, a use counter and the day it was last used, together with your
+analytics ID. It is not used for anything else.
 
 ### How long it is kept
 
-Events are kept for **12 months** and then deleted automatically. The recommendation counts described above
+Events are kept for **12 months** and then deleted automatically. An App Attest key is deleted 12 months after it was
+last used. The recommendation counts described above
 are replaced every day; they contain no identifiers.
 
 ### Deleting your data
 
 - **Turning analytics off** stops recording immediately, deletes the events waiting on your device, deletes
-  your analytics ID, and asks the server to delete every event stored under that ID. If you're offline, the
+  your analytics ID, and asks the server to delete every event and App Attest key stored under that ID. If you're offline, the
   app keeps trying on later launches until the server confirms it.
 - **Settings › Privacy › Reset analytics ID** does the same deletion and starts a new ID, without turning
   analytics off.
