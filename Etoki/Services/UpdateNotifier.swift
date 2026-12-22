@@ -161,14 +161,8 @@ final class UpdateNotifier {
     }
 
     private func hidesAdultDetails(for workId: WorkID) -> Bool {
-        guard defaults.bool(forKey: AdultContentSetting.key) == false,
-              let work = works.work(workId) else { return false }
-        // Deliberately over-suppress when any linked Listing belongs to an adult source.
-        return work.listings.contains { listing in
-            registry.source(id: listing.sourceId).map {
-                $0.isNSFW || $0.declaresAdultTitles
-            } == true
-        }
+        guard let work = works.work(workId) else { return false }
+        return AdultSurfacePrivacy.hidesDetails(for: work, registry: registry, defaults: defaults)
     }
 }
 

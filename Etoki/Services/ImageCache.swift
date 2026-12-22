@@ -253,6 +253,21 @@ final class ImageCache: @unchecked Sendable {
         memory.object(forKey: Self.identity(for: url, pagePolicy: pagePolicy) as NSString)
     }
 
+    /// Memory → disk/file only. Never authorizes, reports or fetches a request.
+    func cachedImage(for url: URL, pagePolicy: PageImagePolicy? = nil) async -> UIImage? {
+        if let image = image(for: url, pagePolicy: pagePolicy) { return image }
+        let data: Data?
+        if url.isFileURL {
+            data = try? Data(contentsOf: url)
+        } else {
+            data = await disk.data(for: Self.key(for: url, pagePolicy: pagePolicy))
+        }
+        guard let data, data.count <= Self.maximumImageBytes,
+              Self.withinPixelLimit(data), let image = decode(data) else { return nil }
+        memory.setObject(image, forKey: Self.identity(for: url, pagePolicy: pagePolicy) as NSString, cost: data.count)
+        return image
+    }
+
     /// Full resolve: memory → disk → network, populating the faster tiers.
     /// - Parameter reportTarget: the Source this load is for, when it wants image-load
     ///   reports. Only network retrievals of a URL the target covers are reported.

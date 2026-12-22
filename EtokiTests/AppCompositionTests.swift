@@ -48,6 +48,19 @@ final class AppCompositionTests: XCTestCase {
     }
 
     /// Analytics Amendment 3 item 7: a build with no host (this one) has nothing that can upload.
+    func testWidgetPublisherIsWiredOnce() async throws {
+        let widgetDirectory = directory.appendingPathComponent("FixtureWidgets")
+        let composition = AppComposition(defaults: defaults, directory: directory,
+                                         registry: SourceRegistry(sources: [], defaults: defaults), widgetDirectory: widgetDirectory)
+        _ = await composition.refresh.run(budget: .foreground)
+        let file = widgetDirectory.appendingPathComponent("snapshot.json")
+        let first = try Data(contentsOf: file)
+        XCTAssertNotNil(WidgetSnapshot.read(from: file))
+        composition.widgetSnapshots.publish(budget: .foreground)
+        await composition.widgetSnapshots.waitForCovers()
+        XCTAssertEqual(try Data(contentsOf: file), first)
+    }
+
     func testWatchedFolderGraphKeepsCopiesAndRecordsNoAnalytics() async throws {
         let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
         let registry = SourceRegistry(sources: [LocalSource(store: local)], defaults: defaults)

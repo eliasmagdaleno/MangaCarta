@@ -48,6 +48,7 @@ final class LibraryRefreshCoordinator {
     private let updates: UpdateStateStore
     private let registry: SourceRegistry
     private let now: () -> Date
+    var didFinishRun: ((RefreshBudget) -> Void)?
     private let didProcessWork: (WorkID) -> Void
 
     private var pendingWorkIds: [WorkID] = []
@@ -64,7 +65,8 @@ final class LibraryRefreshCoordinator {
          updates: UpdateStateStore? = nil,
          registry: SourceRegistry? = nil,
          now: @escaping () -> Date = Date.init,
-         didProcessWork: @escaping (WorkID) -> Void = { _ in }) {
+         didProcessWork: @escaping (WorkID) -> Void = { _ in },
+         didFinishRun: ((RefreshBudget) -> Void)? = nil) {
         self.works = works
         self.library = library
         self.history = history
@@ -72,6 +74,7 @@ final class LibraryRefreshCoordinator {
         self.registry = registry ?? .shared
         self.now = now
         self.didProcessWork = didProcessWork
+        self.didFinishRun = didFinishRun
     }
 
     func run(budget: RefreshBudget) async -> [UpdateEvent] {
@@ -94,7 +97,10 @@ final class LibraryRefreshCoordinator {
             didProcessWork(pendingWorkIds[nextIndex - 1])
         }
 
-        if !Task.isCancelled { persistCursor() }
+        if !Task.isCancelled {
+            persistCursor()
+            didFinishRun?(budget)
+        }
         return events
     }
 

@@ -612,3 +612,58 @@ Etoki/Etoki.entitlements and EtokiWidgets/EtokiWidgets.entitlements. Reader-faci
 text says Etoki. The extension bundle id, App Group id, and team in §7 stay
 unchanged; signing remains automatic. The owner approved the placeholder widget,
 App Group entitlement, and second bundle id on this date.
+
+## Amendment — 2026-12-21: slice 2 evidence and publication
+
+The owner settled the saved-state evidence gap in §6 on this date. `LibraryItem`
+and `Work` retain no Listing content rating; `LibraryUpdatesPresentation` builds
+`displayManga` without one. The builder therefore accepts a transient displayed
+Listing rating input, without fetching or persisting ratings. AC 6 is verified
+with injected evidence; it is not currently reachable from production saved
+state. Saved Komga, Kavita and Suwayomi Works require no stored native rating:
+`ServerContentPolicy.opdsEvidenceOnly` declares adult titles, so the unchanged
+shared notification predicate redacts them when the adult switch is off.
+
+Widget-only policy also redacts a Work if any Listing's Source is unregistered.
+The notifier's unknown-Source behavior stays unchanged. A registered Source
+that declares no adult titles may show an unrated title and cover, matching
+notifications. The owner accepted the risk that such a Source's undeclared
+adult title could appear on the Home Screen. Known adult rating evidence still
+redacts the displayed row. No native server rating is fetched or stored.
+
+Content comparison excludes `generatedAt`, retaining the existing timestamp
+when content is identical. Otherwise `now` would make AC 9 impossible. Missing
+covers are retried on the next publish even if text is unchanged. Cache-only
+lookup is used for both budgets (the stricter slice 2 requirement), and
+rendering still runs off the main actor. The synchronous text commit precedes
+cover work; generation checks prevent a stale cover pass from undoing newer
+privacy decisions. Fixture compositions use their injected storage directory; only the unit-test
+host app itself uses a temporary folder. Every UI-test launch carries an
+`-uitest-` argument to select isolated widget storage. A nil container silently does nothing, without logging.
+
+The notifier's registry injection was already present at the slice 1 base;
+only the predicate extraction is needed. All MangaCarta paths and symbols
+follow the Etoki naming amendment above. Slice 1 already created the fourth
+target, entitlements, synchronized shared folder and placeholder; none is
+recreated in slice 2. Local imports and watched-folder copies remain ordinary
+saved Works and use their local cover file through the cache-only path.
+
+
+## Amendment — 2026-12-21: slice 2 review corrections and limits
+
+Any failed snapshot commit removes the previous snapshot and all covers, then
+requests a reload if anything was removed. Repeated failures after successful
+cleanup do not spend another reload. The next successful publish rebuilds the
+cache. An unencodable cover is skipped; remaining covers follow row order,
+de-duplicated by Work. Cancellation, superseding publication and deadlines still
+stop the pass. Explicit widget directories always win; injected fixture storage
+roots win over the unit-host fallback. The three generic launch UI tests now
+pass `-uitest-launch`, which also suppresses analytics notices, analytics upload
+transport and the notification explainer, without selecting a content fixture.
+
+Known limits retained deliberately: an expired background run can return events
+and notify without invoking the completion hook or updating the widget. The
+scene-background trigger does not cover that expiry case. Cover tasks may be
+suspended after scene backgrounding or after the scheduler completes its task;
+text is committed synchronously and covers may wait for the next publish. No
+background-time request or expiry publication is added in this slice.

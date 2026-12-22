@@ -70,6 +70,7 @@ struct EtokiApp: App {
     /// `registry` current; views reach the sources through `registry`, never this.
     private let extensions: AppComposition.ExtensionComposition?
     private let extensionStorageError: String?
+    private let widgetSnapshots: WidgetSnapshotPublisher
     private let imageCache: ImageCache
 #if DEBUG
     private let refererReaderFixture: ImageRefererUITestFixture.Storage?
@@ -293,6 +294,7 @@ struct EtokiApp: App {
         self.malEntityResolver = composed.malEntityResolver
         self.localMatchStore = composed.localMatchStore
         self.analyticsUploader = composed.analyticsUploader
+        self.widgetSnapshots = composed.widgetSnapshots
         self.refresh = composed.refresh
         self.notifier = composed.notifier
         self.scheduler = composed.scheduler
@@ -532,6 +534,7 @@ struct EtokiApp: App {
                 // and a webtoon session that ends by backgrounding would lose the last
                 // couple of seconds of it (ADR-0014).
                 history.flush()
+                widgetSnapshots.publish(budget: .foreground)
                 malProgress.flush()
                 scheduler.scheduleNext(from: Date())
             default:
