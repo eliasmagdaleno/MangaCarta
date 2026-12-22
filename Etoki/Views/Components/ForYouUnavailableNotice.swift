@@ -31,7 +31,7 @@ struct ForYouUnavailableNotice: View {
                 Text("The manga in your history come from sources we can't match to a "
                      + "catalog, so there's nothing to base recommendations on yet. "
                      + "Reading more from these sources won't change that — but reading a "
-                     + "title from MangaDex will.")
+                     + "title we can match to a catalog will.")
                     .font(.footnote)
                     .foregroundStyle(Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)

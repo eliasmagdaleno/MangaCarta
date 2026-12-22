@@ -2,24 +2,18 @@
 //  SourceBranding.swift
 //  Etoki
 //
-//  Visual identity for sources: the logo (bundled asset per source id, with a
-//  monogram-seal fallback), the Home chip bar that switches the browse source,
+//  Visual identity for sources: the monogram seal, the Home chip bar that switches the browse source,
 //  and the small logo+name stamp used on the detail screen.
 //
 
 import SwiftUI
-import UIKit
 
 // MARK: - Logo
 
-/// A source's logo mark. Looks up "SourceLogo-<id>" in the asset catalog and
-/// falls back to a seal-tinted serif monogram for sources without a bundled logo.
-///
 /// The monogram comes from the Source's **name**, never its id. An installed Source's id
 /// is repository-qualified (`<repository uuid>:<localId>`), so its first letter is a hex
 /// digit of a UUID — LilyManga's chip showed a "D".
 struct SourceLogoView: View {
-    let sourceID: String
     let name: String
     var size: CGFloat = 16
 
@@ -30,28 +24,18 @@ struct SourceLogoView: View {
         return String(first).uppercased()
     }
 
-    /// This logo's monogram letter, drawn when no bundled logo exists.
     var monogram: String { Self.monogram(for: name) }
 
     var body: some View {
-        Group {
-            if let image = UIImage(named: "SourceLogo-\(sourceID)") {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size, height: size)
-            } else {
-                RoundedRectangle(cornerRadius: size * 0.25)
-                    .fill(Ink.sealSoft)
-                    .frame(width: size, height: size)
-                    .overlay(
-                        Text(monogram)
-                            .font(.inkDisplay(size * 0.62))
-                            .foregroundStyle(Ink.seal)
-                    )
-            }
-        }
-        .accessibilityHidden(true)
+        RoundedRectangle(cornerRadius: size * 0.25)
+            .fill(Ink.sealSoft)
+            .frame(width: size, height: size)
+            .overlay(
+                Text(monogram)
+                    .font(.inkDisplay(size * 0.62))
+                    .foregroundStyle(Ink.seal)
+            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -83,7 +67,7 @@ struct SourceChipBar: View {
             onSelect(source.id)
         } label: {
             HStack(spacing: 6) {
-                SourceLogoView(sourceID: source.id, name: source.name, size: 16)
+                SourceLogoView(name: source.name, size: 16)
                     .grayscale(active ? 0 : 1)
                     .opacity(active ? 1 : 0.7)
                 Text(source.name.uppercased())
@@ -117,12 +101,11 @@ struct SourceChipBar: View {
 
 /// Logo + name in the metadata-stamp voice, for the detail screen's stamp row.
 struct SourceStamp: View {
-    let sourceID: String
     let name: String
 
     var body: some View {
         HStack(spacing: 5) {
-            SourceLogoView(sourceID: sourceID, name: name, size: 13)
+            SourceLogoView(name: name, size: 13)
             Text(name.uppercased())
                 .font(.inkMono(10, weight: .semibold))
                 .tracking(0.5)
@@ -219,7 +202,7 @@ struct SourcePickerStamp: View {
 
     private var stamp: some View {
         HStack(spacing: 5) {
-            SourceLogoView(sourceID: current?.key.sourceId ?? "", name: current?.name ?? "", size: 13)
+            SourceLogoView(name: current?.name ?? "", size: 13)
             Text((current?.name ?? "").uppercased())
                 .font(.inkMono(10, weight: .semibold))
                 .tracking(0.5)
