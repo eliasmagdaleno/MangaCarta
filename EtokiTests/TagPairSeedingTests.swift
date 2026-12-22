@@ -264,6 +264,17 @@ final class TagPairSeedingTests: XCTestCase {
 /// The simulator has no `works.json` at all, so running this against a simulator container
 /// reports a false empty rather than a failure.
 final class TagPairSeedingDiagnostic: XCTestCase {
+    func testPreferencesFindsBundlePlistAndSkipsWhenAbsent() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let directory = base.appendingPathComponent("Library/Preferences")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try PropertyListSerialization.data(fromPropertyList: ["sentinel": "saved"], format: .xml, options: 0)
+        try data.write(to: directory.appendingPathComponent("Elias-Magdaleno.Manga-Reader.plist"))
+        XCTAssertEqual(try Self.preferences(in: base)["sentinel"] as? String, "saved")
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("Elias-Magdaleno.Manga-Reader.plist"))
+        XCTAssertThrowsError(try Self.preferences(in: base)) { XCTAssertTrue($0 is XCTSkip) }
+    }
 
     @MainActor
     func testDiagnosticPrintTopPairsFromTheRealStore() async throws {
@@ -364,9 +375,9 @@ final class TagPairSeedingDiagnostic: XCTestCase {
         let plists = (try? FileManager.default.contentsOfDirectory(at: dir,
                                                                    includingPropertiesForKeys: nil))?
             .filter { $0.pathExtension == "plist" } ?? []
-        for url in plists where url.lastPathComponent.contains("MangaCarta") {
+        for url in plists where url.lastPathComponent == "Elias-Magdaleno.Manga-Reader.plist" {
             if let dict = NSDictionary(contentsOf: url) as? [String: Any] { return dict }
         }
-        throw XCTSkip("no MangaCarta preferences plist under \(dir.path) — found \(plists.map(\.lastPathComponent))")
+        throw XCTSkip("no app preferences plist under \(dir.path) — found \(plists.map(\.lastPathComponent))")
     }
 }
