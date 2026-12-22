@@ -51,6 +51,7 @@ struct LocalFolderSection: View {
                 action("Stop watching", id: "localFolderStop") { stopping = true }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Gutter.page)
         .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
