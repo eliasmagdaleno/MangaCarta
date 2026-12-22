@@ -50,6 +50,66 @@
       "tests": [
         "EtokiTests/ServerTransportTests"
       ]
+    },
+    {
+      "id": "R1",
+      "description": "category reappearance must preserve loaded pages",
+      "file": "Etoki/Models/PagedMangaLoader.swift",
+      "old": "guard categorySetting != showAdult else { return }",
+      "new": "guard true else { return }",
+      "tests": [
+        "EtokiTests/DiscoveryReviewTests"
+      ]
+    },
+    {
+      "id": "R2",
+      "description": "same-policy Home refresh must retain rails",
+      "file": "Etoki/Models/HomeViewModel.swift",
+      "old": "if loadedSourceID != activeID || loadedAdultSetting != setting {",
+      "new": "if true {",
+      "tests": [
+        "EtokiTests/DiscoveryReviewTests"
+      ]
+    },
+    {
+      "id": "R2b",
+      "description": "Home policy change must clear unchecked rails",
+      "file": "Etoki/Models/HomeViewModel.swift",
+      "old": "if loadedSourceID != activeID || loadedAdultSetting != setting {",
+      "new": "if loadedSourceID != activeID {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R5",
+      "description": "native rating batch ceiling is four",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "min(4, urls.count)",
+      "new": "min(8, urls.count)",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R5b",
+      "description": "native ratings complete out of order but feed order survives",
+      "file": "Etoki/Models/ServerSource.swift",
+      "old": "for candidate in candidates {",
+      "new": "for candidate in candidates.reversed() {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R6",
+      "description": "missing native address is unreadable",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "guard let address = try url(for: listing, record: record) else {\n                    ratings[listing] = .unreadable",
+      "new": "guard let address = try url(for: listing, record: record) else {\n                    ratings[listing] = .visible",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
     }
   ]
 }

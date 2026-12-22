@@ -35,7 +35,7 @@ struct CategoryGridView: View {
         self.title = title
         self.pagedFetch = pagedFetch
         self.listingFetch = listingFetch
-        _loader = StateObject(wrappedValue: PagedMangaLoader(pageSize: pageSize))
+        _loader = StateObject(wrappedValue: PagedMangaLoader(pageSize: pageSize, initialItems: initialItems))
     }
 
     var body: some View {
@@ -47,9 +47,11 @@ struct CategoryGridView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: showAdultSources) {
             loadedOnce = true
-            if let listingFetch {
-                loader.loadPages(fetch: listingFetch)
-            } else { loader.load(fetch: pagedFetch) }
+            loader.loadCategory(showAdult: showAdultSources) { limit, offset in
+                if let listingFetch { return try await listingFetch(limit, offset) }
+                let items = try await pagedFetch(limit, offset)
+                return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+            }
         }
     }
 
@@ -68,8 +70,7 @@ struct CategoryGridView: View {
             }
             .padding(Gutter.page)
         } else if loader.items.isEmpty && loader.isLoading {
-            // Do not retain unchecked covers while the current policy is applied.
-            InkLoading("Loading \(title)")
+            if loader.initialItems.isEmpty { InkLoading("Loading \(title)") } else { seededGrid }
         } else if loader.items.isEmpty && loadedOnce {
             InkEmptyState(
                 symbol: "tray",
@@ -82,6 +83,20 @@ struct CategoryGridView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 32)
         }
+    }
+
+    private var seededGrid: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
+            ForEach(loader.initialItems) { manga in
+                NavigationLink(destination: MangaDetailView(manga: manga, registry: registry)) {
+                    MangaCoverCard(title: manga.title, coverURL: manga.coverURL,
+                                   coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
+                                   stamp: manga.year.map { String($0) }, fill: true)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, Gutter.page)
     }
 
 }

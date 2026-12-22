@@ -428,7 +428,7 @@ extension KomgaListingTests {
         let flag = KomgaAdultFlag()
         var (source, transport) = source(["{"], adult: true)
         source.showAdultContent = { flag.read() }
-        let vm = HomeViewModel(source: source)
+        let vm = HomeViewModel(source: source, showAdultContent: { flag.read() })
         vm.loadHome()
         for _ in 0..<10000 { if !vm.newTitles.isEmpty { break }; await Task.yield() }
         #expect(vm.newTitles.count == 1)
@@ -478,5 +478,150 @@ extension KomgaListingTests {
         guard case .notFound(let off) = await search() else { Issue.record("Expected hidden result"); return }
         #expect(off.flatMap(\.choices).isEmpty)
         #expect(off.contains { $0.unreadableRatings })
+    }
+}
+
+@Suite @MainActor struct DiscoveryReviewTests {
+    @Test func categoryReappearancePreservesPagesAndPolicyChangeDropsSeeds() async {
+        let seed = ServerTestFeed.manga(ServerTestFeed.source(transport: ServerFixtureTransport([:])))
+        let loader = PagedMangaLoader(initialItems: [seed])
+        var calls = 0
+        let fetch: (Int, Int) async throws -> MangaListingPage = { _, _ in
+            calls += 1
+            return MangaListingPage(items: [seed], consumed: 24, hasMore: false)
+        }
+        loader.loadCategory(showAdult: true, fetch: fetch)
+        #expect(loader.initialItems == [seed])
+        for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
+        loader.loadCategory(showAdult: true, fetch: fetch)
+        #expect(loader.items == [seed])
+        for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
+        #expect(calls == 1)
+        loader.loadCategory(showAdult: false, fetch: fetch)
+        #expect(loader.items.isEmpty && loader.initialItems.isEmpty)
+        for _ in 0..<1000 { if !loader.isLoading { break }; await Task.yield() }
+        #expect(calls == 2)
+    }
+
+    @Test func homeRefreshKeepsExistingRailsEvenWhenItFails() async throws {
+        let transport = ServerFixtureTransport(["/latest": Data("""
+        <feed xmlns="http://www.w3.org/2005/Atom"><title>Latest</title>
+        <entry><title>A</title><link rel="subsection" href="/series/1"/></entry></feed>
+        """.utf8)])
+        let base = ServerTestFeed.source(transport: transport)
+        let source = ServerSource(record: base.record,
+            catalog: ServerCatalog(search: nil, searchBaseURL: nil, newTitlesURL: URL(string: "https://private.local/latest")!),
+            transport: transport, redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly)
+        let vm = HomeViewModel(source: source)
+        vm.loadHome()
+        for _ in 0..<1000 { if !vm.newTitles.isEmpty { break }; await Task.yield() }
+        let previous = try #require(vm.newTitles.first)
+        await transport.set(nil, for: "/latest")
+        vm.refresh()
+        #expect(vm.newTitles == [previous])
+        for _ in 0..<1000 { if vm.errorMessage != nil { break }; await Task.yield() }
+        #expect(vm.errorMessage != nil && vm.newTitles == [previous])
+    }
+}
+
+extension KomgaListingTests {
+    @Test func komgaSeriesWithoutNativeAddressIsHidden() async throws {
+        let (source, transport) = source([])
+        await transport.set(Data("""
+        <feed xmlns="http://www.w3.org/2005/Atom"><title>Latest</title>
+        <author><name>Komga</name><uri>https://github.com/gotson/komga</uri></author>
+        <entry><title>A</title><link rel="subsection" href="/series/unknown"/></entry></feed>
+        """.utf8), for: "/latest")
+        let page = try await source.listingPage(operation: "newTitles", query: "", limit: 20, offset: 0)
+        #expect(page.items.isEmpty && page.unreadableRatings)
+        #expect(await transport.requests.count == 1)
+    }
+}
+
+extension KomgaListingTests {
+    @Test func ratingLoadsUseFourSlotsKeepOrderAndDeduplicate() async throws {
+        let (base, fixture) = source(Array(repeating: "{\"metadata\":{\"ageRating\":17}}", count: 8))
+        let transport = ReviewRatingTransport(replies: await fixture.replies)
+        let adapter = ServerSource(record: base.record, catalog: base.catalog, transport: transport,
+                                   redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly, showAdultContent: { false })
+        let task = Task { try await adapter.newTitles(limit: 20, offset: 0) }
+        for _ in 0..<1000 {
+            if await transport.pendingCount >= 4 { break }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(await transport.pendingCount == 4)
+        await transport.releaseInReverseOrder()
+        #expect(try await task.value.map(\.title) == (0..<8).map { "Title \($0)" })
+        #expect(await transport.maximum == 4)
+        #expect(await transport.completed.prefix(4) == [3, 2, 1, 0])
+        #expect(await transport.nativeCalls == 8)
+    }
+
+    @Test func cancellingRatingBatchCancelsEveryOutstandingLookup() async throws {
+        let (base, fixture) = source(Array(repeating: "{\"metadata\":{}}", count: 8))
+        let transport = ReviewRatingTransport(replies: await fixture.replies)
+        let adapter = ServerSource(record: base.record, catalog: base.catalog, transport: transport,
+                                   redactedHref: base.redactedHref, contentPolicy: .opdsEvidenceOnly, showAdultContent: { false })
+        let task = Task { try await adapter.newTitles(limit: 20, offset: 0) }
+        for _ in 0..<1000 {
+            if await transport.pendingCount >= 4 { break }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(await transport.pendingCount == 0)
+        #expect(await transport.cancelled == 4)
+        #expect(await transport.nativeCalls == 4)
+    }
+}
+
+private actor ReviewRatingTransport: ServerTransport {
+    let replies: [String: Data]
+    private var pending: [Int: CheckedContinuation<Data, Error>] = [:]
+    private var open = false
+    private(set) var maximum = 0
+    private(set) var nativeCalls = 0
+    private(set) var cancelled = 0
+    private(set) var completed: [Int] = []
+    var pendingCount: Int { pending.count }
+    init(replies: [String: Data]) { self.replies = replies }
+    func get(_ url: URL) async throws -> Data {
+        guard url.path.contains("/api/v1/series/"), let id = Int(url.lastPathComponent) else {
+            return replies[url.path]!
+        }
+        try Task.checkCancellation()
+        nativeCalls += 1
+        if open { return replies[url.path]! }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                pending[id] = continuation
+                maximum = max(maximum, pending.count)
+            }
+        } onCancel: { Task { await self.cancel(id) } }
+    }
+    func releaseInReverseOrder() {
+        open = true
+        for id in pending.keys.sorted(by: >) {
+            completed.append(id)
+            pending.removeValue(forKey: id)?.resume(returning: replies["/base/api/v1/series/\(id)"]!)
+        }
+    }
+    private func cancel(_ id: Int) {
+        guard let continuation = pending.removeValue(forKey: id) else { return }
+        cancelled += 1
+        continuation.resume(throwing: CancellationError())
+    }
+}
+
+extension DiscoveryReviewTests {
+    @Test func emptyRailRequiresHiddenContinuationOrUnreadableRatings() {
+        #expect(!MangaListingPage(items: [], consumed: 0, hasMore: false).offersContinuation)
+        #expect(!MangaListingPage(items: [], consumed: 20, hasMore: true).offersContinuation)
+        #expect(!MangaListingPage(items: [], consumed: 20, hasMore: false,
+                                 hiddenTitlesSkipped: true).offersContinuation)
+        #expect(MangaListingPage(items: [], consumed: 20, hasMore: true,
+                                hiddenTitlesSkipped: true).offersContinuation)
+        #expect(MangaListingPage(items: [], consumed: 20, hasMore: false,
+                                unreadableRatings: true).offersContinuation)
     }
 }

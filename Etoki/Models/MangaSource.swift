@@ -190,6 +190,8 @@ struct MangaListingPage: Codable {
     let hasMore: Bool
     var unreadableRatings = false
     var skipsHiddenPages = false
+    var hiddenTitlesSkipped = false
+    var offersContinuation: Bool { unreadableRatings || (hiddenTitlesSkipped && hasMore) }
 }
 
 extension MangaSource {
@@ -208,14 +210,17 @@ extension MangaSource {
     /// A bounded first window for non-paged discovery surfaces.
     func listingWindow(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
         var consumed = 0
+        var hiddenTitlesSkipped = false
         for skipped in 0..<10 {
             if skipped > 0 { try Task.checkCancellation() }
             let page = try await listingPage(operation: operation, query: query, limit: limit, offset: offset + consumed)
             consumed += page.consumed
+            hiddenTitlesSkipped = hiddenTitlesSkipped || page.hiddenTitlesSkipped
             if !page.skipsHiddenPages || !page.items.isEmpty || !page.hasMore || page.unreadableRatings
                 || page.consumed == 0 || skipped == 9 {
                 return MangaListingPage(items: page.items, consumed: consumed, hasMore: page.hasMore,
-                                        unreadableRatings: page.unreadableRatings, skipsHiddenPages: page.skipsHiddenPages)
+                                        unreadableRatings: page.unreadableRatings, skipsHiddenPages: page.skipsHiddenPages,
+                                        hiddenTitlesSkipped: hiddenTitlesSkipped)
             }
         }
         throw CancellationError()

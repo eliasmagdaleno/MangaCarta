@@ -124,20 +124,20 @@ struct ServerSource: MangaSource {
 
     private func classified(_ selected: [(OPDSEntry, URL, Bool)], hasMore: Bool,
                             includeAdult: Bool) async throws -> MangaListingPage {
+        let candidates = try await listingCandidates(selected)
+        let ratings = includeAdult ? [:] : try await KomgaRating.load(
+            listings: candidates.filter { $0.isKomga }.map(\.url), record: record, transport: transport)
         var results: [Manga] = []
-        var ratings: [URL: KomgaRating] = [:]
         var unreadable = false
-        for (entry, base, isKomga) in selected {
+        var hiddenTitlesSkipped = false
+        for candidate in candidates {
             try Task.checkCancellation()
-            guard let link = entry.links.first(where: { $0.rel == "subsection" }), entry.detailHref == nil else { continue }
-            let url = try ServerRequestPolicy.resolve(link.href, relativeTo: base, record: record)
-            guard try await isSeries(entry, url: url) else { continue }
-            var manga = try await mapped(entry, listingURL: url, base: base)
+            let isKomga = candidate.isKomga
+            var manga = try await mapped(candidate.entry, listingURL: candidate.url, base: candidate.base)
             if !includeAdult, isKomga {
-                let rating = try await nativeRating(url, cache: &ratings)
-                switch rating {
-                case .unreadable: unreadable = true; continue
-                case .adult: continue
+                switch ratings[candidate.url] ?? .unreadable {
+                case .unreadable: unreadable = true; hiddenTitlesSkipped = true; continue
+                case .adult: hiddenTitlesSkipped = true; continue
                 case .visible: manga.contentRating = nil
                 }
             }
@@ -150,17 +150,27 @@ struct ServerSource: MangaSource {
         guard includeAdult == showAdultContent() else { throw CancellationError() }
         return MangaListingPage(items: results, consumed: selected.count, hasMore: hasMore,
                                 unreadableRatings: unreadable,
-                                skipsHiddenPages: !includeAdult && selected.contains { $0.2 })
+                                skipsHiddenPages: !includeAdult && selected.contains { $0.2 },
+                                hiddenTitlesSkipped: hiddenTitlesSkipped)
     }
 
-    private func nativeRating(_ listing: URL, cache: inout [URL: KomgaRating]) async throws -> KomgaRating {
-        let url: URL?
-        do { url = try KomgaRating.url(for: listing, record: record) } catch { return .unreadable }
-        guard let url else { return .visible }
-        if let cached = cache[url] { return cached }
-        let rating = try await KomgaRating.read(url, transport: transport)
-        cache[url] = rating
-        return rating
+    private struct ListingCandidate {
+        let entry: OPDSEntry
+        let url: URL
+        let base: URL
+        let isKomga: Bool
+    }
+
+    private func listingCandidates(_ selected: [(OPDSEntry, URL, Bool)]) async throws -> [ListingCandidate] {
+        var candidates: [ListingCandidate] = []
+        for (entry, base, isKomga) in selected {
+            try Task.checkCancellation()
+            guard let link = entry.links.first(where: { $0.rel == "subsection" }), entry.detailHref == nil else { continue }
+            let url = try ServerRequestPolicy.resolve(link.href, relativeTo: base, record: record)
+            guard try await isSeries(entry, url: url) else { continue }
+            candidates.append(ListingCandidate(entry: entry, url: url, base: base, isKomga: isKomga))
+        }
+        return candidates
     }
 
     func manga(id: String) async throws -> Manga? {

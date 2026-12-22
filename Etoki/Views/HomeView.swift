@@ -228,7 +228,7 @@ private struct HomeScreen: View {
                                 stamp: yearStamp,
                                 pagedFetch: { limit, offset in
                                     try await source.newTitles(limit: limit, offset: offset)
-                                }, listingFetch: { limit, offset in
+                                }, showEmptyContinuation: vm.newTitlesCanContinue, listingFetch: { limit, offset in
                                     try await source.listingPage(operation: "newTitles", query: "", limit: limit, offset: offset)
                                 })
                     }
@@ -294,8 +294,9 @@ private struct HomeScreen: View {
                          tinted: Bool = false,
                          pageSize: Int = 24,
                          pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga],
+                         showEmptyContinuation: Bool = false,
                          listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)? = nil) -> some View {
-        if !items.isEmpty || listingFetch != nil {
+        if !items.isEmpty || showEmptyContinuation {
             VStack(alignment: .leading, spacing: 14) {
                 (dynamicTypeSize.isAccessibilitySize
                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))

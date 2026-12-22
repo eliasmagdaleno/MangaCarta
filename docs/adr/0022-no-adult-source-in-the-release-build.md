@@ -417,5 +417,7 @@ are unchanged.
 
 The accepted cost is that a Komga server exposing only its OPDS feed shows nothing in
 search and Latest until the switch is on. Komga is recognized by the listing feed's own
-Komga author identity and its exact series-link shape together, preserving reverse-proxy
-base paths; a matching path alone is insufficient evidence of the server's identity.
+Komga author identity. Its exact series-link shape supplies the native rating address, preserving reverse-proxy base paths; a matching
+path alone is insufficient evidence of Komga identity. On an identified Komga feed, a
+series whose native rating address cannot be built has an unreadable rating and is hidden
+with the same notice while the switch is off.

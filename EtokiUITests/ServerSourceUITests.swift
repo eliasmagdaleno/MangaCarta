@@ -81,6 +81,24 @@ final class ServerSourceUITests: XCTestCase {
         attach(app, name: "unreadable-rating-notice-with-results")
     }
 
+    func testSeeAllReturnsToLoadedGrid() throws {
+        let app = try launch()
+        addServer(app)
+        app.tabBars.buttons["Home"].tap()
+        let source = app.buttons["Browse Home Komga"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let seeAll = app.buttons["See all"].firstMatch
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 15)); seeAll.tap()
+        XCTAssertTrue(app.navigationBars["Latest series"].waitForExistence(timeout: 10))
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Public Domain Series")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10)); title.tap()
+        XCTAssertTrue(app.buttons["Add to Library"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Latest series"].waitForExistence(timeout: 10))
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        attach(app, name: "see-all-returned-to-grid")
+    }
+
     private func launch(unreadableRating: Bool = false) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-server-fixture", "komga", "-settings.showAdultSources", "NO"]

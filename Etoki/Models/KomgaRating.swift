@@ -1,7 +1,7 @@
 import Foundation
 
 /// Only native Komga metadata is evidence; callers establish the feed's identity first.
-enum KomgaRating {
+enum KomgaRating: Sendable {
     case visible, adult, unreadable
 
     static func url(for listing: URL, record: ServerRecord) throws -> URL? {
@@ -45,5 +45,44 @@ enum KomgaRating {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch { return .unreadable }
+    }
+}
+
+extension KomgaRating {
+    static func load(listings: [URL], record: ServerRecord, transport: any ServerTransport) async throws -> [URL: KomgaRating] {
+        var addresses: [URL: URL] = [:]
+        var ratings: [URL: KomgaRating] = [:]
+        var unique: [URL] = []
+        var seen: Set<URL> = []
+        for listing in listings {
+            do {
+                guard let address = try url(for: listing, record: record) else {
+                    ratings[listing] = .unreadable
+                    continue
+                }
+                addresses[listing] = address
+                if seen.insert(address).inserted { unique.append(address) }
+            } catch { ratings[listing] = .unreadable }
+        }
+        let fetched = try await readBatch(unique, transport: transport)
+        for (listing, address) in addresses { ratings[listing] = fetched[address] }
+        return ratings
+    }
+
+    private static func readBatch(_ urls: [URL], transport: any ServerTransport) async throws -> [URL: KomgaRating] {
+        try await withThrowingTaskGroup(of: (URL, KomgaRating).self) { group in
+            defer { group.cancelAll() }
+            var next = urls.makeIterator()
+            for _ in 0..<min(4, urls.count) {
+                if let url = next.next() { group.addTask { (url, try await read(url, transport: transport)) } }
+            }
+            var results: [URL: KomgaRating] = [:]
+            while let (url, rating) = try await group.next() {
+                try Task.checkCancellation()
+                results[url] = rating
+                if let url = next.next() { group.addTask { (url, try await read(url, transport: transport)) } }
+            }
+            return results
+        }
     }
 }

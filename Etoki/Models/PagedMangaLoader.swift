@@ -23,6 +23,9 @@ final class PagedMangaLoader: ObservableObject {
     @Published private(set) var unreadableRatings = false
     @Published private(set) var needsContinuation = false
 
+    @Published private(set) var initialItems: [Manga]
+    private var categorySetting: Bool?
+
     let pageSize: Int
 
     private var offset = 0
@@ -36,8 +39,16 @@ final class PagedMangaLoader: ObservableObject {
     /// generation is still current.
     private var generation = 0
 
-    init(pageSize: Int = 24) {
+    init(pageSize: Int = 24, initialItems: [Manga] = []) {
+        self.initialItems = initialItems
         self.pageSize = pageSize
+    }
+
+    func loadCategory(showAdult: Bool, fetch: @escaping (Int, Int) async throws -> MangaListingPage) {
+        guard categorySetting != showAdult else { return }
+        if categorySetting != nil { initialItems = [] }
+        categorySetting = showAdult
+        loadPages(fetch: fetch)
     }
 
     /// Replace the feed: cancel any in-flight fetch, clear state, load page one.
