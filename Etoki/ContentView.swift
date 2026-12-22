@@ -118,7 +118,15 @@ struct ContentView: View {
                 .padding(.top, 8)
         }
         .onOpenURL { url in
-            if !routeWidgetURL(url) { localImporter.importOpenedURL(url) }
+            // Never the URL itself: it can carry a file name or a Work id.
+            NavigationDiagnostics.note("root openURL received isFile=\(url.isFileURL) tab=\(selectedTab)")
+            let isWidgetLink = routeWidgetURL(url)
+            NavigationDiagnostics.note("root openURL routed widget=\(isWidgetLink) tab=\(selectedTab)")
+            if !isWidgetLink { localImporter.importOpenedURL(url) }
+        }
+        .onAppear { NavigationDiagnostics.note("root appear tab=\(selectedTab)") }
+        .onChange(of: selectedTab) { old, new in
+            NavigationDiagnostics.note("root tab \(old) -> \(new)")
         }
         .task {
             #if DEBUG
