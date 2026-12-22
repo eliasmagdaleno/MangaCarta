@@ -207,10 +207,9 @@ Plan, the same five shots on each device, in this order:
 - Use a new simulator with only the sample files in it, never the seeded test library: that one shows real titles.
 - Shots 1 to 4 can be taken by a script (`simctl io … screenshot`); the widgets have to be placed by hand.
 - What the owner supplies: enough original or public-domain art for about eight covers and two short chapters.
-- The other choice is an iPhone-only first release: set the device family to iPhone for the app and the widgets. No iPad
-  screenshots are then needed, and iPad owners run the iPhone version. Apple expects an update to keep supporting devices the
-  app already supported ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html)), so iPad support is easier to add later
-  than to remove.
+- **Owner decision, 2026-12-22:** the first release is for iPhone **and** iPad, so both sets are needed. Apple expects an update to keep
+  supporting devices the app already supported ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html)), so iPad support
+  cannot easily be dropped later.
 
 ## 4. Guideline risk checklist
 
@@ -222,15 +221,14 @@ Plan, the same five shots on each device, in this order:
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
 | **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the fallback is a report/contact link, and then having the installer refuse adult classes (ADR-0022 A2 consequences). |
 | **2.5.2** (downloaded code must not add or change features) | Plug-ins are downloaded JavaScript, and signed low-risk updates install without a tap. **This is the biggest review risk.** | They run in JavaScriptCore behind a fixed host API and return data, not screens. Apple allows plug-ins only under 4.7, so the 4.7 rows below decide this. |
-| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | **Gap.** There is an adult filter, and a Source can be disabled or removed. There is **no way in the app to report a plug-in or its content.** | Adding a "Report a problem" link in Settings and on a Source's row would close most of it. Owner's call; not built. |
+| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | **Gap.** There is an adult filter, and a Source can be disabled or removed. There is **no way in the app to report a plug-in or its content.** | **Needed for version 1**, because plug-ins are in it (owner decision, 2026-12-22). The design is still to be chosen by the owner; not built. |
 | **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | The host API gives plug-ins network requests, a web view and HTML parsing, through the app. | Our reading is that a fixed, limited API is not "exposing native platform APIs". Apple may disagree. |
 | **4.7.3** (consent before sharing data with a plug-in) | Plug-ins receive searches and the titles opened. | The install step and the extra sheet for reports, open addresses and Referer. An ordinary plug-in shows no such sheet. |
 | **4.7.4** (index of the software offered, with universal links) | The app offers no plug-ins of its own, so there is nothing to index. A reviewer may still ask. | The notes say the app ships and suggests no repository. |
 | **4.7.5** (identify software above the app's rating; age gate) | Adult plug-ins. | Each plug-in declares its class; adult ones need the declared-age gate. |
 
-**If Review rejects the plug-ins,** the smaller first release is local files plus the user's own servers, with repositories
-switched off and brought back later. That would remove every 2.5.2 and 4.7 row. It is the owner's decision, and nothing
-in the app does it today.
+**Owner decision, 2026-12-22: plug-ins are in version 1.** If Review rejects them, the fallback is local files plus the user's own
+servers, with repositories switched off and brought back later. That would remove every 2.5.2 and 4.7 row. Nothing in the app does it today.
 
 ## 5. Privacy label
 
@@ -297,9 +295,8 @@ is not there yet, because the answer is the owner's to give. What the code conta
   if the app is sold in France**
   ([table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)).
 
-Two honest ways forward: answer Apple's questions with UnRAR in mind and, if they ask for the French form, leave France out
-of the first release or file it; or remove the AES code from the RAR package, so that only Apple's encryption is left.
-Do not set the key to `false` before one of these is settled. Apple makes the developer responsible for a wrong answer.
+**Owner decision, 2026-12-22:** file the French form. France is not left out, and the RAR package keeps its AES code. The owner files it.
+Do not set the key to `false` before the form is settled. Apple makes the developer responsible for a wrong answer.
 
 ## 7. Building the upload
 

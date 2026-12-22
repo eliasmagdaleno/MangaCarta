@@ -27,7 +27,7 @@ Open pull requests (2026-12-22, evening; check GitHub for their current state):
 - **#545** privacy policy corrections, now naming the EU. **Merging it publishes them.** The owner has not approved the wording, and the logging check
   (step 3 below) comes first.
 
-## Version 1 list: PROPOSED, not approved by the owner
+## Version 1 list: three questions decided by the owner on 2026-12-22
 
 **In, and already built:** importing CBZ, ZIP, CBR, RAR, image EPUB and PDF, plus a watched folder; Library, History, collections and Updates;
 the reader in three modes, remembered per title; read marks and unread counts; new-chapter checks in the background, with notifications;
@@ -42,11 +42,14 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 **Later, not in version 1:** cross-device sync, Komga API key and two-way progress, per-Source refresh times, image transforms.
 
-**The owner decides:**
+**Decided by the owner on 2026-12-22** (details in the [submission copy](../../app-store/submission-copy.md)):
 
-1. **Plug-ins in version 1, or after a first approval?** They are the biggest App Review risk (submission copy, section 4). Rule 4.7.1 also asks for a way
-   to report content, which the app lacks.
-2. **iPad in version 1, or iPhone only?** Dropping iPad later is hard. Nobody has looked at the iPad layout closely.
+1. **Plug-ins are in version 1.** So a way to report content from a Source is a version 1 item. A proposal is being written; the owner chooses before
+   anything is built that needs a contact address, a server or a policy change.
+2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
+3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
+
+**Still open:** the Cloudflare logging check and the wording of #545.
 
 ## Analytics: what is left
 
@@ -66,7 +69,7 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 
 ## Next
 
-1. **Agree the version 1 list with the owner**, then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
+1. **Finish the version 1 items above** (reporting content, iPad, encryption form), then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
 2. **After #544 merges:** run the full CI once on `main` (`gh workflow run CI --ref main`) and read the UI suites.
 3. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
