@@ -6,7 +6,7 @@
 owner-accepted 2026-11-10. Its CBR part shipped in #477 (`ed78050`). This plan covers the other two
 parts. The design owns the behaviour; this plan says how to build it and where the design no longer
 fits.
-**Status:** plan only. No Swift was changed, built or run for it.
+**Status:** all five slices are merged (#491, #503, #493, #510, #526). Device checks are still owed.
 
 **Goal.** The reader can import a comic EPUB like any CBZ. The reader can also pick one folder in
 Files, and MangaCarta copies in the comics it finds there, now and each time the app is opened.

@@ -52,3 +52,10 @@ sense as the reader, not an exception to the amendment.
 4. **Scans run in the foreground only:** at launch, on return to the app, and on request. This does
    not change "local Listings never take part in update polling": a scan imports files and creates no
    update events or notifications.
+
+## Amendment 2 — Import again copies one file before the folder is confirmed (2026-12-16)
+
+Owner's decision, 2026-12-16, shipped in #526. A watched folder's first copy waits until the reader
+confirms the number and size of its files. **Import again** on one row copies that file without
+confirming the folder: the reader named the file, so there is nothing left to ask. The folder's other
+files still wait.

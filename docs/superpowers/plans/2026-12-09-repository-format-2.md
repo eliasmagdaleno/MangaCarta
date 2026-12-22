@@ -6,8 +6,8 @@
 **Design:** [repository format 2](../specs/2026-11-09-repository-format-2-design.md), owner-accepted
 2026-11-10. The design owns the behaviour. This plan says how to build it, what has changed since,
 and which gaps had to be closed first.
-**Status:** owner questions answered 2026-12-09 (section 1). Slice 1 is being built; slices 2–4 have
-not started.
+**Status:** owner questions answered 2026-12-09 (section 1). App slices 1–4 are merged (#487, #498,
+#508, #528). The engines repository work (section 8) has not started.
 
 **Goal.** The reader adds a signed repository once and confirms its key. After that, low-risk Source
 updates arrive on their own. Anything the app would ask the reader about still waits for the reader.
