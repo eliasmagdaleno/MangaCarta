@@ -92,9 +92,19 @@ private struct UpdatesScreen: View {
                 .padding(.top, 4)
                 .padding(.bottom, 32)
             }
-            .onAppear { reveal(focusedWork, with: proxy) }
+            // Unanimated: the navigation bar's inset is still 0 here, and an animated scroll keeps
+            // the offset it aimed for then, which leaves the Work under the bar.
+            .onAppear { reveal(focusedWork, with: proxy, animated: false) }
+            // Again once the push has settled: sections below the screen are measured lazily, so
+            // for a Work near the end of the list the first scroll stops short. Before the reader
+            // can have scrolled, and not on chapters loading, which could come after they have.
+            .task {
+                guard focusedWork != nil else { return }
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                reveal(focusedWork, with: proxy, animated: true)
+            }
             // A second notification tapped while the screen is up moves the focus to its Work.
-            .onChange(of: focusedWork) { _, workId in reveal(workId, with: proxy) }
+            .onChange(of: focusedWork) { _, workId in reveal(workId, with: proxy, animated: true) }
         }
         .background(Ink.background)
         .refreshable { await refresh() }
@@ -167,9 +177,9 @@ private struct UpdatesScreen: View {
     /// Scrolls the notified Work into view, then moves VoiceOver to it. A Work no longer in
     /// the inbox (seen or read since the notification) has nothing to reveal, and the screen
     /// opens at the top as usual.
-    private func reveal(_ workId: WorkID?, with proxy: ScrollViewProxy) {
+    private func reveal(_ workId: WorkID?, with proxy: ScrollViewProxy, animated: Bool) {
         guard let workId else { return }
-        withAnimation(reduceMotion ? nil : .snappy) {
+        withAnimation(animated && !reduceMotion ? .snappy : nil) {
             proxy.scrollTo(workId, anchor: .top)
         }
         voiceOverFocus = workId

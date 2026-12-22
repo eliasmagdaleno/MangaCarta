@@ -279,7 +279,22 @@ final class UpdatesUITests: XCTestCase {
             .matching(NSPredicate(format: "value == %@", "From your notification")).count, 1,
                        "only the notified Work is focused")
         XCTAssertFalse(app.buttons["readerCloseButton"].exists, "no chapter is opened")
-        attach(app, name: "17-updates-notification-focus")
+        assertRestsBelowNavigationBar(focused, in: app, name: "17-updates-notification-focus")
+        // The last Work in the list: its rows must clear the tab bar too, not only its title.
+        let rows = app.buttons.matching(identifier: "updatesChapterLink")
+        let lastRow = rows.element(boundBy: rows.count - 1).frame
+        XCTAssertGreaterThan(lastRow.minY, focused.frame.maxY, "the last row belongs to the focused Work")
+        XCTAssertLessThanOrEqual(lastRow.maxY, app.tabBars.firstMatch.frame.minY)
+    }
+
+    /// The same focus on a cold start: the link is routed at launch, so Updates is pushed and
+    /// scrolled before anything has settled.
+    func testColdStartLinkFocusesWorkBelowNavigationBar() throws {
+        let app = launch(state: "widget-link", extraArguments: ["-uitest-widget-destination", "updates"])
+        let focused = workHeader(in: app, title: "Fixture Update Title")
+        XCTAssertTrue(focused.waitForExistence(timeout: 15))
+        XCTAssertEqual(focused.value as? String, "From your widget")
+        assertRestsBelowNavigationBar(focused, in: app, name: "19-updates-cold-start-focus")
     }
 
     /// Notification-actions Amendment 1 item 4: the Work row's trailing menu mutes and unmutes,
@@ -419,6 +434,17 @@ final class UpdatesUITests: XCTestCase {
         entry.tap()
         XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 10))
         return app
+    }
+
+    /// Judged once the push, the scroll and the chapter loads have settled: the header carries
+    /// the focus label and the title, and neither may sit under the bar.
+    private func assertRestsBelowNavigationBar(_ header: XCUIElement, in app: XCUIApplication, name: String) {
+        sleep(3)
+        attach(app, name: name)
+        let bar = app.navigationBars["Updates"].frame
+        XCTAssertGreaterThanOrEqual(header.frame.minY, bar.maxY,
+                                    "the focused header \(header.frame) is clear of the bar \(bar)")
+        XCTAssertLessThan(header.frame.maxY, app.tabBars.firstMatch.frame.minY, "and above the tab bar")
     }
 
     private func heading(in app: XCUIApplication, _ title: String) -> XCUIElement {
