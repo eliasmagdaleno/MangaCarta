@@ -1,12 +1,18 @@
-# Etoki 1.0 iPhone manual pass
+# Etoki 1.0 manual pass, iPhone and iPad
 
-Allow about 3 hours. Use only original or public-domain sample files you have rights to.
+Do every section on an iPhone, then the last section on an iPad. Allow about 3 hours, plus 30 minutes for the iPad.
+Use only original or public-domain sample files you have rights to. If a step fails, leave its box empty and write what you saw.
 
-| Date | Build | iOS | Phone |
+| Date | Build | iOS | Device |
 |---|---|---|---|
-| | | | |
+| | | | iPhone: |
+| | | | iPad: |
 
 ## Prepare once
+
+These steps need the Mac. The rest is done on the device.
+
+- [ ] **Must** Do: Put sample files in a folder in iCloud Drive: CBZ, ZIP, CBR, RAR, image EPUB, PDF, one CBZ with two or more chapter folders, and files Etoki must refuse (a password-protected archive, one part of a multi-volume RAR, a copy-protected EPUB, a text EPUB). See: the folder shows in Files on the device.
 
 - [ ] **Must** Do: Open the exact archive for submission and inspect the built app Info.plist. See: `AnalyticsHost` is populated; do not record or share its value.
 - [ ] **Must** Do: Compare archive version, build, signing, entitlements and privacy manifest with [submission copy](submission-copy.md). See: all match the planned upload and privacy answers.
@@ -36,22 +42,22 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 ## Library and reader
 
 - [ ] **Must** Do: Open **Library**. See: imported titles and covers appear.
-- [ ] **Must** Do: Open a multi-chapter title. See: chapter rows appear.
-- [ ] **Must** Do: In a chapter, open **Reading mode** and choose **Right to Left**. See: page order reads right to left.
+- [ ] **Must** Do: In **Library**, tap the title that has several chapters. See: chapter rows appear.
+- [ ] **Must** Do: In a chapter, tap the middle of the page to show the controls, open **Reading mode** and choose **Right to Left**. See: page order reads right to left.
 - [ ] **Must** Do: In **Reading mode**, choose **Left to Right**. See: page order reads left to right.
 - [ ] **Must** Do: In **Reading mode**, choose **Webtoon (Vertical)**. See: pages scroll vertically.
 - [ ] **Must** Do: Pinch to zoom in a paged mode and drag. See: the page enlarges and pans.
-- [ ] **Must** Do: Mark one chapter read using its on-screen action. See: its unread count decreases.
-- [ ] **Must** Do: Mark that chapter unread. See: its unread count increases.
+- [ ] **Must** Do: In the title's chapter list, press and hold a chapter and tap **Mark as read**. See: its unread count decreases.
+- [ ] **Must** Do: Press and hold it again and tap **Mark as unread**. See: its unread count increases.
 - [ ] **Must** Do: Open another chapter and exit before its last page. See: it remains unread.
 - [ ] **Must** Do: Open **History**. See: the opened chapter is listed.
-- [ ] **Must** Do: Remove one imported title from the library. See: another title remains.
+- [ ] **Must** Do: In **Library**, press and hold an imported title and tap **Delete from Device**. See: that title goes and the others remain.
 
 ## Updates and notifications
 
 - [ ] **Must** Do: On a fresh install, save a title when notifications have never been allowed. See: the notification explainer appears before the iOS permission prompt.
 - [ ] **Must** Do: Allow notifications at the system prompt. See: Etoki's notification setting reflects permission.
-- [ ] **Must** Do: Trigger a new chapter check for a saved title. See: the title appears in **Updates**.
+- [ ] **Must** Do: Save a title from an installed plug-in that is due a new chapter, then pull down on **Updates** to check. This can take days, so save titles early. See: the title appears in **Updates**.
 - [ ] **Must** Do: Tap a new-chapter notification from a cold launch. See: Etoki opens that title in **Updates**.
 - [ ] **Must** Do: Close Etoki fully, long-press a new-chapter notification and tap **Mark Read**. See: the chapter becomes read.
 - [ ] **Must** Do: Close Etoki fully, long-press another one and tap **Mute**. See: the title is muted in **Updates**.
@@ -81,8 +87,8 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 - [ ] **Must** Do: Decline the age sheet. See: the plug-in is not installed.
 - [ ] **Must** Do: Accept the age sheet while **Show adult content** is off. See: adult titles remain hidden.
 - [ ] **Must** Do: Turn on **Show adult content** in **Settings**. See: declared adult titles become visible.
-- [ ] **Must** Do: Accept an eligible signed update. See: the new plug-in version appears without an approval step.
-- [ ] **Must** Do: Receive an update that needs approval. See: it waits in **Settings** for a decision.
+- [ ] **Must** Do: In **Settings** › **Repositories**, tap **Refresh** on a signed repository that has a newer, low-risk plug-in version. See: the new plug-in version appears without an approval step.
+- [ ] **Must** Do: Tap **Refresh** on a repository whose newer version changes what the plug-in discloses. See: it waits in **Settings** for a decision.
 - [ ] **Must** Do: Disable a plug-in. See: its titles become unavailable and saved records remain.
 - [ ] **Must** Do: Open the repository trust sheet and navigate it with VoiceOver. See: its text and buttons are announced in a sensible order.
 - [ ] **Must** Do: Close the trust sheet. See: VoiceOver focus returns to the repository row or its invoking control.
@@ -120,6 +126,8 @@ Allow about 3 hours. Use only original or public-domain sample files you have ri
 
 ## iPad
 
+- [ ] **Must** Do: Install the same archived build on the iPad and import two sample comics. See: both appear in **Library**.
+- [ ] **Must** Do: Open a comic and turn the iPad while reading. See: the same page stays open and fits the screen.
 - [ ] **Must** Do: Open **Library** in portrait. See: titles and controls fit without overlap.
 - [ ] **Must** Do: Open **Library** in landscape. See: titles and controls fit without overlap.
 - [ ] **Must** Do: Open Etoki in iPad split view. See: reader and Settings adapt to the smaller width.
