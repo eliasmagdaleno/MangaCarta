@@ -6,9 +6,22 @@ import Foundation
 /// (ADR-0021).
 @MainActor
 final class WorkNavigator: ObservableObject {
-    @Published var requestedWork: WorkID?
+    enum Destination: Hashable { case detail, updates }
+    enum Origin: Hashable { case notification, widget }
+    struct Request: Hashable {
+        let work: WorkID
+        let destination: Destination
+        let origin: Origin
+    }
+    @Published var request: Request?
+    var requestedWork: WorkID? {
+        get { request?.work }
+        set {
+            request = newValue.map { Request(work: $0, destination: .updates, origin: .notification) }
+        }
+    }
 
     func open(_ workId: WorkID) {
-        requestedWork = workId
+        request = Request(work: workId, destination: .updates, origin: .notification)
     }
 }
