@@ -32,7 +32,7 @@ final class AppAttestCaptureTests: XCTestCase {
         let service = DCAppAttestService.shared
         try XCTSkipUnless(service.isSupported, "App Attest is unsupported here (simulator or CI)")
         try XCTSkipUnless(
-            Self.provisionedAppAttestEnvironment() == "production",
+            Self.provisionedAppAttestEnvironments().contains("production"),
             "This build has no production App Attest entitlement: enroll in the Apple Developer Program, "
                 + "enable App Attest for the App ID, and add com.apple.developer.devicecheck.appattest-environment"
         )
@@ -70,9 +70,10 @@ final class AppAttestCaptureTests: XCTestCase {
 }
 
 extension AppAttestCaptureTests {
-    /// The App Attest environment the app's provisioning profile grants, or nil. A device build
+    /// The App Attest environments the app's provisioning profile grants, or none. A device build
     /// carries `embedded.mobileprovision`: a signed envelope around a plain XML property list.
-    static func provisionedAppAttestEnvironment(bundle: Bundle = .main) -> String? {
+    /// A development profile lists every environment it allows; a single string is accepted too.
+    static func provisionedAppAttestEnvironments(bundle: Bundle = .main) -> [String] {
         guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let start = data.range(of: Data("<?xml".utf8)),
@@ -80,8 +81,9 @@ extension AppAttestCaptureTests {
               let plist = try? PropertyListSerialization.propertyList(
                   from: data[start.lowerBound..<end.upperBound], format: nil
               ) as? [String: Any],
-              let entitlements = plist["Entitlements"] as? [String: Any] else { return nil }
-        return entitlements["com.apple.developer.devicecheck.appattest-environment"] as? String
+              let entitlements = plist["Entitlements"] as? [String: Any] else { return [] }
+        let value = entitlements["com.apple.developer.devicecheck.appattest-environment"]
+        return value as? [String] ?? (value as? String).map { [$0] } ?? []
     }
 }
 
