@@ -10,6 +10,7 @@ final class AnalyticsEventBuffer {
     static let capacity = 500
 
     private let directory: URL
+    let appAttestKeys: AppAttestKeyStore
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private(set) var events: [AnalyticsEnvelope]
@@ -24,6 +25,7 @@ final class AnalyticsEventBuffer {
 
     init(directory: URL) {
         self.directory = directory
+        appAttestKeys = AppAttestKeyStore(directory: directory)
         let url = directory.appendingPathComponent("buffer.json")
         let decoder = JSONDecoder()
         events = (try? Data(contentsOf: url)).flatMap { try? decoder.decode([AnalyticsEnvelope].self, from: $0) } ?? []
@@ -74,6 +76,7 @@ final class AnalyticsEventBuffer {
     }
 
     func eraseAll() {
+        appAttestKeys.discard()
         events.removeAll()
         let manager = FileManager.default
         for url in [bufferURL, installURL, ledgerURL] { try? manager.removeItem(at: url) }

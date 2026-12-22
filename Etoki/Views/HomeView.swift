@@ -256,20 +256,30 @@ private struct HomeScreen: View {
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }
             } else {
-                VStack(alignment: .leading, spacing: Gutter.section) {
-                    if consent.shouldShowNotice {
-                        AnalyticsNotice()
-                            .padding(.horizontal, Gutter.page)
+                Group {
+                    if consent.shouldShowNotice || dynamicTypeSize.isAccessibilitySize {
+                        ScrollView {
+                            VStack(spacing: Gutter.section) {
+                                if consent.shouldShowNotice {
+                                    AnalyticsNotice()
+                                        .padding(.horizontal, Gutter.page)
+                                }
+                                noSourcesState
+                            }
+                            .padding(.vertical, Gutter.page)
+                        }
+                    } else {
+                        noSourcesState
                     }
-                    noSourcesState
                 }
-                    .navigationTitle("Read")
-                    .navigationBarTitleDisplayMode(.large)
-                    .fileImporter(isPresented: $showingImporter,
-                                  allowedContentTypes: LocalImportViewModel.allowedContentTypes,
-                                  allowsMultipleSelection: true) { result in
-                        if case .success(let urls) = result { importer.importFiles(urls) }
-                    }
+                .background(Ink.background)
+                .navigationTitle("Read")
+                .navigationBarTitleDisplayMode(.large)
+                .fileImporter(isPresented: $showingImporter,
+                              allowedContentTypes: LocalImportViewModel.allowedContentTypes,
+                              allowsMultipleSelection: true) { result in
+                    if case .success(let urls) = result { importer.importFiles(urls) }
+                }
             }
         }
     }

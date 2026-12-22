@@ -667,3 +667,25 @@ scene-background trigger does not cover that expiry case. Cover tasks may be
 suspended after scene backgrounding or after the scheduler completes its task;
 text is committed synchronously and covers may wait for the next publish. No
 background-time request or expiry publication is added in this slice.
+
+## Amendment — 2026-12-21: slice 3 destinations and origins
+
+Continue Reading uses `mangareader://widget/work/<uuid>` and pushes the Work's
+detail page from the Library stack. New Chapters uses
+`mangareader://widget/updates/<uuid>` and opens Updates focused on the Work,
+as notifications do since #343. `mangareader://widget/library` opens Library.
+The existing scheme remains the only registered scheme. WorkNavigator carries
+one pending request with its destination and origin. Updates says "From your
+widget" for widget requests; notification requests retain their existing text.
+Requests resolve merge aliases and require a saved Work; stale requests are
+cleared and fall back to Library.
+
+Parsing and routing only navigate and write no reader data. Destination screens
+retain their existing behavior, including the detail page's clearing hooks
+(Updates design owner decision 1); widget navigation does not suppress them.
+The extension uses its own small empty views because InkEmptyState belongs to
+the app. UI-test storage stays isolated from the Home Screen's App Group.
+CI's hermetic suites use the existing three shards, with no job rename.
+
+Spoken row labels omit relative time to avoid freezing a stale age in a timeline
+that never reloads itself. Visible dates use self-updating relative Text.

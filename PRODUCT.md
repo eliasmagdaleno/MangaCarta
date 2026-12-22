@@ -8,7 +8,7 @@ ios
 
 ## Users
 
-The primary user is an individual iPhone or iPad manga reader who wants to discover, organize, and read English-language manga across multiple sources. They also want to keep up with new chapter releases from their favorite manga.
+The primary user is an iPhone or iPad reader who wants to discover, organize, and read manga across multiple sources and keep up with new chapters. Readers can choose a language when a Source offers a choice. See [ADR-0003 Amendment 14](docs/adr/0003-extension-substrate.md#amendment-14--the-reader-picks-one-language-per-source-2026-12-01).
 
 ## Product Purpose
 
@@ -18,10 +18,12 @@ Etoki provides a native reading loop for discovering manga, saving favorites, tr
 
 The product unifies multiple chapter sources around source-independent Works while keeping source Listings available for fulfillment. Local reading history and library activity power personalized recommendations, and optional MyAnimeList integration can synchronize completed reading progress.
 
+See the [App Store submission copy](docs/app-store/submission-copy.md) for store positioning.
+
 ## Operating Context
 
 - Readers browse personalized and source-specific feeds, search within a selected source, inspect a title, and read chapters in left-to-right, right-to-left, or continuous vertical modes.
-- Readers save manga to an on-device library, use unread indicators to notice new chapters, and resume from reading history at the last recorded page.
+- Readers save manga to an on-device library, see unread chapter counts, and resume from reading history at the last recorded page.
 - Readers may switch between registered content sources. Adult sources are hidden unless explicitly enabled in Settings.
 - When more than one source carries the same manga, the product chooses one on the reader's behalf rather than asking, and explains which. Readers may name a primary source that settles otherwise-equal choices, or pin a single title to a single source, which holds until they change it. A source that cannot be counted is never treated as a source that carries nothing.
 - MyAnimeList sign-in and reading-progress synchronization are optional.
@@ -31,29 +33,27 @@ The product unifies multiple chapter sources around source-independent Works whi
 ## Capabilities and Constraints
 
 - Public-release native SwiftUI app targeting iOS 17.5 and later, with selected iOS 18 behavior.
-- MangaDex and WeebCentral currently provide chapters through a shared, bridge-friendly source abstraction.
-- Open question: App Store positioning now that the release ships no content Sources and local file import is its first-run purpose (ADR-0003 Amendment 6; local import spec forthcoming).
+- Local is the only Source available by default. Readers import their own files, connect to their own OPDS servers, or install Sources from repositories they add. See [ADR-0003 Amendment 6](docs/adr/0003-extension-substrate.md#amendment-6--the-app-store-build-ships-no-built-in-and-no-bundled-source-2026-09-22) and [ADR-0029](docs/adr/0029-a-readers-own-server-is-a-compiled-source.md).
 - Source-independent Work identity connects Listings, metadata, history signals, and recommendations without treating a provider identifier as the app's identity.
 - Recommendations are derived from reading activity and metadata, with conservative entity resolution that prefers an omission over linking the wrong manga.
-- Library state, reading history, and recommendation inputs are stored on-device. Analytics — collected only after the reader agrees, sending only catalogue numbers and feature use to Etoki's own self-hosted endpoint — is designed and decided in `docs/superpowers/specs/2026-11-09-analytics-design.md`.
+- Library state, reading history, and recommendation inputs are stored on-device. [Analytics](docs/superpowers/specs/2026-11-09-analytics-design.md) is opt-in.
 - Adult sources and content remain opt-in.
 - Release accessibility baseline: primary tasks must work with VoiceOver, text must support Dynamic Type and readable contrast, interactive targets must be at least 44 points, and meaningful motion must honor Reduce Motion. Deeper capabilities such as custom rotors, a dedicated Assistive Access layout, and comprehensive keyboard optimization may follow after the initial public release.
-- No third-party runtime dependencies are currently used.
 
 ## Brand Commitments
 
 - Product name: Etoki.
 - Existing voice is concise, calm, and reader-focused.
 - The established identity is called “Ink & Seal.” Its visual details belong in design-system documentation rather than this product record.
-- MangaDex attribution is required, and the product must not claim affiliation with or endorsement by MangaDex.
+- Etoki claims no affiliation with or endorsement by any content service.
 
 ## Evidence on Hand
 
 - The working application implements Home, Library, History, Search, Settings, manga details, and the reader under `Etoki/`.
-- Existing product and architecture documentation is in `README.md`, `CLAUDE.md`, `docs/glossary.md`, and numbered ADRs under `docs/adr/`.
+- See [CLAUDE.md](CLAUDE.md#overview) for implementation details and dependencies.
 - Shipped-feature specifications and implementation plans are under `docs/superpowers/`.
 - Current light- and dark-mode screenshots are under `docs/screenshots/`.
-- No testimonials, customer claims, adoption metrics, pricing, or App Store claims are established; future work must not fabricate them.
+- No testimonials, customer claims, adoption metrics, or pricing are established.
 
 ## Product Principles
 

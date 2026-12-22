@@ -319,6 +319,39 @@ final class URLSessionAnalyticsTransportTests: XCTestCase {
         XCTAssertEqual(delete.url?.absoluteString, "https://analytics.example.test/v1/installs/\(id.uuidString)")
     }
 
+    func testAppAttestEndpointsAndStatusMapping() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [AnalyticsStubProtocol.self]
+        defer { AnalyticsStubProtocol.reset() }
+        let transport = URLSessionAnalyticsTransport(host: "analytics.example.test", configuration: configuration)
+        let install = UUID().uuidString.lowercased()
+        let challenge = Data(repeating: 7, count: 32)
+        AnalyticsStubProtocol.respond(with: 200, data: Data("""
+            {"challenge":"\(challenge.base64EncodedString())"}
+            """.utf8))
+        let decoded = await transport.fetchChallenge(install: install)
+        XCTAssertEqual(decoded, challenge)
+        AnalyticsStubProtocol.respond(with: 404)
+        let unavailable = await transport.fetchChallenge(install: install)
+        XCTAssertNil(unavailable)
+        AnalyticsStubProtocol.respond(with: 400)
+        let rejected = await transport.registerAttestation(install: install, key: "key", attestation: "attestation")
+        XCTAssertEqual(rejected, 400)
+        XCTAssertEqual(AnalyticsStubProtocol.requests.compactMap { $0.url?.path },
+                       ["/v1/challenges", "/v1/challenges", "/v1/attestations"])
+
+        AnalyticsStubProtocol.respond(with: 409)
+        let signedConflict = await transport.sendAttestedBatch(Data())
+        let plainConflict = await transport.sendBatch(Data())
+        XCTAssertEqual(signedConflict, .attestationRejected)
+        XCTAssertEqual(plainConflict, .rejected)
+        for status in [408, 429, 500, nil] {
+            AnalyticsStubProtocol.respond(with: status)
+            let result = await transport.sendAttestedBatch(Data())
+            XCTAssertEqual(result, .retry)
+        }
+    }
+
     /// Asserted on the configuration: a `URLProtocol` stub sees a request before cookies are added.
     func testSessionStoresNothing() {
         let safe = URLSessionAnalyticsTransport.hardened(.default)
@@ -331,20 +364,26 @@ final class URLSessionAnalyticsTransportTests: XCTestCase {
 private final class AnalyticsStubProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var status: Int?
+    private static var data = Data()
     private static var seen: [URLRequest] = []
 
     static var requests: [URLRequest] { lock.withLock { seen } }
-    static func respond(with newStatus: Int?) { lock.withLock { status = newStatus } }
-    static func reset() { lock.withLock { status = nil; seen = [] } }
+    static func respond(with newStatus: Int?, data: Data = Data()) {
+        lock.withLock {
+            status = newStatus
+            self.data = data
+        }
+    }
+    static func reset() { lock.withLock { status = nil; data = Data(); seen = [] } }
 
     override static func canInit(with request: URLRequest) -> Bool { true }
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
     override func startLoading() {
-        let status = Self.lock.withLock { () -> Int? in
+        let (status, data) = Self.lock.withLock {
             Self.seen.append(request)
-            return Self.status
+            return (Self.status, Self.data)
         }
         guard let status, let url = request.url,
               let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else {
@@ -352,6 +391,7 @@ private final class AnalyticsStubProtocol: URLProtocol {
             return
         }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
     }
 }

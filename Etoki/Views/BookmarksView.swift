@@ -198,14 +198,18 @@ struct BookmarksView: View {
             }
             // A tapped new-chapter notification opens Updates focused on its Work, never a
             // chapter and no longer the detail page (Updates spec, owner decision 2).
-            .navigationDestination(item: notifiedWork) { workId in
-                UpdatesView(focusedWork: workId)
+            .navigationDestination(item: notifiedWork) { request in
+                if request.destination == .detail, let manga = notifiedManga(request.work) {
+                    MangaDetailView(manga: manga, registry: registry)
+                } else {
+                    UpdatesView(focusedWork: request.work, origin: request.origin)
+                }
             }
             // A request for a Work no longer saved can't be answered; drop it rather than
             // leave it pending to open the page by surprise if the Work is saved again.
-            .onReceive(workNavigator.$requestedWork) { workId in
-                guard opensNotifiedWorks, let workId, notifiedManga(workId) == nil else { return }
-                workNavigator.requestedWork = nil
+            .onReceive(workNavigator.$request) { request in
+                guard opensNotifiedWorks, let request, notifiedManga(request.work) == nil else { return }
+                workNavigator.request = nil
             }
             .fileImporter(isPresented: $showingImporter,
                           allowedContentTypes: LocalImportViewModel.allowedContentTypes,
@@ -374,12 +378,12 @@ struct BookmarksView: View {
     }
 
     /// The navigator's request, while this instance answers it and the Work is still saved.
-    private var notifiedWork: Binding<WorkID?> {
+    private var notifiedWork: Binding<WorkNavigator.Request?> {
         Binding(
             get: {
-                guard opensNotifiedWorks, let workId = workNavigator.requestedWork,
-                      notifiedManga(workId) != nil else { return nil }
-                return workId
+                guard opensNotifiedWorks, let request = workNavigator.request,
+                      notifiedManga(request.work) != nil else { return nil }
+                return request
             },
             set: {
                 // #519: a nil written here while a detail page is up could pop it.

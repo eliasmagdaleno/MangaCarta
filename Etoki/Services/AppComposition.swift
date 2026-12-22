@@ -513,12 +513,21 @@ struct AppComposition {
         }
         let analyticsBuffer = AnalyticsEventBuffer(
             directory: directory.appendingPathComponent("analytics", isDirectory: true))
+        if analyticsConsent.isCollecting {
+            _ = analyticsBuffer.appAttestKeys.record(for: analyticsBuffer.installID)
+        } else {
+            analyticsBuffer.appAttestKeys.discard()
+        }
         let analytics = AnalyticsRecorder(
             consent: analyticsConsent, buffer: analyticsBuffer, works: wk,
             source: { resolvedRegistry.source(id: $0) }, defaults: defaults)
-        let analyticsUploader = analyticsTransport.map {
-            AnalyticsUploader(buffer: analyticsBuffer, consent: analyticsConsent, transport: $0,
-                              defaults: defaults, bufferChanged: { [weak analytics] in analytics?.reloadFromBuffer() })
+        let analyticsUploader = analyticsTransport.map { transport in
+            let appAttest = (transport as? any AppAttestTransport).map {
+                AppAttestClient(service: DeviceCheckAppAttestService(), transport: $0, keys: analyticsBuffer.appAttestKeys)
+            }
+            return AnalyticsUploader(buffer: analyticsBuffer, consent: analyticsConsent, transport: transport,
+                                     defaults: defaults, appAttest: appAttest,
+                                     bufferChanged: { [weak analytics] in analytics?.reloadFromBuffer() })
         }
         analytics.deletionQueued = { [weak analyticsUploader] in
             Task { await analyticsUploader?.sendPendingDeletes() }
