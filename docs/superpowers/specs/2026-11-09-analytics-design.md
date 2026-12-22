@@ -1142,3 +1142,9 @@ unchanged.
   ([Cloudflare](https://developers.cloudflare.com/d1/configuration/data-location/)).
 
 This decision does not approve deploying, creating the database, changing the Apple developer account or publishing the policy. Each needs the owner's OK.
+
+## Amendment 8 (2026-12-22): the delete dialog's text
+
+Section 14 quotes the dialog as "Delete analytics data? This removes everything sent from this device." That promised too much, because the
+database keeps a restore history. Since #555 the message is: "This turns analytics off and asks the server to delete everything stored under your
+analytics ID. Deleted data stays in the server's restore history for up to 30 days, then it is gone." The title, the button and its role are unchanged.

@@ -66,7 +66,7 @@ Do these in order. Steps 1–7 need nothing from the app; step 10 is the only on
      This is the stronger promise to make to European readers.
 
    **Write your choice down and report it back** — the privacy policy's "Where it goes" names the location
-   (`docs/app-store/privacy-policy.md`, which has no location yet).
+   (`docs/app-store/privacy-policy.md`, which names the EU).
 
 4. **Create the database**, with the flag you chose in step 3 (here, the EU jurisdiction):
 

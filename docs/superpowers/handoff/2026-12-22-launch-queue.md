@@ -24,15 +24,15 @@ The goal is the first App Store release. Merged since the last handoff:
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
-Open pull requests (2026-12-22, evening; check GitHub for their current state):
+- **#553** (4b0c4e72) ignores `.wrangler/`. **#555** (2a25253c) and **#556** (a447c815): the delete dialog and the submission copy match the published
+  policy (30 days of restore history).
+- **iPad fixes:** **#557** (65bf92a9) reader and import banner, **#558** (e448432f) Settings, **#559** (8ebb66c8) cover grid.
 
-- **#553** (4b0c4e72) ignores `.wrangler/`.
-- **Open, waiting for the owner's OK to merge:** **#555** delete dialog wording and **#556** submission copy, both to match the published policy (30 days
-  of restore history); iPad fixes **#557** (reader and import banner), **#558** (Settings), **#559** (cover grid). The four code branches were built together
-  and `InstalledSourceDisplayTests` passed (8 of 8). No UI suites were run on them. Once #555 is in, amend the analytics design: its section 14 quotes the old dialog.
+Not merged:
+
 - No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (design proposal for reporting Sources),
   `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (a failed pass that checked nothing: ignore it), `store-art-1222` (original sample
-  comics for the screenshots).
+  comics for the screenshots, committed at c49fe443, not pushed).
 - **Not fixed on `main`:** tapping a `.cbz` in Files can unzip it when another comic app has claimed the type (device check 1 below).
 
 ## Version 1 list: three questions decided by the owner on 2026-12-22
@@ -75,11 +75,18 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 5. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
 6. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
 
+## UI overhaul: before the freeze (owner, 2026-12-22)
+
+The owner plans a large UI overhaul and polish session, and it is **part of version 1**. The UI is not final, and the ink-and-paper look itself may
+change; that is undecided, so ask before building on it. Until it is done, hold the App Store screenshots, the rest of the iPad pass, the feature
+freeze and the final manual pass: they would have to be done twice. The sample comics were drawn to match the current look, so compare them
+with the final one before taking screenshots.
+
 ## Next
 
 1. **Finish the version 1 items above** (reporting content, iPad, encryption form), then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **Read the full CI run on `main`** (run 51188932392, on 10b30fb0), the three UI groups included. The earlier run 51187561876 was cancelled, so it proves
-   nothing. A merge to `main` can cancel a run in progress there, so merge nothing until it ends. The iPad PRs change UI: after they land, one more full run is needed.
+2. **Read the full CI run on `main`**: run 51197012501 on 65bf92a9, the first full UI run that covers the iPad fixes. @@RESULT@@ A merge to `main` can
+   cancel a run in progress there, so merge nothing until it ends.
 3. **Finish the iPad pass.** Done on a 13-inch simulator: empty Home, Library, title page, paged reader, Settings, History; portrait, landscape, a narrow window. Not
    checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
    Then the iPhone and iPad App Store screenshots, from the sample comics in `store-art-1222`.
