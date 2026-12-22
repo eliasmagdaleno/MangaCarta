@@ -1,56 +1,129 @@
 # Etoki 1.0 iPhone manual pass
 
-Allow about 2–3 hours. Use original or public-domain sample files you have rights to.
+Allow about 3 hours. Use only original or public-domain sample files you have rights to.
 
-| Date | Build number | iOS version | Phone |
+| Date | Build | iOS | Phone |
 |---|---|---|---|
 | | | | |
 
-## Prepare the archived build
+## Prepare once
 
-- [ ] **Must** Install the exact archived build intended for upload. In the archive, inspect the built app's Info.plist and confirm `AnalyticsHost` is populated with the real host. Do not copy the host value into notes or screenshots. Confirm signing, version, and build number match the planned submission.
-- [ ] **Must** Check the archive's privacy manifest and entitlements against the submission answers and the [submission copy](submission-copy.md). Confirm analytics logging is off on the service before using a sending build.
+- [ ] **Must** Do: Open the exact archive for submission and inspect the built app Info.plist. See: `AnalyticsHost` is populated; do not record or share its value.
+- [ ] **Must** Do: Compare archive version, build, signing, entitlements and privacy manifest with [submission copy](submission-copy.md). See: all match the planned upload and privacy answers.
+- [ ] **Must** Do: Check service logging state as required by [analytics worker instructions](../../server/analytics-worker/README.md). See: logging is off before testing a sending build.
+- [ ] **Must** Do: Install the archived build on the iPhone. See: the app's displayed version and build match the archive.
 
-## Fresh install and local reading
+## Fresh install and files
 
-- [ ] **Must** Delete the app and install this build fresh. Launch it. Confirm the first screen says the app does not provide content and offers **Import from Files**.
-- [ ] **Must** Import a rights-cleared CBZ from Files. Confirm it appears in **Library**, opens, shows its cover and pages, and remembers progress after closing and reopening.
-- [ ] **Must** Repeat import with ZIP, CBR, RAR, image-based EPUB, and PDF samples. Confirm each opens. Try password-protected and multi-volume archives, copy-protected EPUB, and text EPUB; each should be refused with a clear message. **Only if RAR encryption is retained and France is in the release:** resolve export compliance with the owner and confirm the French declaration is filed before sale there.
-- [ ] **Must** Open a chapter and use the **Reading mode** menu to try **Right-to-left**, **Left-to-right**, and **Vertical scroll**. Confirm page order and gestures match each mode; zoom and pan work in both paged modes. Mark a chapter read and unread; confirm unread counts change. Reopen another chapter and abandon it; it must remain unread.
-- [ ] **Must** Check **History**, saved titles, collections, and **Updates**. Confirm reading progress and read marks remain correct.
-- [ ] **Must** On a title with multiple chapters, confirm chapter rows and covers display and a title can be removed from the library without losing unrelated titles.
+- [ ] **Must** Do: Delete Etoki, reinstall, and launch. See: first screen offers **Import from Files** and says Etoki does not provide content.
+- [ ] **Must** Do: Import one rights-cleared CBZ using **Import from Files**. See: it appears in **Library**.
+- [ ] **Must** Do: Open that CBZ from **Library**. See: its cover and first page appear.
+- [ ] **Must** Do: Advance one page, close and reopen the chapter. See: the same page is restored.
+- [ ] **Must** Do: Import one ZIP from Files. See: it appears in **Library**.
+- [ ] **Must** Do: Import one CBR on the iPhone. See: its cover and pages open.
+- [ ] **Must** Do: Import one RAR. See: its pages open.
+- [ ] **Must** Do: Import one image-based EPUB. See: its pages open.
+- [ ] **Must** Do: Import one PDF. See: its pages open.
+- [ ] **Must** Do: Import a password-protected archive. See: Etoki refuses it with an explanation.
+- [ ] **Must** Do: Import a multi-volume archive. See: Etoki refuses it with an explanation.
+- [ ] **Must** Do: Import a copy-protected EPUB. See: Etoki refuses it with an explanation.
+- [ ] **Must** Do: Import a text EPUB. See: Etoki refuses it with an explanation.
+- [ ] **Must** Do: In Files, tap a `.cbz` file. See: Etoki opens it instead of Files unzipping it.
+- [ ] **Must** Do: In Files, tap an iCloud CBZ before it has downloaded. See: import completes after download and the source remains in iCloud Drive.
+- [ ] **Must** Do: In Files, long-press a CBZ and choose **Open With**. See: Etoki is offered.
+- [ ] **Must** Do: In Files, use Share on a CBZ and choose Etoki. See: the title appears in **Library**.
 
-## Updates, widgets, folders, and services
+## Library and reader
 
-- [ ] **Must** Save a title and allow a background update check. Confirm a newly found chapter appears in **Updates** and a notification arrives only after permission. Tap it; the app should open the matching update.
-- [ ] **Should** Add **Continue Reading** and **New Chapters** widgets. Check content and taps on the Home Screen, then place the phone in StandBy and confirm both remain readable and current.
-- [ ] **Must** In Settings, choose a watched folder in Files. Add a rights-cleared sample, background and reopen Etoki, and confirm it imports. Remove one imported copy and confirm the source file remains. Check access after a phone restart and with an offline provider.
-- [ ] **Must** Add your own OPDS server in Settings. Confirm its catalog and a rights-cleared book load. Try a server on your local network and confirm the app asks before plain HTTP. **Only if a demo server is supplied for review:** verify its credentials and sample content work, and that no private data is present.
-- [ ] **Must** Open **Repositories**, add a repository URL you control, install a safe test plug-in, and confirm its titles can be browsed and opened. Confirm a signed eligible update applies and an update requiring approval waits in Settings. Remove or disable it and confirm its titles become unavailable without deleting saved library records.
-- [ ] **Must** **Only if plug-ins are in version 1:** install a `mixed` or `adultOnly` declaration. Confirm the age sheet names the declared class, declining installs nothing, and adult titles remain hidden until **Show adult content** is enabled. Check adult titles are hidden in widgets and notifications while the switch is off.
-- [ ] **Must** Sign in to **MyAnimeList** with a test account. Confirm completed chapters sync, then sign out and confirm local reading still works. **Only if plug-ins are in version 1:** verify review notes explain that no demo account is provided, or supply an approved demo account.
+- [ ] **Must** Do: Open **Library**. See: imported titles and covers appear.
+- [ ] **Must** Do: Open a multi-chapter title. See: chapter rows appear.
+- [ ] **Must** Do: In a chapter, open **Reading mode** and choose the exact displayed right-to-left option. See: page order reads right to left.
+- [ ] **Must** Do: In **Reading mode**, choose the exact displayed left-to-right option. See: page order reads left to right.
+- [ ] **Must** Do: In **Reading mode**, choose the exact displayed vertical option. See: pages scroll vertically.
+- [ ] **Must** Do: Pinch to zoom in a paged mode and drag. See: the page enlarges and pans.
+- [ ] **Must** Do: Mark one chapter read using its on-screen action. See: its unread count decreases.
+- [ ] **Must** Do: Mark that chapter unread. See: its unread count increases.
+- [ ] **Must** Do: Open another chapter and exit before its last page. See: it remains unread.
+- [ ] **Must** Do: Open **History**. See: the opened chapter is listed.
+- [ ] **Must** Do: Remove one imported title from the library. See: another title remains.
 
-## Privacy and accessibility
+## Updates and notifications
 
-- [ ] **Must** On a fresh install, leave analytics consent off. Use the app and confirm no analytics events arrive. Turn it on in **Settings** › **Privacy**, use the app, and confirm events arrive without titles, search text, Source identifiers, or file names. Turn it off; confirm all event rows are removed. Follow the [analytics design](../superpowers/specs/2026-11-09-analytics-design.md) for expected behavior.
-- [ ] **Must** Increase system text to the largest practical size. Check Home, Library, Settings, repository rows, and empty states; labels and actions must remain visible and usable.
-- [ ] **Must** Run the [VoiceOver manual checklist](../accessibility/voiceover-manual-checklist.md), including the Similar cards on a title with More Like This. Record results using `scripts/voiceover-pass.sh`.
-- [ ] **Must** Check the same main screens in Light and Dark appearance. Text, icons, covers, dialogs, and controls must remain legible.
+- [ ] **Must** Do: On a fresh install, save a title when notifications have never been allowed. See: the notification explainer appears before the iOS permission prompt.
+- [ ] **Must** Do: Allow notifications at the system prompt. See: Etoki's notification setting reflects permission.
+- [ ] **Must** Do: Trigger a new chapter check for a saved title. See: the title appears in **Updates**.
+- [ ] **Must** Do: Tap a new-chapter notification from a cold launch. See: Etoki opens that title in **Updates**.
+- [ ] **Must** Do: Use notification action **Mark Read**. See: the chapter becomes read.
+- [ ] **Must** Do: Use notification action **Mute**. See: the title is muted in **Updates**.
 
-## Reliability and upgrade
+## Widgets and watched folder
 
-- [ ] **Must** With network off, open imported books, change pages, and use Library and History. Confirm local reading works and network failures explain themselves.
-- [ ] **Must** With low free storage, import a sample and load pages. Confirm the app gives a useful error and keeps existing library records and progress.
-- [ ] **Must** Upgrade over the last supported older release with saved titles and reading progress. Confirm Library, History, settings, server records, and progress survive. Verify no title is silently lost.
+- [ ] **Should** Do: Add **Continue Reading** to the Home Screen. See: it shows the current title and opens the reader when tapped.
+- [ ] **Should** Do: Add **New Chapters** to the Home Screen. See: it shows new chapters and opens Etoki when tapped.
+- [ ] **Should** Do: Set a widget to tinted appearance. See: title and controls remain readable.
+- [ ] **Should** Do: Put the iPhone in StandBy with both widgets visible. See: titles and controls remain readable.
+- [ ] **Must** Do: In **Settings**, choose a watched Files folder and add a rights-cleared comic. See: it appears in **Library** after returning to Etoki.
+- [ ] **Must** Do: Add a comic to the watched folder while its iCloud file is not downloaded. See: it imports after the file downloads.
+- [ ] **Must** Do: Restart the iPhone, then open Etoki with the watched folder available. See: folder access remains and its comic appears.
+- [ ] **Must** Do: Make a watched-folder provider unavailable, then open Etoki. See: Etoki stays usable and reports the folder cannot be checked.
+- [ ] **Must** Do: Remove a watched-folder import in Etoki. See: the original file remains in Files.
 
-## Submission only
+## Server, repositories, and account
 
-- [ ] **Must** Confirm the listing name, subtitle, keywords, promotional text, and description in [submission copy](submission-copy.md) match this build. Check every file format, mode, progress, server, folder, widget, repository, privacy, and no-content claim above.
-- [ ] **Must** Complete App Store privacy answers and age rating from the owning [submission copy](submission-copy.md). Confirm the privacy policy URL works and reflects the deployed service configuration.
-- [ ] **Must** Attach only rights-cleared sample files. Use original or public-domain art for screenshots; show no real series, site UI, credentials, or private titles. Provide the review contact details and explain optional MyAnimeList access.
-- [ ] **Must** Confirm export-compliance answers with the owner, including UnRAR and France if applicable. Do not guess or claim exempt encryption without that decision.
-- [ ] **Must** If repositories are submitted, review the plug-in policy risk and ensure review notes explain the age gate, sandbox, optional reports, and that the app ships with no repository. Follow the owner's version-one decision.
+- [ ] **Must** Do: Add your own OPDS server from **Settings**. See: its catalog is listed.
+- [ ] **Must** Do: Open a rights-cleared book from that catalog. See: its pages load.
+- [ ] **Must** Do: Add a server on your local network. See: iOS displays the local network permission prompt.
+- [ ] **Must** Do: Allow local network access and open the server catalog. See: its catalog appears.
+- [ ] **Must** Do: Connect to your own local server using plain HTTP. See: Etoki asks before allowing the connection.
+- [ ] **Must** Do: In **Settings** › **Repositories**, add a repository URL you control. See: its declared plug-in is listed.
+- [ ] **Must** Do: Install a safe plug-in from that repository. See: its titles appear in browse.
+- [ ] **Must** Do: Install a `mixed` plug-in. See: the age sheet states the declared class.
+- [ ] **Must** Do: Decline the age sheet. See: the plug-in is not installed.
+- [ ] **Must** Do: Accept the age sheet while **Show adult content** is off. See: adult titles remain hidden.
+- [ ] **Must** Do: Turn on **Show adult content** in **Settings**. See: declared adult titles become visible.
+- [ ] **Must** Do: Accept an eligible signed update. See: the new plug-in version appears without an approval step.
+- [ ] **Must** Do: Receive an update that needs approval. See: it waits in **Settings** for a decision.
+- [ ] **Must** Do: Disable a plug-in. See: its titles become unavailable and saved records remain.
+- [ ] **Must** Do: Open the repository trust sheet and navigate it with VoiceOver. See: its text and buttons are announced in a sensible order.
+- [ ] **Must** Do: Close the trust sheet. See: VoiceOver focus returns to the repository row or its invoking control.
+- [ ] **Must** Do: Swipe down on the trust sheet. See: it dismisses.
+- [ ] **Must** Do: Sign in to MyAnimeList after the account rename. See: the system sign-in sheet completes and the account is connected.
+- [ ] **Must** Do: Open the MyAnimeList area in **Settings**. See: the account avatar is visible.
+- [ ] **Must** Do: Finish a chapter with MyAnimeList connected. See: its progress reaches the test account.
+- [ ] **Must** Do: Sign out of MyAnimeList. See: local reading remains available.
+- [ ] **Only if a demo server is supplied:** sign in using the review credentials. See: the rights-cleared sample catalog opens.
 
-## iPad (only if iPad is in version 1)
+## Analytics, access, and reliability
 
-- [ ] **Must** Repeat the main import, library, reader modes, Settings, and accessibility checks on an iPad. Confirm layouts work in portrait and landscape and prepare the required iPad screenshots. See [submission copy](submission-copy.md) for screenshot sizes.
+- [ ] **Must** Do: On a fresh install leave analytics consent off and use the app. See: [worker instructions](../../server/analytics-worker/README.md) show no events arrived.
+- [ ] **Must** Do: Turn analytics on at **Settings** › **Privacy** › the analytics consent control. See: [worker instructions](../../server/analytics-worker/README.md) show events arrived.
+- [ ] **Must** Do: Turn analytics off at **Settings** › **Privacy** › the analytics consent control. See: [worker instructions](../../server/analytics-worker/README.md) show the events were removed.
+- [ ] **Must** Do: Set the largest text size in iOS Settings and open **Library**. See: title names and actions are visible.
+- [ ] **Must** Do: With large text, open **Settings** › **Repositories**. See: repository rows and actions remain visible.
+- [ ] **Must** Do: Turn VoiceOver on and move through **Library**. See: each title and action is announced.
+- [ ] **Must** Do: On a title with **More Like This**, select **Similar** and swipe through cards to the end. See: VoiceOver reaches later cards.
+- [ ] **Must** Do: Check **Library** in Light appearance. See: labels, covers, and controls are legible.
+- [ ] **Must** Do: Check **Library** in Dark appearance. See: labels, covers, and controls are legible.
+- [ ] **Must** Do: Turn on Airplane Mode and open an imported chapter. See: its pages remain available.
+- [ ] **Must** Do: With low free storage, import a sample file. See: a clear error appears and existing titles remain.
+- [ ] **Should** Do: Install the test build already on the owner's phone over itself with saved progress. See: Library and chapter progress remain.
+
+## Submission-only
+
+- [ ] **Must** Do: Compare listing name, subtitle, keywords, promotional text, and description with [submission copy](submission-copy.md). See: each claim matches this build.
+- [ ] **Must** Do: Enter App Store privacy answers and age rating from [submission copy](submission-copy.md). See: each answer matches the release build.
+- [ ] **Must** Do: Open the privacy policy link from **Settings** › **Privacy**. See: the live policy loads and names the deployed service configuration.
+- [ ] **Must** Do: Prepare review notes and a sample file. See: the file uses rights-cleared art and review steps match this build.
+- [ ] **Must** Do: Complete export compliance. See: the French encryption form is filed and the UnRAR implementation is reflected in the answers.
+- [ ] **Must** Do: Review the plug-in report-content claim. See: **not built yet**; remove or qualify this claim in review notes until the feature exists.
+- [ ] **Must** Do: Prepare screenshots with rights-cleared art. See: no real series, site UI, credentials, or private titles are visible.
+
+## iPad
+
+- [ ] **Must** Do: Open **Library** in portrait. See: titles and controls fit without overlap.
+- [ ] **Must** Do: Open **Library** in landscape. See: titles and controls fit without overlap.
+- [ ] **Must** Do: Open Etoki in iPad split view. See: reader and Settings adapt to the smaller width.
+- [ ] **Must** Do: Connect a keyboard and navigate Library and reader. See: focus and available shortcuts are visible and usable.
+- [ ] **Must** Do: Connect a pointer and use Library and reader controls. See: controls respond and pointer states are clear.
+- [ ] **Must** Do: Set large text and open Settings. See: labels and actions remain available.
+- [ ] **Should** Do: Add **Continue Reading** and **New Chapters** widgets. See: both show readable content and open Etoki.
