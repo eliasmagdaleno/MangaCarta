@@ -13,18 +13,19 @@ The goal is the first App Store release. Merged since the last handoff:
 - **#538** (widgets slice 2): the app publishes the snapshot the widgets read.
 - **#541** (testing pace): the rule is in `CLAUDE.md`, "Testing pace until launch".
 - **#540** (widgets slice 3): merged as 05bb8ab7. CI on `main` was green, UI suites included (run 51166809321). Installed on the owner's phone.
-- **#542** (de1bd4dc) large text in repository settings and the empty Home. **#543** (6395e311) App Attest, app side; not proven on a device.
+- **#542** (de1bd4dc) large text in repository settings and the empty Home. **#543** (6395e311) App Attest, app side; **#549** (af249b37) its entitlement.
 - **#546** (ebab7c39) App Store submission copy. **#547** (4574ff78) README and PRODUCT.
+- **#550** (455faca4) privacy manifest reasons and the Public Suffix List notice. **#551** (295d1793) the two site logos are gone; letters replace them.
 
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
-Open pull requests (2026-12-22, afternoon; check GitHub for their current state). None may be merged without the owner's OK by name:
+Open pull requests (2026-12-22, evening; check GitHub for their current state):
 
-- **#544** keeps the focused Updates title clear of the navigation bar, and keeps the reader's place after Back.
-- **#545** privacy policy corrections. **Merging it publishes them.** It includes App Attest wording; the owner has not approved the text.
-- **#549** App Attest entitlement: not before the owner switches the capability on. **#550** privacy manifest reasons and the Public Suffix List notice.
-- **#551** removes the two site logos and a MangaDex mention; merging it is the owner's decision. The submission copy's 5.2.3 row then needs updating.
+- **#544** keeps the focused Updates title clear of the navigation bar, and keeps the reader's place after Back. Merge approved once the UI suites pass.
+- **#552** the App Attest capture from the owner's iPhone, and a fix to the test that makes it. Merge approved once CI is green.
+- **#545** privacy policy corrections, now naming the EU. **Merging it publishes them.** The owner has not approved the wording, and the logging check
+  (step 3 below) comes first.
 
 ## Version 1 list: PROPOSED, not approved by the owner
 
@@ -36,7 +37,7 @@ MyAnimeList sync; For You and More Like This; light and dark.
 **In, decided by the owner on 2026-12-22:** usage analytics, only with the reader's consent
 ([analytics design, Amendment 7](../specs/2026-11-09-analytics-design.md)). The app side is built; the steps left are under "Analytics: what is left".
 
-**Must be finished first:** the privacy manifest entries and the licence notice; the privacy policy; the submission copy; sample file, art and
+**Must be finished first:** the privacy policy; the submission copy; sample file, art and
 screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 **Later, not in version 1:** cross-device sync, Komga API key and two-way progress, per-Source refresh times, image transforms.
@@ -49,25 +50,24 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 
 ## Analytics: what is left
 
+Done on 2026-12-22, with the owner's OK: the EU database and the Worker (`mangacarta-analytics`) are live and passed the smoke test. On the owner's
+iPhone, a signed build got its key confirmed by Apple and sent events that arrived with `attested=1`. Turning analytics off removed every row.
+`ANALYTICS_HOST` is in `Secrets.xcconfig` on the owner's Mac. The database id is not committed: `wrangler.toml` keeps its placeholder, so a new deploy
+must fill in the id first (`wrangler d1 list` shows it).
+
 Every step marked **owner** needs the owner's OK by name, even where an agent can type the commands.
 
-1. **Done (owner, 2026-12-22):** the database uses Cloudflare's EU jurisdiction. It can only be set at creation (Amendment 7).
-2. **Done, says the owner (2026-12-22):** App Attest is on for `Elias-Magdaleno.Manga-Reader`. A signed device build is what proves it, and the prefix.
-3. Merge the entitlement PR (`feat/app-attest-entitlement`), **owner OK**. Not before step 2: device builds may stop signing.
-4. **Owner's iPhone, plugged in:** run `AppAttestCaptureTests` once. An agent then commits the output as `device-capture.json` and runs the Worker tests.
-5. **Owner:** Cloudflare account and `wrangler login`. Then, with an OK, an agent can create the database and tables and deploy (Worker README, steps 4 to 7).
-6. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
-7. Smoke test (README step 9), then set `ANALYTICS_HOST` in the archiving Mac's `Secrets.xcconfig`.
-8. **Owner's iPhone:** agree to analytics, see events arrive with `attested=1`, turn analytics off, see the rows disappear.
-9. Add the location to the privacy policy, then **owner OK** on the wording and the merge, which publishes it.
-10. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
-11. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
+1. Merge #552.
+2. Add `.wrangler/` to `.gitignore`: running wrangler leaves a cache folder that holds the account's name.
+3. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
+4. **Owner OK** on the policy wording and the merge of #545, which publishes it. Set its effective date to that day.
+5. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
+6. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
 
 ## Next
 
 1. **Agree the version 1 list with the owner**, then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **App Attest:** the app side is merged (#543). Next: the owner's OK for the capability and the entitlement, then one capture on the owner's iPhone
-   ([design](../specs/2026-11-25-app-attest-design.md), Amendment 2). It matters only for a build that sends analytics, which also needs the Worker deployed.
+2. **After #544 merges:** run the full CI once on `main` (`gh workflow run CI --ref main`) and read the UI suites.
 3. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
    the old local branch `tooling/format-2`, whose site files would have been unreadable to Pages. `.nojekyll` is no longer needed. Next are the owner's OK to
@@ -116,8 +116,7 @@ The older list is under "Testing and owner checks".
 
 - Change the app's name to Etoki in the MyAnimeList account settings (name only: keep the client ID and redirect address), and use it in the icon brief.
 - **App Review demo server:** decided (ADR-0029 Amendment 1); hosting and cost are open. Ask before anything is set up or paid for.
-- Every Cloudflare step. The policy draft (#545) already names the EU; bump its date on the day it merges.
-- The App Attest steps left under "Analytics: what is left".
+- **Owner:** the Cloudflare logging check and the policy wording, under "Analytics: what is left".
 
 ## Still the owner's call
 
