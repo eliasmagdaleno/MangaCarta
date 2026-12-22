@@ -96,6 +96,42 @@ final class RepositoryTrustUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["The install was cancelled. Nothing was added."].exists)
     }
 
+    /// Sharing one line at the largest text size broke titles mid-word ("Refres/h").
+    func testRepositoryActionsStackAtLargestTextSize() {
+        for theme in ["Light", "Dark"] {
+            let app = openState("pending", theme: theme)
+            let review = app.buttons["Review update"]
+            XCTAssertTrue(review.waitForExistence(timeout: 10))
+            XCTAssertGreaterThanOrEqual(review.frame.minY,
+                                        app.staticTexts["Update needs your approval"].frame.maxY)
+            assertStacked(["Disable", "Uninstall"], in: app)
+            assertStacked(["Refresh", "Change URL", "Remove"], in: app)
+            for title in ["Review update", "Uninstall", "Remove"] {
+                reveal(app.buttons[title], in: app)
+                attach(app, name: "stacked-\(title)-\(theme)-AX5")
+            }
+            app.terminate()
+        }
+    }
+
+    func testRepositoryActionsShareALineAtRegularTextSize() {
+        let app = openState("pending")
+        XCTAssertTrue(app.buttons["Refresh"].waitForExistence(timeout: 10))
+        for row in [["Disable", "Uninstall"], ["Refresh", "Change URL", "Remove"]] {
+            for (left, right) in zip(row, row.dropFirst()) {
+                XCTAssertEqual(app.buttons[left].frame.midY, app.buttons[right].frame.midY, accuracy: 1)
+                XCTAssertLessThanOrEqual(app.buttons[left].frame.maxX, app.buttons[right].frame.minX)
+            }
+        }
+    }
+
+    private func assertStacked(_ titles: [String], in app: XCUIApplication) {
+        for (upper, lower) in zip(titles, titles.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(app.buttons[lower].frame.minY, app.buttons[upper].frame.maxY,
+                                        "\(lower) should sit below \(upper)")
+        }
+    }
+
     func testSignedRepositoryPassesAccessibilityAudit() throws {
         let app = openTrust()
         try app.performAccessibilityAudit { issue in

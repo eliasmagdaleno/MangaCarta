@@ -391,11 +391,20 @@ private struct RepositorySettingsSection: View {
     @State private var repositoryURL = ""
     /// Add's result and any error render below the field, so a keyboard left up hides them.
     @FocusState private var urlFieldFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(composition: AppComposition.ExtensionComposition, listingCounts: ListingCountCache) {
         _model = StateObject(wrappedValue: RepositorySettingsViewModel(composition: composition,
                                                                        listingCounts: listingCounts))
         _repositories = ObservedObject(wrappedValue: composition.repositories)
+    }
+
+    /// Side by side normally; stacked at accessibility text sizes, where sharing one line
+    /// squeezes each button until its title breaks in the middle of a word.
+    private var actionRow: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
     }
 
     var body: some View {
@@ -441,7 +450,7 @@ private struct RepositorySettingsSection: View {
                     }
                     ForEach((repositories.snapshot.updateStatuses ?? []).filter { $0.repositoryID == repository.id },
                             id: \.bundleId) { status in
-                        HStack {
+                        actionRow {
                             Text(RepositorySettingsViewModel.updateStatusCopy(status))
                                 .font(.caption).foregroundStyle(Ink.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -454,12 +463,12 @@ private struct RepositorySettingsSection: View {
                         }
                     }
                     ForEach(repositories.sources(in: repository.id), id: \.qualifiedId) { source in
-                        HStack {
+                        actionRow {
                             VStack(alignment: .leading) {
                                 Text(source.displayName)
                                 Text(source.state.rawValue).font(.caption).foregroundStyle(Ink.secondary)
                             }
-                            Spacer()
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                             if source.state == .uninstalled {
                                 Button("Install") { model.install(localId: source.localId, from: repository.id) }
                             } else {
@@ -504,9 +513,9 @@ private struct RepositorySettingsSection: View {
                     ForEach(model.availableSources[repository.id] ?? [], id: \.path) { entry in
                         if let localId = entry.localId,
                            repositories.source(ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: localId)) == nil {
-                            HStack {
+                            actionRow {
                                 Text(entry.declaration?.name ?? localId)
-                                Spacer()
+                                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                                 if entry.declaration != nil {
                                     Button("Install") {
                                         model.install(localId: localId, from: repository.id)
@@ -518,7 +527,7 @@ private struct RepositorySettingsSection: View {
                             }
                         }
                     }
-                    HStack {
+                    actionRow {
                         Button("Refresh") { model.refreshRepository(repository.id) }
                         Button("Change URL") {
                             guard let url = URL(string: repositoryURL), url.scheme?.lowercased() == "https" else {
