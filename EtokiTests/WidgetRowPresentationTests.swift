@@ -35,7 +35,7 @@ final class WidgetRowPresentationTests: XCTestCase {
         XCTAssertEqual(WidgetRowPresentation(row: row, kind: .reading).label, "Fixture, chapter 12, page 8 of 20")
         XCTAssertEqual(WidgetRowPresentation(row: row, kind: .updates).metadata, "2 new chapters")
         XCTAssertEqual(WidgetRowPresentation(row: row, kind: .updates).shortMetadata, "2 new")
-        XCTAssertEqual(WidgetRowPresentation(row: row, kind: .reading).shortMetadata, "Ch. 12 · p. 8/20")
+        XCTAssertEqual(WidgetRowPresentation(row: row, kind: .reading).shortMetadata, "Ch. 12\np. 8/20")
         let hidden = WidgetWorkRow(workId: row.id, title: "Secret", isRedacted: true,
             progress: row.progress, newChapterCount: 2, date: .now, coverFile: "secret.jpg")
         XCTAssertEqual(WidgetRowPresentation(row: hidden, kind: .updates).label, "A followed title has new chapters")

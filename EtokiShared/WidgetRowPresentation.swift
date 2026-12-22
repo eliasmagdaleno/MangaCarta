@@ -37,9 +37,11 @@ struct WidgetRowPresentation {
         }
     }
 
-    /// The small widget's narrow column has no room for "2 new chapters".
+    /// The small widget's narrow column has no room for "2 new chapters",
+    /// and wraps progress mid-number unless the break is where the dot was.
     var shortMetadata: String {
-        !row.isRedacted && kind == .updates ? "\(row.newChapterCount) new" : metadata
+        !row.isRedacted && kind == .updates ? "\(row.newChapterCount) new"
+            : metadata.replacingOccurrences(of: " · ", with: "\n")
     }
 
     /// Relative time stays in a self-updating Text, never a frozen spoken string.
