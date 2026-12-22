@@ -209,7 +209,7 @@ extension MangaSource {
     func listingWindow(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
         var consumed = 0
         for skipped in 0..<10 {
-            try Task.checkCancellation()
+            if skipped > 0 { try Task.checkCancellation() }
             let page = try await listingPage(operation: operation, query: query, limit: limit, offset: offset + consumed)
             consumed += page.consumed
             if !page.skipsHiddenPages || !page.items.isEmpty || !page.hasMore || page.unreadableRatings
