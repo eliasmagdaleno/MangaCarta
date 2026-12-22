@@ -3,8 +3,8 @@ Published at https://eliasmagdaleno.github.io/MangaCarta/privacy/ by .github/wor
 (this comment is stripped). Sources: the analytics design §2, §3, §4, §6, §7 and §10.3
 (docs/superpowers/specs/2026-11-09-analytics-design.md, Amendment 2), the MAL label research
 (docs/superpowers/research/2026-09-11-issue-149-mal-privacy-label.md) and submission-copy.md §5.
-Published 2026-11-15, before analytics slice 2's server exists. When slice 2 deploys it: add the
-D1 region to "Where it goes", recheck every claim against that build (in particular Cloudflare
+Published 2026-11-15, before analytics slice 2's server exists. When slice 2 deploys it: check that the
+D1 database was created with `--jurisdiction eu` (as "Where it goes" says), recheck every claim against that build (in particular Cloudflare
 request logging, Workers Logs and Logpush are OFF), and update the effective date.
 Merging any change to this file publishes it: set the effective date to the day it merges.
 -->
@@ -99,6 +99,10 @@ library. If you have not agreed, the app does not download it.
 Events are sent in batches to a server run for Etoki on **Cloudflare** (Cloudflare, Inc., a US company).
 **Your IP address is not stored.** The server reads only the event contents and the check described below, and
 Cloudflare's request logging for this service is switched off.
+
+The database that holds the events is restricted to the **European Union**: it runs and stores its data there, wherever
+you live. The server that receives the events and passes them to the database can run in any country where Cloudflare
+operates.
 
 To help show that events come from a genuine copy of Etoki, the app may use Apple's **App Attest** service. If you have
 agreed to analytics, your device creates a key for your analytics ID and asks Apple to confirm it. Etoki's server
