@@ -2,6 +2,15 @@ import XCTest
 @testable import Etoki
 
 final class WidgetRowPresentationTests: XCTestCase {
+    func testWidgetCopy() {
+        XCTAssertEqual(WidgetKind.reading.title, "Continue Reading")
+        XCTAssertEqual(WidgetKind.updates.title, "New Chapters")
+        XCTAssertEqual(WidgetKind.reading.empty, "Nothing in progress — open a saved title to see it here")
+        XCTAssertEqual(WidgetKind.updates.empty, "No new chapters yet")
+        XCTAssertEqual(WidgetKind.reading.description, "Continue reading your saved titles.")
+        XCTAssertEqual(WidgetKind.updates.description, "New chapters from your saved titles.")
+        XCTAssertEqual(WidgetRowPresentation.hint, "Opens in Etoki")
+    }
     func testEveryProgressShapeAndSingularCounts() {
         func presentation(_ progress: WidgetWorkRow.Progress?, count: Int = 1,
                           kind: WidgetKind = .reading) -> WidgetRowPresentation {
