@@ -72,7 +72,7 @@ private actor MadaraTransport: HostHTTPTransport {
                 </div>
                 <div class="page-item-detail">
                   <a href="https://synthetic.test/read/series/sample-two/"><img data-lazy-src="/cover-fallback.jpg" src="data:image/gif;base64,placeholder"></a>
-                  <h3><a href="https://synthetic.test/read/series/sample-two/">Synthetic Sample Two</a></h3>
+                  <h3><a href="https://synthetic.test/read/series/sample-two/">Synthetic Sample Two &amp;lt;b&amp;gt;</a></h3>
                 </div>
                 <div class="page-item-detail">
                   <a href="https://synthetic.test/wrong/read/series/bad/"><img src="/ignored.jpg"></a>
@@ -287,7 +287,7 @@ final class MadaraEngineTests: XCTestCase {
         XCTAssertFalse(pages.first?.absoluteString.hasPrefix(" ") == true)
     }
 
-    func testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory() async throws {
+    private func makeSyntheticSource() throws -> ExtensionSource {
         var synthetic = try XCTUnwrap(declarationJSON)
         synthetic["localId"] = "synthetic"
         synthetic["name"] = "Synthetic Madara"
@@ -297,9 +297,19 @@ final class MadaraEngineTests: XCTestCase {
         let declaration = try makeDeclaration(synthetic, id: "77777777-7777-4777-8777-777777777777:synthetic")
         let lifecycle = SourceLifecycleRegistry()
         try lifecycle.register(declaration)
-        let secondSource = ExtensionSource(declaration: declaration, script: MadaraFixture.script,
-                                           isNSFW: false, lifecycle: lifecycle, host: host,
-                                           showAdultContent: { true })
+        return ExtensionSource(declaration: declaration, script: MadaraFixture.script,
+                               isNSFW: false, lifecycle: lifecycle, host: host,
+                               showAdultContent: { true })
+    }
+
+    func testSearchPreservesDoubleEscapedMarkupAsText() async throws {
+        let syntheticSource = try makeSyntheticSource()
+        let matches = try await syntheticSource.search(title: "sample", limit: 10, offset: 0)
+        XCTAssertEqual(matches.first { $0.id == "sample-two" }?.title, "Synthetic Sample Two &lt;b&gt;")
+    }
+
+    func testSameEngineSupportsSyntheticBaseAndTwoSegmentDirectory() async throws {
+        let secondSource = try makeSyntheticSource()
         let matches = try await secondSource.search(title: "sample", limit: 10, offset: 0)
         XCTAssertEqual(matches.count, 2)
         XCTAssertEqual(matches.first?.id, "sample")
