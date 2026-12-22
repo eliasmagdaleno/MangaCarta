@@ -125,6 +125,7 @@ struct AppComposition {
     let malEntityResolver: MALEntityResolver
     let localMatchStore: LocalMatchStore
     let updates: UpdateStateStore
+    let widgetSnapshots: WidgetSnapshotPublisher
     let refresh: LibraryRefreshCoordinator
     let notifier: UpdateNotifier
     let notificationPrompt: NotificationAuthorizationPrompt
@@ -478,6 +479,7 @@ struct AppComposition {
              try await MyAnimeListAPI.mangaDetail(id: $0)
          },
          registry: SourceRegistry? = nil,
+         widgetDirectory: URL? = nil,
          imageCache injectedImageCache: ImageCache? = nil,
          serverImageAuthorizer: (any ServerRequestAuthorizing)? = nil,
          serverCredentials: ServerCredentialStore? = nil,
@@ -753,6 +755,16 @@ struct AppComposition {
         self.imageCache = injectedImageCache ?? ImageCache(serverAuthorizer: serverAuthorization,
                                                          serverSessionFetcher: serverImageFetcher,
                                                          reporter: self.imageLoadReporter)
+        // An injected storage root isolates every unit/UI fixture from the real group.
+        let widgetRoot = widgetDirectory ?? (directory == WorkStore.applicationSupportDirectory()
+            && !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") })
+            ? WidgetSnapshotPublisher.groupDirectory() : directory.appendingPathComponent("Widgets"))
+        let publisher = WidgetSnapshotPublisher(
+            builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
+                                           registry: resolvedRegistry, defaults: defaults),
+            directory: widgetRoot, cache: self.imageCache, registry: resolvedRegistry, reloader: WidgetCenterReloader())
+        self.widgetSnapshots = publisher
+        refreshCoordinator.didFinishRun = { [weak publisher] in publisher?.publish(budget: $0) }
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
         self.malDetailFetch = malDetailFetch
