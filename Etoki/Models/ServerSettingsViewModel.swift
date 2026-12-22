@@ -240,7 +240,7 @@ enum ServerSettingsCopy {
     private func show(_ error: Error, url: URL?) {
         errorMessage = ServerSettingsCopy.message(error, name: name.isEmpty ? (url?.host ?? "") : name)
         let unauthorized = (error as? ServerError) == .unauthorized
-        connectionState.update(draftID, state: unauthorized ? .needsSignIn : .unreachable)
+        if original == nil { connectionState.update(draftID, state: unauthorized ? .needsSignIn : .unreachable) }
         showsLocalNetworkHint = (error as? ServerError) == .unreachable
             && url.map { ServerRequestPolicy.isLAN($0.host ?? "") } == true
             && !connectionState.hasAnswered(draftID) && original?.catalog == nil

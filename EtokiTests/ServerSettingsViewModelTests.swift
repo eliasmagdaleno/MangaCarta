@@ -9,6 +9,24 @@ import Testing
     <entry><title>Library</title><link rel="subsection" href="/libraries/1"/></entry></feed>
     """.utf8)
 
+    @Test(arguments: [ServerError.unreachable, .unauthorized])
+    func failedEditDoesNotChangeSavedStatus(failure: ServerError) async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        let saved = try #require(model.records.first)
+        let editing = ServerSettingsViewModel(store: harness.store, credentials: harness.credentials,
+            registry: harness.registry, connectionState: model.connectionState,
+            makeTransport: { _, _ in Probe(replies: [:], failure: failure) })
+        await editing.beginEdit(saved)
+        editing.address = "https://other.local"
+        #expect(!(await editing.testAndSave()))
+        editing.cancel()
+        #expect(model.connectionState.value(for: saved.id) == "Reachable")
+        #expect(try await harness.store.records().first == saved)
+    }
+
     @Test func normalizesAddressesAndProbeCandidates() throws {
         #expect(try ServerAddress.normalized("  nas:25600  ").absoluteString == "http://nas:25600")
         #expect(try ServerAddress.normalized("192.168.1.2:8080").scheme == "http")
