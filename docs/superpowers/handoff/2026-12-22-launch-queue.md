@@ -21,9 +21,10 @@ CloudKit are no longer blocked by enrollment.
 
 Open pull requests (2026-12-22, afternoon; check GitHub for their current state). None may be merged without the owner's OK by name:
 
-- **#544** keeps the focused Updates title clear of the navigation bar; a check of Back from a title was still running.
+- **#544** keeps the focused Updates title clear of the navigation bar, and keeps the reader's place after Back.
 - **#545** privacy policy corrections. **Merging it publishes them.** It includes App Attest wording; the owner has not approved the text.
-- Being prepared: privacy manifest reasons with the missing licence notice, and removal of the two site logos and a MangaDex mention.
+- **#549** App Attest entitlement: not before the owner switches the capability on. **#550** privacy manifest reasons and the Public Suffix List notice.
+- **#551** removes the two site logos and a MangaDex mention; merging it is the owner's decision. The submission copy's 5.2.3 row then needs updating.
 
 ## Version 1 list: PROPOSED, not approved by the owner
 
