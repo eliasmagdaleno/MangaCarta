@@ -10,16 +10,12 @@ Local notes (git-ignored, main checkout): the last START HERE in `.remember/main
 
 **Check the widgets first**, because they are mid-flight. The [design](../specs/2026-11-09-widgets-design.md) has three slices:
 
-- **Slice 1, #536** (widget target, App Group, placeholder widget): reviewed, its CI is green, and the owner approved the merge. A script merges it once
-  `main`'s CI on #537 is green. If the script stopped, finish it by hand. The owner wants to be told when it is merged.
-- **Slice 2** (the snapshot the widgets read): built, reviewed and fixed. Its commits are **only on this Mac**: branch `feat/widgets-slice2`, head
-  `26014688`, Orca worktree `widgets-slice2`. After #536 is merged: `git rebase --onto origin/main 1eb3dad feat/widgets-slice2`, run the full gates, push,
-  open a draft PR. The brief is `.remember/briefs/widgets-slice2-rebase.md`. Merging needs the owner's OK.
+- **Slice 1, #536** (widget target, App Group, placeholder widget): merged.
+- **Slice 2, #538** (the snapshot the widgets read): reviewed, a draft PR, not merged. Merging needs green CI and the owner's OK. Then clean up the Orca
+  worktree `widgets-slice2`. Widgets keep showing the placeholder until slice 3.
 - **Slice 3** (the real widgets and their links): not started. The brief is `.remember/briefs/widgets-slice3.md`; send it after slice 2 is merged. The
   design's tap route is out of date, because notification taps open Updates since #343. Owner decision, 2026-12-21: a Continue Reading tap opens the title's
   detail page; a New Chapters tap opens Updates at that title, marked "From your widget". Slice 3 records this as an amendment to the design.
-
-Slice 1's worktree and branch stay until slice 2 is rebased.
 
 Merged since the last handoff:
 
@@ -28,6 +24,7 @@ Merged since the last handoff:
 - **#535**: with "Show adult content" off, Komga search and Latest use the server's own age ratings. The rule and its limits are in
   [ADR-0022 Amendment 8](../../adr/0022-no-adult-source-in-the-release-build.md). Kavita and Suwayomi have no such check yet.
 - **#537**: the MAL deadline unit test has room on a busy machine.
+- **#536**: widgets slice 1, as above.
 
 ## Next
 
