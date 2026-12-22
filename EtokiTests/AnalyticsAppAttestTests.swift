@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class AnalyticsAppAttestTests: XCTestCase {
     func testExactWorkerWireBytesAndV1FallbackAfterConflict() async throws {
-        let f = Fixture()
+        let f = fixture()
         f.transport.signedResult = .attestationRejected
         await f.uploader.drainIfDue()
 
@@ -41,7 +41,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testStoredAttestedKeySurvivesRelaunchAndSkipsRegistration() async throws {
-        let f = Fixture()
+        let f = fixture()
         await f.uploader.drainIfDue()
         let reloaded = AppAttestKeyStore(directory: f.buffer.directoryURL)
         let record = try XCTUnwrap(reloaded.record(for: f.install))
@@ -56,7 +56,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testStaleInstallGetsANewKey() async {
-        let f = Fixture()
+        let f = fixture()
         XCTAssertTrue(f.buffer.appAttestKeys.save(.init(install: UUID(), key: "stale", attested: true)))
         await f.uploader.drainIfDue()
         XCTAssertEqual(f.service.generated, 1)
@@ -65,7 +65,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testResetErasesKey() async {
-        let f = Fixture()
+        let f = fixture()
         await f.uploader.drainIfDue()
         XCTAssertNotNil(f.buffer.appAttestKeys.record(for: f.install))
         f.recorder.resetAnalyticsID()
@@ -77,7 +77,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testOptOutErasesKey() async {
-        let f = Fixture()
+        let f = fixture()
         await f.uploader.drainIfDue()
         XCTAssertNotNil(f.buffer.appAttestKeys.record(for: f.install))
         f.consent.decline()
@@ -86,7 +86,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testDeleteMyDataErasesKey() async {
-        let f = Fixture()
+        let f = fixture()
         await f.uploader.drainIfDue()
         XCTAssertNotNil(f.buffer.appAttestKeys.record(for: f.install))
         f.recorder.deleteMyData()
@@ -96,7 +96,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
 
     func testConsentRecheckedAtEveryAttestationStage() async {
         for stage in Stage.allCases {
-            let f = Fixture()
+            let f = fixture()
             let optOut = { [consent = f.consent] in consent.decline() }
             switch stage {
             case .generate: f.service.onGenerate = optOut
@@ -119,7 +119,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testUnsupportedDeviceUsesV1WithoutGeneratingKey() async {
-        let f = Fixture()
+        let f = fixture()
         f.service.isSupported = false
         await f.uploader.drainIfDue()
         XCTAssertTrue(f.transport.wrappers.isEmpty)
@@ -128,7 +128,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testUnavailableChallengeUsesV1() async {
-        let f = Fixture()
+        let f = fixture()
         f.transport.challenge = nil
         await f.uploader.drainIfDue()
         XCTAssertTrue(f.service.attestationHashes.isEmpty)
@@ -136,7 +136,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testServerUnavailableKeepsKeyAndRetriesOnLaterDrain() async {
-        let f = Fixture()
+        let f = fixture()
         f.service.attestationError = DCError(.serverUnavailable)
         await f.uploader.drainIfDue()
         XCTAssertEqual(f.transport.batches.count, 1)
@@ -149,7 +149,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testOtherDeviceCheckErrorDiscardsKey() async {
-        let f = Fixture()
+        let f = fixture()
         f.service.attestationError = DCError(.invalidKey)
         await f.uploader.drainIfDue()
         XCTAssertEqual(f.transport.batches.count, 1)
@@ -157,7 +157,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testAssertionErrorFallsBackAndDiscardsKey() async {
-        let f = Fixture()
+        let f = fixture()
         f.service.assertionError = DCError(.invalidKey)
         await f.uploader.drainIfDue()
         XCTAssertTrue(f.transport.wrappers.isEmpty)
@@ -166,7 +166,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testRegistration400DiscardsKeyAndDoesNotRemintInSameDrain() async {
-        let f = Fixture()
+        let f = fixture()
         for _ in 0..<AnalyticsUploader.batchSize { f.recorder.searchUsed() }
         f.transport.registrationStatus = 400
         await f.uploader.drainIfDue()
@@ -181,7 +181,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testSignedRetryBacksOffAndRetainsEventsAndKey() async {
-        let f = Fixture()
+        let f = fixture()
         f.transport.signedResult = .retry
         await f.uploader.drainIfDue()
         XCTAssertEqual(f.buffer.events.count, 1)
@@ -199,7 +199,7 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testOversizedAssertionUsesV1() async {
-        let f = Fixture()
+        let f = fixture()
         f.service.assertion = Data(repeating: 0, count: 1_025)
         await f.uploader.drainIfDue()
         XCTAssertTrue(f.transport.wrappers.isEmpty)
@@ -207,12 +207,16 @@ final class AnalyticsAppAttestTests: XCTestCase {
     }
 
     func testMixedInstallBatchUsesV1() async {
-        let f = Fixture()
+        let f = fixture()
         f.buffer.append(.init(install: UUID(), date: f.clock.now, app: "test", event: .searchUsed))
         await f.uploader.drainIfDue()
         XCTAssertEqual(f.service.generated, 0)
         XCTAssertTrue(f.transport.wrappers.isEmpty)
         XCTAssertEqual(f.transport.batches.count, 1)
+    }
+
+    private func fixture() -> Fixture {
+        Fixture(defaults: makeTestDefaults("analytics-attest"), directory: makeTestDirectory("analytics-attest"))
     }
 
     private func assertWorkerBase64(_ value: Any?, equals bytes: Data, cap: Int) throws {
@@ -231,8 +235,8 @@ final class AnalyticsAppAttestTests: XCTestCase {
 
     @MainActor
     private final class Fixture {
-        let defaults = makeTestDefaults("analytics-attest")
-        let buffer = AnalyticsEventBuffer(directory: makeTestDirectory("analytics-attest"))
+        let defaults: UserDefaults
+        let buffer: AnalyticsEventBuffer
         let service = Service()
         let transport = Transport()
         let clock = Clock()
@@ -241,7 +245,9 @@ final class AnalyticsAppAttestTests: XCTestCase {
         let recorder: AnalyticsRecorder
         lazy var uploader = makeUploader()
 
-        init() {
+        init(defaults: UserDefaults, directory: URL) {
+            self.defaults = defaults
+            buffer = AnalyticsEventBuffer(directory: directory)
             install = buffer.mintInstallIDIfNeeded()
             consent = AnalyticsConsentStore(defaults: defaults)
             recorder = AnalyticsRecorder(consent: consent, buffer: buffer,
