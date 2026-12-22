@@ -1,20 +1,24 @@
 import SwiftUI
 
-/// Settings → About → Acknowledgements: the full pinned notices for the RAR decoder, in reading
-/// order (wrapper licence, UnRAR licence, UnRAR readme, UnRAR acknowledgements). Text is
-/// selectable and uses Dynamic Type text styles; each notice is its own heading for VoiceOver.
+/// Settings → About → Acknowledgements: notices for the RAR decoder and Public Suffix List.
+/// Text is selectable and uses Dynamic Type text styles; each notice is its own heading for VoiceOver.
 struct AcknowledgementsView: View {
     private struct Notice: Identifiable {
         let id: String
         let title: String
-        let text: String
+        let text: Text
     }
 
     private let notices = [
-        Notice(id: "unrarSwift", title: "Unrar.swift (MIT License)", text: LocalAcknowledgements.unrarSwiftMIT),
-        Notice(id: "unrarLicense", title: "UnRAR license", text: LocalAcknowledgements.unrarLicense),
-        Notice(id: "unrarReadme", title: "UnRAR readme", text: LocalAcknowledgements.unrarReadme),
-        Notice(id: "unrarAcknowledgements", title: "UnRAR acknowledgments", text: LocalAcknowledgements.unrarAcknowledgements),
+        Notice(id: "unrarSwift", title: "Unrar.swift (MIT License)", text: Text(LocalAcknowledgements.unrarSwiftMIT)),
+        Notice(id: "unrarLicense", title: "UnRAR license", text: Text(LocalAcknowledgements.unrarLicense)),
+        Notice(id: "unrarReadme", title: "UnRAR readme", text: Text(LocalAcknowledgements.unrarReadme)),
+        Notice(id: "unrarAcknowledgements", title: "UnRAR acknowledgments",
+               text: Text(LocalAcknowledgements.unrarAcknowledgements)),
+        Notice(id: "publicSuffixList", title: "Public Suffix List", text: Text("""
+        [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/)
+        [Public Suffix List source](https://publicsuffix.org/list/public_suffix_list.dat) (snapshot: 2026-09-23_15-28-19_UTC)
+        """)),
     ]
 
     var body: some View {
@@ -38,7 +42,7 @@ struct AcknowledgementsView: View {
                             .font(.headline)
                             .foregroundStyle(Ink.primary)
                             .accessibilityAddTraits(.isHeader)
-                        Text(notice.text)
+                        notice.text
                             .font(.system(.footnote, design: .monospaced))
                             .foregroundStyle(Ink.secondary)
                             .textSelection(.enabled)

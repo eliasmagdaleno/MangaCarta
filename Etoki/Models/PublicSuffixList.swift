@@ -1,4 +1,8 @@
 
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Embedded from https://publicsuffix.org/list/public_suffix_list.dat.
 // Snapshot: 2026-09-23_15-28-19_UTC (ICANN and PRIVATE sections).
 // Rules retain wildcards and exceptions; the validator applies the standard PSL precedence.
