@@ -18,17 +18,15 @@ The goal is the first App Store release. Merged since the last handoff:
 - **#550** (455faca4) privacy manifest reasons and the Public Suffix List notice. **#551** (295d1793) the two site logos are gone; letters replace them.
 
 - **#544** (6f58af2e) keeps the focused Updates title clear of the navigation bar, and keeps the reader's place after Back. All three UI groups passed.
-- **#552** (73bc050a) the App Attest capture from the owner's iPhone, and a fix to the test that makes it.
+- **#552** (73bc050a) the App Attest capture from the owner's iPhone, and a fix to the test that makes it. **#554** the manual pass checklist for a real iPhone and iPad.
+- **#545** (10b30fb0) privacy policy, now **published**: it names the EU, the restore history (up to 30 days) and the rights of readers in Europe.
 
 The Apple Developer Program membership is **active** (2026-12-22), on the same team id the project already used. So App Attest, TestFlight and
 CloudKit are no longer blocked by enrollment.
 
 Open pull requests (2026-12-22, evening; check GitHub for their current state):
 
-- **#545** privacy policy corrections, now naming the EU. **Merging it publishes them.** The owner has not approved the wording, and the logging check
-  (step 3 below) comes first.
-  Since 2026-12-22 it also covers the restore history (up to 30 days) and the rights of readers in Europe, at the owner's request.
-- **#553** ignores `.wrangler/`. **#554** is the manual pass checklist for a real iPhone and iPad. Neither merge is approved yet.
+- **#553** ignores `.wrangler/`. Its merge is not approved yet.
 - No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (design proposal for reporting Sources),
   `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (list of iPad layout problems), `store-art-1222` (original sample
   comics for the screenshots).
@@ -56,7 +54,7 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
 3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
 
-**Still open:** the Cloudflare logging check and the wording of #545.
+**Still open:** a record that the owner checked Cloudflare logging is off. The published policy already says so.
 
 ## Analytics: what is left
 
@@ -70,7 +68,7 @@ Every step marked **owner** needs the owner's OK by name, even where an agent ca
 1. Done: #552 is merged.
 2. Merge #553, which adds `.wrangler/` to `.gitignore`: running wrangler leaves a cache folder that holds the account's name.
 3. **Owner:** confirm in the Cloudflare dashboard that all logging is off (README step 8). The policy's "Your IP address is not stored" depends on it.
-4. **Owner OK** on the policy wording and the merge of #545, which publishes it. Set its effective date to that day.
+4. Done: the policy (#545) is merged and published.
 5. **Owner:** enter the privacy answers in App Store Connect (submission copy, section 5).
 6. In the archive that will be uploaded, check that `AnalyticsHost` in the app's `Info.plist` holds the real host.
 
