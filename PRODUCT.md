@@ -31,14 +31,14 @@ The product unifies multiple chapter sources around source-independent Works whi
 ## Capabilities and Constraints
 
 - Public-release native SwiftUI app targeting iOS 17.5 and later, with selected iOS 18 behavior.
-- MangaDex and WeebCentral currently provide chapters through a shared, bridge-friendly source abstraction.
-- Open question: App Store positioning now that the release ships no content Sources and local file import is its first-run purpose (ADR-0003 Amendment 6; local import spec forthcoming).
+- The release ships no content Sources (ADR-0003 Amendment 6). Chapters come from files the reader imports, from their own server (ADR-0029), and from Sources they install.
+- Open question: App Store positioning now that the release ships no content Sources and local file import is its first-run purpose (ADR-0003 Amendment 6; local import has shipped).
 - Source-independent Work identity connects Listings, metadata, history signals, and recommendations without treating a provider identifier as the app's identity.
 - Recommendations are derived from reading activity and metadata, with conservative entity resolution that prefers an omission over linking the wrong manga.
 - Library state, reading history, and recommendation inputs are stored on-device. Analytics — collected only after the reader agrees, sending only catalogue numbers and feature use to Etoki's own self-hosted endpoint — is designed and decided in `docs/superpowers/specs/2026-11-09-analytics-design.md`.
 - Adult sources and content remain opt-in.
 - Release accessibility baseline: primary tasks must work with VoiceOver, text must support Dynamic Type and readable contrast, interactive targets must be at least 44 points, and meaningful motion must honor Reduce Motion. Deeper capabilities such as custom rotors, a dedicated Assistive Access layout, and comprehensive keyboard optimization may follow after the initial public release.
-- No third-party runtime dependencies are currently used.
+- One third-party runtime dependency: Unrar.swift, for RAR decoding.
 
 ## Brand Commitments
 
