@@ -156,6 +156,7 @@ private struct RowAccessibility: ViewModifier {
 private struct WidgetCover: View {
     let row: WidgetWorkRow
     let directory: URL?
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         if let image = WidgetSnapshotReader(directory: directory).coverImage(for: row) {
@@ -165,7 +166,8 @@ private struct WidgetCover: View {
                 Image(uiImage: image).resizable().scaledToFill()
             }
         } else {
-            Rectangle().fill(Ink.surfaceAlt)
+            // Tinted and StandBy modes keep only opacity, so an opaque fill would hide the book.
+            Rectangle().fill(renderingMode == .fullColor ? Ink.surfaceAlt : Ink.surfaceAlt.opacity(0.2))
                 .overlay { Image(systemName: "book.closed").foregroundStyle(Ink.tertiary) }
         }
     }
