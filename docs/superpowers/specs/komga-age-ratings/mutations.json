@@ -1,0 +1,115 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "K1",
+      "description": "18 must be adult",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": ">= 18",
+      "new": "> 18",
+      "tests": [
+        "EtokiTests/ServerSourceTests"
+      ]
+    },
+    {
+      "id": "K2",
+      "description": "unreadable must fail closed",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "} catch { return .unreadable }",
+      "new": "} catch { return .visible }",
+      "tests": [
+        "EtokiTests/KomgaRatingTests"
+      ]
+    },
+    {
+      "id": "K3",
+      "description": "switch on must skip native lookups",
+      "file": "Etoki/Models/ServerSource.swift",
+      "old": "let ratings = includeAdult ? [:] : try await KomgaRating.load(",
+      "new": "let ratings = try await KomgaRating.load(",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "K4",
+      "description": "feed identity required",
+      "file": "Etoki/Models/OPDSFeed.swift",
+      "old": "isKomga: isKomga)",
+      "new": "isKomga: true)",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "K5",
+      "description": "native failures must not sign out",
+      "file": "Etoki/Services/ServerTransport.swift",
+      "old": "if reportsSignIn { await signInRequired(record.id) }",
+      "new": "await signInRequired(record.id)",
+      "tests": [
+        "EtokiTests/ServerTransportTests"
+      ]
+    },
+    {
+      "id": "R1",
+      "description": "category reappearance must preserve loaded pages",
+      "file": "Etoki/Models/PagedMangaLoader.swift",
+      "old": "guard categorySetting != showAdult else { return }",
+      "new": "guard true else { return }",
+      "tests": [
+        "EtokiTests/DiscoveryReviewTests"
+      ]
+    },
+    {
+      "id": "R2",
+      "description": "same-policy Home refresh must retain rails",
+      "file": "Etoki/Models/HomeViewModel.swift",
+      "old": "if loadedSourceID != activeID || loadedAdultSetting != setting {",
+      "new": "if true {",
+      "tests": [
+        "EtokiTests/DiscoveryReviewTests"
+      ]
+    },
+    {
+      "id": "R2b",
+      "description": "Home policy change must clear unchecked rails",
+      "file": "Etoki/Models/HomeViewModel.swift",
+      "old": "if loadedSourceID != activeID || loadedAdultSetting != setting {",
+      "new": "if loadedSourceID != activeID {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R5",
+      "description": "native rating batch ceiling is four",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "min(4, urls.count)",
+      "new": "min(8, urls.count)",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R5b",
+      "description": "native ratings complete out of order but feed order survives",
+      "file": "Etoki/Models/ServerSource.swift",
+      "old": "for candidate in candidates {",
+      "new": "for candidate in candidates.reversed() {",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    },
+    {
+      "id": "R6",
+      "description": "missing native address is unreadable",
+      "file": "Etoki/Models/KomgaRating.swift",
+      "old": "guard let address = try url(for: listing, record: record) else {\n                    ratings[listing] = .unreadable",
+      "new": "guard let address = try url(for: listing, record: record) else {\n                    ratings[listing] = .visible",
+      "tests": [
+        "EtokiTests/KomgaListingTests"
+      ]
+    }
+  ]
+}

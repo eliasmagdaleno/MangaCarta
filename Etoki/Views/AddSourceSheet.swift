@@ -8,6 +8,7 @@ struct AddSourceSheet: View {
     let listingCountCache: ListingCountCache
     let onAdded: () -> Void
 
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: AddSourceModel
     @State private var decision: AddSourceDecision?
@@ -42,6 +43,7 @@ struct AddSourceSheet: View {
                         .onSubmit { Task { await model.submit() } }
                         .accessibilityIdentifier("addSourceSearchField")
 
+                    if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
                     content
                 }
                 .padding(Gutter.page)
@@ -61,6 +63,7 @@ struct AddSourceSheet: View {
             }
         }
         .task { await model.start() }
+        .onChange(of: showAdultSources) { _, _ in model.invalidateDiscovery(); dismiss() }
         .onChange(of: model.didAdd) { _, added in
             guard added else { return }
             onAdded()

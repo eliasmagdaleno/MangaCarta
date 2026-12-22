@@ -12,6 +12,7 @@ final class HomeViewModel: ObservableObject {
     @Published var popular: [Manga] = []
     @Published var latestUpdates: [MangaUpdate] = []
     @Published var newTitles: [Manga] = []
+    @Published private(set) var unreadableRatings = false
 
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
@@ -27,6 +28,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     private let binding: SourceBinding
+    private let showAdultContent: () -> Bool
 
     /// The source these browse feeds come from — resolved at read time so a Settings
     /// switch re-sources Home without an app relaunch.
@@ -38,12 +40,15 @@ final class HomeViewModel: ObservableObject {
     }
     /// The source id the current feed arrays were loaded from (nil before first load).
     private var loadedSourceID: String?
+    private var loadedAdultSetting: Bool?
+    @Published private(set) var newTitlesCanContinue = false
     /// The in-flight full-home load. Superseded loads are cancelled so a slow fetch from
     /// a previously-active source can never clobber the rails after a source switch.
     private var loadTask: Task<Void, Never>?
 
     /// A fixed source. Tests use this; nothing in the app does.
-    init(source: MangaSource) {
+    init(source: MangaSource, showAdultContent: @escaping () -> Bool = AdultContentSetting.current) {
+        self.showAdultContent = showAdultContent
         self.binding = .fixed(source)
     }
 
@@ -51,7 +56,8 @@ final class HomeViewModel: ObservableObject {
     /// hands over from the environment. It is `SourceRegistry.shared` in production and a
     /// different object under a UI-test fixture, and reading the singleton instead is the
     /// bug this initializer exists to make impossible.
-    init(registry: SourceRegistry) {
+    init(registry: SourceRegistry, showAdultContent: @escaping () -> Bool = AdultContentSetting.current) {
+        self.showAdultContent = showAdultContent
 #if DEBUG
         if UpdatesUITestFixture.state != nil {
             self.binding = .fixed(UpdatesUITestSource())
@@ -66,10 +72,13 @@ final class HomeViewModel: ObservableObject {
         // previous source's rails don't linger while the new one fetches.
         guard let source else { return }
         let activeID = source.id
-        if let loaded = loadedSourceID, loaded != activeID {
+        let setting = showAdultContent()
+        if loadedSourceID != activeID || loadedAdultSetting != setting {
             popular = []; latestUpdates = []; newTitles = []
             errorMessage = nil
+            unreadableRatings = false; newTitlesCanContinue = false
         }
+        loadedAdultSetting = setting
         loadedSourceID = activeID
         loadTask?.cancel()
         loadTask = Task {
@@ -91,8 +100,9 @@ final class HomeViewModel: ObservableObject {
                 ? source.popular(limit: 20, offset: 0) : []
             async let updatesTask: [MangaUpdate] = source.homeFeedCapabilities.contains(.latestUpdates)
                 ? source.latestUpdates(limitTitles: 20) : []
-            async let newTitlesTask: [Manga] = source.homeFeedCapabilities.contains(.newTitles)
-                ? source.newTitles(limit: 20, offset: 0) : []
+            async let newTitlesTask: MangaListingPage = source.homeFeedCapabilities.contains(.newTitles)
+                ? source.listingWindow(operation: "newTitles", query: "", limit: 20, offset: 0)
+                : MangaListingPage(items: [], consumed: 0, hasMore: false)
 
             let popular = try await popularTask
             let updates = try await updatesTask
@@ -101,7 +111,9 @@ final class HomeViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self.popular = popular
             self.latestUpdates = updates
-            self.newTitles = newTitles
+            self.newTitles = newTitles.items
+            self.unreadableRatings = newTitles.unreadableRatings
+            self.newTitlesCanContinue = newTitles.offersContinuation
         } catch is CancellationError {
             // Superseded, not failed — don't surface cancellation as an error.
             return
@@ -149,9 +161,11 @@ final class HomeViewModel: ObservableObject {
         let expectedID = source.id
         Task {
             do {
-                let items = try await source.newTitles(limit: limit, offset: offset)
+                let page = try await source.listingWindow(operation: "newTitles", query: "", limit: limit, offset: offset)
                 guard self.source?.id == expectedID else { return }
-                self.newTitles = items
+                self.newTitles = page.items
+                self.unreadableRatings = page.unreadableRatings
+                self.newTitlesCanContinue = page.offersContinuation
             } catch is CancellationError {
             } catch {
                 guard self.source?.id == expectedID else { return }

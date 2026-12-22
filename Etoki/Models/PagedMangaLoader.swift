@@ -20,6 +20,12 @@ final class PagedMangaLoader: ObservableObject {
     @Published private(set) var hasMore = false
     @Published var errorMessage: String? = nil
 
+    @Published private(set) var unreadableRatings = false
+    @Published private(set) var needsContinuation = false
+
+    @Published private(set) var initialItems: [Manga]
+    private var categorySetting: Bool?
+
     let pageSize: Int
 
     private var offset = 0
@@ -27,18 +33,33 @@ final class PagedMangaLoader: ObservableObject {
     /// (popularity-ordered feeds, for instance) can repeat entries across pages;
     /// duplicate `Identifiable` ids would break `ForEach`.
     private var seenIDs: Set<String> = []
-    private var fetchPage: ((_ limit: Int, _ offset: Int) async throws -> [Manga])?
+    private var fetchPage: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)?
     private var loadTask: Task<Void, Never>?
     /// Bumped by every `load`/`reset`; a fetch may only write while its
     /// generation is still current.
     private var generation = 0
 
-    init(pageSize: Int = 24) {
+    init(pageSize: Int = 24, initialItems: [Manga] = []) {
+        self.initialItems = initialItems
         self.pageSize = pageSize
+    }
+
+    func loadCategory(showAdult: Bool, fetch: @escaping (Int, Int) async throws -> MangaListingPage) {
+        guard categorySetting != showAdult else { return }
+        if categorySetting != nil { initialItems = [] }
+        categorySetting = showAdult
+        loadPages(fetch: fetch)
     }
 
     /// Replace the feed: cancel any in-flight fetch, clear state, load page one.
     func load(fetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga]) {
+        loadPages { limit, offset in
+            let items = try await fetch(limit, offset)
+            return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+        }
+    }
+
+    func loadPages(fetch: @escaping (_ limit: Int, _ offset: Int) async throws -> MangaListingPage) {
         generation += 1
         let gen = generation
         loadTask?.cancel()
@@ -48,6 +69,8 @@ final class PagedMangaLoader: ObservableObject {
         offset = 0
         hasMore = false
         errorMessage = nil
+        unreadableRatings = false
+        needsContinuation = false
         isLoading = true
         isLoadingMore = false
         loadTask = Task { await fetchNext(gen: gen) }
@@ -79,6 +102,8 @@ final class PagedMangaLoader: ObservableObject {
         generation += 1
         loadTask?.cancel()
         fetchPage = nil
+        unreadableRatings = false
+        needsContinuation = false
         items = []
         seenIDs = []
         offset = 0
@@ -90,21 +115,21 @@ final class PagedMangaLoader: ObservableObject {
 
     private func fetchNext(gen: Int) async {
         guard let fetch = fetchPage else { return }
+        needsContinuation = false
         do {
-            let page = try await fetch(pageSize, offset)
-            guard gen == generation, !Task.isCancelled else { return }
-            let fresh = page.filter { seenIDs.insert($0.id).inserted }
-            items.append(contentsOf: fresh)
-            // Always step by pageSize, never by the returned count: some sources
-            // convert offset→page as `offset / limit + 1`, and only constant
-            // steps land on consecutive pages.
-            offset += pageSize
-            // Only a genuinely empty page ends the feed. A SHORT page must not:
-            // latest-updates pages in chapter space and dedupes chapters→manga, so
-            // a full upstream page routinely arrives here well under `pageSize`.
-            // Costs one empty request at true end-of-feed — cheaper than silently
-            // truncating a feed that still had results.
-            hasMore = !page.isEmpty && !fresh.isEmpty
+            for skipped in 0..<10 {
+                try Task.checkCancellation()
+                let page = try await fetch(pageSize, offset)
+                guard gen == generation, !Task.isCancelled else { return }
+                let fresh = page.items.filter { seenIDs.insert($0.id).inserted }
+                items.append(contentsOf: fresh)
+                offset += page.consumed
+                unreadableRatings = unreadableRatings || page.unreadableRatings
+                hasMore = page.hasMore && (page.skipsHiddenPages || !fresh.isEmpty)
+                needsContinuation = page.skipsHiddenPages && page.items.isEmpty && hasMore
+                guard page.skipsHiddenPages, page.items.isEmpty, hasMore,
+                      !page.unreadableRatings, page.consumed > 0, skipped < 9 else { break }
+            }
         } catch is CancellationError {
             return
         } catch {

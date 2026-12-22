@@ -6,6 +6,7 @@ struct LocalMatchSheet: View {
     let resolver: MALEntityResolver?
     let coordinator: LocalMatchingCoordinator?
     @EnvironmentObject private var registry: SourceRegistry
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @Environment(\.dismiss) private var dismiss
     @State private var model: LocalMatchViewModel?
 
@@ -23,6 +24,7 @@ struct LocalMatchSheet: View {
         .accessibilityIdentifier("localMatchSheet")
         .task { await prepare() }
         .onDisappear { model?.dismiss() }
+        .onChange(of: showAdultSources) { _, _ in model?.dismiss(); dismiss() }
     }
 
     private func prepare() async {
@@ -95,6 +97,7 @@ private struct LocalMatchSheetContent: View {
                     Button { model.dismiss(); dismiss() } label: { Text("Cancel").frame(minHeight: 44, alignment: .leading) }
                 }
             case .readingSource:
+                if model.unreadableRatings { InkNotice(MangaListingPage.ratingNotice) }
                 if let message = model.completionMessage {
                     Section { Text(message).id("localMatchStatus").accessibilityIdentifier("localMatchStatus") }
                 }

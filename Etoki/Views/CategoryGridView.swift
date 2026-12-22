@@ -12,14 +12,13 @@ import SwiftUI
 struct CategoryGridView: View {
     @EnvironmentObject private var registry: SourceRegistry
     let title: String
-    /// Shown only until page one arrives, so pushing in from a rail doesn't flash an
-    /// empty grid. Deliberately NOT seeded into the loader: that would populate its
-    /// `seenIDs`, making page one read as all-duplicates and ending the feed at once.
-    private let initialItems: [Manga]
+    /// Fetch afresh: a retained rail seed may have been loaded under a different adult policy.
     private let pagedFetch: (_ limit: Int, _ offset: Int) async throws -> [Manga]
 
     @StateObject private var loader: PagedMangaLoader
     @State private var loadedOnce = false
+    @AppStorage("settings.showAdultSources") private var showAdultSources = false
+    private let listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)?
 
     private let columns = [
         GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
@@ -31,11 +30,12 @@ struct CategoryGridView: View {
     init(title: String,
          initialItems: [Manga] = [],
          pageSize: Int = 24,
-         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga]) {
+         pagedFetch: @escaping (_ limit: Int, _ offset: Int) async throws -> [Manga],
+         listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)? = nil) {
         self.title = title
-        self.initialItems = initialItems
         self.pagedFetch = pagedFetch
-        _loader = StateObject(wrappedValue: PagedMangaLoader(pageSize: pageSize))
+        self.listingFetch = listingFetch
+        _loader = StateObject(wrappedValue: PagedMangaLoader(pageSize: pageSize, initialItems: initialItems))
     }
 
     var body: some View {
@@ -45,15 +45,22 @@ struct CategoryGridView: View {
         .background(Ink.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            guard !loadedOnce else { return }
+        .task(id: showAdultSources) {
             loadedOnce = true
-            loader.load(fetch: pagedFetch)
+            loader.loadCategory(showAdult: showAdultSources) { limit, offset in
+                if let listingFetch { return try await listingFetch(limit, offset) }
+                let items = try await pagedFetch(limit, offset)
+                return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+            }
         }
     }
 
     @ViewBuilder
     private var content: some View {
+        if loader.unreadableRatings { InkNotice(MangaListingPage.ratingNotice).padding(Gutter.page) }
+        if loader.items.isEmpty && loader.hasMore && !loader.isLoading && loader.errorMessage == nil {
+            Button("Continue loading titles") { loader.retry() }.frame(minHeight: 44)
+        }
         if let error = loader.errorMessage, loader.items.isEmpty {
             VStack(spacing: 14) {
                 InkNotice(error)
@@ -63,9 +70,8 @@ struct CategoryGridView: View {
             }
             .padding(Gutter.page)
         } else if loader.items.isEmpty && loader.isLoading {
-            // Page one is still in flight — hold the rail's covers in place.
-            placeholderGrid
-        } else if loader.items.isEmpty && loadedOnce {
+            if loader.initialItems.isEmpty { InkLoading("Loading \(title)") } else { seededGrid }
+        } else if loader.items.isEmpty && loadedOnce && !loader.hasMore {
             InkEmptyState(
                 symbol: "tray",
                 title: "No results",
@@ -79,19 +85,13 @@ struct CategoryGridView: View {
         }
     }
 
-    /// The seeded covers from the rail, rendered while page one loads. Static — the
-    /// loader owns paging, so these carry no load-more hook and are replaced wholesale.
-    private var placeholderGrid: some View {
+    private var seededGrid: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
-            ForEach(initialItems) { manga in
+            ForEach(loader.initialItems) { manga in
                 NavigationLink(destination: MangaDetailView(manga: manga, registry: registry)) {
-                    MangaCoverCard(
-                        title: manga.title,
-                        coverURL: manga.coverURL,
-                        coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
-                        stamp: manga.year.map { String($0) },
-                        fill: true
-                    )
+                    MangaCoverCard(title: manga.title, coverURL: manga.coverURL,
+                                   coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
+                                   stamp: manga.year.map { String($0) }, fill: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -99,11 +99,6 @@ struct CategoryGridView: View {
         .padding(.horizontal, Gutter.page)
         .padding(.top, 8)
         .padding(.bottom, 32)
-        .overlay(alignment: .bottom) {
-            if initialItems.isEmpty {
-                InkLoading("Loading \(title)")
-                    .padding(.vertical, 40)
-            }
-        }
     }
+
 }

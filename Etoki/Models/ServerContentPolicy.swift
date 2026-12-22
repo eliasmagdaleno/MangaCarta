@@ -1,7 +1,8 @@
 import Foundation
 
 /// OPDS-only evidence (ADR-0022 A8). None of the captured dialects documents an
-/// adult rating field. Genres, titles and native-API ages are deliberately not evidence.
+/// adult rating field. Genres and titles are never evidence. Komga native metadata is
+/// checked separately by ServerSource; see ADR-0022 Amendment 8.
 struct ServerContentPolicy: Sendable {
     let isNSFW: Bool
     let declaresAdultTitles: Bool

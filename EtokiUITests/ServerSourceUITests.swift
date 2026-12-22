@@ -68,12 +68,43 @@ final class ServerSourceUITests: XCTestCase {
         XCTAssertFalse(app.searchFields.firstMatch.exists)
     }
 
-    private func launch() throws -> XCUIApplication {
+    func testUnreadableRatingNoticeKeepsVisibleResults() throws {
+        let app = try launch(unreadableRating: true)
+        addServer(app)
+        app.tabBars.buttons["Home"].tap()
+        let source = app.buttons["Browse Home Komga"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let notice = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", "Some titles are hidden because their age ratings couldn't be checked.")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Public Domain Series")).firstMatch.exists)
+        attach(app, name: "unreadable-rating-notice-with-results")
+    }
+
+    func testSeeAllReturnsToLoadedGrid() throws {
+        let app = try launch()
+        addServer(app)
+        app.tabBars.buttons["Home"].tap()
+        let source = app.buttons["Browse Home Komga"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let seeAll = app.buttons["See all"].firstMatch
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 15)); seeAll.tap()
+        XCTAssertTrue(app.navigationBars["Latest series"].waitForExistence(timeout: 10))
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Public Domain Series")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10)); title.tap()
+        XCTAssertTrue(app.buttons["Add to Library"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Latest series"].waitForExistence(timeout: 10))
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        attach(app, name: "see-all-returned-to-grid")
+    }
+
+    private func launch(unreadableRating: Bool = false) throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-server-fixture", "komga"]
+        app.launchArguments += ["-uitest-server-fixture", "komga", "-settings.showAdultSources", "NO"]
         // External overrides reach the runner through TEST_RUNNER_MANGACARTA_UI_SERVER_FIXTURE_BASE64.
         let override = ProcessInfo.processInfo.environment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"]
-        app.launchEnvironment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"] = try override ?? fixture()
+        app.launchEnvironment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"] = try override ?? fixture(unreadableRating: unreadableRating)
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Settings"].tap()
@@ -108,9 +139,9 @@ final class ServerSourceUITests: XCTestCase {
         tree.name = name + "-tree"; tree.lifetime = .keepAlways; add(tree)
     }
 
-    private func fixture() throws -> String {
+    private func fixture(unreadableRating: Bool = false) throws -> String {
         let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-        let paths = [
+        var paths = [
             "/opds/v1.2/catalog": """
             <feed xmlns="http://www.w3.org/2005/Atom"><title>Home Komga</title>
             <link rel="http://opds-spec.org/sort/new" href="/latest"/></feed>
@@ -127,6 +158,17 @@ final class ServerSourceUITests: XCTestCase {
             """,
             "/pages/0": png, "/pages/1": png
         ]
+        if unreadableRating {
+            paths["/latest"] = """
+            <feed xmlns="http://www.w3.org/2005/Atom"><title>Latest series</title>
+            <author><name>Komga</name><uri>https://github.com/gotson/komga</uri></author>
+            <entry><title>Public Domain Series</title><link rel="subsection" href="/opds/v1.2/series/1"/></entry>
+            <entry><title>Unchecked</title><link rel="subsection" href="/opds/v1.2/series/2"/></entry></feed>
+            """
+            // Synthetic SeriesDto JSON from the published schema; not a recording.
+            paths["/api/v1/series/1"] = "{\"metadata\":{\"ageRating\":17}}"
+            paths["/opds/v1.2/series/1"] = paths["/series/1"]
+        }
         return try JSONEncoder().encode(paths).base64EncodedString()
     }
 }

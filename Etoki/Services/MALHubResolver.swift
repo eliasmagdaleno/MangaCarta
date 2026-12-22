@@ -13,6 +13,7 @@ struct MALHubSourceGroup: Equatable {
     let choices: [MALHubChoice]
     let ambiguous: Bool
     let status: Status
+    var unreadableRatings = false
     enum Status: Equatable { case choices, noMatch, couldNotCheckTimedOut, couldNotCheckFailed }
 }
 
@@ -165,7 +166,7 @@ final class MALHubResolver {
     private func group(_ source: SourceTitleSearch.SourceOutcome, choices: [MALHubChoice] = [], ambiguous: Bool = false,
                        status: MALHubSourceGroup.Status = .choices) -> MALHubSourceGroup {
         MALHubSourceGroup(sourceId: source.sourceId, sourceName: source.sourceName, choices: choices,
-                          ambiguous: ambiguous, status: status)
+                          ambiguous: ambiguous, status: status, unreadableRatings: source.unreadableRatings)
     }
 
 }

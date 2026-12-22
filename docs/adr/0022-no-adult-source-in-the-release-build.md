@@ -401,3 +401,23 @@ leave unrated titles visible. No recorded Komga, Kavita or Suwayomi feed supplie
 so this slice classifies none of their recorded entries as adult. Genre labels and descriptions
 are not rating evidence. Native-API classifications (Komga ageRating >= 18; Kavita AdultsOnly,
 R18+, X18+; Suwayomi Source isNsfw) are deferred to a later slice beside progress integration.
+
+### Komga age-rating decision (2026-12-21)
+
+The owner advances Komga classification from the native-API work deferred in the slice 2
+evidence decision above. For series a Komga server returns in search and Latest, with
+"Show adult content" off, `metadata.ageRating >= 18` is adult and hidden. A successfully
+read rating below 18, or an absent/null rating, is visible. Genres, titles and descriptions
+are never used to guess. If the rating cannot be read — network failure, any non-2xx,
+response too large, malformed JSON or wrong type — that title is hidden and the reader
+is told that some ratings could not be checked; the rest of the list still loads.
+With the switch on there are no rating lookups. Kavita, Suwayomi and other OPDS servers
+are unchanged and receive no native rating lookups. Library titles and opening by id
+are unchanged.
+
+The accepted cost is that a Komga server exposing only its OPDS feed shows nothing in
+search and Latest until the switch is on. Komga is recognized by the listing feed's own
+Komga author identity. Its exact series-link shape supplies the native rating address, preserving reverse-proxy base paths; a matching
+path alone is insufficient evidence of Komga identity. On an identified Komga feed, a
+series whose native rating address cannot be built has an unreadable rating and is hidden
+with the same notice while the switch is off.

@@ -80,6 +80,14 @@ final class AddSourceModel: ObservableObject {
     @Published private(set) var groups: [AddSourceGroup] = []
     @Published private(set) var emptyMessage: String?
     @Published var didAdd = false
+    @Published private(set) var unreadableRatings = false
+
+    private var discoveryInvalidated = false
+    private var unreadableSources: Set<String> = []
+    func invalidateDiscovery() {
+        discoveryInvalidated = true
+        groups = []; unreadableSources = []; unreadableRatings = false; emptyMessage = nil
+    }
 
     private let listing: Manga
     private let registry: SourceRegistry
@@ -110,7 +118,11 @@ final class AddSourceModel: ObservableObject {
     func retry(sourceId: String) async {
         guard !lastSpellings.isEmpty else { return }
         let outcomes = await searcher.search(spellings: lastSpellings, sourceIDs: [sourceId], excluding: excludedSourceIDs)
-        guard let outcome = outcomes.first else { return }
+        guard !discoveryInvalidated, let outcome = outcomes.first else { return }
+        if outcome.unreadableRatings {
+            unreadableSources.insert(outcome.sourceId)
+        } else { unreadableSources.remove(outcome.sourceId) }
+        unreadableRatings = !unreadableSources.isEmpty
         let replacement = makeGroup(outcome, spellings: lastSpellings)
         groups = groups.map { $0.sourceId == sourceId ? replacement : $0 }
         updateEmptyMessage()
@@ -171,16 +183,20 @@ final class AddSourceModel: ObservableObject {
     private func perform(spellings: [String]) async {
         lastSpellings = spellings
         emptyMessage = nil
+        unreadableRatings = false
         phase = .searching
         // The search picks the Sources (visible, non-Local, adult per the setting), so "no
         // other Sources" is its answer, not a second guess at the same filter.
         let outcomes = await searcher.search(spellings: spellings, excluding: excludedSourceIDs)
+        guard !discoveryInvalidated else { return }
         guard !outcomes.isEmpty else {
             phase = .noOtherSources
             groups = []
             emptyMessage = "No other Sources to search"
             return
         }
+        unreadableSources = Set(outcomes.filter { $0.unreadableRatings }.map(\.sourceId))
+        unreadableRatings = !unreadableSources.isEmpty
         groups = outcomes.map { makeGroup($0, spellings: spellings) }
         phase = .loaded
         updateEmptyMessage()

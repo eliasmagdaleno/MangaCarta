@@ -3649,5 +3649,26 @@ final class EtokiTests: XCTestCase {
             XCTAssertTrue(label.contains("page 4 of \(max(pageCount, 4))"), label)
         }
     }
+    @MainActor func testDefaultListingPagePreservesLegacyPagingAndSwitchReloadClearsUncheckedItems() async throws {
+        var showUnchecked = true
+        let item = sampleManga("unchecked")
+        let source: any MangaSource = RecordingSource { _, offset in offset == 0 && showUnchecked ? [item] : [] }
+        let page = try await source.listingPage(operation: "search", query: "q", limit: 24, offset: 0)
+        XCTAssertEqual(page.items, [item])
+        XCTAssertEqual(page.consumed, 24)
+        XCTAssertTrue(page.hasMore)
+        XCTAssertFalse(page.skipsHiddenPages)
+        let empty = try await source.listingPage(operation: "search", query: "q", limit: 24, offset: 24)
+        XCTAssertFalse(empty.hasMore)
+        XCTAssertEqual(empty.consumed, 24)
+        let vm = SearchViewModel(source: source, debounce: .zero)
+        vm.queryChanged("q")
+        try await waitUntil("unchecked results") { vm.loader.items.count == 1 }
+        showUnchecked = false
+        vm.adultContentChanged(searchedSourceIsVisible: true, fallbackID: source.id)
+        XCTAssertTrue(vm.loader.items.isEmpty)
+        try await waitUntil("checked results") { !vm.loader.isLoading }
+        XCTAssertTrue(vm.loader.items.isEmpty)
+    }
     // This legacy integration suite remains a single file to avoid project-file-only churn.
 } // swiftlint:disable:this file_length

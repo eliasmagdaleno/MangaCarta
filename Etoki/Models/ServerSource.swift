@@ -45,23 +45,40 @@ struct ServerSource: MangaSource {
     func popular(limit: Int, offset: Int) async throws -> [Manga] { throw SourceError.unsupported("popular") }
 
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga] {
-        guard let search = catalog.search, let base = catalog.searchBaseURL else { throw SourceError.unsupported("search") }
-        let url = try search.url(query: title, relativeTo: base)
-        return try await listings(url: url, limit: limit, offset: offset, operation: "search:\(title)")
+        try await listingPage(operation: "search", query: title, limit: limit, offset: offset).items
     }
 
     func newTitles(limit: Int, offset: Int) async throws -> [Manga] {
-        guard let url = catalog.newTitlesURL else { throw SourceError.unsupported("newTitles") }
-        return try await listings(url: url, limit: limit, offset: offset, operation: "newTitles")
+        try await listingPage(operation: "newTitles", query: "", limit: limit, offset: offset).items
     }
 
-    private func listings(url initial: URL, limit: Int, offset: Int, operation: String) async throws -> [Manga] {
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        let url: URL
+        let key: String
+        switch operation {
+        case "search":
+            guard let search = catalog.search, let base = catalog.searchBaseURL else {
+                throw SourceError.unsupported("search")
+            }
+            url = try search.url(query: query, relativeTo: base)
+            key = "search:\(query)"
+        case "newTitles":
+            guard let latest = catalog.newTitlesURL else { throw SourceError.unsupported("newTitles") }
+            url = latest; key = operation
+        default: throw SourceError.unsupported(operation)
+        }
+        return try await listings(url: url, limit: limit, offset: offset, operation: key)
+    }
+
+    private func listings(url initial: URL, limit: Int, offset: Int, operation: String) async throws -> MangaListingPage {
         guard limit > 0, limit <= 100_000, offset >= 0, offset <= 5_000_000 else { throw ServerError.incomplete }
         let key = "\(operation)|\(limit)|\(offset)"
         let cursor = await ledger.cursor(key)
         var url = cursor?.url ?? initial
         var position = cursor?.offset ?? 0
-        var selected: [(OPDSEntry, URL)] = []
+        var selected: [(OPDSEntry, URL, Bool)] = []
+        var hasMore = false
+        let includeAdult = showAdultContent()
         var visited: Set<String> = []
         for page in 0..<50 {
             try Task.checkCancellation()
@@ -69,8 +86,9 @@ struct ServerSource: MangaSource {
             let feed = try await fetch(url)
             let start = max(0, offset - position)
             if start < feed.entries.count {
-                selected += feed.entries.dropFirst(start).prefix(limit - selected.count).map { ($0, url) }
+                selected += feed.entries.dropFirst(start).prefix(limit - selected.count).map { ($0, url, feed.isKomga) }
             }
+            hasMore = position + feed.entries.count > offset + limit || feed.link(rel: "next") != nil
             position += feed.entries.count
             if selected.count == limit {
                 if let next = feed.link(rel: "next"), position == offset + limit {
@@ -86,29 +104,73 @@ struct ServerSource: MangaSource {
             guard page < 49 else { throw ServerError.incomplete }
             url = try ServerRequestPolicy.resolve(next.href, relativeTo: url, record: record)
         }
+        return try await classified(selected, hasMore: hasMore, includeAdult: includeAdult)
+    }
+
+    private func isSeries(_ entry: OPDSEntry, url: URL) async throws -> Bool {
+        var isSeries = ServerCatalog.isSeries(entry, url: url)
+        // A single child inspection establishes an unknown generic subsection; no recursion.
+        if !isSeries, entry.stream == nil,
+           !entry.links.contains(where: { $0.rel?.hasPrefix("http://opds-spec.org/acquisition") == true }) {
+            let parts = url.path.split(separator: "/")
+            let folders: Set<Substring> = ["libraries", "publishers", "collections", "library", "reading-list"]
+            if !parts.contains(where: { folders.contains($0) }), url.path != record.catalogURL.path {
+                let child = try await fetch(url)
+                isSeries = child.entries.contains { $0.stream != nil || $0.detailHref != nil }
+            }
+        }
+        return isSeries
+    }
+
+    private func classified(_ selected: [(OPDSEntry, URL, Bool)], hasMore: Bool,
+                            includeAdult: Bool) async throws -> MangaListingPage {
+        let candidates = try await listingCandidates(selected)
+        let ratings = includeAdult ? [:] : try await KomgaRating.load(
+            listings: candidates.filter { $0.isKomga }.map(\.url), record: record, transport: transport)
         var results: [Manga] = []
-        for (entry, base) in selected {
-            guard let link = entry.links.first(where: { $0.rel == "subsection" }), entry.detailHref == nil else { continue }
-            let url = try ServerRequestPolicy.resolve(link.href, relativeTo: base, record: record)
-            var isSeries = ServerCatalog.isSeries(entry, url: url)
-            // A single child inspection establishes an unknown generic subsection; no recursion.
-            if !isSeries, entry.stream == nil,
-               !entry.links.contains(where: { $0.rel?.hasPrefix("http://opds-spec.org/acquisition") == true }) {
-                let parts = url.path.split(separator: "/")
-                let folders: Set<Substring> = ["libraries", "publishers", "collections", "library", "reading-list"]
-                if !parts.contains(where: { folders.contains($0) }), url.path != record.catalogURL.path {
-                    let child = try await fetch(url)
-                    isSeries = child.entries.contains { $0.stream != nil || $0.detailHref != nil }
+        var unreadable = false
+        var hiddenTitlesSkipped = false
+        for candidate in candidates {
+            try Task.checkCancellation()
+            let isKomga = candidate.isKomga
+            var manga = try await mapped(candidate.entry, listingURL: candidate.url, base: candidate.base)
+            if !includeAdult, isKomga {
+                switch ratings[candidate.url] ?? .unreadable {
+                case .unreadable: unreadable = true; hiddenTitlesSkipped = true; continue
+                case .adult: hiddenTitlesSkipped = true; continue
+                case .visible: manga.contentRating = nil
                 }
             }
-            guard isSeries else { continue }
-            let manga = try await mapped(entry, listingURL: url, base: base)
             if AdultContentFilter.admits(rating: manga.contentRating, sourceDeclaresAdultTitles: declaresAdultTitles,
-                                         showAdultContent: showAdultContent(), admitsUnratedTitles: admitsUnratedTitlesForDiscovery) {
+                                         showAdultContent: includeAdult, admitsUnratedTitles: admitsUnratedTitlesForDiscovery) {
                 results.append(manga)
             }
         }
-        return results
+        try Task.checkCancellation()
+        guard includeAdult == showAdultContent() else { throw CancellationError() }
+        return MangaListingPage(items: results, consumed: selected.count, hasMore: hasMore,
+                                unreadableRatings: unreadable,
+                                skipsHiddenPages: !includeAdult && selected.contains { $0.2 },
+                                hiddenTitlesSkipped: hiddenTitlesSkipped)
+    }
+
+    private struct ListingCandidate {
+        let entry: OPDSEntry
+        let url: URL
+        let base: URL
+        let isKomga: Bool
+    }
+
+    private func listingCandidates(_ selected: [(OPDSEntry, URL, Bool)]) async throws -> [ListingCandidate] {
+        var candidates: [ListingCandidate] = []
+        for (entry, base, isKomga) in selected {
+            try Task.checkCancellation()
+            guard let link = entry.links.first(where: { $0.rel == "subsection" }), entry.detailHref == nil else { continue }
+            let url = try ServerRequestPolicy.resolve(link.href, relativeTo: base, record: record)
+            guard try await isSeries(entry, url: url) else { continue }
+            candidates.append(ListingCandidate(entry: entry, url: url, base: base, isKomga: isKomga))
+        }
+        return candidates
     }
 
     func manga(id: String) async throws -> Manga? {
@@ -144,7 +206,9 @@ struct ServerSource: MangaSource {
     }
 
     private func listingURL(_ raw: String) throws -> URL {
-        guard let parsed = ServerMangaID(rawValue: raw), parsed.serverID == record.id else { throw ServerError.invalidID }
+        guard let parsed = ServerMangaID(rawValue: raw), parsed.serverID == record.id else {
+            throw ServerError.invalidID
+        }
         return try ServerRequestPolicy.resolve(parsed.path, relativeTo: record.catalogURL, record: record)
     }
 

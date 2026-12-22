@@ -132,8 +132,8 @@ final class SearchViewModel: ObservableObject {
         // reach back into main-actor state, and so a later source switch can't
         // change which source this in-flight page belongs to.
         guard let source = self.source else { return }
-        loader.load { limit, offset in
-            try await source.search(title: query, limit: limit, offset: offset)
+        loader.loadPages { limit, offset in
+            try await source.listingPage(operation: "search", query: query, limit: limit, offset: offset)
         }
     }
 }

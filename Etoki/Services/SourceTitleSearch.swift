@@ -6,6 +6,7 @@ final class SourceTitleSearch {
         let sourceId: String
         let sourceName: String
         let result: Result
+        var unreadableRatings = false
     }
 
     enum Result {
@@ -39,16 +40,16 @@ final class SourceTitleSearch {
     private final class Completion: @unchecked Sendable {
         private let lock = NSLock()
         private var resumed = false
-        private var continuation: CheckedContinuation<[Manga], Error>?
-        private var pending: Swift.Result<[Manga], Error>?
+        private var continuation: CheckedContinuation<MangaListingPage, Error>?
+        private var pending: Swift.Result<MangaListingPage, Error>?
 
-        func install(_ continuation: CheckedContinuation<[Manga], Error>) {
+        func install(_ continuation: CheckedContinuation<MangaListingPage, Error>) {
             lock.lock(); self.continuation = continuation
             let pending = self.pending; self.pending = nil; lock.unlock()
             if let pending { resume(with: pending) }
         }
 
-        func resume(with result: Swift.Result<[Manga], Error>) {
+        func resume(with result: Swift.Result<MangaListingPage, Error>) {
             lock.lock()
             guard !resumed else { lock.unlock(); return }
             guard let continuation else { pending = result; lock.unlock(); return }
@@ -131,16 +132,18 @@ final class SourceTitleSearch {
     private func search(source: MangaSource, spellings: [String], limiter: Limiter,
                         stopWhen: @escaping ([Manga]) -> Bool) async -> SourceOutcome {
         var results: [Manga] = []
+        var unreadableRatings = false
         do {
             for spelling in spellings {
                 let found = try await timedSearch(source: source, title: spelling, limiter: limiter)
-                for manga in found where registry.admitsForDiscovery(manga)
+                unreadableRatings = unreadableRatings || found.unreadableRatings
+                for manga in found.items where registry.admitsForDiscovery(manga)
                     && !results.contains(where: { $0.id == manga.id }) {
                     results.append(manga)
                 }
                 if stopWhen(results) { break }
             }
-            return SourceOutcome(sourceId: source.id, sourceName: source.name, result: .found(results))
+            return SourceOutcome(sourceId: source.id, sourceName: source.name, result: .found(results), unreadableRatings: unreadableRatings)
         } catch is SearchError {
             return SourceOutcome(sourceId: source.id, sourceName: source.name, result: .timedOut)
         } catch {
@@ -148,14 +151,14 @@ final class SourceTitleSearch {
         }
     }
 
-    private func timedSearch(source: MangaSource, title: String, limiter: Limiter) async throws -> [Manga] {
+    private func timedSearch(source: MangaSource, title: String, limiter: Limiter) async throws -> MangaListingPage {
         await limiter.acquire()
         defer { Task { await limiter.release() } }
         let completion = Completion()
         let watchdogBox = WatchdogBox()
         let work = Task {
             do {
-                let value = try await source.search(title: title, limit: 20, offset: 0)
+                let value = try await source.listingWindow(operation: "search", query: title, limit: 20, offset: 0)
                 completion.resume(with: .success(value)); watchdogBox.cancel()
             } catch {
                 completion.resume(with: .failure(error)); watchdogBox.cancel()
@@ -175,7 +178,7 @@ final class SourceTitleSearch {
         }
         watchdogBox.set(watchdog)
         return try await withTaskCancellationHandler(operation: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[Manga], Error>) in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<MangaListingPage, Error>) in
                 completion.install(continuation)
             }
         }, onCancel: {

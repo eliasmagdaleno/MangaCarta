@@ -29,6 +29,8 @@ protocol MangaSource {
     /// used by cross-catalogue resolution.
     var publishesExternalIds: Bool { get }
 
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage
+
     /// Search the source by title. Results carry `coverURL` and `sourceId`.
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga]
     /// Whether this source can browse by a genre/tag name (see `mangaByTag`). The detail
@@ -178,4 +180,49 @@ extension MangaSource {
     var homeRailEyebrows: [String] { [] }
     /// Whether the middle (latest-updates) rail shows the tinted "NEW" badge.
     var latestRailShowsNewBadge: Bool { true }
+}
+
+/// Listing progress is measured before filtering. No state crosses loads.
+struct MangaListingPage: Codable {
+    static let ratingNotice = "Some titles are hidden because their age ratings couldn't be checked."
+    let items: [Manga]
+    let consumed: Int
+    let hasMore: Bool
+    var unreadableRatings = false
+    var skipsHiddenPages = false
+    var hiddenTitlesSkipped = false
+    var offersContinuation: Bool { unreadableRatings || (hiddenTitlesSkipped && hasMore) }
+}
+
+extension MangaSource {
+    func listingPage(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        let items: [Manga]
+        switch operation {
+        case "search": items = try await search(title: query, limit: limit, offset: offset)
+        case "newTitles": items = try await newTitles(limit: limit, offset: offset)
+        default: throw SourceError.unsupported(operation)
+        }
+        return MangaListingPage(items: items, consumed: limit, hasMore: !items.isEmpty)
+    }
+}
+
+extension MangaSource {
+    /// A bounded first window for non-paged discovery surfaces.
+    func listingWindow(operation: String, query: String, limit: Int, offset: Int) async throws -> MangaListingPage {
+        var consumed = 0
+        var hiddenTitlesSkipped = false
+        for skipped in 0..<10 {
+            if skipped > 0 { try Task.checkCancellation() }
+            let page = try await listingPage(operation: operation, query: query, limit: limit, offset: offset + consumed)
+            consumed += page.consumed
+            hiddenTitlesSkipped = hiddenTitlesSkipped || page.hiddenTitlesSkipped
+            if !page.skipsHiddenPages || !page.items.isEmpty || !page.hasMore || page.unreadableRatings
+                || page.consumed == 0 || skipped == 9 {
+                return MangaListingPage(items: page.items, consumed: consumed, hasMore: page.hasMore,
+                                        unreadableRatings: page.unreadableRatings, skipsHiddenPages: page.skipsHiddenPages,
+                                        hiddenTitlesSkipped: hiddenTitlesSkipped)
+            }
+        }
+        throw CancellationError()
+    }
 }
