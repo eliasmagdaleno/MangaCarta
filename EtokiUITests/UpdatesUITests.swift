@@ -297,6 +297,35 @@ final class UpdatesUITests: XCTestCase {
         assertRestsBelowNavigationBar(focused, in: app, name: "19-updates-cold-start-focus")
     }
 
+    /// The focus is for opening the screen. Coming back from a title's page keeps the place the
+    /// reader scrolled to, rather than returning to the focused Work.
+    func testReturningFromDetailKeepsScrollPosition() throws {
+        let app = launch(state: "widget-link", extraArguments: ["-uitest-widget-destination", "updates"])
+        let focused = workHeader(in: app, title: "Fixture Update Title")
+        XCTAssertTrue(focused.waitForExistence(timeout: 15))
+        sleep(2)
+        let opened = workHeader(in: app, title: "Extra Fixture Title 3")
+        for _ in 0..<4 where !(opened.exists && opened.isHittable) { app.swipeUp() }
+        sleep(1)
+        XCTAssertTrue(opened.isHittable)
+        // Opening a title marks it seen, so it leaves the list: its neighbour above is measured.
+        let neighbour = workHeader(in: app, title: "Extra Fixture Title 2")
+        XCTAssertTrue(neighbour.isHittable)
+        let before = neighbour.frame
+        attach(app, name: "20a-updates-before-detail")
+
+        opened.tap()
+        XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 10), "the title's page opens")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 10))
+        sleep(2)
+        attach(app, name: "20b-updates-after-detail")
+
+        XCTAssertTrue(neighbour.exists && neighbour.isHittable, "still at the place the reader left")
+        // The list is one card shorter, so near its end it may settle by up to a card's height.
+        XCTAssertEqual(neighbour.frame.minY, before.minY, accuracy: 180)
+    }
+
     /// Notification-actions Amendment 1 item 4: the Work row's trailing menu mutes and unmutes,
     /// through the same store the Library card reads.
     func testWorkMenuMutesAndUnmutes() throws {
