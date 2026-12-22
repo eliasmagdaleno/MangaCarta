@@ -70,13 +70,14 @@ enum ServerSettingsCopy {
     init(store: ServerStore, credentials: ServerCredentialStore, registry: SourceRegistry,
          connectionState: ServerConnectionState? = nil,
          makeTransport: @escaping TransportFactory = { ServerDraftTransport(record: $0, credential: $1) },
-         savedTransport: (@Sendable (ServerRecord) -> any ServerTransport)? = nil) {
+         savedTransport: (@Sendable (ServerRecord) -> any ServerTransport)? = nil,
+         registrar: ServerSourceRegistrar? = nil) {
         self.store = store
         self.credentials = credentials
         self.makeTransport = makeTransport
         let state = connectionState ?? ServerConnectionState()
         self.connectionState = state
-        self.registrar = ServerSourceRegistrar(store: store, credentials: credentials, registry: registry) { record in
+        self.registrar = registrar ?? ServerSourceRegistrar(store: store, credentials: credentials, registry: registry) { record in
             let transport = savedTransport?(record) ?? URLSessionServerTransport(record: record, credentials: credentials)
             return ServerSource(record: record, catalog: record.catalog ?? .empty,
                 transport: ServerObservedTransport(transport: transport, id: record.id, state: state), redactedHref: { href in
@@ -230,8 +231,12 @@ enum ServerSettingsCopy {
                 else { try await credentials.delete(serverID: record.id) }
                 throw error
             }
-            try await registrar.sync()
             records = try await store.records()
+            do { try await registrar.sync() }
+            catch {
+                errorMessage = "Server saved. Couldn't load its titles."
+                return false
+            }
             password = ""; existingKey = nil; storedPassword = nil; hidesStoredPassword = false; failedDraft = nil
             return true
         } catch { errorMessage = ServerSettingsCopy.message(error, name: record.name); return false }
