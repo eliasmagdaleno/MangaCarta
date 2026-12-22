@@ -592,10 +592,11 @@ enum UpdatesUITestFixture {
         /// `updatesHomeLink` plus a real notification for its last Work, scheduled when the
         /// app enters the background, for the notification-tap route (slice 3).
         case notificationTap = "notification-tap"
+        case widgetLink = "widget-link"
 
         /// The states built on the Updates screen's two Sources.
         var usesUpdatesScreenSources: Bool {
-            self == .updatesScreen || self == .updatesHomeLink || self == .notificationTap
+            self == .updatesScreen || self == .updatesHomeLink || self == .notificationTap || self == .widgetLink
         }
     }
 
@@ -647,7 +648,7 @@ enum UpdatesUITestFixture {
                                   status: "ongoing", year: nil, coverURL: nil, malId: nil)
             let alternateWork = composition.works.mint(from: alternate)
             composition.works.merge(alternateWork, into: workId)
-        case .updatesScreen, .updatesHomeLink, .notificationTap:
+        case .updatesScreen, .updatesHomeLink, .notificationTap, .widgetLink:
             // Chapters 2–4 are new; the Source lists 1–3, so 4 has no chapter behind it.
             _ = composition.updates.absorb(workId: workId, listing: listing,
                                            rawNumbers: ["1"], now: .now)
