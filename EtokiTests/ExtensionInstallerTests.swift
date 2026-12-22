@@ -926,6 +926,23 @@ final class ExtensionInstallerTests: XCTestCase {
         }
     }
 
+    /// A file iOS still has locked is not corrupt: moving it aside would lose the reader's Sources.
+    func testRepositoryFileThatCannotBeReadIsNeverMovedOrReplaced() throws {
+        let original = Data("{ still locked".utf8)
+        let file = directory.appendingPathComponent("repositories.json")
+        try original.write(to: file)
+        let manager = FileManager.default
+        try manager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        XCTAssertNil(try? Data(contentsOf: file), "the fixture must be unreadable")
+        let store = RepositoryStore(directory: directory)
+
+        XCTAssertThrowsError(try store.loadIfNeeded())
+        XCTAssertThrowsError(try store.commit { _ in })
+
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+    }
+
     func testCorruptRepositoryFileIsQuarantinedAndCommitRecovers() throws {
         let original = Data("{ definitely not valid JSON".utf8)
         let repositoryFile = directory.appendingPathComponent("repositories.json")

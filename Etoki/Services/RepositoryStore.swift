@@ -326,9 +326,14 @@ final class RepositoryStore: ObservableObject {
         guard !loaded else { return }
         loaded = true
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        // A file that can't be read may only be locked for now, so it is never moved aside.
+        guard let data = try? Data(contentsOf: fileURL) else {
+            loadError = .unreadable
+            throw StoreError.unreadable
+        }
         let payload: RepositoryStorePersisted
         do {
-            payload = try JSONDecoder().decode(RepositoryStorePersisted.self, from: Data(contentsOf: fileURL))
+            payload = try JSONDecoder().decode(RepositoryStorePersisted.self, from: data)
         } catch {
             let timestamp = ISO8601DateFormatter().string(from: Date())
             let corruptURL = directory.appendingPathComponent("repositories.json.corrupt-\(timestamp)-\(UUID().uuidString)")
