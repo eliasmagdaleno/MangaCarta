@@ -17,7 +17,7 @@ final class AnalyticsSettingsUITests: XCTestCase {
         assertEqualButtonFrames(app.buttons["analyticsNotice.accept"], app.buttons["analyticsNotice.decline"])
         attach("notice-asking", app)
 
-        openSettings(app)
+        app.openSettingsPage("settings.privacy")
         let undecidedToggle = app.switches["analyticsToggle"]
         XCTAssertTrue(undecidedToggle.waitForExistence(timeout: 10))
         XCTAssertEqual(undecidedToggle.value as? String, "0")
@@ -25,7 +25,6 @@ final class AnalyticsSettingsUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["analyticsEventRow"].exists)
         XCTAssertEqual(app.staticTexts["analyticsInstallID"].value as? String, "None yet")
         attach("privacy-before-consent", app)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
 
         app.terminate()
         app = launch(region: "GBR", storageID: storageID)
@@ -42,11 +41,11 @@ final class AnalyticsSettingsUITests: XCTestCase {
         attach("privacy-after-consent", app)
         app.terminate()
         app = launch(region: "GBR", storageID: storageID)
-        openSettings(app)
+        app.openSettingsPage("settings.privacy")
         let toggle = app.switches["analyticsToggle"]
-        scrollToToggle(toggle, in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
-        toggle.tap()
+        toggle.flip()
         openWhatIsSent(app)
         XCTAssertFalse(app.descendants(matching: .any)["analyticsEventRow"].exists)
         XCTAssertEqual(app.staticTexts["analyticsInstallID"].value as? String, "None yet")
@@ -64,7 +63,7 @@ final class AnalyticsSettingsUITests: XCTestCase {
         attach("notice-informing", app)
         app.buttons["analyticsNotice.decline"].tap()
         XCTAssertTrue(app.otherElements["analyticsNotice"].waitForNonExistence(timeout: 5))
-        openSettings(app)
+        app.openSettingsPage("settings.privacy")
         let toggle = app.switches["analyticsToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "0")
@@ -84,11 +83,10 @@ final class AnalyticsSettingsUITests: XCTestCase {
 
     func testPrivacyPolicyLinkIsShown() throws {
         let app = launch(region: "GBR", storageID: "TEST_RUNNER_\(UUID().uuidString)")
-        openSettings(app)
+        app.openSettingsPage("settings.privacy")
         XCTAssertTrue(app.switches["analyticsToggle"].waitForExistence(timeout: 10))
         let link = app.descendants(matching: .any).matching(identifier: "analyticsPrivacyPolicy").firstMatch
-        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
-        XCTAssertTrue(link.isHittable)
+        app.reveal(link)
         XCTAssertEqual(link.label, "Privacy policy")
         attach("privacy-policy-link", app)
     }
@@ -106,23 +104,10 @@ final class AnalyticsSettingsUITests: XCTestCase {
     }
 
     private func openWhatIsSent(_ app: XCUIApplication) {
-        openSettings(app)
+        app.openSettingsPage("settings.privacy")
         XCTAssertTrue(app.switches["analyticsToggle"].waitForExistence(timeout: 10))
         app.buttons["analyticsWhatIsSent"].tap()
         XCTAssertTrue(app.navigationBars["What is sent"].waitForExistence(timeout: 5))
-    }
-
-    private func openSettings(_ app: XCUIApplication) {
-        app.tabBars.buttons["Home"].tap()
-        app.tabBars.buttons["Settings"].tap()
-    }
-
-    private func scrollToToggle(_ toggle: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 {
-            if toggle.exists { return }
-            app.swipeUp()
-        }
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
     }
 
     private func assertEqualButtonFrames(_ first: XCUIElement, _ second: XCUIElement) {

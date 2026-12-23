@@ -211,7 +211,7 @@ final class AnalyticsUploaderTests: XCTestCase {
     }
 
     func testPrivacyPolicyURL() {
-        XCTAssertEqual(AnalyticsSettingsSection.privacyPolicyURL.absoluteString,
+        XCTAssertEqual(AnalyticsSettingsPage.privacyPolicyURL.absoluteString,
                        "https://eliasmagdaleno.github.io/MangaCarta/privacy/")
     }
 

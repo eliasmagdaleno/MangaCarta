@@ -102,9 +102,9 @@ final class EtokiUITests: XCTestCase {
         attach(app, name: "02-detail")
     }
 
-    /// The signed-out MyAnimeList section, in the real Settings screen. It is the one state
+    /// The signed-out MyAnimeList page, opened from the real Settings screen. It is the one state
     /// reachable without an account, and the only wiring that cannot be proven below the
-    /// UI: that `MALAccountSettingsView` is actually in `SettingsView`, and that the store
+    /// UI: that `MALAccountSettingsView` is actually reachable from `SettingsView`, and that the store
     /// reaches it through the environment (a missing `environmentObject` traps at runtime,
     /// so this test failing is how that shows up).
     func testSettingsShowsTheSignedOutMyAnimeListSection() throws {
@@ -114,11 +114,11 @@ final class EtokiUITests: XCTestCase {
         app.launchArguments.append("-uitest-mal-signed-out")
         app.launch()
 
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
 
         let header = app.staticTexts["MyAnimeList"]
         XCTAssertTrue(header.waitForExistence(timeout: 10),
-                      "the MyAnimeList section should be in Settings")
+                      "the MyAnimeList page should open from Settings")
         XCTAssertTrue(app.buttons["Sign in"].exists,
                       "signed out, the section offers Sign in")
         XCTAssertFalse(app.staticTexts["Sync reading progress"].exists,
@@ -142,13 +142,10 @@ final class EtokiUITests: XCTestCase {
             // are the deliverable. Set it rather than inherit it.
             XCUIDevice.shared.orientation = .portrait
             app.launch()
-            app.tabBars.buttons["Settings"].tap()
+            app.openSettingsPage("settings.myAnimeList")
 
             XCTAssertTrue(app.staticTexts["MyAnimeList"].waitForExistence(timeout: 10),
-                          "the MyAnimeList section should be in Settings for \(state)")
-            // The switch alert is modal, so nothing under it is hittable — that state's
-            // screenshot is of the alert, which is the thing that had never been seen.
-            if state != "account-switch" { scrollToMALSection(app) }
+                          "the MyAnimeList page should open from Settings for \(state)")
             // Every one of these is a signed-in-shaped section, so the sign-in offer must
             // be gone — that is what tells a rendered state from a silently signed-out one.
             XCTAssertFalse(app.buttons["Sign in"].exists,
@@ -174,30 +171,11 @@ final class EtokiUITests: XCTestCase {
                                 "UICTContentSizeCategoryAccessibilityXXXL"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
 
         XCTAssertTrue(app.staticTexts["MyAnimeList"].waitForExistence(timeout: 10),
-                      "the MyAnimeList section should survive accessibility text sizes")
-        scrollToMALSection(app)
+                      "the MyAnimeList page should survive accessibility text sizes")
         attach(app, name: "12-settings-mal-large-text")
-    }
-
-    /// Existing in the hierarchy is not the same as being on screen, and a screenshot of
-    /// the section scrolled past proves nothing. MyAnimeList is the last section in
-    /// Settings, so this scrolls to the bottom — stopping at the header would leave the
-    /// card itself behind the tab bar, which is what the first attempt at this captured.
-    private func scrollToMALSection(_ app: XCUIApplication) {
-        let header = app.staticTexts["MyAnimeList"]
-        for _ in 0..<8 where !header.isHittable {
-            app.swipeUp(velocity: .fast)
-            usleep(400_000)
-        }
-        XCTAssertTrue(header.isHittable, "the MyAnimeList section should be reachable on screen")
-        // Past the header, to the end of the scroll view.
-        for _ in 0..<3 {
-            app.swipeUp(velocity: .fast)
-            usleep(400_000)
-        }
     }
 
     /// **A one-off live verification for MAL Task 12, not a CI test.** It reads a chapter of
@@ -1148,7 +1126,7 @@ extension EtokiUITests {
         XCTAssertGreaterThan(pages, 1, "a one-page chapter would not prove paging")
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         XCTAssertTrue(app.staticTexts["MyAnimeList"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sign in"].exists,
                       "reading while signed out must not have signed anyone in")
@@ -1181,7 +1159,7 @@ extension EtokiUITests {
         app.activate()
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         let queue = syncQueue(in: app)
         XCTAssertTrue(queue.waitForExistence(timeout: 15),
                       "a completion with MyAnimeList unreachable must be queued, not dropped")
@@ -1196,7 +1174,7 @@ extension EtokiUITests {
         let relaunched = XCUIApplication()
         relaunched.launchArguments += arguments
         relaunched.launch()
-        relaunched.tabBars.buttons["Settings"].tap()
+        relaunched.openSettingsPage("settings.myAnimeList")
 
         let queueAfter = syncQueue(in: relaunched)
         XCTAssertTrue(queueAfter.waitForExistence(timeout: 15),
@@ -1222,11 +1200,11 @@ extension EtokiUITests {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
 
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         let toggle = app.switches["Sync reading progress"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the sync toggle should be in Settings")
         XCTAssertEqual(toggle.value as? String, "1", "the seeded account starts with sync on")
-        toggle.tap()
+        toggle.flip()
         XCTAssertEqual(toggle.value as? String, "0", "the toggle should turn sync off")
         attachSettingsEvidence(app, name: "60-sync-disabled")
 
@@ -1236,7 +1214,7 @@ extension EtokiUITests {
         app.activate()
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         XCTAssertFalse(syncQueue(in: app).exists,
                        "a chapter finished with sync off must not be queued")
         attachSettingsEvidence(app, name: "62-sync-off-nothing-queued")
@@ -1245,7 +1223,7 @@ extension EtokiUITests {
         // path is live again rather than merely that the toggle flipped.
         let toggleAgain = app.switches["Sync reading progress"]
         XCTAssertTrue(toggleAgain.waitForExistence(timeout: 10))
-        toggleAgain.tap()
+        toggleAgain.flip()
         XCTAssertEqual(toggleAgain.value as? String, "1")
         attachSettingsEvidence(app, name: "63-sync-reenabled")
 
@@ -1255,7 +1233,7 @@ extension EtokiUITests {
         app.activate()
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         let resumedQueue = syncQueue(in: app)
         XCTAssertTrue(resumedQueue.waitForExistence(timeout: 15),
                       "a completion after re-enabling sync must be queued")
@@ -1285,7 +1263,7 @@ extension EtokiUITests {
         app.activate()
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         XCTAssertTrue(syncQueue(in: app).waitForExistence(timeout: 15),
                       "there should be something queued to lose")
         attachSettingsEvidence(app, name: "71-queued-before-signout")
@@ -1332,7 +1310,7 @@ extension EtokiUITests {
         app.activate()
 
         returnToTabBar(app)
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.myAnimeList")
         let queue = syncQueue(in: app)
         XCTAssertTrue(queue.waitForExistence(timeout: 15))
         attachSettingsEvidence(app, name: "81-queued")

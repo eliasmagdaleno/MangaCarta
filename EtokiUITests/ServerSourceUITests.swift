@@ -32,14 +32,18 @@ final class ServerSourceUITests: XCTestCase {
         reveal(read, in: app)
         XCTAssertTrue(read.exists)
         attach(app, name: "server-chapter-read")
-        app.tabBars.buttons["Settings"].tap()
-        let remove = app.buttons["serverSettings.remove.Home Komga"]
-        reveal(remove, in: app)
-        remove.tap()
+        app.openSettingsPage("settings.servers", "serverSettings.row.Home Komga")
+        attach(app, name: "server-settings-page")
+        app.buttons["serverSettings.remove.Home Komga"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
             "Library entries and reading history are kept.")).firstMatch.exists)
         app.alerts.buttons["Remove"].tap()
+        // Removing a server closes its page. On CI (iOS 26.2) a tab tapped while the page was
+        // still sliding away was ignored.
+        XCTAssertTrue(app.navigationBars["Home Komga"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Your servers"].exists)
+        XCTAssertFalse(app.buttons["serverSettings.row.Home Komga"].exists)
         app.tabBars.buttons["Library"].tap()
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -53,8 +57,8 @@ final class ServerSourceUITests: XCTestCase {
     func testNoOpenSearchHidesSearchFieldAndEditKeepsServer() throws {
         let app = try launch()
         addServer(app)
-        let edit = app.buttons["serverSettings.edit.Home Komga"]
-        reveal(edit, in: app); edit.tap()
+        app.openRow("serverSettings.row.Home Komga")
+        app.buttons["serverSettings.edit.Home Komga"].tap()
         let name = app.textFields["serverSettings.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
@@ -106,14 +110,12 @@ final class ServerSourceUITests: XCTestCase {
         let override = ProcessInfo.processInfo.environment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"]
         app.launchEnvironment["MANGACARTA_UI_SERVER_FIXTURE_BASE64"] = try override ?? fixture(unreadableRating: unreadableRating)
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Settings"].tap()
         return app
     }
 
     private func addServer(_ app: XCUIApplication) {
-        let add = app.buttons["serverSettings.add"]
-        reveal(add, in: app); add.tap()
+        app.openSettingsPage("settings.servers")
+        app.buttons["serverSettings.add"].tap()
         let address = app.textFields["serverSettings.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
         address.tap(); address.typeText("http://127.0.0.1:25600/opds/v1.2/catalog")
@@ -122,7 +124,7 @@ final class ServerSourceUITests: XCTestCase {
         reveal(save, in: app)
         attach(app, name: "server-resolved-address")
         save.tap()
-        XCTAssertTrue(app.buttons["serverSettings.edit.Home Komga"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["serverSettings.row.Home Komga"].waitForExistence(timeout: 10))
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
