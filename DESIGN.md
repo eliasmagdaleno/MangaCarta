@@ -86,7 +86,7 @@ The brand layer lives in serif display moments, monospaced metadata stamps, hair
 Ink & Seal stays and is refined, not replaced. The aim is a balance: simple screens, with a few visual elements that leave a strong impression. This is the target for the UI overhaul; the app does not follow it yet.
 
 - **Continue reading on Home:** a card at the top of Home resumes the last title. The owner is trying it for now.
-- **Still open:** a Cover Flow style carousel for Home recommendations. The owner is comparing it on paper and on an ink band.
+- **Recommendations carousel on Home:** "For you" becomes a Cover Flow style carousel, sitting directly on the paper background with no dark band. The title and the reason for the recommendation sit under the center cover, and "See all" stays.
 
 ## Colors
 
