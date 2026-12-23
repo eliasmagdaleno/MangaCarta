@@ -15,7 +15,16 @@ import SwiftUI
 /// digit of a UUID — LilyManga's chip showed a "D".
 struct SourceLogoView: View {
     let name: String
-    var size: CGFloat = 16
+    /// The tile's side at the default text size.
+    let size: CGFloat
+    /// The tile grows with its letter, so the letter never outgrows it.
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+
+    // Written out because the private property above would make the generated one private.
+    init(name: String, size: CGFloat = 16) {
+        self.name = name
+        self.size = size
+    }
 
     /// The monogram letter for a Source called `name`: its first letter or digit,
     /// uppercased; empty when the name has none, leaving a plain seal tile.
@@ -27,15 +36,13 @@ struct SourceLogoView: View {
     var monogram: String { Self.monogram(for: name) }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.25)
+        RoundedRectangle(cornerRadius: size * textScale * 0.25)
             .fill(Ink.sealSoft)
-            .frame(width: size, height: size)
+            .frame(width: size * textScale, height: size * textScale)
             .overlay(
                 Text(monogram)
                     .font(.inkDisplay(size * 0.62))
                     .foregroundStyle(Ink.seal)
-                    // The tile has a fixed size, so its letter must not outgrow it.
-                    .dynamicTypeSize(.large)
             )
             .accessibilityHidden(true)
     }

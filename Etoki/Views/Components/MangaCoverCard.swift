@@ -70,9 +70,8 @@ struct MangaCoverCard: View {
                             .font(.inkMono(10, weight: .bold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                            // It sits on the art, so it stops growing before it hides the cover.
-                            // VoiceOver reads the count from the card's label.
-                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            // It grows with the reader's text size, then shrinks to stay on the cover.
+                            .minimumScaleFactor(0.5)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(
