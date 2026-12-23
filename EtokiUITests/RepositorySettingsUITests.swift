@@ -409,7 +409,7 @@ extension RepositorySettingsUITests {
         report.tap()
         let address = app.staticTexts["reportProblem.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
-        XCTAssertEqual(address.label, "eliasrmagdaleno@gmail.com")
+        XCTAssertEqual(address.label, "Email address: eliasrmagdaleno@gmail.com")
         XCTAssertFalse(app.staticTexts["reportProblem.body"].label.contains("Source ID"))
         attachDisclosure(app, name: "Report address sheet AX5")
         try auditDisclosure(app)

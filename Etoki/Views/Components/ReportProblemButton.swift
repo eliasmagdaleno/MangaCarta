@@ -44,6 +44,7 @@ private struct ReportAddressSheet: View {
                 Text(ProblemReport.address)
                     .font(.headline)
                     .textSelection(.enabled)
+                    .accessibilityLabel("Email address: \(ProblemReport.address)")
                     .accessibilityIdentifier("reportProblem.address")
                 Button("Copy address") { copy(ProblemReport.address, saying: "Address copied") }
                     .buttonStyle(SealFillButtonStyle())

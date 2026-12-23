@@ -634,10 +634,14 @@ private struct RepositorySettingsSection: View {
                         .buttonStyle(SealFillButtonStyle())
                         .accessibilityIdentifier("repositorySettings.continueInstall")
                 }
-                Button("Cancel") { model.answerAgeGate(false) }
-                    .font(.subheadline)
-                    .foregroundStyle(Ink.secondary)
-                    .frame(minHeight: 44)
+                // The height goes on the label: outside the button it adds space, not a target.
+                Button { model.answerAgeGate(false) } label: {
+                    Text("Cancel")
+                        .font(.subheadline)
+                        .foregroundStyle(Ink.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }.padding(24).presentationDetents([.large])
         }
         .alert("Reconnect previous library data?",
