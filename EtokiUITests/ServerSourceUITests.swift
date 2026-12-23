@@ -39,6 +39,11 @@ final class ServerSourceUITests: XCTestCase {
         XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
             "Library entries and reading history are kept.")).firstMatch.exists)
         app.alerts.buttons["Remove"].tap()
+        // Removing a server closes its page. On CI (iOS 26.2) a tab tapped while the page was
+        // still sliding away was ignored.
+        XCTAssertTrue(app.navigationBars["Home Komga"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Your servers"].exists)
+        XCTAssertFalse(app.buttons["serverSettings.row.Home Komga"].exists)
         app.tabBars.buttons["Library"].tap()
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
