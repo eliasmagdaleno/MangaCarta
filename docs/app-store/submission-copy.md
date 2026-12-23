@@ -191,8 +191,7 @@ modes only — the vertical reader has none — so that bullet no longer says "e
 > • Open CBZ files straight from Files or another app *(#294)*
 
 No remote content Source is
-built in (ADR-0003 Amendment 6), but the asset catalog still carries two site logos — see the live
-handoff before relying on the no-content claims. Check the privacy
+built in (ADR-0003 Amendment 6), and the app carries no site logos (#551). Check the privacy
 line against the privacy label (§5) and #149's policy.
 
 **Screenshots:** use only original or public-domain art [[owner-supplied — owner decision 4, open]]. Show no site UI and no
@@ -214,17 +213,16 @@ Plan, the same five shots on each device, in this order:
 - Use a new simulator with only the sample files in it, never the seeded test library: that one shows real titles.
 - Shots 1 to 4 can be taken by a script (`simctl io … screenshot`); the widgets have to be placed by hand.
 - What the owner supplies: enough original or public-domain art for about eight covers and two short chapters.
-- The other choice is an iPhone-only first release: set the device family to iPhone for the app and the widgets. No iPad
-  screenshots are then needed, and iPad owners run the iPhone version. Apple expects an update to keep supporting devices the
-  app already supported ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html)), so iPad support is easier to add later
-  than to remove.
+- **Owner decision, 2026-12-22:** the first release is for iPhone **and** iPad, so both sets are needed. Apple expects an update to keep
+  supporting devices the app already supported ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html)), so iPad support
+  cannot easily be dropped later.
 
 ## 4. Guideline risk checklist
 
 | Guideline | Risk | Mitigation |
 |---|---|---|
 | **4.2 Minimum Functionality** ("not particularly useful … adequate utility"); **4.2.2** (not a "content aggregator") | An empty reader looks like a shell whose only use is loading third-party sites. | Local import is the first-run purpose and the path reviewers test. The review notes lead with it and ship a sample file. The description leads with files, not plug-ins. Empty states point to import (ADR-0003 A6 consequences). |
-| **5.2.3** ("should not facilitate illegal file sharing or … download media from third-party sources … without explicit authorization") | Plug-ins that fetch and cache chapters from third-party sites can read as facilitating infringement. An offline-download feature would make this worse. | No bundled or built-in Source, and no default or linked repository (A6). No site names and no "free manga" in our copy; two old site logos and one mention in the app are still to be removed. The first-run screen and description both state the app provides no content. No sharing or export of plug-in content. Takedown requests are honoured promptly. |
+| **5.2.3** ("should not facilitate illegal file sharing or … download media from third-party sources … without explicit authorization") | Plug-ins that fetch and cache chapters from third-party sites can read as facilitating infringement. An offline-download feature would make this worse. | No bundled or built-in Source, and no default or linked repository (A6). No site names and no "free manga" in our copy, and no site logos in the app (#551). The first-run screen and description both state the app provides no content. No sharing or export of plug-in content. Takedown requests are honoured promptly. |
 | **5.2.1** (no protected third-party material without permission) | Copyrighted art in screenshots, the sample file or metadata. | Only owner-supplied original or public-domain art. Keywords avoid series titles and trademarks (also required by 2.3.7). |
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
 | **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the app already has a report link (see 4.7.1); the next fallback is having the installer refuse adult classes (ADR-0022 A2 consequences). |
@@ -235,9 +233,8 @@ Plan, the same five shots on each device, in this order:
 | **4.7.4** (index of the software offered, with universal links) | The app offers no plug-ins of its own, so there is nothing to index. A reviewer may still ask. | The notes say the app ships and suggests no repository. |
 | **4.7.5** (identify software above the app's rating; age gate) | Adult plug-ins. | Each plug-in declares its class; adult ones need the declared-age gate. |
 
-**If Review rejects the plug-ins,** the smaller first release is local files plus the user's own servers, with repositories
-switched off and brought back later. That would remove every 2.5.2 and 4.7 row. It is the owner's decision, and nothing
-in the app does it today.
+**Owner decision, 2026-12-22: plug-ins are in version 1.** If Review rejects them, the fallback is local files plus the user's own
+servers, with repositories switched off and brought back later. That would remove every 2.5.2 and 4.7 row. Nothing in the app does it today.
 
 ## 5. Privacy label
 
@@ -305,9 +302,8 @@ is not there yet, because the answer is the owner's to give. What the code conta
   if the app is sold in France**
   ([table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)).
 
-Two honest ways forward: answer Apple's questions with UnRAR in mind and, if they ask for the French form, leave France out
-of the first release or file it; or remove the AES code from the RAR package, so that only Apple's encryption is left.
-Do not set the key to `false` before one of these is settled. Apple makes the developer responsible for a wrong answer.
+**Owner decision, 2026-12-22:** file the French form. France is not left out, and the RAR package keeps its AES code. The owner files it.
+Do not set the key to `false` before the form is settled. Apple makes the developer responsible for a wrong answer.
 
 ## 7. Building the upload
 
