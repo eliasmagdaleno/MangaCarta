@@ -200,7 +200,7 @@ A raised card at the top of Home with the cover, title, chapter and page, a prog
 
 ### Recommendations Carousel
 
-The center cover faces forward and its neighbors turn away on each side. VoiceOver can operate it without swiping gestures on the art. Reduce Motion shows flat covers, and accessibility text sizes use a plain list with the same titles, reasons, and "See all".
+The center cover faces forward and its neighbors turn away on each side. VoiceOver can operate it without swiping gestures on the art. Reduce Motion shows flat covers, and accessibility text sizes use a plain list of the first six titles with their reasons; "See all" has the rest.
 
 ### Rotating Cover
 

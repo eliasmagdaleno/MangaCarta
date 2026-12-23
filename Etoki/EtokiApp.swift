@@ -848,6 +848,29 @@ struct ContinueReadingUITestSource: MangaSource {
     }
 }
 
+extension UpdatesUITestFixture {
+    /// Seven recommendations with drawn covers, in rank order, for the For you carousel.
+    static let recommendations: [ScoredManga]? = {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-recommendations") else { return nil }
+        let titles = ["Best Pick", "Second Pick", "Third Pick With a Title Long Enough for Two Lines",
+                      "Fourth Pick", "Fifth Pick", "Sixth Pick", "Seventh Pick"]
+        return titles.enumerated().map { index, title in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("for-you-ui-test-\(index).png")
+            let size = CGSize(width: 300, height: 450)
+            let cover = UIGraphicsImageRenderer(size: size).pngData { context in
+                UIColor(hue: CGFloat(index) / 7, saturation: 0.35, brightness: 0.85, alpha: 1).setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                ("\(index + 1)" as NSString).draw(at: CGPoint(x: 105, y: 150), withAttributes: [
+                    .font: UIFont.systemFont(ofSize: 130, weight: .bold), .foregroundColor: UIColor.black])
+            }
+            try? cover.write(to: url)
+            let manga = Manga(id: "for-you-fixture-\(index)", sourceId: ContinueReadingUITestSource.sourceID,
+                              title: title, description: "", status: "ongoing", year: nil, coverURL: url, malId: nil)
+            return ScoredManga(manga: manga, score: Double(7 - index), reason: "Because you read Umbrella")
+        }
+    }()
+}
+
 /// A Source that is registered but never answers: the Updates screen's load-failure row and,
 /// through a refresh, its recovery notice.
 struct FailingUpdatesUITestSource: MangaSource {

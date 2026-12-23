@@ -184,6 +184,21 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, screen: "updates-scrolled", types: Self.audited.subtracting(.dynamicType))
     }
 
+    /// Home's For you carousel is one control, with nothing on the covers left to stumble over.
+    func testForYouCarouselPassesTheAccessibilityAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-updates-state", "continue-reading", "-uitest-recommendations"]
+        app.launch()
+        let carousel = app.descendants(matching: .any)["recommendationCarousel"].firstMatch
+        XCTAssertTrue(carousel.waitForExistence(timeout: 10))
+        let limit = app.windows.firstMatch.frame.maxY - 100
+        for _ in 0..<5 where carousel.frame.maxY > limit { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(carousel.frame.maxY, limit)
+        // Not the Dynamic Type check: the screen is scrolled (#442), and the carousel itself gives way
+        // to a list at the sizes it tries. UpdatesUITests covers that list at the largest size.
+        try audit(app, screen: "home-for-you", types: Self.audited.subtracting(.dynamicType))
+    }
+
     /// A slow Source keeps visible placeholders on screen. They belong to the same
     /// accessible loading element as the progress row, rather than becoming hidden text.
     func testUpdatesLoadingChaptersAreAccessible() throws {

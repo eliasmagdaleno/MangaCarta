@@ -835,10 +835,10 @@ final class EtokiUITests: XCTestCase {
         XCTAssertTrue(anyCard.waitForExistence(timeout: 25), "Home should load cover cards")
 
         // If the personalized rail is showing, it must have a card under it.
-        let forYou = app.staticTexts["For You"]
+        let forYou = app.staticTexts["For you"]
         if forYou.waitForExistence(timeout: 5) {
-            let card = app.buttons.matching(identifier: "mangaCoverCard").firstMatch
-            XCTAssertTrue(card.exists, "the For You rail should render at least one card")
+            let carousel = app.descendants(matching: .any)["recommendationCarousel"].firstMatch
+            XCTAssertTrue(carousel.waitForExistence(timeout: 5), "For you should show its carousel")
         }
     }
 
@@ -1030,7 +1030,7 @@ final class EtokiUITests: XCTestCase {
         // it arrives well after Home does. Waiting on the header's *existence* first is
         // deliberate: it is the signal the section was built at all, which is what tells an
         // empty log apart from a pool that never ran.
-        let header = app.staticTexts["For You"]
+        let header = app.staticTexts["For you"]
         XCTAssertTrue(header.waitForExistence(timeout: 120),
                       "the For You rail never appeared; the pool did not run, so an empty "
                       + "log would say nothing about widening")
