@@ -190,7 +190,7 @@ struct AppComposition {
         let installer: ExtensionInstaller
         let host: ExtensionHostCapabilityFactory
         let registrar: ExtensionSourceRegistrar
-        /// Where S5's acknowledgement sheet plugs in. Declines until then.
+        /// Where Settings' install sheet plugs in. Declines until then.
         let adultAcknowledgement: AdultInstallAcknowledgementHandle
         let repositoryTrust: RepositoryTrustHandle
         let migrationDirectory: URL
@@ -284,6 +284,16 @@ struct AppComposition {
             "network": .object(["httpOrigins": .array([.string("https://fixture.invalid")])]),
             "hostAPI": .object(["minimum": .string("1.0"), "maximumExclusive": .string("2.0")])
         ])
+        /// A general-content Source with nothing further to disclose: its sheet is the install notice alone.
+        private static let plainDeclaration = JSONValue.object([
+            "localId": .string("plain"), "name": .string("Plain Source"),
+            "engine": .string("madara"), "configuration": .object([:]), "adult": .string("none"),
+            "capabilities": .object(["search": .bool(true), "popular": .bool(true),
+                                      "detail": .bool(true), "chapters": .bool(true), "pages": .bool(true)]),
+            "languages": .object(["mode": .string("fixed"), "values": .array([.string("en")])]),
+            "network": .object(["httpOrigins": .array([.string("https://fixture.invalid")])]),
+            "hostAPI": .object(["minimum": .string("1.0"), "maximumExclusive": .string("2.0")])
+        ])
         /// A general-content Source that declares image-load reports, so a UI test can put the
         /// Amendment 10 sheet on screen. The endpoint is never reached: nothing here loads a page.
         private static let reportingDeclaration = JSONValue.object([
@@ -336,6 +346,7 @@ struct AppComposition {
             ])
         }()
 
+        var includesPlainSource = false
         /// With `includesReportingSource`, the index also lists `reporting`. Off by default:
         /// `LiveUITestRepositoryInstall` installs every listed Source.
         var includesReportingSource = false
@@ -348,6 +359,9 @@ struct AppComposition {
 
         private var index: RepositoryIndex {
             var sources = [RepositorySourceRecord(rawJSON: Self.declaration, localID: "fixture")]
+            if includesPlainSource {
+                sources.append(RepositorySourceRecord(rawJSON: Self.plainDeclaration, localID: "plain"))
+            }
             if includesReportingSource {
                 sources.append(RepositorySourceRecord(rawJSON: Self.reportingDeclaration, localID: "reporting"))
             }
@@ -997,8 +1011,8 @@ final class MALRefreshHandle: @unchecked Sendable {
     @MainActor weak var account: MALAccountStore?
 }
 
-/// The one-time acknowledgement for a `mixed` or `adultOnly` install (repository format
-/// design §7.1) is a sheet, and the sheet is S5's. Until it is wired here, every adult
+/// The acknowledgement before every install (repository format design §7.1, ADR-0003
+/// Amendment 18) is a sheet in Settings. Until it is wired here, every
 /// install is **declined** and nothing is persisted — the fail-closed answer ADR-0003
 /// Amendment 2 requires of the classification — rather than waved through.
 @MainActor

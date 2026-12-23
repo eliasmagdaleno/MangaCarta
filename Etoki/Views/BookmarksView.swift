@@ -36,9 +36,12 @@ struct BookmarksView: View {
     /// answers a notification as well.
     private let opensNotifiedWorks: Bool
 
-    private let columns = [
-        GridItem(.adaptive(minimum: 104, maximum: 180), spacing: Gutter.rail)
-    ]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var columns: [GridItem] {
+        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+                          isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     init(opensNotifiedWorks: Bool = false) {
         _selectedCollectionId = State(initialValue: "all")
@@ -217,7 +220,7 @@ struct BookmarksView: View {
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }
             .confirmationDialog(
-                "Delete \(localItemToDelete?.title ?? "this title") from this iPhone?",
+                "Delete \(localItemToDelete?.title ?? "this title") from this device?",
                 isPresented: Binding(
                     get: { localItemToDelete != nil },
                     set: { if !$0 { localItemToDelete = nil } }

@@ -16,6 +16,20 @@ final class InstalledSourceDisplayTests: XCTestCase {
             localAdultElevation: nil, installedAt: .now, updatedAt: .now)
     }
 
+    // MARK: Cover grid
+
+    func testCoverGridWidensForIPadAndLargeText() {
+        let phone = CoverGrid.coverWidths(isRegularWidth: false, isAccessibilitySize: false)
+        XCTAssertEqual(phone, 104...180)
+        for (regular, large) in [(true, false), (false, true), (true, true)] {
+            let widths = CoverGrid.coverWidths(isRegularWidth: regular, isAccessibilitySize: large)
+            XCTAssertGreaterThan(widths.lowerBound, phone.lowerBound)
+        }
+        // Two columns still fit the narrowest phone (320 pt, less both margins and one gap).
+        let large = CoverGrid.coverWidths(isRegularWidth: false, isAccessibilitySize: true)
+        XCTAssertLessThanOrEqual(large.lowerBound * 2 + Gutter.rail, 320 - Gutter.page * 2)
+    }
+
     // MARK: Settings row name
 
     func testDisplayNameIsTheDeclaredName() {
@@ -54,5 +68,12 @@ final class InstalledSourceDisplayTests: XCTestCase {
     func testMonogramIsEmptyForANameWithNoLetters() {
         XCTAssertEqual(SourceLogoView.monogram(for: ""), "")
         XCTAssertEqual(SourceLogoView.monogram(for: " — "), "")
+    }
+
+    // MARK: Settings version row
+
+    func testVersionRowShowsTheReleaseVersionAndBuild() {
+        XCTAssertEqual(SettingsView.versionText(info: ["CFBundleShortVersionString": "1.0", "CFBundleVersion": "3"]),
+                       "1.0 (3)")
     }
 }

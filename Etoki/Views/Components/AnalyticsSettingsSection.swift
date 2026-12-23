@@ -19,29 +19,30 @@ struct AnalyticsSettingsSection: View {
                      + "Never names, searches, your files, or adult titles.")
                     .font(.footnote)
                     .foregroundStyle(Ink.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Gutter.page)
                     .padding(.bottom, 14)
                 NavigationLink("What is sent") { AnalyticsSentView() }
                     .padding(.horizontal, Gutter.page)
-                    .frame(minHeight: 50, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                     .accessibilityIdentifier("analyticsWhatIsSent")
                 Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                 Button("Reset analytics ID", action: analytics.resetAnalyticsID)
                     .foregroundStyle(Ink.primary)
                     .padding(.horizontal, Gutter.page)
-                    .frame(minHeight: 50, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                     .accessibilityIdentifier("analyticsReset")
                 Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                 Button("Delete my analytics data", role: .destructive) {
                     showingDelete = true
                 }
                 .padding(.horizontal, Gutter.page)
-                .frame(minHeight: 50, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                 .accessibilityIdentifier("analyticsDelete")
                 Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                 Link("Privacy policy", destination: Self.privacyPolicyURL)
                     .padding(.horizontal, Gutter.page)
-                    .frame(minHeight: 50, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                     .accessibilityIdentifier("analyticsPrivacyPolicy")
             }
             .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
@@ -51,7 +52,8 @@ struct AnalyticsSettingsSection: View {
         .confirmationDialog("Delete analytics data?", isPresented: $showingDelete) {
             Button("Delete", role: .destructive, action: analytics.deleteMyData)
         } message: {
-            Text("This removes everything sent from this device.")
+            Text("This turns analytics off and asks the server to delete everything stored under your analytics ID. "
+                 + "Deleted data stays in the server's restore history for up to 30 days, then it is gone.")
         }
     }
 

@@ -366,6 +366,9 @@ records the decision and its reasoning. This section is the mechanics.
 
 ### 7.1 Install-time handling
 
+Every install, whatever its class, first shows a sheet with the install notice; the rules below add to that
+same sheet ([ADR-0003 Amendment 18](../../adr/0003-extension-substrate.md)).
+
 A `mixed` or `adultOnly` declaration installs like any other and registers under the existing
 adult gate (`SourceRegistry.visibleSources(includeAdult:)`). Before step 3 of §6.3 the install
 presents a **one-time sheet** naming the Source, its repository, and its class, and asking the

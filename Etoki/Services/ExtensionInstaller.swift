@@ -40,8 +40,8 @@ protocol SourceDataErasing: Sendable {
     func eraseData(for id: QualifiedSourceID) async throws
 }
 
-/// What the acknowledgement sheet shows for an adult or image-reporting install/update
-/// (design §7.1, ADR-0022 Amendment 1). Declining ends the operation with nothing persisted.
+/// What the acknowledgement sheet shows for every install, and for an update that changes a
+/// disclosure (design §7.1, ADR-0022 Amendment 1, ADR-0003 Amendment 18). Declining ends the operation with nothing persisted.
 struct AdultInstallAcknowledgement: Equatable, Sendable {
     let sourceName: String
     let repositoryName: String
@@ -130,6 +130,8 @@ enum ExtensionInstallError: Error, Equatable {
     case alreadyInstalled(QualifiedSourceID)
     case bundleUpdatePending(bundleId: String, installed: Int, offered: Int)
     case scriptDigestMismatch(expected: String, actual: String)
+    /// The reader cancelled the install notice of a Source with nothing further to disclose.
+    case installDeclined(localId: String)
     case adultAcknowledgementDeclined(localId: String)
     case imageRefererDeclined(localId: String)
     case imageLoadReportsDeclined(localId: String)
@@ -187,7 +189,7 @@ enum ExtensionInstallError: Error, Equatable {
         case .scriptDigestMismatch(let expected, let actual):
             return "The engine script does not match what the repository promised "
                 + "(expected SHA-256 \(expected), received \(actual))."
-        case .adultAcknowledgementDeclined:
+        case .installDeclined, .adultAcknowledgementDeclined:
             return "The install was cancelled. Nothing was added."
         case .imageRefererDeclined, .imageLoadReportsDeclined:
             return "The Source was not installed or updated."
@@ -494,17 +496,16 @@ final class ExtensionInstaller {
         // id minted here. This value is the only kind the registry ever receives.
         let declaration = try validated(entry.rawDeclaration, localId: localId, as: qualifiedId)
 
-        // §7.1: the acknowledgement comes before anything is persisted or registered.
-        if !SourceConsentPolicy.install(declaration).asks.isEmpty {
-            let acknowledgement = AdultInstallAcknowledgement(sourceName: declaration.name,
-                                                              repositoryName: repository.name,
-                                                              classification: declaration.adult,
-                                                              sendsImageLoadReports: declaration.network.imageLoadReports != nil,
-                                                              loadsFromOpenOrigins: declaration.network.openAssetOrigins,
-                                                              imageReferer: declaration.network.imageReferer)
-            guard await acknowledgeAdult(acknowledgement) else {
-                throw Self.acknowledgementDeclined(localId: localId, declaration: declaration)
-            }
+        // §7.1: the acknowledgement comes before anything is persisted or registered. Every
+        // install asks, with one sheet for the notice and any disclosures (ADR-0003 Amendment 18).
+        let acknowledgement = AdultInstallAcknowledgement(sourceName: declaration.name,
+                                                          repositoryName: repository.name,
+                                                          classification: declaration.adult,
+                                                          sendsImageLoadReports: declaration.network.imageLoadReports != nil,
+                                                          loadsFromOpenOrigins: declaration.network.openAssetOrigins,
+                                                          imageReferer: declaration.network.imageReferer)
+        guard await acknowledgeAdult(acknowledgement) else {
+            throw Self.acknowledgementDeclined(localId: localId, declaration: declaration)
         }
 
         try Task.checkCancellation()
@@ -550,7 +551,8 @@ final class ExtensionInstaller {
         if declaration.adult != .none { return .adultAcknowledgementDeclined(localId: localId) }
         if declaration.network.openAssetOrigins { return .openAssetOriginsDeclined(localId: localId) }
         if declaration.network.imageReferer != nil { return .imageRefererDeclined(localId: localId) }
-        return .imageLoadReportsDeclined(localId: localId)
+        if declaration.network.imageLoadReports != nil { return .imageLoadReportsDeclined(localId: localId) }
+        return .installDeclined(localId: localId)
     }
 
     private func notifyInstall(_ declaration: SourceDeclaration, reconnecting: Bool) {

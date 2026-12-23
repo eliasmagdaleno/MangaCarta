@@ -251,9 +251,24 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         InkSectionHeader("About", eyebrow: "Info")
                         VStack(spacing: 0) {
-                            aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
+                            if !registry.browsableSourceNames.isEmpty {
+                                aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
+                                Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
+                            }
+                            aboutRow("Version", Self.versionText(info: Bundle.main.infoDictionary))
                             Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            aboutRow("Version", "0.1 · WIP")
+                            ReportProblemButton(report: ProblemReport(
+                                source: nil, appVersion: Self.versionText(info: Bundle.main.infoDictionary))) {
+                                Text("Report a problem")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Ink.primary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, Gutter.page)
+                                    .padding(.vertical, 15)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("settings.reportProblem")
                             Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
                             NavigationLink {
                                 AcknowledgementsView()
@@ -296,6 +311,13 @@ struct SettingsView: View {
             }
             .task(id: library.items) { await refreshLocalUsage() }
         }
+    }
+
+    /// "1.0 (3)": the App Store version, then the build.
+    static func versionText(info: [String: Any]?) -> String {
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        guard let build = info?["CFBundleVersion"] as? String else { return version }
+        return "\(version) (\(build))"
     }
 
     private func aboutRow(_ label: String, _ value: String) -> some View {
@@ -511,6 +533,16 @@ private struct RepositorySettingsSection: View {
                                 Button("Uninstall") { model.run { try model.composition.installer.uninstall(source.qualifiedId) } }
                             }
                         }
+                        ReportProblemButton(report: model.problemReport(
+                            for: source, appVersion: SettingsView.versionText(info: Bundle.main.infoDictionary))) {
+                            Text("Report a problem")
+                                .font(.footnote)
+                                .foregroundStyle(Ink.seal)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Report a problem with \(source.displayName)")
+                        .accessibilityIdentifier("repositorySettings.report.\(source.localId)")
                     }
                     ForEach(model.availableSources[repository.id] ?? [], id: \.path) { entry in
                         if let localId = entry.localId,
@@ -562,17 +594,22 @@ private struct RepositorySettingsSection: View {
         .sheet(item: Binding(get: { model.pendingAcknowledgement },
                              set: { if $0 == nil { model.answerAgeGate(false) } })) { item in
             VStack(spacing: 16) {
-                let title = item.asksForAge ? "Confirm your age"
-                    : (item.acknowledgement.previousClassification != nil ? RepositorySettingsViewModel.classificationChangedTitle
-                        : (item.acknowledgement.classification != .none ? "Adult Source"
-                        : (item.acknowledgement.loadsFromOpenOrigins ? "Open image origins"
-                            : (item.acknowledgement.imageReferer != nil ? "Image Referer" : "Image-load reports"))))
-                Text(title).font(.title2.weight(.semibold))
+                Text(RepositorySettingsViewModel.acknowledgementTitle(for: item))
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text(RepositorySettingsViewModel.ageConfirmationCopy(for: item.acknowledgement,
-                            asksForAge: item.asksForAge, includeRefererAddresses: false))
-                            .fixedSize(horizontal: false, vertical: true)
+                        if let notice = RepositorySettingsViewModel.installNotice(for: item.acknowledgement) {
+                            Text(notice)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("repositorySettings.installNotice")
+                        }
+                        let disclosures = RepositorySettingsViewModel.ageConfirmationCopy(
+                            for: item.acknowledgement, asksForAge: item.asksForAge, includeRefererAddresses: false)
+                        if !disclosures.isEmpty {
+                            Text(disclosures)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if let referer = item.acknowledgement.imageReferer {
                             Text("Website address: \(referer.origin)/.")
                                 .fixedSize(horizontal: false, vertical: true)
@@ -597,10 +634,14 @@ private struct RepositorySettingsSection: View {
                         .buttonStyle(SealFillButtonStyle())
                         .accessibilityIdentifier("repositorySettings.continueInstall")
                 }
-                Button("Cancel") { model.answerAgeGate(false) }
-                    .font(.subheadline)
-                    .foregroundStyle(Ink.secondary)
-                    .frame(minHeight: 44)
+                // The height goes on the label: outside the button it adds space, not a target.
+                Button { model.answerAgeGate(false) } label: {
+                    Text("Cancel")
+                        .font(.subheadline)
+                        .foregroundStyle(Ink.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }.padding(24).presentationDetents([.large])
         }
         .alert("Reconnect previous library data?",

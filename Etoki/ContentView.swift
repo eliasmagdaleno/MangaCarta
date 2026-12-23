@@ -32,6 +32,7 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = Self.initialTab
     @State private var routedWidgetFixture = false
     @EnvironmentObject private var localImporter: LocalImportViewModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject private var workNavigator: WorkNavigator
     @EnvironmentObject private var works: WorkStore
     @EnvironmentObject private var library: LibraryStore
@@ -113,9 +114,10 @@ struct ContentView: View {
         .onReceive(workNavigator.$request) { request in
             if request != nil { selectedTab = .bookmarks }
         }
-        .overlay(alignment: .top) {
+        // At the bottom on an iPad: its tabs are at the top, and an import must not cover them.
+        .overlay(alignment: horizontalSizeClass == .regular ? .bottom : .top) {
             LocalImportBanner(model: localImporter, onCancel: localImporter.cancel)
-                .padding(.top, 8)
+                .padding(.vertical, 8)
         }
         .onOpenURL { url in
             // Never the URL itself: it can carry a file name or a Work id.

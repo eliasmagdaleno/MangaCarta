@@ -488,6 +488,8 @@ final class ExtensionInstallerTests: XCTestCase {
         serve(index(bundles: [bundle(sources: [declaration(localId: "site-1")])]), at: urlA)
         let repository = try await installer.addRepository(at: urlA)
         let record = try await installer.install(localId: "site-1", from: repository.id)
+        // Every install asks; what callers check is what is asked after this one.
+        acknowledgements.removeAll()
         return (repository.id, record.qualifiedId)
     }
 
@@ -1168,11 +1170,54 @@ final class ExtensionInstallerTests: XCTestCase {
         XCTAssertTrue(acknowledgements.isEmpty)
     }
 
-    func testAGeneralSourceWithoutReportsInstallsWithoutAcknowledgement() async throws {
+    /// ADR-0003 Amendment 18: a Source with nothing further to disclose still asks once.
+    func testAnOrdinarySourceAsksOnceAndCancellingInstallsNothing() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        serve(index(name: "Repo", bundles: [bundle(sources: [declaration(localId: "site-1", name: "Plain")])]), at: urlA)
+        let repository = try await installer.addRepository(at: urlA)
+        let qualifiedId = ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: "site-1")
+        let before = installer.store.snapshot
+
+        acknowledgementAnswer = false
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repository.id)) { error in
+            XCTAssertEqual(error as? ExtensionInstallError, .installDeclined(localId: "site-1"))
+        }
+        XCTAssertEqual(acknowledgements, [AdultInstallAcknowledgement(sourceName: "Plain", repositoryName: "Repo",
+                                                                      classification: .none)])
+        XCTAssertEqual(installer.store.snapshot, before)
+        XCTAssertNil(installer.store.scriptData(for: "engine", in: repository.id))
+        XCTAssertNil(registry.state(for: qualifiedId))
+
+        acknowledgementAnswer = true
+        _ = try await installer.install(localId: "site-1", from: repository.id)
+        XCTAssertEqual(acknowledgements.count, 2, "one sheet per install, never two")
+        XCTAssertTrue(registry.isActive(qualifiedId))
+    }
+
+    func testReinstallingAnOrdinarySourceAsksAgainAndCancellingKeepsItUninstalled() async throws {
+        let registry = SourceLifecycleRegistry()
+        let installer = makeInstaller(registry: registry)
+        let (repositoryID, qualifiedId) = try await addAndInstallSite1(installer)
+        try installer.uninstall(qualifiedId)
+        acknowledgementAnswer = false
+
+        await XCTAssertThrowsErrorAsync(try await installer.install(localId: "site-1", from: repositoryID)) { error in
+            XCTAssertEqual(error as? ExtensionInstallError, .installDeclined(localId: "site-1"))
+        }
+        XCTAssertEqual(acknowledgements.count, 1)
+        XCTAssertEqual(installer.store.source(qualifiedId)?.state, .uninstalled)
+        XCTAssertFalse(registry.isActive(qualifiedId))
+    }
+
+    func testAnOrdinaryUpdateDoesNotAsk() async throws {
         let installer = makeInstaller()
-        let (_, qualifiedId) = try await addAndInstallSite1(installer)
+        let (repositoryID, _) = try await addAndInstallSite1(installer)
+        serveUpdatedBundle(at: urlA, declaration: declaration(localId: "site-1", name: "Updated"))
+        _ = try await installer.refresh(repositoryID)
+        try await installer.updateBundle("engine", in: repositoryID)
         XCTAssertTrue(acknowledgements.isEmpty)
-        XCTAssertNotNil(installer.store.source(qualifiedId))
+        XCTAssertEqual(installer.store.bundle("engine", in: repositoryID)?.version, 2)
     }
 
     func testAnAdultSourceWithReportsIncludesBothAcknowledgementReasons() async throws {
@@ -1225,7 +1270,6 @@ final class ExtensionInstallerTests: XCTestCase {
         let installer = makeInstaller()
         let (repositoryID, qualifiedId) = try await addAndInstallSite1(installer)
         XCTAssertEqual(installer.effectiveAdultClassification(for: qualifiedId), AdultClassification.none)
-        XCTAssertTrue(acknowledgements.isEmpty, "a `none` Source asks nothing")
 
         try installer.treatAsAdult(qualifiedId)
         XCTAssertEqual(installer.effectiveAdultClassification(for: qualifiedId), .mixed)

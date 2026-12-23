@@ -8,6 +8,25 @@
 
 import SwiftUI
 
+/// The cover grid's column widths, shared by Library, See all and search results.
+enum CoverGrid {
+    /// Three across on an iPhone. Wider on an iPad, and wider again at accessibility text sizes,
+    /// where a phone-width cover has no room for its title.
+    static func coverWidths(isRegularWidth: Bool, isAccessibilitySize: Bool) -> ClosedRange<CGFloat> {
+        switch (isRegularWidth, isAccessibilitySize) {
+        case (false, false): 104...180
+        case (false, true): 130...240
+        case (true, false): 150...220
+        case (true, true): 220...320
+        }
+    }
+
+    static func columns(isRegularWidth: Bool, isAccessibilitySize: Bool) -> [GridItem] {
+        let widths = coverWidths(isRegularWidth: isRegularWidth, isAccessibilitySize: isAccessibilitySize)
+        return [GridItem(.adaptive(minimum: widths.lowerBound, maximum: widths.upperBound), spacing: Gutter.rail)]
+    }
+}
+
 struct MangaCoverCard: View {
     let title: String          // Title shown under the cover
     let coverURL: URL?         // Remote cover URL (may be nil)
@@ -17,6 +36,8 @@ struct MangaCoverCard: View {
     var stampTinted = false    // Draw the stamp in the seal color
     var badge: String? = nil   // Top-left unread count; the rendered label states its meaning.
     var fill = false           // Fill the grid cell's width (3-up grid) vs. fixed 128pt rail card
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -48,6 +69,9 @@ struct MangaCoverCard: View {
                         Text("\(badge) unread")
                             .font(.inkMono(10, weight: .bold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            // It grows with the reader's text size, then shrinks to stay on the cover.
+                            .minimumScaleFactor(0.5)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(
@@ -65,7 +89,7 @@ struct MangaCoverCard: View {
             Text(title)
                 .font(.system(.footnote, design: .serif).weight(.semibold))
                 .foregroundStyle(Ink.primary)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2, reservesSpace: true)
 
             // Metadata stamp.
             if let stamp {

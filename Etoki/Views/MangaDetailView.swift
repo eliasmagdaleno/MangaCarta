@@ -348,7 +348,7 @@ struct MangaDetailView: View {
                 }
             }
         }
-        .alert("Delete \(manga.title) from this iPhone?", isPresented: $showingLocalDeleteConfirmation) {
+        .alert("Delete \(manga.title) from this device?", isPresented: $showingLocalDeleteConfirmation) {
             Button("Delete from Device", role: .destructive) {
                 guard let local = mangaSource as? LocalSource else { return }
                 Task {

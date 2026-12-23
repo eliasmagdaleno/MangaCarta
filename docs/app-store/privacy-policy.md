@@ -3,16 +3,17 @@ Published at https://eliasmagdaleno.github.io/MangaCarta/privacy/ by .github/wor
 (this comment is stripped). Sources: the analytics design §2, §3, §4, §6, §7 and §10.3
 (docs/superpowers/specs/2026-11-09-analytics-design.md, Amendment 2), the MAL label research
 (docs/superpowers/research/2026-09-11-issue-149-mal-privacy-label.md) and submission-copy.md §5.
-Published 2026-11-15, before analytics slice 2's server exists. When slice 2 deploys it: add the
-D1 region to "Where it goes", recheck every claim against that build (in particular Cloudflare
+Published 2026-11-15, before analytics slice 2's server exists. When slice 2 deploys it: check that the
+D1 database was created with `--jurisdiction eu` (as "Where it goes" says), recheck every claim against that build (in particular Cloudflare
 request logging, Workers Logs and Logpush are OFF), and update the effective date.
+Merging any change to this file publishes it: set the effective date to the day it merges.
 -->
 
 # Etoki Privacy Policy
 
-**Effective:** 21 December 2026
+**Effective:** 22 December 2026
 
-Etoki (formerly MangaCarta) is a manga reader for iPhone. This policy explains what leaves your device, who receives it,
+Etoki (formerly MangaCarta) is a manga reader for iPhone and iPad. This policy explains what leaves your device, who receives it,
 and how to stop it. Most of what you do in Etoki never leaves your device at all.
 
 ## Who is responsible
@@ -23,10 +24,15 @@ Etoki is made by **Elias Magdaleno**, who is the controller of the data describe
 ## What stays on your device
 
 Your library, reading history, collections, settings, and any files you import (CBZ, ZIP, CBR, RAR, EPUB, PDF) are stored
-only on your iPhone. Etoki has no account system of its own and does not copy these to any server.
-Deleting the app deletes them.
+on your device. Etoki has no account system of its own and does not copy these to any server of its own.
+Deleting the app deletes them. If you back up your device with iCloud or a computer, that backup is Apple's
+feature and can include Etoki's data.
 
 The watched folder's name and file list are stored on your device and are never sent.
+
+If you add an Etoki widget to your Home Screen, the titles, covers and reading progress it shows are copied to a
+storage area on your device that only Etoki and its widgets share. Anyone who can see your Home Screen can see
+the widget.
 
 ## Usage analytics (only if you agree)
 
@@ -49,23 +55,28 @@ Each event contains only:
 - a random analytics ID created on your device when you agree (not your Apple ID, not an advertising
   identifier, and not your MyAnimeList account);
 - the day it happened (in UTC, with no time of day);
-- the app version;
+- the app version, and a version number for the format of the event;
 - what happened, from a fixed list:
   - **titles you save, remove, or finish a chapter of**, identified only by their public MyAnimeList and
     AniList numbers, with the chapter number when you finish one;
   - **your responses to recommendations** ("Not interested", "More like this") and which recommendation you
-    opened and its position in the list, by those same numbers;
+    opened, its position in the list and the kind of reason it was shown (for example, a shared tag), by those
+    same numbers; how many recommendations were shown that day; and, when you open a title from "More Like This",
+    the numbers of both titles;
   - **which features you use**: that the app was opened that day, that the reader was opened and in which
     reading direction, that a search was run (never what you searched for), that a local import finished (as a
     rough count of files: 1, 2–9, or 10+), that a source was installed (only whether it is general, mixed or
-    adult — never which source), and when certain settings are switched on or off.
+    adult — never which source), that analytics was turned on, and when you change one of these settings:
+    notifications, MyAnimeList sync, "Show adult content", or the default reading direction.
+
+The server also records the day it received each event.
 
 You can see the events waiting to be sent, and your analytics ID, in **Settings › Privacy › What is sent**.
 
 ### What is never sent
 
-Titles or any other text, search queries, file or folder names, anything about files you imported, which
-sources you use, chapter or page details beyond the chapter number above, image addresses, repository
+Titles or any other text, search queries, file or folder names, anything about the files you import other
+than the rough count above, which sources you use, chapter or page details beyond the chapter number above, image addresses, repository
 addresses, exact times, your MyAnimeList username or ID, advertising identifiers, contacts, location, or
 photos. **Nothing about adult-classified titles is ever sent**, whatever your adult-content setting, and
 **nothing about a title you also have as an imported file is ever sent.**
@@ -86,18 +97,32 @@ library. If you have not agreed, the app does not download it.
 ### Where it goes
 
 Events are sent in batches to a server run for Etoki on **Cloudflare** (Cloudflare, Inc., a US company).
-**Your IP address is not stored.** The server reads only the event contents, and
+**Your IP address is not stored.** The server reads only the event contents and the check described below, and
 Cloudflare's request logging for this service is switched off.
+
+The database that holds the events is restricted to the **European Union**: it runs and stores its data there, wherever
+you live. The server that receives the events and passes them to the database can run in any country where Cloudflare
+operates.
+
+To help show that events come from a genuine copy of Etoki, the app may use Apple's **App Attest** service. If you have
+agreed to analytics, your device creates a key for your analytics ID and asks Apple to confirm it. Etoki's server
+stores the public half of that key, its identifier, a use counter and the day it was last used, together with your
+analytics ID. It is not used for anything else.
 
 ### How long it is kept
 
-Events are kept for **12 months** and then deleted automatically. The recommendation counts described above
+Events are kept for **12 months** and then deleted automatically. An App Attest key is deleted 12 months after it was
+last used. The recommendation counts described above
 are replaced every day; they contain no identifiers.
+
+**After data is deleted,** at the end of that time or because you asked, it can still be recovered from the database's
+restore history for **up to 30 days**. Cloudflare keeps this history so that a database can be repaired after a mistake.
+After that it is gone.
 
 ### Deleting your data
 
 - **Turning analytics off** stops recording immediately, deletes the events waiting on your device, deletes
-  your analytics ID, and asks the server to delete every event stored under that ID. If you're offline, the
+  your analytics ID, and asks the server to delete every event and App Attest key stored under that ID. If you're offline, the
   app keeps trying on later launches until the server confirms it.
 - **Settings › Privacy › Reset analytics ID** does the same deletion and starts a new ID, without turning
   analytics off.
@@ -109,7 +134,24 @@ are replaced every day; they contain no identifiers.
 The recommendation counts are calculated again every day from the events still stored, so deleted events stop
 counting the next day. Copies of the list already downloaded to other devices are replaced within about a week.
 
+Deleted events and keys leave the database when the server confirms the request. They stay in the restore history
+described under "How long it is kept" for up to 30 days.
+
 To ask what is stored under your analytics ID, email **eliasrmagdaleno@gmail.com** with the ID.
+
+### Your rights in Europe
+
+If you are in the European Union, the EEA or the United Kingdom, you can:
+
+- ask for access to the analytics data stored about you, and for a copy of it;
+- ask for it to be corrected or deleted;
+- withdraw your consent at any time, by turning analytics off in **Settings › Privacy**;
+- complain to the data protection authority in your country.
+
+To use the first two, email **eliasrmagdaleno@gmail.com** with your analytics ID (copy it from
+**Settings › Privacy › What is sent**). The ID is the only way to find your data: the server does not know your name or
+email address. Turning analytics off or resetting the ID deletes the ID from your device, so copy it first if you want a
+copy of your data.
 
 ### Legal basis
 
@@ -117,20 +159,25 @@ Your consent, in every region. You can withdraw it at any time by turning analyt
 
 ## MyAnimeList sync (optional)
 
-If you sign in to MyAnimeList in Settings and turn on **Sync reading progress**, Etoki sends your
-reading progress to your MyAnimeList account: when you finish a chapter, it updates the number of chapters
-read for that title, and can add a title to your list as "Reading". To do this, Etoki reads your
-MyAnimeList username, user ID and avatar to show them in Settings.
+If you sign in to MyAnimeList in Settings, Etoki sends your reading progress to your MyAnimeList account: when
+you finish a chapter, it updates the number of chapters read for that title, and can add a title to your list as
+"Reading". **Sync reading progress** and **Automatically add new titles** are both on when you first sign in; you
+can turn off either one in Settings. Etoki also reads your MyAnimeList username, user ID and avatar, to show them in
+Settings and to keep your sync tied to the right account.
 
 This information goes to MyAnimeList, not to the developer, and is handled under
 [MyAnimeList's privacy policy](https://myanimelist.net/about/privacy_policy). Your sign-in tokens are stored
-only in your device's Keychain. You can turn sync off or sign out at any time in Settings.
+only in your device's Keychain. You can turn sync off or sign out at any time in Settings. Signing out removes the
+sign-in from your device; it does not delete anything from your MyAnimeList account.
 
 ## Sources you install
 
 Etoki comes with no manga content. You add sources from repositories you choose, and the app then
 fetches titles, chapters and pages directly from those sites. Those sites receive the requests your device
-makes to them, under their own policies.
+makes to them, including what you search for and which titles and chapters you open, and they see your IP address.
+They handle this under their own policies. Etoki may keep cookies a site sets, on your device, so that the site keeps
+working. Some sources also have Etoki name a fixed website address (a "Referer") when it loads images; the app tells
+you when you install one.
 
 When automatic Source updates are enabled, Etoki periodically contacts signed repositories you have added to
 check for Source updates and may download and install eligible updates automatically. Updates requiring your
@@ -138,18 +185,34 @@ approval remain pending in Settings.
 
 Some sources ask the app to send them a **page-loading report**: for each page image downloaded from that
 source, the image address, whether it loaded, whether it came from the cache, its size, and how long it took.
-These reports go only to that source's own operator, never to the developer. They are sent without cookies
+These reports go to the address that source names, never to the developer. They are sent without cookies
 and without any account or device identifier. The app tells you when a source you install, or an update to
 one, sends these reports.
 
+## Your own servers (optional)
+
+You can add your own OPDS server, such as Komga or Kavita. Etoki then connects directly to the address you enter. That
+server receives your requests, including searches and the books and pages you open, and your username and password or
+key if you enter one. These go to that server only, never to the developer. Your password or key is stored only in your
+device's Keychain. If you allow a server on your local network that uses plain HTTP, that connection is not encrypted,
+so others on the same network could read it. You can remove a server at any time in Settings.
+
 ## Public catalogue data
 
-To show genres and recommendations, Etoki downloads public information from MyAnimeList and AniList.
-These requests do not include your library, your history, or any account.
+To show genres, details and recommendations, Etoki asks MyAnimeList and AniList for public information. To find the right
+entry, these requests can contain:
+
+- the names of titles from sources you use;
+- MyAnimeList or AniList numbers of titles, including ones you save or read;
+- genres and tags that suit what you read.
+
+They do not contain your name, your analytics ID or your whole library or history, but MyAnimeList and AniList see your IP
+address, like any website you visit. Titles from your own servers are not looked up. A title you imported as a
+file is looked up only if you tap **Match…** on it, which searches MyAnimeList and your installed sources for that name.
 
 ## Children
 
-Etoki is rated 16+ on the App Store and is not directed to children.
+Etoki is not directed to children. Its age rating is shown on its App Store page.
 
 ## Changes
 
