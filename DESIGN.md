@@ -81,6 +81,13 @@ The brand layer lives in serif display moments, monospaced metadata stamps, hair
 - Cover-led composition, generous gutters, fine frames, and manga screentone texture.
 - Native interaction structure with branded details rather than custom platform replacements.
 
+### Version 1 refinement (owner decision, 2026-12-22)
+
+Ink & Seal stays and is refined, not replaced. The aim is a balance: simple screens, with a few visual elements that leave a strong impression. This is the target for the UI overhaul; the app does not follow it yet.
+
+- **Continue reading on Home:** a card at the top of Home resumes the last title. The owner is trying it for now.
+- **Still open:** a Cover Flow style carousel for Home recommendations. The owner is comparing it on paper and on an ink band.
+
 ## Colors
 
 The palette is warm, restrained, and semantic: paper establishes atmosphere, ink establishes hierarchy, and the seal calls attention.
