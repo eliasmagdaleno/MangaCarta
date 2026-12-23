@@ -52,9 +52,42 @@ final class AccessibilityAuditUITests: XCTestCase {
 
         app.openSettings()
         XCTAssertTrue(app.buttons["settings.collections"].waitForExistence(timeout: 10))
-        try audit(app, screen: "settings")
+        // Without the Dynamic Type check: it reports the link rows as "partially unsupported",
+        // though they do grow at every size (screenshots, 2026-12-22). It may be counting rows that
+        // growth pushes off screen; not proven. `testSettingsRowsGrowWithTheTextSize` measures them.
+        try audit(app, screen: "settings", types: Self.audited.subtracting(.dynamicType))
         app.openRow("settings.files")
         try audit(app, screen: "settings-files")
+    }
+
+    /// The Settings page's headers, rows and values are taller at the largest text size, wherever
+    /// they sit. "Sources" is left out: a header and a row share that label.
+    func testSettingsRowsGrowWithTheTextSize() throws {
+        let titles = ["Reading", "Appearance", "Default reading mode", "Library", "Collections",
+                      "Files on this device", "Watched folder", "Your servers", "Preferred source",
+                      "Best available", "Updates and accounts", "Notify about new chapters", "MyAnimeList"]
+        let standard = try settingsTextHeights(titles, size: "UICTContentSizeCategoryL")
+        let largest = try settingsTextHeights(titles, size: "UICTContentSizeCategoryAccessibilityXXXL")
+        for title in titles {
+            let before = try XCTUnwrap(standard[title]), after = try XCTUnwrap(largest[title])
+            XCTAssertGreaterThan(after, before * 1.5, "'\(title)' grows with the text size")
+        }
+    }
+
+    private func settingsTextHeights(_ titles: [String], size: String) throws -> [String: CGFloat] {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings", "-UIPreferredContentSizeCategoryName", size]
+        app.launch()
+        app.openSettings()
+        var heights: [String: CGFloat] = [:]
+        for title in titles {
+            let text = app.staticTexts[title].firstMatch
+            for _ in 0..<8 where !text.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(text.exists, "'\(title)' is on the Settings page")
+            heights[title] = text.frame.height
+        }
+        app.terminate()
+        return heights
     }
 
     /// Notification-actions AC 10: the muted state is spoken, the unmute control is a named
