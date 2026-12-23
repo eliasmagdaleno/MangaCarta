@@ -10,13 +10,38 @@ extension EnvironmentValues {
     }
 }
 
-struct ServerSettingsSection: View {
+/// Settings > Sources > Your servers. Absent when the app has no server store.
+struct ServerSettingsLink: View {
+    @ObservedObject var model: ServerSettingsViewModel
+
+    var body: some View {
+        SettingsLink(title: "Your servers", value: model.records.isEmpty ? "None" : "\(model.records.count)",
+                     destination: .servers, identifier: "settings.servers")
+    }
+}
+
+struct ServerSettingsPage: View {
+    @Environment(\.serverSettings) private var model
+
+    var body: some View {
+        if let model { ServerListPage(model: model) }
+    }
+}
+
+struct ServerPage: View {
+    let serverID: UUID
+    @Environment(\.serverSettings) private var model
+
+    var body: some View {
+        if let model { ServerDetailPage(serverID: serverID, model: model) }
+    }
+}
+
+private struct ServerListPage: View {
     @ObservedObject var model: ServerSettingsViewModel
     @ObservedObject private var state: ServerConnectionState
+    @EnvironmentObject private var registry: SourceRegistry
     @State private var showingEditor = false
-    @State private var removing: ServerRecord?
-    @State private var rowHeights: [UUID: CGFloat] = [:]
-    @ScaledMetric private var initialRowHeight: CGFloat = 120
 
     init(model: ServerSettingsViewModel) {
         self.model = model
@@ -24,92 +49,99 @@ struct ServerSettingsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Gutter.rail) {
-            InkSectionHeader("Your servers", detail: "\(model.records.count) added")
-            if !model.records.isEmpty {
-                List {
-                    ForEach(model.records, id: \.id) { record in
-                        row(record)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Ink.surface)
-                            .background(GeometryReader { geometry in
-                                Color.clear.preference(key: ServerRowHeightKey.self, value: [record.id: geometry.size.height])
-                            })
-                            .swipeActions {
-                                Button("Remove", role: .destructive) { removing = record }
-                            }
-                    }
+        SettingsList {
+            Section {
+                ForEach(model.records, id: \.id) { record in
+                    let status = state.value(for: record)
+                    SettingsLink(title: record.name, subtitle: status.isEmpty ? nil : status,
+                                 value: registry.activeSourceID == record.sourceID ? "Browsing" : nil,
+                                 destination: .server(record.id),
+                                 identifier: "serverSettings.row.\(record.name)")
                 }
-                .listStyle(.plain)
-                .scrollDisabled(true)
-                .frame(height: model.records.reduce(0) { $0 + (rowHeights[$1.id] ?? initialRowHeight) })
-                .onPreferenceChange(ServerRowHeightKey.self) { rowHeights.merge($0) { _, new in new } }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.hairline, lineWidth: 1))
-                .padding(.horizontal, Gutter.page)
+                SettingsActionRow(title: ServerSettingsCopy.addTitle) {
+                    model.beginAdd()
+                    showingEditor = true
+                }
+                .accessibilityIdentifier("serverSettings.add")
+            } footer: {
+                SettingsFooter("Read from a server you run, such as Komga or Kavita.")
             }
-            Button(ServerSettingsCopy.addTitle, systemImage: "plus") {
-                model.beginAdd(); showingEditor = true
-            }
-            .frame(minHeight: 44)
-            .padding(.horizontal, Gutter.page)
-            .accessibilityIdentifier("serverSettings.add")
-            if let error = model.errorMessage, !showingEditor {
-                Text(error).font(.footnote).foregroundStyle(Ink.secondary).padding(.horizontal, Gutter.page)
-                    .accessibilityIdentifier("serverSettings.error")
-            }
+            if !showingEditor { ServerErrorSection(message: model.errorMessage) }
         }
-        .tint(Ink.seal)
-        .sheet(isPresented: $showingEditor, onDismiss: { model.cancel() }) {
+        .navigationTitle("Your servers")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingEditor, onDismiss: model.cancel) {
             ServerEditor(model: model)
         }
-        .alert("Remove \(removing?.name ?? "")?", isPresented: Binding(
-            get: { removing != nil }, set: { if !$0 { removing = nil } }
-        ), presenting: removing) { record in
+    }
+}
+
+private struct ServerDetailPage: View {
+    let serverID: UUID
+    @ObservedObject var model: ServerSettingsViewModel
+    @ObservedObject private var state: ServerConnectionState
+    @Environment(\.dismiss) private var dismiss
+    @State private var showingEditor = false
+    @State private var confirmingRemoval = false
+
+    init(serverID: UUID, model: ServerSettingsViewModel) {
+        self.serverID = serverID
+        self.model = model
+        _state = ObservedObject(wrappedValue: model.connectionState)
+    }
+
+    private var record: ServerRecord? { model.records.first { $0.id == serverID } }
+
+    var body: some View {
+        SettingsList {
+            if let record {
+                Section {
+                    BrowseSourceRow(sourceID: record.sourceID, name: record.name)
+                    let status = state.value(for: record)
+                    if !status.isEmpty { SettingsRow(title: "Status", value: status) }
+                }
+                Section {
+                    SettingsActionRow(title: ServerSettingsCopy.editTitle) {
+                        Task { await model.beginEdit(record); showingEditor = true }
+                    }
+                    .accessibilityLabel("Edit \(record.name)")
+                    .accessibilityIdentifier("serverSettings.edit.\(record.name)")
+                    SettingsActionRow(title: "Remove server", role: .destructive) { confirmingRemoval = true }
+                        .accessibilityLabel("Remove \(record.name)")
+                        .accessibilityIdentifier("serverSettings.remove.\(record.name)")
+                }
+                .disabled(model.isBusy)
+            }
+            if !showingEditor { ServerErrorSection(message: model.errorMessage) }
+        }
+        .navigationTitle(record?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingEditor, onDismiss: model.cancel) {
+            ServerEditor(model: model)
+        }
+        .alert("Remove \(record?.name ?? "")?", isPresented: $confirmingRemoval, presenting: record) { record in
             Button("Remove", role: .destructive) {
-                Task { _ = await model.remove(record) }
+                Task { if await model.remove(record) { dismiss() } }
             }
             Button("Cancel", role: .cancel) {}
         } message: { record in
             Text(ServerSettingsCopy.removal(record.name))
         }
     }
-
-    private func row(_ record: ServerRecord) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(record.name).font(.headline)
-                let status = state.value(for: record)
-                if !status.isEmpty { Text(status).font(.subheadline).foregroundStyle(Ink.secondary) }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(record.name)
-            .accessibilityValue(state.value(for: record))
-            .accessibilityIdentifier("serverSettings.row.\(record.name)")
-            HStack(spacing: Gutter.rail) {
-                Button("Edit") { edit(record) }
-                    .accessibilityLabel("Edit \(record.name)")
-                    .accessibilityIdentifier("serverSettings.edit.\(record.name)")
-                Button("Remove", role: .destructive) { removing = record }
-                    .accessibilityLabel("Remove \(record.name)")
-                    .accessibilityIdentifier("serverSettings.remove.\(record.name)")
-            }
-            .buttonStyle(.borderless)
-            .frame(minHeight: 44)
-        }
-        .padding(14)
-        .disabled(model.isBusy)
-    }
-
-    private func edit(_ record: ServerRecord) {
-        Task { await model.beginEdit(record); showingEditor = true }
-    }
 }
 
-private struct ServerRowHeightKey: PreferenceKey {
-    static let defaultValue: [UUID: CGFloat] = [:]
-    static func reduce(value: inout [UUID: CGFloat], nextValue: () -> [UUID: CGFloat]) {
-        value.merge(nextValue()) { _, new in new }
+private struct ServerErrorSection: View {
+    let message: String?
+
+    var body: some View {
+        if let message {
+            Section {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(Ink.secondary)
+                    .accessibilityIdentifier("serverSettings.error")
+            }
+        }
     }
 }
 

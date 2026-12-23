@@ -2,314 +2,23 @@
 //  SettingsView.swift
 //  Etoki
 //
+//  The Settings root: a short grouped list on an iPhone, and the same groups beside their
+//  contents on an iPad. Every page it opens is in `Components/Settings*.swift`.
+//
 
 import SwiftUI
 import UserNotifications
-import UniformTypeIdentifiers
 
 struct SettingsView: View {
-    @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    @AppStorage(RepositorySettingsViewModel.showAdultSourcesKey) private var showAdultSources = false
-    @AppStorage(RepositorySettingsViewModel.declaredAgeKey) private var declaredAge = false
-    @AppStorage(UpdateNotifier.notificationsEnabledKey) private var notificationsEnabled = true
-    /// The graph's registry, not the singleton — the same object the services resolve
-    /// through. See `MangaDetailView` for what reading the wrong one costs.
-    @EnvironmentObject private var registry: SourceRegistry
-    @EnvironmentObject private var library: LibraryStore
-    @EnvironmentObject private var history: HistoryStore
-    @EnvironmentObject private var works: WorkStore
-    @EnvironmentObject private var updates: UpdateStateStore
-    @EnvironmentObject private var readingModes: ReadingModeStore
     @Environment(\.extensionComposition) private var extensionComposition
-    @Environment(\.serverSettings) private var serverSettings
     @Environment(\.listingCountCache) private var listingCountCache
-    @Environment(\.extensionStorageError) private var extensionStorageError
-    @Environment(\.openURL) private var openURL
-    @State private var showingCollectionsSheet = false
-    @State private var notificationSummary = NotificationAuthorizationSummary.notRequested
-    @State private var showingLocalImporter = false
-    @State private var localItemCount = 0
-    @State private var localDiskBytes = 0
-    @EnvironmentObject private var localImporter: LocalImportViewModel
-    @EnvironmentObject private var analytics: AnalyticsRecorder
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Gutter.section) {
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Library")
-                        Button {
-                            showingCollectionsSheet = true
-                        } label: {
-                            HStack {
-                                Text("Manage Collections")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Ink.primary)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundStyle(Ink.tertiary)
-                            }
-                            .padding(.horizontal, Gutter.page)
-                            .padding(.vertical, 15)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-                        .padding(.horizontal, Gutter.page)
-                        Button { showingLocalImporter = true } label: {
-                            HStack {
-                                Label("Local library", systemImage: "externaldrive")
-                                    .foregroundStyle(Ink.primary)
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text("Import files")
-                                        .foregroundStyle(Ink.seal)
-                                    Text(localUsageText)
-                                        .font(.caption)
-                                        .foregroundStyle(Ink.secondary)
-                                }
-                            }
-                            .padding(.horizontal, Gutter.page)
-                            .padding(.vertical, 15)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-                        .padding(.horizontal, Gutter.page)
-                        LocalFolderSection()
-                        Text("Imported files are deleted with the app.")
-                            .font(.footnote)
-                            .foregroundStyle(Ink.tertiary)
-                            .padding(.horizontal, Gutter.page)
-                    }
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Appearance")
-                        AppearancePicker(selection: $appearanceRaw)
-                            .padding(.horizontal, Gutter.page)
-                        Text("Follows your device by default. Choose Light or Dark to pin it.")
-                            .font(.footnote)
-                            .foregroundStyle(Ink.tertiary)
-                            .padding(.horizontal, Gutter.page)
-                    }
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Reader")
-                        Picker("Default reading mode", selection: $readingModes.defaultMode) {
-                            ForEach(ReadingMode.allCases) { m in
-                                Label(m.label, systemImage: m.symbol).tag(m)
-                            }
-                        }
-                        .accessibilityIdentifier("defaultReadingModePicker")
-                        .onChange(of: readingModes.defaultMode) { _, mode in
-                            analytics.settingChanged(.readingModeDefault,
-                                                      .readingMode(ReaderModeKind(mode)))
-                        }
-                        .padding(.horizontal, Gutter.page)
-                        Text("Titles you've set a mode for in the reader keep it.")
-                            .font(.footnote)
-                            .foregroundStyle(Ink.tertiary)
-                            .padding(.horizontal, Gutter.page)
-                    }
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Updates")
-                        VStack(spacing: 0) {
-                            aboutRow("In-app", inAppUpdateStatus)
-                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            aboutRow("System notifications", notificationStatusText)
-                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            Toggle("Notify about new chapters", isOn: $notificationsEnabled)
-                                .font(.subheadline)
-                                .tint(Ink.seal)
-                                .padding(.horizontal, Gutter.page)
-                                .frame(minHeight: 50)
-                                .onChange(of: notificationsEnabled) { _, enabled in
-                                    analytics.settingChanged(.notifications, .on(enabled))
-                                    if enabled { Task { await requestNotificationsIfNeeded() } }
-                                }
-                            if effectiveNotificationSummary == .unavailable {
-                                Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                                Button("Open System Settings", systemImage: "gear", action: openSystemSettings)
-                                    .font(.subheadline)
-                                    .foregroundStyle(Ink.seal)
-                                    .padding(.horizontal, Gutter.page)
-                                    .frame(minHeight: 50)
-                            }
-                        }
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-                        .padding(.horizontal, Gutter.page)
-                    }
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Sources")
-                        // Labelled because there are now two lists of source names in this
-                        // section. Leaving the first one bare made it the ambiguous one the
-                        // moment the second gained a heading.
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Browse source")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Ink.primary)
-                            Text("Which source Home and Search show.")
-                                .font(.footnote)
-                                .foregroundStyle(Ink.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Gutter.page)
-
-                        VStack(spacing: 0) {
-                            let visible = registry.visibleSources(includeAdult: showAdultSources)
-                            ForEach(Array(visible.enumerated()), id: \.element.id) { idx, source in
-                                if idx > 0 {
-                                    Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                                }
-                                let isActive = source.id == registry.activeSourceID
-                                Button {
-                                    registry.activeSourceID = source.id
-                                } label: {
-                                    HStack {
-                                        Text(source.name)
-                                            .font(.subheadline)
-                                            .foregroundStyle(Ink.primary)
-                                        Spacer()
-                                        if isActive {
-                                            Image(systemName: "checkmark").foregroundStyle(Ink.seal)
-                                        }
-                                    }
-                                    .contentShape(Rectangle())
-                                    .padding(.horizontal, Gutter.page)
-                                    .padding(.vertical, 15)
-                                }
-                                .buttonStyle(.plain)
-                                // Same treatment as the preferred-source rows below, which
-                                // had it from the start. Left bare, this row reads as a name
-                                // and a stray checkmark — and the checkmark is the half
-                                // carrying which source you are actually browsing.
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(source.name)
-                                // Namespaced for the same reason the list below is: two lists
-                                // of the same source names, and a bare name matches whichever
-                                // comes first.
-                                .accessibilityIdentifier("browseSource.\(source.name)")
-                                .accessibilityAddTraits(isActive ? [.isSelected, .isButton] : .isButton)
-                            }
-                        }
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-                        .padding(.horizontal, Gutter.page)
-
-                        // Hidden when nothing is registered for it to gate — a switch that
-                        // changes nothing invites a hunt for the behaviour it is supposed to
-                        // control. The stored preference is left alone, so this reappears
-                        // with its previous value if an adult source is ever registered.
-                        // The switch filters adult titles, and hides whole Sources only when
-                        // they are adult throughout. See ADR-0022 Amendment 6.
-                        if RepositorySettingsViewModel.shouldShowAdultSourcesToggle(
-                            isConfirmed: declaredAge, hasRegisteredAdultSource: registry.hasAdultSource) {
-                            Toggle("Show adult content", isOn: $showAdultSources)
-                                .font(.subheadline)
-                                .tint(Ink.seal)
-                                .padding(.horizontal, Gutter.page)
-                                .onChange(of: showAdultSources) { _, newValue in
-                                    analytics.settingChanged(.showAdult, .on(newValue))
-                                    registry.enforceAdultGating(includeAdult: newValue)
-                                    RepositorySettingsViewModel.setAdultSourcesVisible(
-                                        newValue, defaults: .standard)
-                                    declaredAge = UserDefaults.standard.bool(
-                                        forKey: RepositorySettingsViewModel.declaredAgeKey)
-                                }
-                        }
-
-                        PreferredSourcePicker(sources: registry.visibleSources(
-                            includeAdult: showAdultSources))
-                    }
-
-                    if let serverSettings { ServerSettingsSection(model: serverSettings) }
-
-                    if let extensionComposition {
-                        RepositorySettingsSection(composition: extensionComposition,
-                                                  listingCounts: listingCountCache)
-                    } else if let extensionStorageError {
-                        Text(extensionStorageError)
-                            .font(.footnote)
-                            .foregroundStyle(Ink.secondary)
-                            .padding(.horizontal, Gutter.page)
-                            .accessibilityIdentifier("repositorySettings.storeUnreadable")
-                    }
-
-                    MALAccountSettingsView()
-
-                    AnalyticsSettingsSection()
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("About")
-                        VStack(spacing: 0) {
-                            if !registry.browsableSourceNames.isEmpty {
-                                aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
-                                Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            }
-                            aboutRow("Version", Self.versionText(info: Bundle.main.infoDictionary))
-                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            ReportProblemButton(report: ProblemReport(
-                                source: nil, appVersion: Self.versionText(info: Bundle.main.infoDictionary))) {
-                                Text("Report a problem")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Ink.primary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, Gutter.page)
-                                    .padding(.vertical, 15)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("settings.reportProblem")
-                            Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                            NavigationLink {
-                                AcknowledgementsView()
-                            } label: {
-                                HStack {
-                                    Text("Acknowledgements")
-                                        .font(.subheadline)
-                                        .foregroundStyle(Ink.primary)
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption)
-                                        .foregroundStyle(Ink.tertiary)
-                                        .accessibilityHidden(true)
-                                }
-                                .padding(.horizontal, Gutter.page)
-                                .padding(.vertical, 15)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("settings.acknowledgements")
-                        }
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-                        .padding(.horizontal, Gutter.page)
-                    }
-                }
-                .padding(.top, 4)
-                .padding(.bottom, 40)
-            }
-            .background(Ink.background)
-            .navigationTitle("Settings")
-            .task { await refreshNotificationSummary() }
-            .sheet(isPresented: $showingCollectionsSheet) {
-                CollectionManagementView()
-            }
-            .fileImporter(isPresented: $showingLocalImporter,
-                          allowedContentTypes: LocalImportViewModel.allowedContentTypes,
-                          allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result { localImporter.importFiles(urls) }
-            }
-            .task(id: library.items) { await refreshLocalUsage() }
+        if let extensionComposition {
+            RepositorySettingsHost(composition: extensionComposition,
+                                   listingCounts: listingCountCache) { SettingsRoot(repositories: $0) }
+        } else {
+            SettingsRoot(repositories: nil)
         }
     }
 
@@ -320,492 +29,263 @@ struct SettingsView: View {
         return "\(version) (\(build))"
     }
 
-    private func aboutRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(Ink.primary)
-            Spacer()
-            Text(value)
-                .font(.inkMeta(12, weight: .medium))
-                .foregroundStyle(Ink.secondary)
+    static var currentVersion: String { versionText(info: Bundle.main.infoDictionary) }
+}
+
+private struct SettingsRoot: View {
+    let repositories: RepositorySettingsViewModel?
+    @State private var path: [SettingsDestination] = []
+    @State private var group: SettingsGroup? = .reading
+    @State private var columns = NavigationSplitViewVisibility.all
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Two columns leave too little room for the accessibility text sizes.
+    private var usesColumns: Bool {
+        horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    var body: some View {
+        Group {
+            if usesColumns { twoColumns } else { oneColumn }
         }
-        .padding(.horizontal, Gutter.page)
-        .padding(.vertical, 15)
-    }
-
-    private func refreshLocalUsage() async {
-        guard let local = registry.source(id: LocalSource.sourceID) as? LocalSource else { return }
-        let usage = await local.store.usage()
-        localItemCount = usage.count
-        localDiskBytes = usage.bytes
-    }
-
-    private var localUsageText: String {
-        let count = localItemCount == 1 ? "1 item" : "\(localItemCount) items"
-        let size = ByteCountFormatter.string(fromByteCount: Int64(localDiskBytes), countStyle: .file)
-        return "\(count) · \(size)"
-    }
-
-    private var inAppUpdateStatus: String {
-        let summaries = LibraryUpdatesPresentation.summaries(
-            works: works, library: library, history: history, updates: updates)
-        guard !library.items.isEmpty else { return "No saved titles" }
-        guard summaries.contains(where: { $0.freshness != .notChecked }) else { return "Not checked yet" }
-        let count = summaries.count(where: { $0.newlyDiscoveredCount > 0 })
-        return count == 1 ? "1 title with updates" : "\(count) titles with updates"
-    }
-
-    private var notificationStatusText: String {
-        switch effectiveNotificationSummary {
-        case .notRequested: "Not requested"
-        case .enabled: "Allowed"
-        case .unavailable: "Unavailable"
+        .tint(Ink.seal)
+        // The path outlives a change of layout, so the left column has to follow it.
+        .onChange(of: usesColumns) { _, columns in
+            guard columns else { return }
+            if let first = path.first { group = first.group }
+            path.removeAll { $0 == .sources }
         }
     }
 
-    private func refreshNotificationSummary() async {
-        if let fixtureSummary = Self.uiTestNotificationSummary {
-            notificationSummary = fixtureSummary
-            return
+    private var oneColumn: some View {
+        NavigationStack(path: $path) {
+            SettingsList {
+                ForEach(SettingsGroup.allCases) { group in
+                    SettingsGroupContent(group: group, repositories: repositories, isOnlyGroup: false)
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationDestination(for: SettingsDestination.self, destination: page)
         }
-        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        switch status {
-        case .authorized, .provisional, .ephemeral:
-            notificationSummary = .enabled
-        case .notDetermined:
-            notificationSummary = .notRequested
+    }
+
+    private var twoColumns: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            List(SettingsGroup.allCases, selection: $group) { group in
+                Text(group.title)
+                    .foregroundStyle(Ink.primary)
+                    .listRowBackground(
+                        RoundedRectangle(cornerRadius: 9)
+                            .fill(self.group == group ? Ink.surfaceAlt : Color.clear))
+                    .accessibilityIdentifier("settings.group.\(group.rawValue)")
+            }
+            .scrollContentBackground(.hidden)
+            .background(Ink.background)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack(path: $path) {
+                SettingsList {
+                    SettingsGroupContent(group: group ?? .reading, repositories: repositories, isOnlyGroup: true)
+                }
+                .navigationTitle((group ?? .reading).title)
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(for: SettingsDestination.self, destination: page)
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .background(Ink.background.ignoresSafeArea())
+        .onChange(of: group) { _, group in
+            if path.first?.group != group { path = [] }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ destination: SettingsDestination) -> some View {
+        switch destination {
+        case .collections:
+            CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
+        case .files: LocalFilesSettingsPage()
+        case .watchedFolder: LocalFolderSettingsPage()
+        case .watchedFolderFiles: LocalFolderFilesView()
+        case .myAnimeList: MALAccountSettingsView()
+        case .privacy: AnalyticsSettingsPage()
+        case .analyticsSent: AnalyticsSentView()
+        case .acknowledgements: AcknowledgementsView()
+        default: sourcePage(destination)
+        }
+    }
+
+    @ViewBuilder
+    private func sourcePage(_ destination: SettingsDestination) -> some View {
+        switch destination {
+        case .sources: SourcesSettingsPage(repositories: repositories)
+        case .preferredSource: PreferredSourcePage()
+        case .source(let id): SourceSettingsPage(sourceID: id, repositories: repositories)
+        case .servers: ServerSettingsPage()
+        case .server(let id): ServerPage(serverID: id)
         default:
-            notificationSummary = .unavailable
+            if let repositories { repositoryPage(destination, model: repositories) }
         }
     }
 
-    private var effectiveNotificationSummary: NotificationAuthorizationSummary {
-        Self.uiTestNotificationSummary ?? notificationSummary
+    @ViewBuilder
+    private func repositoryPage(_ destination: SettingsDestination, model: RepositorySettingsViewModel) -> some View {
+        switch destination {
+        case .addRepository:
+            RepositoryAddressPage(model: model, repositoryID: nil) { id in
+                if path.last == destination { path[path.count - 1] = .repository(id) }
+            }
+        case .repository(let id): RepositoryPage(repositoryID: id, model: model)
+        case .repositoryAddress(let id):
+            RepositoryAddressPage(model: model, repositoryID: id) { _ in
+                if path.last == destination { path.removeLast() }
+            }
+        default: EmptyView()
+        }
+    }
+}
+
+/// One group's sections. `isOnlyGroup` is the iPad's right column, where the navigation title
+/// already names the group and there is room to list the sources without another page.
+private struct SettingsGroupContent: View {
+    let group: SettingsGroup
+    let repositories: RepositorySettingsViewModel?
+    let isOnlyGroup: Bool
+
+    var body: some View {
+        switch group {
+        case .reading: ReadingSettingsSection(header: header)
+        case .library: LibrarySettingsSection(header: header)
+        case .sources:
+            SourcesSettingsSection(repositories: repositories, header: header, linksToSources: !isOnlyGroup)
+            if isOnlyGroup { SourceListSections(repositories: repositories) }
+        case .updates: UpdatesSettingsSection(header: header)
+        case .about: AboutSettingsSection(header: header)
+        }
     }
 
-    private static var uiTestNotificationSummary: NotificationAuthorizationSummary? {
+    private var header: String? { isOnlyGroup ? nil : group.title }
+}
+
+private struct ReadingSettingsSection: View {
+    let header: String?
+    @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @EnvironmentObject private var readingModes: ReadingModeStore
+    @EnvironmentObject private var analytics: AnalyticsRecorder
+
+    var body: some View {
+        Section {
+            Picker(selection: $appearanceRaw) {
+                ForEach(AppearanceMode.allCases) { Text($0.label).tag($0.rawValue) }
+            } label: {
+                Text("Appearance").foregroundStyle(Ink.primary)
+            }
+            .tint(Ink.secondary)
+            .accessibilityIdentifier("appearancePicker")
+            Picker(selection: $readingModes.defaultMode) {
+                ForEach(ReadingMode.allCases) { Text($0.label).tag($0) }
+            } label: {
+                Text("Default reading mode").foregroundStyle(Ink.primary)
+            }
+            .tint(Ink.secondary)
+            .accessibilityIdentifier("defaultReadingModePicker")
+            .onChange(of: readingModes.defaultMode) { _, mode in
+                analytics.settingChanged(.readingModeDefault, .readingMode(ReaderModeKind(mode)))
+            }
+        } header: {
+            if let header { SettingsHeader(header) }
+        } footer: {
+            SettingsFooter("Titles you've set a mode for in the reader keep it.")
+        }
+    }
+}
+
+private struct UpdatesSettingsSection: View {
+    let header: String?
+    @AppStorage(UpdateNotifier.notificationsEnabledKey) private var notificationsEnabled = true
+    @State private var areNotificationsBlocked = false
+    @EnvironmentObject private var account: MALAccountStore
+    @EnvironmentObject private var analytics: AnalyticsRecorder
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Section {
+            SettingsToggle(title: "Notify about new chapters", isOn: $notificationsEnabled)
+                .task { await refreshAuthorization() }
+                .onChange(of: scenePhase) { _, phase in
+                    // The reader may be coming back from iOS Settings.
+                    if phase == .active { Task { await refreshAuthorization() } }
+                }
+                .onChange(of: notificationsEnabled) { _, enabled in
+                    analytics.settingChanged(.notifications, .on(enabled))
+                    if enabled { Task { await requestAuthorizationIfNeeded() } }
+                }
+            if areNotificationsBlocked {
+                SettingsActionRow(title: "Open System Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
+            SettingsLink(title: "MyAnimeList", value: accountStatus,
+                         destination: .myAnimeList, identifier: "settings.myAnimeList")
+        } header: {
+            if let header { SettingsHeader(header) }
+        } footer: {
+            if areNotificationsBlocked {
+                SettingsFooter("Notifications are turned off for Etoki in iOS Settings.")
+            }
+        }
+    }
+
+    private var accountStatus: String {
+        switch MALAccountPresentation.make(state: account.state, summary: account.syncSummary,
+                                           toggles: account.syncToggles).section {
+        case .signedOut: return "Not signed in"
+        case .authorizing: return "Signing in"
+        case .signedIn: return "Signed in"
+        case .reauthorizationRequired: return "Sign in again"
+        }
+    }
+
+    private func refreshAuthorization() async {
 #if DEBUG
-        ProcessInfo.processInfo.arguments.contains("-uitest-updates-state") ? .notRequested : nil
-#else
-        nil
+        // The update fixtures never depend on this simulator's real permission.
+        if ProcessInfo.processInfo.arguments.contains("-uitest-updates-state") { return }
 #endif
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        areNotificationsBlocked = status == .denied
     }
 
-    private func requestNotificationsIfNeeded() async {
+    private func requestAuthorizationIfNeeded() async {
         let center = UNUserNotificationCenter.current()
         if await center.notificationSettings().authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
         }
-        await refreshNotificationSummary()
-    }
-
-    private func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        openURL(url)
+        await refreshAuthorization()
     }
 }
 
-private struct RepositorySettingsSection: View {
-    @AppStorage("settings.automaticSourceUpdates") private var automaticUpdates = true
-    @StateObject private var model: RepositorySettingsViewModel
-    @ObservedObject private var repositories: RepositoryStore
-    @State private var repositoryURL = ""
-    /// Add's result and any error render below the field, so a keyboard left up hides them.
-    @FocusState private var urlFieldFocused: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    init(composition: AppComposition.ExtensionComposition, listingCounts: ListingCountCache) {
-        _model = StateObject(wrappedValue: RepositorySettingsViewModel(composition: composition,
-                                                                       listingCounts: listingCounts))
-        _repositories = ObservedObject(wrappedValue: composition.repositories)
-    }
-
-    @ViewBuilder
-    private func actionRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8, content: content)
-                .buttonStyle(RepositoryAccessibilityButtonStyle())
-        } else {
-            HStack(content: content)
-        }
-    }
+private struct AboutSettingsSection: View {
+    let header: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("Repositories")
-            Toggle(RepositorySettingsViewModel.automaticUpdatesTitle, isOn: $automaticUpdates)
-                .padding(.horizontal, Gutter.page)
-                .accessibilityIdentifier("repositorySettings.automaticUpdates")
-            HStack {
-                TextField("https://example.org/index.json", text: $repositoryURL)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                    .focused($urlFieldFocused)
-                    .accessibilityIdentifier("repositorySettings.url")
-                Button("Add") {
-                    urlFieldFocused = false
-                    model.addRepository(repositoryURL)
-                }
-                    .accessibilityIdentifier("repositorySettings.add")
-            }
-            .padding(.horizontal, Gutter.page)
-
-            if model.storeUnreadable {
-                Text("Installed Sources could not be read. Nothing was removed.")
-                    .font(.footnote).foregroundStyle(Ink.secondary)
-                    .accessibilityIdentifier("repositorySettings.storeUnreadable")
-            }
-            ForEach(repositories.repositories.filter { $0.state == .active }) { repository in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(repository.name).font(.subheadline.weight(.semibold))
-                    Text(repository.indexURL.absoluteString)
-                        .font(.caption).foregroundStyle(Ink.secondary)
-                    ForEach(Array((repository.rotationNotices ?? []).enumerated()), id: \.offset) { _, notice in
-                        if !notice.acknowledged {
-                            RepositoryRotationNoticeView(notice: notice) {
-                                model.run { try model.composition.installer.acknowledgeKeyRotation(repository.id) }
-                            }
-                        }
-                    }
-                    if let error = repository.lastAutomaticError {
-                        Text(RepositorySettingsViewModel.updateFailureCopy(error))
-                            .font(.caption).foregroundStyle(Ink.secondary)
-                    }
-                    ForEach((repositories.snapshot.updateStatuses ?? []).filter { $0.repositoryID == repository.id },
-                            id: \.bundleId) { status in
-                        actionRow {
-                            Text(RepositorySettingsViewModel.updateStatusCopy(status))
-                                .font(.caption).foregroundStyle(Ink.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if status.kind == "pending" || status.kind == "failed" {
-                                Button { model.reviewUpdate(status) } label: {
-                                    Text(RepositorySettingsViewModel.reviewUpdateTitle)
-                                        .frame(minWidth: 44, minHeight: 44)
-                                }
-                            }
-                        }
-                    }
-                    ForEach(repositories.sources(in: repository.id), id: \.qualifiedId) { source in
-                        actionRow {
-                            VStack(alignment: .leading) {
-                                Text(source.displayName)
-                                Text(source.state.rawValue).font(.caption).foregroundStyle(Ink.secondary)
-                            }
-                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                            if source.state == .uninstalled {
-                                Button("Install") { model.install(localId: source.localId, from: repository.id) }
-                            } else {
-                                if let declaration = model.composition.installer.registry.declaration(for: source.qualifiedId),
-                                   SourceLanguageSetting.pickerVisible(for: declaration.languages),
-                                   let effective = model.effectiveLanguage(for: declaration) {
-                                    Picker("Language", selection: Binding(
-                                        get: { model.effectiveLanguage(for: declaration) ?? effective },
-                                        set: { model.setLanguage($0, for: declaration) })) {
-                                        ForEach(declaration.languages.tags, id: \.self) { tag in
-                                            Text(SourceLanguageSetting.displayName(for: tag)).tag(tag)
-                                        }
-                                    }
-                                    .accessibilityLabel("Language")
-                                    .accessibilityIdentifier("repositorySettings.language.\(source.localId)")
-                                }
-                                if model.canReconnect(source) {
-                                    Button("Reconnect prior data") { model.offerMigration(for: source) }
-                                }
-                                if let offered = model.composition.installer.listings[repository.id]?.availableUpdates[source.bundleId] {
-                                    Button("Update") {
-                                        model.run {
-                                            try await model.composition.installer.updateBundle(
-                                                source.bundleId, in: repository.id)
-                                        }
-                                    }
-                                        .accessibilityLabel("Update to version \(offered)")
-                                }
-                                Button(source.state == .disabled ? "Enable" : "Disable") {
-                                    model.run {
-                                        if source.state == .disabled {
-                                            try model.composition.installer.enable(source.qualifiedId)
-                                        } else {
-                                            try model.composition.installer.disable(source.qualifiedId)
-                                        }
-                                    }
-                                }
-                                Button("Uninstall") { model.run { try model.composition.installer.uninstall(source.qualifiedId) } }
-                            }
-                        }
-                        ReportProblemButton(report: model.problemReport(
-                            for: source, appVersion: SettingsView.versionText(info: Bundle.main.infoDictionary))) {
-                            Text("Report a problem")
-                                .font(.footnote)
-                                .foregroundStyle(Ink.seal)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Report a problem with \(source.displayName)")
-                        .accessibilityIdentifier("repositorySettings.report.\(source.localId)")
-                    }
-                    ForEach(model.availableSources[repository.id] ?? [], id: \.path) { entry in
-                        if let localId = entry.localId,
-                           repositories.source(ExtensionInstaller.qualifiedID(repositoryID: repository.id, localId: localId)) == nil {
-                            actionRow {
-                                Text(entry.declaration?.name ?? localId)
-                                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                                if entry.declaration != nil {
-                                    Button("Install") {
-                                        model.install(localId: localId, from: repository.id)
-                                    }
-                                    .accessibilityIdentifier("repositorySettings.install.\(localId)")
-                                } else {
-                                    Text("Not installable").font(.caption)
-                                }
-                            }
-                        }
-                    }
-                    actionRow {
-                        Button("Refresh") { model.refreshRepository(repository.id) }
-                        Button("Change URL") {
-                            guard let url = URL(string: repositoryURL), url.scheme?.lowercased() == "https" else {
-                                model.errorMessage = "Enter a valid HTTPS repository URL."
-                                return
-                            }
-                            model.run { _ = try await model.composition.installer.changeRepositoryURL(repository.id, to: url) }
-                        }
-                        Button("Remove") { model.run { try model.composition.installer.removeRepository(repository.id) } }
-                    }
-                }
-                .padding(Gutter.page)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-                .padding(.horizontal, Gutter.page)
-            }
-            if let error = model.errorMessage {
-                Text(error).font(.footnote).foregroundStyle(Ink.secondary)
-                    .accessibilityIdentifier("repositorySettings.error")
-            }
-            if let status = model.statusMessage {
-                Text(status).font(.footnote).foregroundStyle(Ink.secondary)
-            }
-        }
-        .task { model.refreshStoreStatus() }
-        .onDisappear { model.answerTrust(false) }
-        .sheet(item: Binding(get: { model.pendingTrust },
-                             set: { if $0 == nil { model.answerTrust(false) } })) { request in
-            RepositoryTrustSheet(request: request, answer: model.answerTrust)
-        }
-        .sheet(item: Binding(get: { model.pendingAcknowledgement },
-                             set: { if $0 == nil { model.answerAgeGate(false) } })) { item in
-            VStack(spacing: 16) {
-                Text(RepositorySettingsViewModel.acknowledgementTitle(for: item))
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let notice = RepositorySettingsViewModel.installNotice(for: item.acknowledgement) {
-                            Text(notice)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("repositorySettings.installNotice")
-                        }
-                        let disclosures = RepositorySettingsViewModel.ageConfirmationCopy(
-                            for: item.acknowledgement, asksForAge: item.asksForAge, includeRefererAddresses: false)
-                        if !disclosures.isEmpty {
-                            Text(disclosures)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        if let referer = item.acknowledgement.imageReferer {
-                            Text("Website address: \(referer.origin)/.")
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("Image hosts:")
-                            ForEach(referer.destinations, id: \.self) { origin in
-                                Text(origin)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityIdentifier("repositorySettings.refererHost.\(origin)")
-                            }
-                        }
-                    }
+        Section {
+            SettingsLink(title: "Privacy and usage sharing", destination: .privacy, identifier: "settings.privacy")
+            ReportProblemButton(report: ProblemReport(source: nil, appVersion: SettingsView.currentVersion)) {
+                Text("Report a problem")
+                    .foregroundStyle(Ink.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .clipped()
-                .accessibilityIdentifier("repositorySettings.acknowledgementContent")
-                if item.asksForAge {
-                    Button("I am 18 or over") { model.answerAgeGate(true) }
-                        .buttonStyle(SealFillButtonStyle())
-                        .accessibilityIdentifier("repositorySettings.confirmAge")
-                } else {
-                    Button(item.acknowledgement.isUpdate ? "Update" : "Install") { model.answerAgeGate(true) }
-                        .buttonStyle(SealFillButtonStyle())
-                        .accessibilityIdentifier("repositorySettings.continueInstall")
-                }
-                // The height goes on the label: outside the button it adds space, not a target.
-                Button { model.answerAgeGate(false) } label: {
-                    Text("Cancel")
-                        .font(.subheadline)
-                        .foregroundStyle(Ink.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-            }.padding(24).presentationDetents([.large])
-        }
-        .alert("Reconnect previous library data?",
-               isPresented: Binding(get: { model.pendingMigration != nil },
-                                    set: { if !$0 { model.answerMigration(false) } })) {
-            Button("Reconnect next launch") { model.answerMigration(true) }
-            Button("Not now", role: .cancel) { model.answerMigration(false) }
-        } message: {
-            if let pending = model.pendingMigration {
-                Text("Move previous \(pending.record.localId) library, reading history and source choices "
-                     + "to the Source installed from \(pending.repositoryName). Nothing is removed if you decline.")
+                    .contentShape(Rectangle())
             }
+            .accessibilityIdentifier("settings.reportProblem")
+            SettingsLink(title: "Acknowledgements", destination: .acknowledgements,
+                         identifier: "settings.acknowledgements")
+            SettingsRow(title: "Version", value: SettingsView.currentVersion)
+        } header: {
+            if let header { SettingsHeader(header) }
         }
     }
-}
-
-private struct RepositoryAccessibilityButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(Ink.seal)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
-    }
-}
-
-/// Three seal-highlighted cards: System / Light / Dark. The signature control
-/// for the dark-mode feature.
-/// The fulfillment preference (ADR-0004 Amendment 1), which is **not** the browse source
-/// above it. Browsing is "whose feed am I looking at"; this is "when several sources have
-/// the same manga, whose scans do I want". Two lists of source names one after another
-/// would be confusing without the caption saying which question each answers.
-/// The sheet's one primary action: a full-width vermilion fill, as on the detail page's
-/// "Add to Library" (DESIGN.md, Buttons → Primary), so it never reads as equal to Cancel.
-struct SealFillButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(Color.white)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill))
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-private struct PreferredSourcePicker: View {
-    let sources: [MangaSource]
-    @EnvironmentObject private var preferences: SourcePreferenceStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Preferred source")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Ink.primary)
-            Text("When several sources carry the same manga, read it from this one. "
-                 + "It only settles ties — a source with more chapters still wins.")
-                .font(.footnote)
-                .foregroundStyle(Ink.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            VStack(spacing: 0) {
-                // "No preference" is a real row rather than an absent selection. Without it
-                // there is no way back to the automatic behaviour once a source is picked,
-                // and the default would be indistinguishable from a deliberate choice.
-                row(title: "No preference", detail: "The first installed source wins ties",
-                    isSelected: preferences.primarySourceId == nil) {
-                    preferences.primarySourceId = nil
-                }
-                ForEach(sources, id: \.id) { source in
-                    Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
-                    row(title: source.name, detail: nil,
-                        isSelected: preferences.primarySourceId == source.id) {
-                        preferences.primarySourceId = source.id
-                    }
-                }
-            }
-            .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.hairline, lineWidth: 1))
-        }
-        .padding(.horizontal, Gutter.page)
-        .padding(.top, 6)
-    }
-
-    private func row(title: String, detail: String?, isSelected: Bool,
-                     select: @escaping () -> Void) -> some View {
-        Button(action: select) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline)
-                        .foregroundStyle(Ink.primary)
-                    if let detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(Ink.secondary)
-                    }
-                }
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark").foregroundStyle(Ink.seal)
-                }
-            }
-            .contentShape(Rectangle())
-            .padding(.horizontal, Gutter.page)
-            .padding(.vertical, 15)
-        }
-        .buttonStyle(.plain)
-        // One element, one sentence. Left to itself the row reads as two separate texts
-        // plus a bare checkmark, and the checkmark is the half that carries the state.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
-        // Namespaced because Settings shows two lists of source names — the browse source
-        // above, this preference below — and a bare name matches the wrong one.
-        .accessibilityIdentifier("preferredSource.\(title)")
-        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
-    }
-}
-
-private struct AppearancePicker: View {
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach(AppearanceMode.allCases) { mode in
-                let isSelected = selection == mode.rawValue
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) { selection = mode.rawValue }
-                } label: {
-                    VStack(spacing: 10) {
-                        Image(systemName: mode.symbol)
-                            .font(.system(size: 22, weight: .regular))
-                            .foregroundStyle(isSelected ? Ink.seal : Ink.secondary)
-                        Text(mode.label)
-                            .font(.inkMeta(11, weight: .semibold))
-                            .foregroundStyle(isSelected ? Ink.primary : Ink.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(isSelected ? Ink.sealSoft : Ink.surface)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .strokeBorder(isSelected ? Ink.seal : Ink.hairline,
-                                          lineWidth: isSelected ? 1.5 : 1)
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
-#Preview {
-    let works = WorkStore()
-    SettingsView()
-        .environmentObject(LibraryStore(works: works))
-        .environmentObject(HistoryStore(works: works))
-        .environmentObject(works)
-        .environmentObject(ReadingModeStore(works: works))
-        .environmentObject(LocalImportViewModel())
-        .environmentObject(UpdateStateStore(works: works))
 }

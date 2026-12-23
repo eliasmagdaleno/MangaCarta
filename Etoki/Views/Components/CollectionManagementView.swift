@@ -2,89 +2,97 @@
 //  CollectionManagementView.swift
 //  Etoki
 //
-//  Sheet UI to manage library collections: create custom collections, toggle visibility,
-//  rename custom collections, and reorder collections.
+//  Manage library collections: create custom collections, toggle visibility, rename custom
+//  collections, and reorder collections. Library opens it as a sheet, Settings as a page.
 //
 
 import SwiftUI
 
 struct CollectionManagementView: View {
-    @EnvironmentObject private var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            CollectionList()
+                .navigationTitle("Manage Collections")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") { dismiss() }
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Ink.seal)
+                    }
+                }
+        }
+    }
+}
+
+struct CollectionList: View {
+    @EnvironmentObject private var library: LibraryStore
 
     @State private var newCollectionName = ""
     @State private var editingCollectionId: String? = nil
     @State private var editingCollectionName = ""
     @State private var showingRenameAlert = false
+    /// Its own, so that editing here cannot follow the reader to another Settings page.
+    @State private var editMode = EditMode.inactive
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 12) {
-                        TextField("New Collection Name", text: $newCollectionName)
-                            .textFieldStyle(.plain)
-                            .submitLabel(.done)
-                            .onSubmit(addCollection)
+        SettingsList {
+            Section {
+                HStack(spacing: 12) {
+                    TextField("New Collection Name", text: $newCollectionName)
+                        .textFieldStyle(.plain)
+                        .submitLabel(.done)
+                        .onSubmit(addCollection)
 
-                        Button("Add") {
-                            addCollection()
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Ink.seal)
-                        .disabled(newCollectionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Add") {
+                        addCollection()
                     }
-                } header: {
-                    Text("Create Collection")
-                } footer: {
-                    Text(
-                        "Default collections (Reading, On Hold, Planned, Dropped) can be toggled on or off. "
-                            + "Swipe a custom collection left to delete or rename."
-                    )
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Ink.seal)
+                    .disabled(newCollectionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-
-                Section {
-                    ForEach(library.collections) { collection in
-                        collectionRow(for: collection)
-                    }
-                    .onMove { indices, newOffset in
-                        library.moveCollection(fromOffsets: indices, toOffset: newOffset)
-                    }
-                } header: {
-                    HStack {
-                        Text("Collections")
-                        Spacer()
-                        EditButton()
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Ink.seal)
-                    }
-                }
+            } header: {
+                SettingsHeader("Create Collection")
+            } footer: {
+                Text(
+                    "Default collections (Reading, On Hold, Planned, Dropped) can be toggled on or off. "
+                        + "Swipe a custom collection left to delete or rename."
+                )
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Manage Collections")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .font(.body.weight(.semibold))
+
+            Section {
+                ForEach(library.collections) { collection in
+                    collectionRow(for: collection)
+                }
+                .onMove { indices, newOffset in
+                    library.moveCollection(fromOffsets: indices, toOffset: newOffset)
+                }
+            } header: {
+                HStack {
+                    SettingsHeader("Collections")
+                    Spacer()
+                    EditButton()
+                        .font(.subheadline)
+                        .textCase(nil)
                         .foregroundStyle(Ink.seal)
                 }
-            }
-            .alert("Rename Collection", isPresented: $showingRenameAlert) {
-                TextField("Collection Name", text: $editingCollectionName)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") {
-                    if let id = editingCollectionId {
-                        library.renameCustomCollection(id: id, newName: editingCollectionName)
-                    }
-                }
-            } message: {
-                Text("Enter a new name for this collection.")
             }
         }
+        .environment(\.editMode, $editMode)
+        .alert("Rename Collection", isPresented: $showingRenameAlert) {
+            TextField("Collection Name", text: $editingCollectionName)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                if let id = editingCollectionId {
+                    library.renameCustomCollection(id: id, newName: editingCollectionName)
+                }
+            }
+        } message: {
+            Text("Enter a new name for this collection.")
+        }
     }
-
-    @Environment(\.editMode) private var editMode
 
     private func startRename(_ collection: LibraryCollection) {
         editingCollectionId = collection.id
@@ -132,12 +140,9 @@ struct CollectionRowView: View {
                             Text(collection.name)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(Ink.primary)
-                            Text("DEFAULT")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(Ink.tertiary)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Ink.surfaceAlt))
+                            Text("Default")
+                                .font(.caption)
+                                .foregroundStyle(Ink.secondary)
                         } else {
                             TextField("Collection Name", text: $inlineName)
                                 .font(.body.weight(.medium))
@@ -165,12 +170,9 @@ struct CollectionRowView: View {
                                 .foregroundStyle(collection.isEnabled ? Ink.primary : Ink.tertiary)
 
                             if collection.isSystem {
-                                Text("DEFAULT")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(Ink.tertiary)
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 1)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Ink.surfaceAlt))
+                                Text("Default")
+                                    .font(.caption)
+                                    .foregroundStyle(Ink.secondary)
                             }
                         }
 
@@ -180,7 +182,7 @@ struct CollectionRowView: View {
                             .foregroundStyle(Ink.tertiary)
                     }
                 }
-                .tint(Ink.seal)
+                .tint(Ink.sealFill)
             }
         }
         .padding(.vertical, 2)

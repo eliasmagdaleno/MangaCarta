@@ -40,6 +40,9 @@ final class RepositorySettingsViewModel: ObservableObject {
     }
     @Published var storeUnreadable = false
     @Published var availableSources: [UUID: [RepositoryListing.Entry]] = [:]
+    /// The repository the last add or address change saved, so its page can open or the
+    /// address page can close. Cleared when either starts.
+    @Published private(set) var savedRepositoryID: UUID?
 
     let composition: AppComposition.ExtensionComposition
     private let listingCounts: ListingCountCache
@@ -112,7 +115,7 @@ final class RepositorySettingsViewModel: ObservableObject {
     static let openAssetOriginsCopy = "This Source loads images from any website a series points to. "
         + "Those sites see your IP address and which pages you open. Etoki checks each address "
         + "but cannot vet the sites."
-    static let automaticUpdatesTitle = "Automatically update Sources"
+    static let automaticUpdatesTitle = "Update sources automatically"
     static let reviewUpdateTitle = "Review update"
     static let classificationChangedTitle = "Source classification changed"
     static let classificationChangedCopy = "{repository} changed {source} from {old} to {new}."
@@ -233,6 +236,24 @@ final class RepositorySettingsViewModel: ObservableObject {
         legacyIDsWithData = composition.legacyIDsWithData()
     }
 
+    /// The newer version of a Source's bundle that its repository lists, if any.
+    func offeredUpdate(for source: InstalledSourceRecord) -> Int? {
+        composition.installer.listings[source.repositoryID]?.availableUpdates[source.bundleId]
+    }
+
+    /// The language a Source is read in, or the ones it serves when there is nothing to pick.
+    func languageSummary(for source: InstalledSourceRecord) -> String? {
+        guard let policy = composition.installer.registry.declaration(for: source.qualifiedId)?.languages else { return nil }
+        if SourceLanguageSetting.pickerVisible(for: policy) {
+            let stored = SourceLanguageSetting.stored(for: source.qualifiedId.rawValue, defaults: defaults)
+            return SourceLanguageSetting.effective(policy: policy, stored: stored).map {
+                SourceLanguageSetting.displayName(for: $0)
+            }
+        }
+        guard policy.tags.count <= 3 else { return "\(policy.tags.count) languages" }
+        return policy.tags.map { SourceLanguageSetting.displayName(for: $0) }.joined(separator: ", ")
+    }
+
     func canReconnect(_ source: InstalledSourceRecord) -> Bool {
         guard let legacyID = InstalledSourceIDMigration.legacyID(for: source.localId) else { return false }
         return legacyID != source.qualifiedId.rawValue && legacyIDsWithData.contains(legacyID)
@@ -290,7 +311,35 @@ final class RepositorySettingsViewModel: ObservableObject {
         return "The repository operation failed. Please check the URL and try again."
     }
 
+    /// What the repository offers, once an add or refresh has fetched its index.
+    func listedSources(in repositoryID: UUID) -> [RepositoryListing.Entry]? {
+        availableSources[repositoryID] ?? composition.installer.listings[repositoryID]?.entries
+    }
+
+    func clearMessages() {
+        errorMessage = nil
+        statusMessage = nil
+    }
+
     func addRepository(_ rawURL: String) {
+        saveRepository(at: rawURL) { url in
+            try await self.composition.installer.addRepository(at: url).id
+        }
+    }
+
+    func changeRepositoryURL(_ id: UUID, to rawURL: String) {
+        saveRepository(at: rawURL) { url in
+            // Nothing is applied when the new address itself has moved, so say so.
+            if case .movedPermanently(let destination) =
+                try await self.composition.installer.changeRepositoryURL(id, to: url) {
+                throw ExtensionInstallError.indexMoved(from: url, to: destination)
+            }
+            return id
+        }
+    }
+
+    private func saveRepository(at rawURL: String, _ save: @escaping (URL) async throws -> UUID) {
+        savedRepositoryID = nil
         // A paste often carries a trailing newline or space; it is still the same address.
         let trimmed = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed), url.scheme?.lowercased() == "https", url.host != nil else {
@@ -299,9 +348,10 @@ final class RepositorySettingsViewModel: ObservableObject {
         }
         Task {
             do {
-                let repository = try await composition.installer.addRepository(at: url)
-                availableSources[repository.id] = composition.installer.listings[repository.id]?.entries ?? []
+                let id = try await save(url)
+                availableSources[id] = composition.installer.listings[id]?.entries ?? []
                 errorMessage = nil
+                savedRepositoryID = id
             } catch { errorMessage = sentence(for: error) }
         }
     }
