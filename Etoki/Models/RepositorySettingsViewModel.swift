@@ -14,11 +14,12 @@ final class RepositorySettingsViewModel: ObservableObject {
     /// Legacy identities with saved data. Finding them parses the persisted stores, so it
     /// is computed on appear and after an install, never from the view's `body`.
     @Published private(set) var legacyIDsWithData: Set<String> = []
-    /// The sheet the installer is waiting on. It always appears for a `mixed` or
+    /// The sheet the installer is waiting on. It appears before every install, with
+    /// `installNoticeCopy` (ADR-0003 Amendment 18). It names the class of a `mixed` or
     /// `adultOnly` Source — a reader who has already confirmed their age still sees which
-    /// Source is adult-classed and who says so (format design §7.1) — and for a Source that
-    /// declares image-load reports, on install or on the update that adds them (ADR-0003
-    /// Amendment 10), or loads from open asset origins (Amendment 13). It asks the age question
+    /// Source is adult-classed and who says so (format design §7.1) — and discloses
+    /// image-load reports, on install or on the update that adds them (ADR-0003
+    /// Amendment 10), and open asset origins (Amendment 13). It asks the age question
     /// only for an adult Source on a device with no
     /// confirmation yet.
     struct PendingAcknowledgement: Identifiable, Equatable {
@@ -93,6 +94,10 @@ final class RepositorySettingsViewModel: ObservableObject {
 
     static let declaredAgeKey = "settings.declaredAgeOver18"
     static let showAdultSourcesKey = AdultContentSetting.key
+    /// Etoki also looks titles up by itself: matching, migrating and update checks query
+    /// Sources with titles the reader has saved, so the sentence cannot stop at searches.
+    static let installNoticeCopy = "{source} will receive your searches, the titles you open, and "
+        + "titles from your library that Etoki looks up there."
     /// Names the maintainer as the one classifying, and never the developer: the class is
     /// what the repository attests by serving the declaration (format design §7.2), and
     /// ADR-0022 Amendment 2's copy rule is that nothing here reads as moderated by us.
@@ -149,6 +154,29 @@ final class RepositorySettingsViewModel: ObservableObject {
     static func setAdultSourcesVisible(_ visible: Bool, defaults: UserDefaults) {
         defaults.set(visible, forKey: showAdultSourcesKey)
         if !visible { defaults.removeObject(forKey: declaredAgeKey) }
+    }
+
+    /// `nil` for an update: the reader agreed to this when they installed the Source.
+    static func installNotice(for acknowledgement: AdultInstallAcknowledgement) -> String? {
+        guard !acknowledgement.isUpdate else { return nil }
+        return installNoticeCopy.replacingOccurrences(of: "{source}", with: acknowledgement.sourceName)
+    }
+
+    static func acknowledgementTitle(for item: PendingAcknowledgement) -> String {
+        let acknowledgement = item.acknowledgement
+        if item.asksForAge { return "Confirm your age" }
+        if acknowledgement.previousClassification != nil { return classificationChangedTitle }
+        if acknowledgement.classification != .none { return "Adult Source" }
+        if acknowledgement.loadsFromOpenOrigins { return "Open image origins" }
+        if acknowledgement.imageReferer != nil { return "Image Referer" }
+        if acknowledgement.sendsImageLoadReports { return "Image-load reports" }
+        return "Install this Source?"
+    }
+
+    func problemReport(for source: InstalledSourceRecord, appVersion: String) -> ProblemReport {
+        let bundle = composition.repositories.bundle(source.bundleId, in: source.repositoryID)
+        return ProblemReport(source: .init(name: source.displayName, id: source.localId, version: bundle?.version),
+                             appVersion: appVersion)
     }
 
     static func ageConfirmationCopy(for acknowledgement: AdultInstallAcknowledgement,

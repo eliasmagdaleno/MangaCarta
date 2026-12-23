@@ -228,6 +228,7 @@ struct EtokiApp: App {
                 .appendingPathComponent("MangaCarta-RepositorySettingsUITest", isDirectory: true)
             try? FileManager.default.removeItem(at: directory)
             repositoryTransport = AppComposition.RepositorySettingsUITestTransport(
+                includesPlainSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-plain"),
                 includesReportingSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-reports"),
                 includesRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer"),
                 includesLongRefererSource: ProcessInfo.processInfo.arguments.contains("-uitest-repository-referer-long"),

@@ -235,6 +235,9 @@ The app builds and the core reading loop is implemented.
   Source — until the reader installs a matching Source and accepts the reconnect prompt
   (`InstalledSourceIDMigration`, Amendment 7). `WeebCentralIdentityMigration` still rewrites bare
   `"weebcentral"` ids from before the bundle.
+- **Install notice** (ADR-0003 Amendment 18): every Source install shows one acknowledgement sheet, with the
+  notice above any other disclosures; updates ask only when a disclosure changes. **Report a problem**
+  (`ProblemReport`, `ReportProblemButton`) opens a mail draft from Settings › About and from each Source's row.
 - **Signed repositories** (ADR-0003 Amendment 17): format-2 indexes bind an explicitly
   trusted signing key. Low-risk Source updates apply automatically; disclosure changes wait
   on their Settings row. Signing-key rotations show both fingerprints and pause automatic
