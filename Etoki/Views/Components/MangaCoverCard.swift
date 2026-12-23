@@ -67,7 +67,7 @@ struct MangaCoverCard: View {
                 .overlay(alignment: .topLeading) {
                     if let badge {
                         Text("\(badge) unread")
-                            .font(.inkMono(10, weight: .bold))
+                            .font(.inkMeta(10, weight: .bold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             // It grows with the reader's text size, then shrinks to stay on the cover.
@@ -76,7 +76,7 @@ struct MangaCoverCard: View {
                             .padding(.vertical, 3)
                             .background(
                                 Capsule()
-                                    .fill(Ink.seal)
+                                    .fill(Ink.sealFill)
                             )
                             .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
                             .padding(6)

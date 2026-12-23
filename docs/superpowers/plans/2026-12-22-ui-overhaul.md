@@ -1,6 +1,7 @@
 # UI overhaul plan (2026-12-22)
 
-Status: **waiting for the owner's approval. No app code before that.**
+Status: **approved by the owner on 2026-12-22.** Volume covers are in version 1: the owner wants a
+full feature set at launch, to stand out beside Aidoku and Paperback.
 
 The design rules are in [`DESIGN.md`](../../../DESIGN.md). Each row is one PR, built and merged in
 order, with the build, SwiftLint and unit tests from "Testing pace until launch" in `CLAUDE.md`.

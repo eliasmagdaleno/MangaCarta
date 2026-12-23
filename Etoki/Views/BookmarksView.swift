@@ -363,16 +363,16 @@ struct BookmarksView: View {
                 Text("(\(count))")
                     .font(.caption.weight(isSelected ? .bold : .regular))
             }
-            .foregroundStyle(isSelected ? Ink.seal : Ink.secondary)
+            .foregroundStyle(isSelected ? Ink.background : Ink.primary)
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .background(
                 Capsule()
-                    .fill(isSelected ? Ink.sealSoft : Ink.surface)
+                    .fill(isSelected ? Ink.primary : Ink.surface)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(isSelected ? Ink.seal : Ink.hairline, lineWidth: isSelected ? 1.5 : 1)
+                    .strokeBorder(isSelected ? Color.clear : Ink.hairline, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

@@ -146,7 +146,7 @@ private struct HomeScreen: View {
                             (dynamicTypeSize.isAccessibilitySize
                              ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                              : AnyLayout(ZStackLayout(alignment: .trailing))) {
-                                InkSectionHeader("For You", eyebrow: "Based on your reading")
+                                InkSectionHeader("For You")
                                 NavigationLink {
                                     // Recommendations are a bounded ranked list, so the
                                     // grid loads the full pool once then ends (offset > 0
@@ -162,7 +162,7 @@ private struct HomeScreen: View {
                                         Text("See all")
                                         Image(systemName: "chevron.right")
                                     }
-                                    .font(.inkMono(11, weight: .semibold))
+                                    .font(.inkMeta(11, weight: .semibold))
                                     .foregroundStyle(Ink.seal)
                                 }
                                 .buttonStyle(.plain)
@@ -196,10 +196,9 @@ private struct HomeScreen: View {
                     let titles = source.homeRailTitles.count >= 3 ? source.homeRailTitles : ["Popular", "Recently Updated", "Newly Added"]
                     // Eyebrows describe each feed's true ordering; sources that
                     // don't provide them just show the plain serif title.
-                    let eyebrows = source.homeRailEyebrows
 
                     if source.homeFeedCapabilities.contains(.popular) {
-                        section(titles[0], eyebrow: eyebrows.count > 0 ? eyebrows[0] : nil,
+                        section(titles[0],
                                 items: vm.popular,
                                 stamp: yearStamp,
                                 pagedFetch: { limit, offset in
@@ -208,9 +207,9 @@ private struct HomeScreen: View {
                     }
 
                     if source.homeFeedCapabilities.contains(.latestUpdates) {
-                        section(titles[1], eyebrow: eyebrows.count > 1 ? eyebrows[1] : nil,
+                        section(titles[1],
                                 items: vm.latestUpdates.map { $0.manga },
-                                stamp: source.latestRailShowsNewBadge ? { _ in "NEW" } : yearStamp,
+                                stamp: source.latestRailShowsNewBadge ? { _ in "New" } : yearStamp,
                                 tinted: source.latestRailShowsNewBadge,
                                 // Pages the underlying chapter feed, which dedupes down to far
                                 // fewer manga — so ask for a bigger page to still fill a screen.
@@ -223,7 +222,7 @@ private struct HomeScreen: View {
                     }
 
                     if source.homeFeedCapabilities.contains(.newTitles) {
-                        section(titles[2], eyebrow: eyebrows.count > 2 ? eyebrows[2] : nil,
+                        section(titles[2],
                                 items: vm.newTitles,
                                 stamp: yearStamp,
                                 pagedFetch: { limit, offset in
@@ -248,7 +247,7 @@ private struct HomeScreen: View {
                 vm.refresh()
                 Task { await engine.refresh() }
             }
-            .navigationTitle("Read")
+            .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.large)
             .fileImporter(isPresented: $showingImporter,
                           allowedContentTypes: LocalImportViewModel.allowedContentTypes,
@@ -273,7 +272,7 @@ private struct HomeScreen: View {
                     }
                 }
                 .background(Ink.background)
-                .navigationTitle("Read")
+                .navigationTitle("Home")
                 .navigationBarTitleDisplayMode(.large)
                 .fileImporter(isPresented: $showingImporter,
                               allowedContentTypes: LocalImportViewModel.allowedContentTypes,
@@ -298,7 +297,7 @@ private struct HomeScreen: View {
 
     // A titled section: header + rail. Hidden until it has content.
     @ViewBuilder
-    private func section(_ title: String, eyebrow: String?,
+    private func section(_ title: String,
                          items: [Manga],
                          stamp: @escaping (Manga) -> String?,
                          tinted: Bool = false,
@@ -311,7 +310,7 @@ private struct HomeScreen: View {
                 (dynamicTypeSize.isAccessibilitySize
                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                  : AnyLayout(ZStackLayout(alignment: .trailing))) {
-                    InkSectionHeader(title, eyebrow: eyebrow)
+                    InkSectionHeader(title)
                     NavigationLink {
                         CategoryGridView(title: title, initialItems: items,
                                          pageSize: pageSize, pagedFetch: pagedFetch, listingFetch: listingFetch)
@@ -320,7 +319,7 @@ private struct HomeScreen: View {
                             Text("See all")
                             Image(systemName: "chevron.right")
                         }
-                        .font(.inkMono(11, weight: .semibold))
+                        .font(.inkMeta(11, weight: .semibold))
                         .foregroundStyle(Ink.seal)
                     }
                     .buttonStyle(.plain)
@@ -352,7 +351,7 @@ private struct HomeScreen: View {
 
     private var noSavedWorksState: some View {
         VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Keep your library current", eyebrow: "Updates")
+            InkSectionHeader("Keep your library current")
             Text("Save titles to your Library to keep their chapters current.")
                 .font(.footnote)
                 .foregroundStyle(Ink.secondary)
@@ -377,7 +376,7 @@ private struct HomeScreen: View {
     // naming what is loading and from where.
     private var loadingRail: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("Loading", eyebrow: vm.source?.name ?? "Source")
+            InkSectionHeader("Loading")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Gutter.rail) {
                     ForEach(0..<4, id: \.self) { _ in

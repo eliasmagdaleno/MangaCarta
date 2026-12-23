@@ -25,7 +25,7 @@ import SwiftUI
 struct UnmatchedTitleNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InkSectionHeader("More Like This", eyebrow: "Nothing to compare")
+            InkSectionHeader("More Like This", detail: "Nothing to compare")
 
             VStack(alignment: .leading, spacing: 6) {
                 // "couldn't look up", not "couldn't match": `suppresses` is true for two

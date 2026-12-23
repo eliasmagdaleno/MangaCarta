@@ -86,6 +86,7 @@ struct EtokiApp: App {
     /// The graph itself lives in `AppComposition`, where it can be built against temp
     /// storage and asserted on. This initializer does nothing but adopt what it built.
     init() {
+        InkNavigationTitles.install()
         // A UI test asserting the signed-out MyAnimeList section must not read this
         // device's real account, or it passes on fresh CI and fails on any machine that
         // has signed in. `#if DEBUG` so no release build can be talked out of its account.

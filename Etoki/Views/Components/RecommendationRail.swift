@@ -26,7 +26,7 @@ struct RecommendationRail: View {
                             coverURL: rec.manga.coverURL,
                         coverPolicy: registry.coverImagePolicy(for: rec.manga.sourceId),
                             stamp: rec.reason,
-                            stampTinted: true
+                            stampTinted: false
                         )
                     }
                     .buttonStyle(.plain)

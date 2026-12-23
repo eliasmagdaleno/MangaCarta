@@ -149,7 +149,7 @@ private struct UpdatesScreen: View {
 
     private var noSavedWorks: some View {
         VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Keep your library current", eyebrow: "Updates")
+            InkSectionHeader("Keep your library current")
             Text("Save titles to your Library to keep their chapters current.")
                 .font(.footnote)
                 .foregroundStyle(Ink.secondary)
@@ -375,7 +375,7 @@ private struct UpdatesWorkGroup: View {
                             .font(.inkDisplay(17))
                             .foregroundStyle(Ink.primary)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                        InkStamp(text: newText.uppercased(), tinted: true)
+                        InkStamp(text: newText, tinted: true)
                         if summary.isMuted {
                             Text("Muted")
                                 .font(.caption)
@@ -543,7 +543,7 @@ private struct UpdatesWorkGroup: View {
         } label: {
             HStack(spacing: 8) {
                 ChapterRow(chapter: chapter, manga: manga)
-                InkStamp(text: "NEW", tinted: true)
+                InkStamp(text: "New", tinted: true)
             }
             .contentShape(.rect)
             // "New" is spoken, not only stamped.
@@ -567,7 +567,7 @@ private struct UpdatesWorkGroup: View {
                 }
             }
             Spacer(minLength: 0)
-            InkStamp(text: "NEW", tinted: true)
+            InkStamp(text: "New", tinted: true)
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)

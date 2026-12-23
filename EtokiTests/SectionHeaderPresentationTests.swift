@@ -10,7 +10,7 @@
 //  assertions match headings by their drawn text (`app.staticTexts["MyAnimeList"]`,
 //  `["More Like This"]`, `["Keep your library current"]`, `["Updates"]`), and those
 //  suites are live-network ones CI does not run — so breaking them would be silent.
-//  Putting the eyebrow in the *value* rather than the label is what keeps them green,
+//  Putting the detail in the *value* rather than the label is what keeps them green,
 //  and this test is what stops a later refactor from quietly folding it back in.
 //
 
@@ -19,10 +19,10 @@ import XCTest
 
 final class SectionHeaderPresentationTests: XCTestCase {
 
-    /// Every heading actually used in the app, title and eyebrow as written at the call
+    /// Every heading actually used in the app, title and detail as written at the call
     /// site. Walked rather than sampled, so a heading added later with a shape we did not
     /// anticipate shows up here as a failure rather than as a silent rotor gap.
-    private let callSites: [(title: String, eyebrow: String?)] = [
+    private let callSites: [(title: String, detail: String?)] = [
         ("Library", "Organization"), ("Appearance", "Theme"), ("Updates", "Library"),
         ("Sources", "Content"), ("About", "Info"),
         ("For You", "Based on your reading"), ("For You", "Nothing to go on yet"),
@@ -35,35 +35,35 @@ final class SectionHeaderPresentationTests: XCTestCase {
     // MARK: - The invariant
 
     /// The label is the title and nothing else. This is the contract the XCUITests match
-    /// on; appending the eyebrow to it would break four of them without CI noticing.
+    /// on; appending the detail to it would break four of them without CI noticing.
     func testTheLabelIsAlwaysTheTitleVerbatim() {
         for site in callSites {
-            let p = SectionHeaderPresentation(title: site.title, eyebrow: site.eyebrow)
+            let p = SectionHeaderPresentation(title: site.title, detail: site.detail)
             XCTAssertEqual(p.accessibilityLabel, site.title,
                            "the heading label must be the title verbatim, for \(site.title)")
         }
     }
 
-    /// The eyebrow is information, not decoration — "12 available" and "Nothing to go on
+    /// The detail is information, not decoration — "12 available" and "Nothing to go on
     /// yet" say things the title does not. It has to reach VoiceOver somewhere, and the
     /// value is where, since iOS reads label then value.
     func testAnEyebrowIsSpokenAsTheValue() {
-        let p = SectionHeaderPresentation(title: "Chapters", eyebrow: "12 available")
+        let p = SectionHeaderPresentation(title: "Chapters", detail: "12 available")
         XCTAssertEqual(p.accessibilityValue, "12 available")
     }
 
-    /// A heading with no eyebrow must not claim an empty one — an element with a blank
+    /// A heading with no detail must not claim an empty one — an element with a blank
     /// value is a pause VoiceOver reads out as nothing at all.
     func testNoEyebrowMeansNoValue() {
-        XCTAssertNil(SectionHeaderPresentation(title: "Latest Updates", eyebrow: nil).accessibilityValue)
-        XCTAssertNil(SectionHeaderPresentation(title: "Latest Updates", eyebrow: "").accessibilityValue)
+        XCTAssertNil(SectionHeaderPresentation(title: "Latest Updates", detail: nil).accessibilityValue)
+        XCTAssertNil(SectionHeaderPresentation(title: "Latest Updates", detail: "").accessibilityValue)
     }
 
-    /// The eyebrow is drawn `.uppercased()` with 1.6pt tracking. Tracked uppercase is the
+    /// The detail is drawn `.uppercased()` with 1.6pt tracking. Tracked uppercase is the
     /// app's identity voice and is exactly what #104 had to stop speaking — VoiceOver
     /// spells some of it out. The spoken form is the string as written at the call site.
     func testTheSpokenEyebrowIsNotTheDrawnUppercase() {
-        let p = SectionHeaderPresentation(title: "For You", eyebrow: "Based on your reading")
+        let p = SectionHeaderPresentation(title: "For You", detail: "Based on your reading")
         XCTAssertEqual(p.accessibilityValue, "Based on your reading")
         XCTAssertNotEqual(p.accessibilityValue, "BASED ON YOUR READING")
     }
@@ -71,7 +71,7 @@ final class SectionHeaderPresentationTests: XCTestCase {
     /// The rule #104 established for the reader, applied here: a middle dot is not a word.
     func testNoSpokenStringContainsTheMiddleDot() {
         for site in callSites {
-            let p = SectionHeaderPresentation(title: site.title, eyebrow: site.eyebrow)
+            let p = SectionHeaderPresentation(title: site.title, detail: site.detail)
             XCTAssertFalse(p.accessibilityLabel.contains("·"), "in \(p.accessibilityLabel)")
             XCTAssertFalse(p.accessibilityValue?.contains("·") ?? false, "in \(site.title)")
         }
@@ -81,7 +81,7 @@ final class SectionHeaderPresentationTests: XCTestCase {
     /// that announces silence.
     func testEveryHeadingSaysSomething() {
         for site in callSites {
-            let p = SectionHeaderPresentation(title: site.title, eyebrow: site.eyebrow)
+            let p = SectionHeaderPresentation(title: site.title, detail: site.detail)
             XCTAssertFalse(p.accessibilityLabel.trimmingCharacters(in: .whitespaces).isEmpty,
                            "for \(site.title)")
         }

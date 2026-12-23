@@ -10,8 +10,7 @@ struct UpdatesHeader: View {
         HStack(alignment: .center, spacing: Gutter.rail) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("UPDATES")
-                    .font(.inkMono(11, weight: .bold))
-                    .tracking(0.8)
+                    .font(.inkMeta(11, weight: .bold))
                     .foregroundStyle(Ink.seal)
                 Text(statusText)
                     .font(.footnote)

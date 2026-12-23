@@ -3,8 +3,8 @@
 //  Etoki
 //
 //  Reusable "Ink & Seal" building blocks: the screentone placeholder that
-//  stands in for loading art, the section header with its seal tick, small
-//  metadata stamps, and empty-state scaffolding.
+//  stands in for loading art, the section header, small
+//  metadata labels, and empty-state scaffolding.
 //
 
 import SwiftUI
@@ -65,8 +65,7 @@ struct InkLoading: View {
             ProgressView().tint(Ink.seal)
             if let caption {
                 Text(caption)
-                    .font(.inkMono(11, weight: .medium))
-                    .tracking(1)
+                    .font(.inkMeta(11, weight: .medium))
                     .foregroundStyle(Ink.tertiary)
             }
         }
@@ -95,40 +94,33 @@ struct CoverPlaceholder: View {
 
 // MARK: - Section header
 
-/// Section title in the print voice: a vermilion seal tick, an optional monospaced
-/// eyebrow, and a serif title. Only pass an eyebrow when it states something the
-/// title doesn't (a feed's ordering, a count) — never a restatement of the title.
+/// A serif section title, with an optional plain line beneath it. Only pass a detail when it
+/// states something the title doesn't (a count, why a section is empty).
 struct InkSectionHeader: View {
-    let eyebrow: String?
     let title: String
+    let detail: String?
 
-    init(_ title: String, eyebrow: String? = nil) {
+    init(_ title: String, detail: String? = nil) {
         self.title = title
-        self.eyebrow = eyebrow
+        self.detail = detail
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            // Seal tick — the one spot of accent.
-            RoundedRectangle(cornerRadius: 1.5)
-                .fill(Ink.seal)
-                .frame(width: 4, height: 22)
-
-            VStack(alignment: .leading, spacing: 1) {
-                if let eyebrow, !eyebrow.isEmpty {
-                    Text(eyebrow.uppercased())
-                        .font(.inkMono(10, weight: .semibold))
-                        .tracking(1.6)
-                        .foregroundStyle(Ink.tertiary)
-                }
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.inkDisplay(22))
                     .foregroundStyle(Ink.primary)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(Ink.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Gutter.page)
-        // One stop, not two, and a stop the Headings rotor can find. The eyebrow is the
+        // One stop, not two, and a stop the Headings rotor can find. The detail is the
         // value rather than part of the label: see `SectionHeaderPresentation` for the
         // four XCUITests that depend on the label being the title verbatim.
         .accessibilityElement(children: .ignore)
@@ -138,31 +130,23 @@ struct InkSectionHeader: View {
     }
 
     private var presentation: SectionHeaderPresentation {
-        SectionHeaderPresentation(title: title, eyebrow: eyebrow)
+        SectionHeaderPresentation(title: title, detail: detail)
     }
 }
 
 // MARK: - Metadata stamp
 
-/// Small monospaced label, e.g. "CH·012" or "NEW". Reads like a spine stamp.
+/// A short fact in plain text, such as a year or "New". Red only for new-chapter markers.
 struct InkStamp: View {
     let text: String
     var tinted = false
 
     var body: some View {
         Text(text)
-            .font(.inkMono(10, weight: .semibold))
-            .tracking(0.5)
+            .font(.inkMeta(11, weight: tinted ? .semibold : .regular))
             .lineLimit(2)
-            .minimumScaleFactor(0.75)
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(tinted ? Ink.seal : Ink.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(tinted ? Ink.sealSoft : Ink.surfaceAlt)
-            )
     }
 }
 
@@ -208,7 +192,7 @@ struct InkEmptyState: View {
                         .foregroundStyle(.white)
                         .frame(minHeight: 44)
                         .padding(.horizontal, 18)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.seal))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)

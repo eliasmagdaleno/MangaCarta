@@ -25,7 +25,7 @@ struct MALAccountSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("MyAnimeList", eyebrow: "Account")
+            InkSectionHeader("MyAnimeList")
 
             if let message = presentation.inlineError {
                 inlineError(message)

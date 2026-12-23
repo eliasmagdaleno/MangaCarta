@@ -25,7 +25,7 @@ struct ServerSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Gutter.rail) {
-            InkSectionHeader("Your servers", eyebrow: "\(model.records.count) added")
+            InkSectionHeader("Your servers", detail: "\(model.records.count) added")
             if !model.records.isEmpty {
                 List {
                     ForEach(model.records, id: \.id) { record in

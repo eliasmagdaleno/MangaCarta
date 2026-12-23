@@ -43,7 +43,7 @@ struct ChapterRow: View {
 
             // Monospaced chapter stamp, like a spine number.
             Text("CH·\(chapter.number)")
-                .font(.inkMono(12, weight: .semibold))
+                .font(.inkMeta(12, weight: .semibold))
                 .foregroundStyle(dimmed ? Ink.tertiary : Ink.seal)
                 .frame(minWidth: 62, alignment: .leading)
 
@@ -55,18 +55,18 @@ struct ChapterRow: View {
 
                 if let groupCredit = presentation.groupCredit {
                     Text(groupCredit)
-                        .font(.inkMono(11, weight: .medium))
+                        .font(.inkMeta(11, weight: .medium))
                         .foregroundStyle(dimmed ? Ink.tertiary : Ink.secondary)
                         .lineLimit(1)
                 }
 
                 if inProgress, let p = progress {
                     Text("Page: \(p.page + 1)")
-                        .font(.inkMono(11, weight: .semibold))
+                        .font(.inkMeta(11, weight: .semibold))
                         .foregroundStyle(Ink.seal)
                 } else if let date = chapter.date {
                     Text(date.formatted(.dateTime.month().day().year()))
-                        .font(.inkMono(11, weight: .medium))
+                        .font(.inkMeta(11, weight: .medium))
                         .foregroundStyle(dimmed ? Ink.tertiary : Ink.secondary)
                 }
             }
