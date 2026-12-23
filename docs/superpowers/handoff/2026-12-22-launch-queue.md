@@ -27,10 +27,12 @@ CloudKit are no longer blocked by enrollment.
 - **#553** (4b0c4e72) ignores `.wrangler/`. **#555** (2a25253c) and **#556** (a447c815): the delete dialog and the submission copy match the published
   policy (30 days of restore history).
 - **iPad fixes:** **#557** (65bf92a9) reader and import banner, **#558** (e448432f) Settings, **#559** (8ebb66c8) cover grid.
+- **#561** (574e67c2) lets the source letter and the unread badge follow the text size. #559 had capped both, which failed three accessibility audits.
+- **#560** (6e07edab) adds the "Report a problem" email link and the notice before every Source install (ADR-0003 Amendment 18).
 
 Not merged:
 
-- No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (design proposal for reporting Sources),
+- No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (finished: its design is on `main` with #560),
   `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (a failed pass that checked nothing: ignore it), `store-art-1222` (original sample
   comics for the screenshots, committed at c49fe443, not pushed).
 - **Not fixed on `main`:** tapping a `.cbz` in Files can unzip it when another comic app has claimed the type (device check 1 below).
@@ -53,7 +55,7 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 **Decided by the owner on 2026-12-22** (details in the [submission copy](../../app-store/submission-copy.md)):
 
 1. **Plug-ins are in version 1.** The owner decided on 2026-12-22 that version 1 gets a "Report a problem" email
-   link and a one-sentence notice with a confirm button on every Source install. Not built yet; the proposal is on the local branch `report-content-1222`.
+   link and a one-sentence notice with a confirm button on every Source install. Built and merged in #560. Still to check on a real phone: the email draft, because a simulator has no mail account.
 2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
 3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
 
@@ -85,9 +87,9 @@ with the final one before taking screenshots.
 
 ## Next
 
-1. **Finish the version 1 items above** (reporting content, iPad, encryption form), then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
-2. **Read the full CI run on `main`**: run 51197012501 on 65bf92a9, the first full UI run that covers the iPad fixes. @@RESULT@@ A merge to `main` can
-   cancel a run in progress there, so merge nothing until it ends.
+1. **Finish the version 1 items above** (the email draft check on a phone, iPad, encryption form), do the UI overhaul, then freeze features, run the full UI suites once, do one manual pass, fix, and submit.
+2. **Full CI run on `main`: passed.** Run 51219173660 on 6e07edab, with the unit tests and all three UI groups green, covers the iPad fixes, #560 and #561. The run before it, 51197012501 on 65bf92a9, failed on three accessibility audits; #561 fixed them.
+   A merge to `main` can cancel a run in progress there, so merge nothing while one is going.
 3. **Finish the iPad pass.** Done on a 13-inch simulator: empty Home, Library, title page, paged reader, Settings, History; portrait, landscape, a narrow window. Not
    checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
    Then the iPhone and iPad App Store screenshots, from the sample comics in `store-art-1222`.
