@@ -59,7 +59,7 @@ final class HomeViewModel: ObservableObject {
     init(registry: SourceRegistry, showAdultContent: @escaping () -> Bool = AdultContentSetting.current) {
         self.showAdultContent = showAdultContent
 #if DEBUG
-        if UpdatesUITestFixture.state != nil {
+        if let state = UpdatesUITestFixture.state, state != .continueReading {
             self.binding = .fixed(UpdatesUITestSource())
             return
         }

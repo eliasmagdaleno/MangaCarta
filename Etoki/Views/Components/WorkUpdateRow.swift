@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkUpdateRow: View {
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var updates: UpdateStateStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let summary: WorkUpdateSummary
 
     var body: some View {
@@ -18,35 +19,38 @@ struct WorkUpdateRow: View {
                         CoverPlaceholder()
                     }
                 }
-                .frame(width: 48, height: 68)
-                .clipShape(.rect(cornerRadius: Gutter.cardRadius))
-                .accessibilityHidden(true)
+                .frame(width: 44, height: 63)
+                .clipShape(.rect(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.hairline, lineWidth: 1))
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(summary.displayManga.title)
-                        .font(.headline)
-                        .foregroundStyle(Ink.primary)
-                        .lineLimit(2)
-                    Text(chapterText)
-                        .font(.subheadline)
-                        .foregroundStyle(Ink.secondary)
+                // The count moves under the title at the largest text sizes.
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: Gutter.rail))
+                layout {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(summary.displayManga.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Ink.primary)
+                            .lineLimit(2)
+                        Text(summary.newestChapterText ?? summary.unreadChapterText)
+                            .font(.footnote)
+                            .foregroundStyle(Ink.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if summary.newlyDiscoveredCount > 0 {
-                        Text("New")
-                            .font(.inkMeta(10, weight: .bold))
+                        Text("\(summary.newlyDiscoveredCount) new")
+                            .font(.inkMeta(12, weight: .semibold))
                             .foregroundStyle(Ink.seal)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Ink.sealSoft, in: Capsule())
+                            .fixedSize()
                     }
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(Ink.tertiary)
-                    .accessibilityHidden(true)
             }
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(Ink.hairline).frame(height: 1) }
             .contentShape(.rect)
             // On the link's *content*: the link's button takes its label from here. Applied to
-            // the link itself, as it was, the button still read its children ("…, NEW"), so
+            // the link itself, as it was, the button still read its children ("…, 2 new"), so
             // "Muted" and the new-chapter count were never spoken (found by
             // AccessibilityAuditUITests.testNotificationMuteControlsAreAccessible).
             .accessibilityElement(children: .ignore)
@@ -67,7 +71,6 @@ struct WorkUpdateRow: View {
         }
     }
 
-    private var chapterText: String { summary.unreadChapterText }
     private var isMuted: Bool { summary.isMuted }
     private var muteTitle: String { isMuted ? "Unmute notifications" : "Mute notifications" }
 }
