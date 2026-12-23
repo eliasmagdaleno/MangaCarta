@@ -363,6 +363,8 @@ private struct InstalledSourcePage: View {
     @ViewBuilder
     private func removal(_ source: InstalledSourceRecord) -> some View {
         let isOff = source.state == .disabled
+        let title = isOff ? "Turn on" : "Turn off"
+        let subtitle = isOff ? nil : "Keeps your library and history"
         Button {
             model.run {
                 if isOff {
@@ -372,10 +374,14 @@ private struct InstalledSourcePage: View {
                 }
             }
         } label: {
-            SettingsRow(title: isOff ? "Turn on" : "Turn off",
-                        subtitle: isOff ? nil : "Keeps your library and history")
+            SettingsRow(title: title, subtitle: subtitle)
                 .contentShape(Rectangle())
         }
+        // Stated here, as in SettingsChoiceRow. Left to itself, the row stops being a button to
+        // assistive technology when the tap takes its subtitle away.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(subtitle.map { "\(title), \($0)" } ?? title)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("repositorySettings.toggle.\(source.localId)")
         SettingsActionRow(title: "Uninstall", role: .destructive) {
             model.run { try model.composition.installer.uninstall(source.qualifiedId) }
