@@ -16,67 +16,58 @@ final class SourcePreferenceUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// The preference exists, is explained, and starts unset. "No preference" being a
-    /// visible selected row rather than an absent one is the whole point: without it there
-    /// is no way to tell the default from a deliberate choice, and no way back.
+    /// The preference exists and starts unset. "Best available" being a visible selected row
+    /// rather than an absent one is the whole point: without it there is no way to tell the
+    /// default from a deliberate choice, and no way back.
     func testPreferredSourceStartsWithNoPreference() throws {
         let app = launch()
+        app.openSettingsPage("settings.preferredSource")
 
-        app.tabBars.buttons["Settings"].tap()
-        let heading = app.staticTexts["Preferred source"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 10),
-                      "Settings should offer a preferred source")
-
-        heading.scrollToVisible(in: app)
-        XCTAssertTrue(app.buttons["preferredSource.No preference"].exists,
+        let automatic = app.buttons["preferredSource.No preference"]
+        XCTAssertTrue(automatic.waitForExistence(timeout: 5),
                       "there must be a visible route back to automatic behaviour")
+        XCTAssertTrue(automatic.isSelected, "nothing has been chosen yet")
         attach(app, name: "01-preferred-source-unset")
     }
 
-    /// The *browse*-source list, above the preference. It shipped with no accessibility
-    /// treatment at all while the list below it had all three — so which source you were
-    /// browsing was carried only by a bare checkmark image, and a query for a source name
-    /// matched whichever list came first. Both halves are asserted here because a label
-    /// without the selected trait would still leave the state inaudible.
-    func testTheBrowseSourceListSaysWhichSourceIsActive() throws {
+    /// Which source is being browsed is carried by a checkmark image on the source's page, so
+    /// it must also reach assistive tech as the selected trait, and by a word in the list.
+    func testTheSourcePageSaysWhichSourceIsActive() throws {
         let app = launch()
+        app.openSettingsPage("settings.sources")
 
-        app.tabBars.buttons["Settings"].tap()
-        let heading = app.staticTexts["Browse source"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 10),
-                      "Settings should offer a browse source")
-        heading.scrollToVisible(in: app)
+        let source = Self.firstRow(in: app, namespace: "settings.source")
+        XCTAssertTrue(source.waitForExistence(timeout: 5),
+                      "Sources should list the registered source — hierarchy:\n\(app.debugDescription)")
+        let name = String(source.identifier.dropFirst("settings.source.".count))
+        source.tap()
 
-        let row = Self.firstRow(in: app, namespace: "browseSource")
-        XCTAssertTrue(row.exists,
-                      "the browse-source list should be reachable by a namespaced identifier "
-                      + "— hierarchy:\n\(app.debugDescription)")
-        let name = String(row.identifier.dropFirst("browseSource.".count))
-        row.tap()
-        XCTAssertTrue(row.isSelected,
+        let browse = app.buttons["browseSource.\(name)"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        browse.tap()
+        XCTAssertTrue(browse.isSelected,
                       "the active browse source should report itself selected to assistive tech")
+        attach(app, name: "05-browse-source-active")
 
-        // The two lists must stay distinguishable: same name, different question.
+        app.openSettingsPage("settings.sources")
+        XCTAssertTrue(app.buttons["settings.source.\(name)"].label.contains("Browsing"))
+
+        // Same source name, different question.
+        app.openSettingsPage("settings.preferredSource")
         XCTAssertFalse(app.buttons["preferredSource.\(name)"].isSelected,
                        "choosing a browse source must not move the fulfillment preference")
-        attach(app, name: "05-browse-source-active")
     }
 
-    /// Choosing one moves the selection, and the copy keeps saying which question this list
-    /// answers — Settings shows two lists of source names, and the one above this is the
-    /// browse source, which is a different thing entirely.
+    /// Choosing one moves the selection, and the row that opened the page names it.
     func testChoosingAPreferredSourceMovesTheSelection() throws {
         let app = launch()
-
-        app.tabBars.buttons["Settings"].tap()
-        let heading = app.staticTexts["Preferred source"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 10))
-        heading.scrollToVisible(in: app)
+        app.openSettingsPage("settings.preferredSource")
 
         let row = Self.firstRow(in: app, namespace: "preferredSource", excluding: "No preference")
-        XCTAssertTrue(row.exists,
+        XCTAssertTrue(row.waitForExistence(timeout: 5),
                       "the preferred-source list should offer at least one registered source "
                       + "— hierarchy:\n\(app.debugDescription)")
+        let name = String(row.identifier.dropFirst("preferredSource.".count))
         row.tap()
 
         XCTAssertTrue(row.isSelected,
@@ -84,6 +75,9 @@ final class SourcePreferenceUITests: XCTestCase {
         XCTAssertFalse(app.buttons["preferredSource.No preference"].isSelected,
                        "choosing a source should clear the automatic selection")
         attach(app, name: "02-preferred-source-chosen")
+
+        app.openSettings()
+        XCTAssertTrue(app.buttons["settings.preferredSource"].label.contains(name))
     }
 
     /// The detail-page picker, on a Work that genuinely has two Listings. Until this
@@ -155,16 +149,8 @@ final class SourcePreferenceUITests: XCTestCase {
         attach(app, name: "06-picker-menu-selection")
     }
 
-    /// The first row of one of Settings' two source lists, **whichever source the registry
-    /// happens to hold**.
-    ///
-    /// Both of these tests used to name MangaDex. That was true of the production registry and
-    /// never of the fixture these tests launch with, which registers `Update Fixture` alone —
-    /// it only passed while `SettingsView` still reached for `SourceRegistry.shared` behind the
-    /// injected registry's back. Removing that singleton (#130/#131) made Settings honest and
-    /// left these two asserting on a source that is not there (#134). Matching by namespace
-    /// asks the same question of whatever is registered, so neither a new source nor a renamed
-    /// one breaks it again.
+    /// The first row of one of Settings' source lists, **whichever source the registry happens
+    /// to hold**: naming one ties these tests to a source the fixture may not register (#134).
     private static func firstRow(in app: XCUIApplication,
                                  namespace: String,
                                  excluding: String? = nil) -> XCUIElement {
@@ -193,16 +179,5 @@ final class SourcePreferenceUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-    }
-}
-
-private extension XCUIElement {
-    /// Settings is a long scroll and the preference sits below the fold on a phone.
-    func scrollToVisible(in app: XCUIApplication) {
-        var attempts = 0
-        while !isHittable && attempts < 6 {
-            app.swipeUp()
-            attempts += 1
-        }
     }
 }

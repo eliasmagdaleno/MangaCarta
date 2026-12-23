@@ -50,9 +50,11 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, screen: "reader")
         app.buttons["Close reader"].tap()
 
-        app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.buttons["Manage Collections"].waitForExistence(timeout: 10))
+        app.openSettings()
+        XCTAssertTrue(app.buttons["settings.collections"].waitForExistence(timeout: 10))
         try audit(app, screen: "settings")
+        app.openRow("settings.files")
+        try audit(app, screen: "settings-files")
     }
 
     /// Notification-actions AC 10: the muted state is spoken, the unmute control is a named

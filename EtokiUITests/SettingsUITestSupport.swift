@@ -1,0 +1,88 @@
+import XCTest
+
+/// Settings is a short list of pages, so a test names the rows it goes through instead of
+/// scrolling one long screen.
+extension XCUIApplication {
+    /// Shows the Settings root, leaving whichever page an earlier step left open.
+    func openSettings(file: StaticString = #filePath, line: UInt = #line) {
+        let tab = tabBars.buttons["Settings"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "no Settings tab", file: file, line: line)
+        tab.tap()
+        let root = navigationBars["Settings"]
+        for _ in 0..<4 where !root.waitForExistence(timeout: 3) {
+            navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        XCTAssertTrue(root.waitForExistence(timeout: 5), "the Settings root did not open", file: file, line: line)
+    }
+
+    /// Opens a page by the identifiers of the rows that lead to it from the root.
+    func openSettingsPage(_ rows: String..., file: StaticString = #filePath, line: UInt = #line) {
+        openSettings(file: file, line: line)
+        for row in rows { openRow(row, file: file, line: line) }
+    }
+
+    func openRow(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = buttons[identifier]
+        reveal(row, file: file, line: line)
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "\(identifier) did not open a page", file: file, line: line)
+    }
+
+    /// Adds the fixture repository by address. An accepted repository opens its own page; a
+    /// signed one asks for trust first.
+    func addFixtureRepository(file: StaticString = #filePath, line: UInt = #line) {
+        openSettingsPage("settings.sources", "settings.addRepository", file: file, line: line)
+        let field = textFields["repositorySettings.url"]
+        reveal(field, file: file, line: line)
+        field.tap()
+        field.typeText("https://fixture.invalid/index.json")
+        let add = buttons["repositorySettings.add"]
+        reveal(add, file: file, line: line)
+        add.tap()
+        // On CI one accessibility query takes about 2s, so a shorter wait saw the keyboard
+        // halfway through closing and failed.
+        XCTAssertTrue(keyboards.firstMatch.waitForNonExistence(timeout: 10), file: file, line: line)
+    }
+
+    /// Scrolls until an element is clear of the bars and the keyboard. A row that is off
+    /// screen does not exist yet, because the list only builds the rows it shows. The frame is
+    /// checked as well as `isHittable`, which is true for a row under a translucent bar.
+    func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        _ = element.waitForExistence(timeout: 3)
+        // Down the list first, then back up in case the element is above.
+        for step in 0..<40 {
+            if isClear(element) { return }
+            let isAbove = element.exists ? element.frame.minY < visibleBand.lowerBound : step >= 20
+            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: isAbove ? 0.35 : 0.65))
+            let end = coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: isAbove ? 0.6 : 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(isClear(element), "\(element) could not be scrolled into view", file: file, line: line)
+    }
+
+    private var visibleBand: ClosedRange<CGFloat> {
+        let bar = navigationBars.firstMatch
+        let top = bar.exists ? bar.frame.maxY : frame.minY
+        let keyboard = keyboards.firstMatch
+        let tabs = tabBars.firstMatch
+        let bottom = keyboard.exists ? keyboard.frame.minY : tabs.exists ? tabs.frame.minY : frame.maxY
+        return top...max(top, bottom)
+    }
+
+    private func isClear(_ element: XCUIElement) -> Bool {
+        guard element.exists, element.isHittable else { return false }
+        let band = visibleBand
+        // At the largest text size one row can be taller than the space for it.
+        if element.frame.height > band.upperBound - band.lowerBound { return true }
+        return element.frame.minY >= band.lowerBound && element.frame.maxY <= band.upperBound
+    }
+}
+
+extension XCUIElement {
+    /// Taps a list row's switch. The row itself is the element that carries the label, and a
+    /// tap in the middle of it lands on the text, which does not move the switch.
+    func flip() {
+        let control = switches.firstMatch
+        if control.exists { control.tap() } else { tap() }
+    }
+}

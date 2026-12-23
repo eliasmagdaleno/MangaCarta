@@ -8,12 +8,7 @@ final class RepositorySettingsUITests: XCTestCase {
         app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-signed",
                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
+        app.addFixtureRepository()
         let fingerprint = app.staticTexts["repositoryTrust.fingerprint"]
         XCTAssertTrue(fingerprint.waitForExistence(timeout: 5))
         XCTAssertTrue(fingerprint.label.contains("24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"))
@@ -39,7 +34,7 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.sources", "settings.addRepository")
         let add = app.buttons["repositorySettings.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
@@ -50,16 +45,10 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        app.openSettings()
+        app.reveal(app.buttons["settings.preferredSource"])
         XCTAssertFalse(app.switches["Show adult content"].exists)
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
-        // Add's result renders below the field; a keyboard left up would hide it. On CI one
-        // accessibility query takes ~2s, so a 3s wait saw the keyboard mid-dismissal and failed.
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        app.addFixtureRepository()
         let install = app.buttons["repositorySettings.install.fixture"]
         XCTAssertTrue(install.waitForExistence(timeout: 5))
         install.tap()
@@ -71,26 +60,11 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(ageCopy.label.contains("Fixture Repository"))
         XCTAssertFalse(ageCopy.label.localizedCaseInsensitiveContains("moderated"))
         app.buttons["repositorySettings.confirmAge"].tap()
+        app.openRow("settings.source.fixture")
         XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+        app.openSettings()
         let adultToggle = app.switches["Show adult content"]
-        XCTAssertTrue(adultToggle.waitForExistence(timeout: 5))
-        // Depending on the device, the navigation bar or the keyboard left up by the URL field
-        // covers the toggle after the scroll to Uninstall, and `isHittable` still reports true
-        // under either, so bring it into the uncovered band by its frame instead.
-        let top = app.navigationBars.firstMatch.frame.maxY
-        func bottom() -> CGFloat {
-            let keyboard = app.keyboards.firstMatch
-            return keyboard.exists ? keyboard.frame.minY : app.tabBars.firstMatch.frame.minY
-        }
-        for _ in 0..<5 {
-            if adultToggle.frame.minY < top {
-                app.swipeDown(velocity: .slow)
-            } else if adultToggle.frame.maxY > bottom() {
-                app.swipeUp(velocity: .slow)
-            } else {
-                break
-            }
-        }
+        app.reveal(adultToggle)
         let adultSwitch = adultToggle.switches.firstMatch
         XCTAssertTrue(adultSwitch.waitForExistence(timeout: 2))
         adultSwitch.tap()
@@ -106,18 +80,13 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
+        app.addFixtureRepository()
         app.buttons["repositorySettings.install.fixture"].tap()
         XCTAssertTrue(app.buttons["repositorySettings.confirmAge"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["The install was cancelled. Nothing was added."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["repositorySettings.install.fixture"].exists)
-        XCTAssertFalse(app.buttons["Uninstall"].exists)
+        XCTAssertFalse(app.buttons["settings.source.fixture"].exists)
     }
 
     /// The ADR-0003 Amendment 10 disclosure: a Source that declares image-load reports is
@@ -126,13 +95,7 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-reports"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        app.addFixtureRepository()
         let install = app.buttons["repositorySettings.install.reporting"]
         XCTAssertTrue(install.waitForExistence(timeout: 5))
 
@@ -150,32 +113,28 @@ final class RepositorySettingsUITests: XCTestCase {
         add(shot)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["The Source was not installed or updated."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Uninstall"].exists)
+        XCTAssertFalse(app.buttons["settings.source.reporting"].exists)
 
         install.tap()
         let proceed = app.buttons["repositorySettings.continueInstall"]
         XCTAssertTrue(proceed.waitForExistence(timeout: 5))
         XCTAssertEqual(proceed.label, "Install")
         proceed.tap()
-        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.source.reporting"].waitForExistence(timeout: 5))
     }
 
     func testAddedRepositoryCanBeRemoved() {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
-        let repositoryName = app.staticTexts["Fixture Repository"].firstMatch
-        XCTAssertTrue(repositoryName.waitForExistence(timeout: 5))
-        let remove = app.buttons["Remove"].firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        app.addFixtureRepository()
+        XCTAssertTrue(app.navigationBars["Fixture Repository"].waitForExistence(timeout: 5))
+        let remove = app.buttons["repositorySettings.remove"]
+        app.reveal(remove)
         remove.tap()
-        XCTAssertTrue(repositoryName.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Sources"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.addRepository"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settings.repository.Fixture Repository"].exists)
     }
 }
 
@@ -184,13 +143,7 @@ extension RepositorySettingsUITests {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-referer"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        app.buttons["repositorySettings.add"].tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        app.addFixtureRepository()
         let install = app.buttons["repositorySettings.install.referer"]
         XCTAssertTrue(install.waitForExistence(timeout: 5))
         install.tap()
@@ -210,7 +163,7 @@ extension RepositorySettingsUITests {
         install.tap()
         XCTAssertTrue(app.buttons["repositorySettings.continueInstall"].waitForExistence(timeout: 5))
         app.buttons["repositorySettings.continueInstall"].tap()
-        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.source.referer"].waitForExistence(timeout: 5))
     }
 }
 
@@ -220,18 +173,9 @@ extension RepositorySettingsUITests {
         app.launchArguments += ["-uitest-repository-settings", "-uitest-repository-referer-long",
                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        revealSettingsControl(field, in: app)
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        let addRepository = app.buttons["repositorySettings.add"]
-        revealSettingsControl(addRepository, in: app)
-        addRepository.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        app.addFixtureRepository()
         let install = app.buttons["repositorySettings.install.referer-long"]
-        revealSettingsControl(install, in: app)
+        app.reveal(install)
         install.tap()
         let accept = app.buttons["repositorySettings.confirmAge"]
         XCTAssertTrue(accept.waitForExistence(timeout: 5))
@@ -255,14 +199,14 @@ extension RepositorySettingsUITests {
         XCTAssertTrue(content.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["The install was cancelled. Nothing was added."].waitForExistence(timeout: 5))
         XCTAssertTrue(install.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Uninstall"].exists)
-        revealSettingsControl(install, in: app)
+        XCTAssertFalse(app.buttons["settings.source.referer-long"].exists)
+        app.reveal(install)
         install.tap()
         XCTAssertTrue(accept.waitForExistence(timeout: 5))
         XCTAssertTrue(accept.isHittable)
         accept.tap()
         XCTAssertTrue(install.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.source.referer-long"].waitForExistence(timeout: 5))
     }
 
     private func auditDisclosure(_ app: XCUIApplication) throws {
@@ -272,26 +216,6 @@ extension RepositorySettingsUITests {
         XCTAssertEqual(stable.union(.dynamicType), .all)
         try app.performAccessibilityAudit(for: stable)
         try app.performAccessibilityAudit(for: .dynamicType)
-    }
-
-    /// Small, direction-aware drags avoid overshooting AX5 controls and then swiping
-    /// forever at the bottom of Settings before the disclosure is ever opened.
-    private func revealSettingsControl(_ control: XCUIElement, in app: XCUIApplication) {
-        func visible() -> Bool {
-            control.exists && control.isHittable
-                && control.frame.minY >= app.navigationBars.firstMatch.frame.maxY
-                && control.frame.maxY <= app.tabBars.firstMatch.frame.minY
-        }
-        for _ in 0..<60 {
-            // `break`, not `where`: a `where` clause keeps evaluating the predicate for all 60
-            // rounds after it is met, which cost this suite about four minutes on CI.
-            if visible() { break }
-            let needsDown = control.frame.minY < app.navigationBars.firstMatch.frame.maxY
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.4 : 0.7))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: needsDown ? 0.65 : 0.45))
-            start.press(forDuration: 0.05, thenDragTo: end)
-        }
-        XCTAssertTrue(visible(), "The Settings control must be fully exposed before disclosure setup continues")
     }
 
     private func revealHost(_ host: XCUIElement, in scroll: XCUIElement) {
@@ -327,26 +251,17 @@ extension RepositorySettingsUITests {
     private func addFixtureRepository(in app: XCUIApplication, arguments: [String]) {
         app.launchArguments += ["-uitest-repository-settings"] + arguments
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        revealSettingsControl(field, in: app)
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        let add = app.buttons["repositorySettings.add"]
-        revealSettingsControl(add, in: app)
-        add.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        app.addFixtureRepository()
     }
 
     /// ADR-0003 Amendment 18: a Source with nothing further to disclose still asks first, and
-    /// its row then offers a report that names it.
-    func testOrdinaryInstallShowsTheNoticeAndItsRowOffersAReport() throws {
+    /// its page then offers a report that names it.
+    func testOrdinaryInstallShowsTheNoticeAndItsPageOffersAReport() throws {
         let app = XCUIApplication()
         addFixtureRepository(in: app, arguments: ["-uitest-repository-plain"])
         let install = app.buttons["repositorySettings.install.plain"]
         XCTAssertTrue(install.waitForExistence(timeout: 5))
-        revealSettingsControl(install, in: app)
+        app.reveal(install)
         install.tap()
         let notice = app.staticTexts["repositorySettings.installNotice"]
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
@@ -357,19 +272,20 @@ extension RepositorySettingsUITests {
         try auditDisclosure(app)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["The install was cancelled. Nothing was added."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Uninstall"].exists)
+        XCTAssertFalse(app.buttons["settings.source.plain"].exists)
 
-        revealSettingsControl(install, in: app)
+        app.reveal(install)
         install.tap()
         let proceed = app.buttons["repositorySettings.continueInstall"]
         XCTAssertTrue(proceed.waitForExistence(timeout: 5))
         proceed.tap()
+        app.openRow("settings.source.plain")
         let report = app.buttons["repositorySettings.report.plain"]
         XCTAssertTrue(report.waitForExistence(timeout: 5))
         XCTAssertEqual(report.label, "Report a problem with Plain Source")
-        revealSettingsControl(report, in: app)
+        app.reveal(report)
         XCTAssertGreaterThanOrEqual(report.frame.height, 44)
-        attachDisclosure(app, name: "Source row with report link")
+        attachDisclosure(app, name: "Source page with report link")
         // A simulator has no mail account, so this always takes the address sheet.
         report.tap()
         let body = app.staticTexts["reportProblem.body"]
@@ -387,7 +303,7 @@ extension RepositorySettingsUITests {
         addFixtureRepository(in: app, arguments: ["-uitest-repository-plain", "-UIPreferredContentSizeCategoryName",
                                                   "UICTContentSizeCategoryAccessibilityXXXL"])
         let install = app.buttons["repositorySettings.install.plain"]
-        revealSettingsControl(install, in: app)
+        app.reveal(install)
         install.tap()
         XCTAssertTrue(app.staticTexts["repositorySettings.installNotice"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["repositorySettings.continueInstall"].isHittable)
@@ -401,10 +317,9 @@ extension RepositorySettingsUITests {
         app.launchArguments += ["-uitest-repository-settings", "-UIPreferredContentSizeCategoryName",
                                 "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettings()
         let report = app.buttons["settings.reportProblem"]
-        XCTAssertTrue(report.waitForExistence(timeout: 10))
-        for _ in 0..<20 where !report.isHittable { app.swipeUp() }
+        app.reveal(report)
         attachDisclosure(app, name: "Settings report link AX5")
         report.tap()
         let address = app.staticTexts["reportProblem.address"]

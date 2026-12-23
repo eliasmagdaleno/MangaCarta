@@ -53,7 +53,6 @@ final class LocalFolderUITests: XCTestCase {
                 let app = launch(state, largest: true, appearance: appearance)
                 let status = app.staticTexts["localFolderStatus"]
                 XCTAssertTrue(status.waitForExistence(timeout: 10))
-                for _ in 0..<6 where !status.isHittable { app.swipeUp() }
                 let capture = XCTAttachment(screenshot: app.screenshot())
                 capture.name = "watched-folder-\(state)-\(appearance)-largest"
                 capture.lifetime = .keepAlways
@@ -78,10 +77,8 @@ final class LocalFolderUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = LocalImportUITests.fixtureBase64
         app.launchEnvironment["ETOKI_FOLDER_STATE"] = state
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.watchedFolder")
         let status = app.staticTexts["localFolderStatus"]
-        for _ in 0..<8 where !status.isHittable { app.swipeUp() }
         let expected: String
         switch state {
         case "asking": expected = "Copy "
@@ -100,8 +97,7 @@ final class LocalFolderUITests: XCTestCase {
 
     private func tap(_ app: XCUIApplication, _ id: String) {
         let button = app.buttons[id]
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        for _ in 0..<8 where !button.isHittable { app.swipeUp() }
+        app.reveal(button)
         button.tap()
     }
 }

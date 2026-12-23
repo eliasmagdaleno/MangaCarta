@@ -13,14 +13,7 @@ final class RepositoryTrustUITests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
-        let field = app.textFields["repositorySettings.url"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        reveal(field, in: app)
-        field.tap()
-        field.typeText("https://fixture.invalid/index.json")
-        reveal(app.buttons["repositorySettings.add"], in: app)
-        app.buttons["repositorySettings.add"].tap()
+        app.addFixtureRepository()
         XCTAssertTrue(app.staticTexts["repositoryTrust.fingerprint"].waitForExistence(timeout: 5))
         return app
     }
@@ -96,40 +89,48 @@ final class RepositoryTrustUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["The install was cancelled. Nothing was added."].exists)
     }
 
-    /// Sharing one line at the largest text size broke titles mid-word ("Refres/h").
-    func testRepositoryActionsStackAtLargestTextSize() {
+    /// Every action has a row of its own, so none of them is cut off at the largest text size.
+    func testRepositoryAndSourceActionsAreReachableAtLargestTextSize() {
         for theme in ["Light", "Dark"] {
             let app = openState("pending", theme: theme)
-            let review = app.buttons["Review update"]
-            XCTAssertTrue(review.waitForExistence(timeout: 10))
-            XCTAssertGreaterThanOrEqual(review.frame.minY,
-                                        app.staticTexts["Update needs your approval"].frame.maxY)
-            assertStacked(["Disable", "Uninstall"], in: app)
-            assertStacked(["Refresh", "Change URL", "Remove"], in: app)
-            for title in ["Review update", "Uninstall", "Remove"] {
-                reveal(app.buttons[title], in: app)
-                attach(app, name: "stacked-\(title)-\(theme)-AX5")
+            for id in ["Review update", "Refresh", "repositorySettings.changeAddress", "repositorySettings.remove"] {
+                app.reveal(app.buttons[id].firstMatch)
+                attach(app, name: "repository-\(id)-\(theme)-AX5")
+            }
+            app.openSettingsPage("settings.sources", "settings.source.fixture")
+            for id in ["Review update", "repositorySettings.toggle.fixture", "Uninstall"] {
+                app.reveal(app.buttons[id].firstMatch)
+                attach(app, name: "source-\(id)-\(theme)-AX5")
             }
             app.terminate()
         }
     }
 
-    func testRepositoryActionsShareALineAtRegularTextSize() {
+    func testSourceCanBeTurnedOffAndOn() {
         let app = openState("pending")
-        XCTAssertTrue(app.buttons["Refresh"].waitForExistence(timeout: 10))
-        for row in [["Disable", "Uninstall"], ["Refresh", "Change URL", "Remove"]] {
-            for (left, right) in zip(row, row.dropFirst()) {
-                XCTAssertEqual(app.buttons[left].frame.midY, app.buttons[right].frame.midY, accuracy: 1)
-                XCTAssertLessThanOrEqual(app.buttons[left].frame.maxX, app.buttons[right].frame.minX)
-            }
-        }
+        app.openSettingsPage("settings.sources", "settings.source.fixture")
+        let toggle = app.buttons["repositorySettings.toggle.fixture"]
+        app.reveal(toggle)
+        XCTAssertTrue(toggle.label.hasPrefix("Turn off"))
+        toggle.tap()
+        let isOff = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Turn on"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [isOff], timeout: 5), .completed)
+        app.openSettingsPage("settings.sources")
+        XCTAssertTrue(app.buttons["settings.source.fixture"].label.contains("Off"))
+        app.openRow("settings.source.fixture")
+        app.reveal(toggle)
+        toggle.tap()
+        let isOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Turn off"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [isOn], timeout: 5), .completed)
     }
 
-    private func assertStacked(_ titles: [String], in app: XCUIApplication) {
-        for (upper, lower) in zip(titles, titles.dropFirst()) {
-            XCTAssertGreaterThanOrEqual(app.buttons[lower].frame.minY, app.buttons[upper].frame.maxY,
-                                        "\(lower) should sit below \(upper)")
-        }
+    func testChangeAddressStartsFromTheSavedAddress() {
+        let app = openState("pending")
+        app.openRow("repositorySettings.changeAddress")
+        let field = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "https://fixture.invalid/index.json")
+        attach(app, name: "change-address")
     }
 
     func testSignedRepositoryPassesAccessibilityAudit() throws {
@@ -170,7 +171,7 @@ final class RepositoryTrustUITests: XCTestCase {
                                     "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettingsPage("settings.sources", "settings.repository.Fixture Repository")
         return app
     }
 }

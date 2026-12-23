@@ -94,18 +94,14 @@ final class UpdatesUITests: XCTestCase {
         attach(app, name: "03c-home-try-again-hit-area")
     }
 
-    func testSettingsShowsNotificationAuthorizationRowAtAccessibilitySize() throws {
+    func testSettingsKeepsTheNotificationSwitchReachableAtAccessibilitySize() throws {
         let app = launch(state: "not-checked", accessibilitySize: true)
 
-        app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["Updates"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["System notifications"].exists,
-                      "Settings should identify the system authorization row")
-        XCTAssertTrue(app.staticTexts["Not requested"].exists,
-                      "the fixture must not inherit this simulator's authorization state")
-        XCTAssertTrue(app.switches["Notify about new chapters"].exists,
-                      "the authorization control should remain reachable at accessibility sizes")
-        attach(app, name: "05-updates-settings-authorization-large-text")
+        app.openSettings()
+        app.reveal(app.switches["Notify about new chapters"])
+        XCTAssertFalse(app.buttons["Open System Settings"].exists,
+                       "the fixture must not inherit this simulator's authorization state")
+        attach(app, name: "05-updates-settings-notifications-large-text")
     }
 
     /// Notification-actions AC 7: Mute from the Home row, Unmute from the Library card, and

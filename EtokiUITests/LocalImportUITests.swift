@@ -59,11 +59,14 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
 
-        app.tabBars.buttons["Settings"].tap()
-        let usage = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "1 item ·")
+        app.openSettings()
+        let files = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "settings.files", "1 comic")
         ).firstMatch
-        XCTAssertTrue(usage.waitForExistence(timeout: 15))
+        XCTAssertTrue(files.waitForExistence(timeout: 15))
+        files.tap()
+        XCTAssertTrue(app.buttons["settings.importFiles"].waitForExistence(timeout: 5))
+        attach(app, name: "settings-files")
 
         app.tabBars.buttons["Library"].tap()
         let card = app.buttons["libraryCoverCard"]
@@ -166,12 +169,11 @@ final class LocalImportUITests: XCTestCase {
         attach(app, name: "reader-mode-this-title")
         app.buttons["Close reader"].tap()
 
-        app.tabBars.buttons["Settings"].tap()
+        app.openSettings()
         let picker = app.buttons["defaultReadingModePicker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10))
-        let defaultMode = picker.descendants(matching: .any).matching(NSPredicate(
-            format: "label CONTAINS[c] %@", "Right to Left")).firstMatch
-        XCTAssertTrue(defaultMode.waitForExistence(timeout: 5))
+        XCTAssertTrue("\(picker.label) \(picker.value ?? "")".contains("Right to Left"),
+                      "the default moved with the title: \(picker.label)")
 
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(read.waitForExistence(timeout: 15))
@@ -196,11 +198,7 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(refusal.waitForExistence(timeout: 15))
         attach(app, name: "rar-password-refusal")
 
-        app.tabBars.buttons["Settings"].tap()
-        let link = app.buttons["settings.acknowledgements"]
-        for _ in 0..<12 where !link.isHittable { app.swipeUp() }
-        XCTAssertTrue(link.isHittable)
-        link.tap()
+        app.openSettingsPage("settings.acknowledgements")
         let license = app.staticTexts["acknowledgements.unrarLicense"]
         XCTAssertTrue(license.waitForExistence(timeout: 10), "license notice missing")
         attach(app, name: "rar-acknowledgements-large-type")
