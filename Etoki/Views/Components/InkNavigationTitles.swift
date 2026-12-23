@@ -12,18 +12,16 @@ import UIKit
 enum InkNavigationTitles {
     static func install() {
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, weight: .bold)]
-        // An inline bar has a fixed height, so its title stops growing where the system's does.
-        let cap = UITraitCollection(preferredContentSizeCategory: min(
-            UIApplication.shared.preferredContentSizeCategory, .extraExtraExtraLarge))
-        bar.titleTextAttributes = [.font: serif(.headline, weight: .semibold, compatibleWith: cap)]
+        bar.largeTitleTextAttributes = [.font: serif(.largeTitle)]
+        bar.titleTextAttributes = [.font: serif(.headline)]
     }
 
-    static func serif(_ style: UIFont.TextStyle, weight: UIFont.Weight,
-                      compatibleWith traits: UITraitCollection? = nil) -> UIFont {
-        let size = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits).pointSize
-        let base = UIFont.systemFont(ofSize: size, weight: weight)
-        guard let descriptor = base.fontDescriptor.withDesign(.serif) else { return base }
-        return UIFont(descriptor: descriptor, size: size)
+    /// Built from the text style's own descriptor, at size 0 ("the descriptor's size"), so the
+    /// font keeps its text style and UIKit can rescale it when the reader changes text size. A
+    /// font made from a point size is frozen, and fails the Dynamic Type audit.
+    static func serif(_ style: UIFont.TextStyle) -> UIFont {
+        let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style)
+        let serif = base.withDesign(.serif) ?? base
+        return UIFont(descriptor: serif.withSymbolicTraits(.traitBold) ?? serif, size: 0)
     }
 }
