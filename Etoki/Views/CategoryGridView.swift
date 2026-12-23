@@ -68,7 +68,7 @@ struct CategoryGridView: View {
             VStack(spacing: 14) {
                 InkNotice(error)
                 Button("Try again") { loader.retry() }
-                    .font(.inkMono(12, weight: .semibold))
+                    .font(.inkMeta(12, weight: .semibold))
                     .foregroundStyle(Ink.seal)
             }
             .padding(Gutter.page)

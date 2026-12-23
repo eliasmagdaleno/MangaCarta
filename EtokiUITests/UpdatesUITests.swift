@@ -360,7 +360,7 @@ final class UpdatesUITests: XCTestCase {
         let chapter2 = chapterLink(in: app, containing: "Fixture Chapter 2")
         XCTAssertTrue(chapter2.waitForExistence(timeout: 10))
         XCTAssertTrue(chapter2.label.contains("Unread"), "precondition: \(chapter2.label)")
-        XCTAssertTrue(chapter2.label.contains("NEW"), "new is spoken, not only stamped: \(chapter2.label)")
+        XCTAssertTrue(chapter2.label.localizedCaseInsensitiveContains("new"), "new is spoken, not only stamped: \(chapter2.label)")
 
         markAll.tap()
 

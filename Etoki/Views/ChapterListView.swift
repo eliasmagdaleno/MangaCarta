@@ -110,8 +110,7 @@ struct ChapterListView: View {
                         }
                     } label: {
                         Text("CANCEL")
-                            .font(.inkMono(11, weight: .semibold))
-                            .tracking(0.5)
+                            .font(.inkMeta(11, weight: .semibold))
                             .foregroundStyle(Ink.seal)
                     }
                     // Uppercase with letter tracking is a typographic choice; spelled out
@@ -123,8 +122,7 @@ struct ChapterListView: View {
                             withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isSelecting = true }
                         } label: {
                             Text("SELECT")
-                                .font(.inkMono(11, weight: .semibold))
-                                .tracking(0.5)
+                                .font(.inkMeta(11, weight: .semibold))
                                 .foregroundStyle(Ink.seal)
                         }
                         .accessibilityLabel("Select chapters")
@@ -134,10 +132,9 @@ struct ChapterListView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.up.arrow.down")
-                                Text(descending ? "NEWEST" : "OLDEST")
+                                Text(descending ? "Newest" : "Oldest")
                             }
-                            .font(.inkMono(11, weight: .semibold))
-                            .tracking(0.5)
+                            .font(.inkMeta(11, weight: .semibold))
                             .foregroundStyle(Ink.seal)
                         }
                         // The glyph pair reads as "arrow up arrow down" and the word as

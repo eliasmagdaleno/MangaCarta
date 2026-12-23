@@ -126,15 +126,27 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Actions for Fixture Update Title"].exists)
         // Without the Dynamic Type check at first: it flags "Yesterday" when that heading sits
         // just above the tab bar, and not when the same heading is scrolled to mid-screen
-        // (checked 2026-11-26). "Today", the same component, passes. The scrolled audits
-        // below together run every check over the second section.
+        // (checked 2026-11-26). "Today", the same component, passes. The audits below
+        // together run every check over both sections.
         try audit(app, screen: "updates", types: Self.audited.subtracting(.dynamicType))
+        // The Dynamic Type check grows the text during the audit, and a section it pushes off
+        // screen is reported as "partially unsupported" whatever its font (2026-12-22: "Yesterday"
+        // and "Try Again" failed when only the fonts above them changed). So check one section
+        // at a time, unscrolled, with the other one collapsed. Between them every row is covered.
+        let first = expandButton(in: app, title: "Fixture Update Title")
+        let second = expandButton(in: app, title: "Second Fixture Title")
+        first.tap()
+        XCTAssertTrue(app.buttons["updatesChaptersRetry"].isHittable, "the second section is in view")
+        try audit(app, screen: "updates-second-dynamic-type", types: .dynamicType)
+        first.tap()
+        second.tap()
+        XCTAssertTrue(chapter.waitForExistence(timeout: 5))
+        XCTAssertTrue(chapter.isHittable, "the first section is in view")
+        // "Yesterday" sits at the bottom edge here; the audit above covered it in view.
+        try audit(app, screen: "updates-first-dynamic-type", types: .dynamicType, ignoring: ["Yesterday"])
+        second.tap()
         scrollUp(app)
-        // Dynamic Type changes the scroll geometry during the audit (#442: 100% before,
-        // 75% at the finding). Run it separately so element detection compares the same
-        // layout's pixels and accessibility frames. No additional audit type is excluded.
         try audit(app, screen: "updates-scrolled", types: Self.audited.subtracting(.dynamicType))
-        try audit(app, screen: "updates-scrolled-dynamic-type", types: .dynamicType)
     }
 
     /// A slow Source keeps visible placeholders on screen. They belong to the same
@@ -158,6 +170,11 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, screen: "updates-loading", types: .elementDetection)
     }
 
+    private func expandButton(in app: XCUIApplication, title: String) -> XCUIElement {
+        app.buttons.matching(identifier: "updatesWorkExpand")
+            .matching(NSPredicate(format: "value == %@", title)).firstMatch
+    }
+
     /// Scrolls up and records it, so `audit` can apply the scrolled-screen rule.
     private func scrollUp(_ app: XCUIApplication) {
         app.swipeUp()
@@ -166,8 +183,9 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     /// Fails once per finding, naming the screen and element, and attaches the screen so a
     /// failure can be judged without re-running.
+    /// `ignoring` holds exact labels that another audit in the same test covers.
     private func audit(_ app: XCUIApplication, screen: String,
-                       types: XCUIAccessibilityAuditType = audited) throws {
+                       types: XCUIAccessibilityAuditType = audited, ignoring: Set<String> = []) throws {
         // #442: on a scrolled screen, the Dynamic Type check changes the scroll offset in the
         // middle of an audit (100% before, 75% at the finding), so element detection compares
         // one layout's pixels with another's accessibility frames and reports text with no
@@ -183,6 +201,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         try app.performAccessibilityAudit(for: types) { issue in
+            if let label = issue.element?.label, ignoring.contains(label) { return true }
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
             let diagnostics = XCTAttachment(string: """
                 Audit type: \(issue.auditType.rawValue)

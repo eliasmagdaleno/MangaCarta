@@ -127,7 +127,7 @@ private struct SearchResults: View {
             VStack(spacing: 14) {
                 InkNotice(error)
                 Button("Try again", action: onRetry)
-                    .font(.inkMono(12, weight: .semibold))
+                    .font(.inkMeta(12, weight: .semibold))
                     .foregroundStyle(Ink.seal)
             }
             .padding(.horizontal, Gutter.page)

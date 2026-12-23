@@ -465,8 +465,8 @@ struct MangaDetailView: View {
 
                 if !vm.authors.isEmpty {
                     Text(vm.authors.joined(separator: " · "))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Ink.seal)
+                        .font(.subheadline)
+                        .foregroundStyle(Ink.secondary)
                         .lineLimit(2)
                 }
 
@@ -479,9 +479,9 @@ struct MangaDetailView: View {
                         if let year = manga.year {
                             InkStamp(text: String(year))
                         }
-                        InkStamp(text: manga.status.uppercased())
+                        InkStamp(text: manga.status.capitalized)
                         if let rating = vm.contentRating, !rating.isEmpty {
-                            InkStamp(text: rating.uppercased(), tinted: true)
+                            InkStamp(text: rating.capitalized)
                         }
                     }
                     .padding(.trailing, Gutter.page)
@@ -590,7 +590,7 @@ struct MangaDetailView: View {
             }
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 12).fill(Ink.seal)
+                RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill)
 
                 // A thin ink-fill rule showing how far into the chapter you are.
                 if let progress {
@@ -617,7 +617,7 @@ struct MangaDetailView: View {
                     // they can act on, and the hairline fill already carries the fraction.
                     if case .cont(_, let position) = action {
                         Text("· p.\(position.page + 1)")
-                            .font(.inkMono(11, weight: .semibold))
+                            .font(.inkMeta(11, weight: .semibold))
                             .opacity(0.85)
                     }
                 }
@@ -718,27 +718,25 @@ struct MangaDetailView: View {
     }
 
     /// A single genre chip. Interactive chips (source supports tag browse) read as
-    /// tappable in the seal voice; plain chips are quiet metadata. Mono + uppercase
-    /// keeps every chip the same height regardless of the tag's length.
+    /// tappable in full ink; plain chips are gray metadata.
     @ViewBuilder
     private func chip(_ tag: String, interactive: Bool) -> some View {
-        Text(tag.uppercased())
-            .font(.inkMono(10, weight: .medium))
-            .tracking(0.5)
+        Text(tag)
+            .font(.inkMeta(10, weight: .medium))
             .lineLimit(1)
             .fixedSize()
-            .foregroundStyle(interactive ? Ink.seal : Ink.secondary)
+            .foregroundStyle(interactive ? Ink.primary : Ink.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Capsule().fill(interactive ? Ink.sealSoft : Ink.surface))
-            .overlay(Capsule().strokeBorder(interactive ? Ink.seal : Ink.hairline, lineWidth: 1))
+            .background(Capsule().fill(Ink.surface))
+            .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
     }
 
     // MARK: Description
 
     private var description: some View {
         VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Synopsis", eyebrow: "About")
+            InkSectionHeader("Synopsis")
             VStack(alignment: .leading, spacing: 8) {
                 Text(vm.description.isEmpty ? "No synopsis available." : vm.description)
                     .font(.body)
@@ -755,8 +753,7 @@ struct MangaDetailView: View {
                             Text(synopsisExpanded ? "Show less" : "Show more")
                             Image(systemName: synopsisExpanded ? "chevron.up" : "chevron.down")
                         }
-                        .font(.inkMono(11, weight: .semibold))
-                        .tracking(0.5)
+                        .font(.inkMeta(11, weight: .semibold))
                         .foregroundStyle(Ink.seal)
                     }
                     .buttonStyle(.plain)
@@ -768,7 +765,7 @@ struct MangaDetailView: View {
 
     private var relatedPane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InkSectionHeader("Related", eyebrow: "From MyAnimeList")
+            InkSectionHeader("Related", detail: "From MyAnimeList")
             MALHubCandidateRail(candidates: malHubRails.related, detailManga: manga)
         }
         .accessibilityIdentifier("relatedSection")
@@ -776,7 +773,7 @@ struct MangaDetailView: View {
 
     private var moreLikeThisPane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InkSectionHeader("More Like This", eyebrow: "Similar titles")
+            InkSectionHeader("More Like This")
             MALHubCandidateRail(candidates: malHubRails.similar, detailManga: manga) { candidate, opened, _ in
                 analytics.mltOpened(from: manga, to: opened, toMALID: candidate.malId)
             }
@@ -788,7 +785,7 @@ struct MangaDetailView: View {
 
     private var chaptersPane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InkSectionHeader("Chapters", eyebrow: "\(vm.chapters.count) available")
+            InkSectionHeader("Chapters", detail: "\(vm.chapters.count) available")
                 .padding(.trailing, Gutter.page)
 
             if !vm.chapters.isEmpty {

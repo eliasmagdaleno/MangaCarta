@@ -114,7 +114,7 @@ struct MALHubPreviewView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     // `String(_:)`: a bare Int interpolation is localized, and "1,600" is not an id.
                     Text("MAL title · \(String(candidate.malId))")
-                        .font(.inkMono(11, weight: .semibold))
+                        .font(.inkMeta(11, weight: .semibold))
                         .foregroundStyle(Ink.secondary)
                     if model.detailsUnavailable {
                         Text("Details unavailable")
@@ -144,7 +144,7 @@ struct MALHubPreviewView: View {
                     } else if candidate.resolvedListing != nil || model.canSearchAllSources {
                         Button("Read on…") { resolve() }
                             .buttonStyle(.borderedProminent)
-                            .tint(Ink.seal)
+                            .tint(Ink.sealFill)
                             .frame(minHeight: 44)
                     }
                 }

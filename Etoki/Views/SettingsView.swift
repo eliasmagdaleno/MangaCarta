@@ -39,7 +39,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: Gutter.section) {
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Library", eyebrow: "Organization")
+                        InkSectionHeader("Library")
                         Button {
                             showingCollectionsSheet = true
                         } label: {
@@ -89,7 +89,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Appearance", eyebrow: "Theme")
+                        InkSectionHeader("Appearance")
                         AppearancePicker(selection: $appearanceRaw)
                             .padding(.horizontal, Gutter.page)
                         Text("Follows your device by default. Choose Light or Dark to pin it.")
@@ -99,7 +99,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Reader", eyebrow: "Reading")
+                        InkSectionHeader("Reader")
                         Picker("Default reading mode", selection: $readingModes.defaultMode) {
                             ForEach(ReadingMode.allCases) { m in
                                 Label(m.label, systemImage: m.symbol).tag(m)
@@ -118,7 +118,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Updates", eyebrow: "Library")
+                        InkSectionHeader("Updates")
                         VStack(spacing: 0) {
                             aboutRow("In-app", inAppUpdateStatus)
                             Divider().overlay(Ink.hairline).padding(.leading, Gutter.page)
@@ -148,7 +148,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("Sources", eyebrow: "Content")
+                        InkSectionHeader("Sources")
                         // Labelled because there are now two lists of source names in this
                         // section. Leaving the first one bare made it the ambiguous one the
                         // moment the second gained a heading.
@@ -249,7 +249,7 @@ struct SettingsView: View {
                     AnalyticsSettingsSection()
 
                     VStack(alignment: .leading, spacing: 14) {
-                        InkSectionHeader("About", eyebrow: "Info")
+                        InkSectionHeader("About")
                         VStack(spacing: 0) {
                             if !registry.browsableSourceNames.isEmpty {
                                 aboutRow("Sources", registry.browsableSourceNames.joined(separator: " · "))
@@ -327,7 +327,7 @@ struct SettingsView: View {
                 .foregroundStyle(Ink.primary)
             Spacer()
             Text(value)
-                .font(.inkMono(12, weight: .medium))
+                .font(.inkMeta(12, weight: .medium))
                 .foregroundStyle(Ink.secondary)
         }
         .padding(.horizontal, Gutter.page)
@@ -433,7 +433,7 @@ private struct RepositorySettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("Repositories", eyebrow: "Extensions")
+            InkSectionHeader("Repositories")
             Toggle(RepositorySettingsViewModel.automaticUpdatesTitle, isOn: $automaticUpdates)
                 .padding(.horizontal, Gutter.page)
                 .accessibilityIdentifier("repositorySettings.automaticUpdates")
@@ -685,7 +685,7 @@ struct SealFillButtonStyle: ButtonStyle {
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(Color.white)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.seal))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -778,8 +778,7 @@ private struct AppearancePicker: View {
                             .font(.system(size: 22, weight: .regular))
                             .foregroundStyle(isSelected ? Ink.seal : Ink.secondary)
                         Text(mode.label)
-                            .font(.inkMono(11, weight: .semibold))
-                            .tracking(0.5)
+                            .font(.inkMeta(11, weight: .semibold))
                             .foregroundStyle(isSelected ? Ink.primary : Ink.secondary)
                     }
                     .frame(maxWidth: .infinity)

@@ -26,7 +26,7 @@ struct NotificationExplainerSheet: View {
             VStack(spacing: 10) {
                 Button("Turn On Notifications", action: onContinue)
                     .buttonStyle(.borderedProminent)
-                    .tint(Ink.seal)
+                    .tint(Ink.sealFill)
                     .accessibilityIdentifier("notificationExplainer.continue")
                 Button("Not Now", action: onNotNow)
                     .buttonStyle(.borderless)

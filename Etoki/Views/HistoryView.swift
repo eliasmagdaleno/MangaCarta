@@ -97,7 +97,7 @@ struct HistoryView: View {
                         .foregroundStyle(Ink.primary)
                         .lineLimit(1)
                     Text("CH·\(entry.chapterNumber) · page \(entry.page + 1)/\(max(entry.pageCount, entry.page + 1))")
-                        .font(.inkMono(11, weight: .medium))
+                        .font(.inkMeta(11, weight: .medium))
                         .foregroundStyle(Ink.seal)
                     Text(entry.updatedAt.formatted(.relative(presentation: .named)))
                         .font(.footnote)

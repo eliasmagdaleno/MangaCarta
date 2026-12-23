@@ -79,22 +79,21 @@ struct SourceChipBar: View {
                 SourceLogoView(name: source.name, size: 16)
                     .grayscale(active ? 0 : 1)
                     .opacity(active ? 1 : 0.7)
-                Text(source.name.uppercased())
-                    .font(.inkMono(10, weight: .bold))
-                    .tracking(0.8)
+                Text(source.name)
+                    .font(.subheadline.weight(active ? .semibold : .medium))
                     .lineLimit(1)
                     .fixedSize()
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
-            .foregroundStyle(active ? Ink.seal : Ink.secondary)
+            .foregroundStyle(active ? Ink.background : Ink.primary)
             .background(
-                RoundedRectangle(cornerRadius: 9)
-                    .fill(active ? Ink.sealSoft : Ink.surface)
+                Capsule()
+                    .fill(active ? Ink.primary : Ink.surface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 9)
-                    .strokeBorder(active ? Ink.seal : Ink.hairline, lineWidth: 1)
+                Capsule()
+                    .strokeBorder(active ? Color.clear : Ink.hairline, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -108,26 +107,19 @@ struct SourceChipBar: View {
 
 // MARK: - Source stamp (detail screen)
 
-/// Logo + name in the metadata-stamp voice, for the detail screen's stamp row.
+/// Logo + name in plain text, for the detail screen's stamp row.
 struct SourceStamp: View {
     let name: String
 
     var body: some View {
         HStack(spacing: 5) {
             SourceLogoView(name: name, size: 13)
-            Text(name.uppercased())
-                .font(.inkMono(10, weight: .semibold))
-                .tracking(0.5)
+            Text("From \(name)")
+                .font(.subheadline)
                 .lineLimit(1)
                 .fixedSize()
         }
-        .foregroundStyle(Ink.seal)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Ink.sealSoft)
-        )
+        .foregroundStyle(Ink.secondary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Source: \(name)")
     }
@@ -140,9 +132,8 @@ struct SourceStamp: View {
 /// The stamp keeps the plain one's shape and gains a chevron, so the affordance is visible
 /// rather than discovered by pressing a label that used to be inert.
 ///
-/// A **pinned** source wears the seal. That is the one honest use of the accent here: the
-/// reader chose this, and the ranking is being overridden on their say-so. An automatic pick
-/// stays neutral, because it is the app's guess and not a statement.
+/// A **pinned** source says so in words ("Always from"), never by tint: a pin is a fact a
+/// reader must be able to hear. The red marks it as a control, like any link.
 struct SourcePickerStamp: View {
     let presentation: SourcePickerPresentation
     let isPinned: Bool
@@ -212,22 +203,15 @@ struct SourcePickerStamp: View {
     private var stamp: some View {
         HStack(spacing: 5) {
             SourceLogoView(name: current?.name ?? "", size: 13)
-            Text((current?.name ?? "").uppercased())
-                .font(.inkMono(10, weight: .semibold))
-                .tracking(0.5)
+            Text((isPinned ? "Always from " : "From ") + (current?.name ?? ""))
+                .font(.subheadline.weight(.medium))
                 .lineLimit(1)
                 .fixedSize()
             Image(systemName: "chevron.down")
-                .font(.system(size: 8, weight: .bold))
+                .font(.caption2.weight(.bold))
                 .padding(.leading, -1)
         }
-        .foregroundStyle(isPinned ? Ink.seal : Ink.secondary)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(
-            RoundedRectangle(cornerRadius: 4)
-                .fill(isPinned ? Ink.sealSoft : Ink.surfaceAlt)
-        )
+        .foregroundStyle(Ink.seal)
         // The stamp stays stamp-sized; the tappable region does not. 44pt is the release
         // accessibility baseline, and a 22pt-tall menu trigger misses it by half.
         .frame(minHeight: 44)

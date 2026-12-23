@@ -727,8 +727,7 @@ struct ReaderView: View {
 
     private var pageIndicator: some View {
         Text("\(min(max(currentPage + 1, 1), vm.pages.count)) · \(vm.pages.count)")
-            .font(.inkMono(12, weight: .semibold))
-            .tracking(1)
+            .font(.inkMeta(12, weight: .semibold))
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -756,8 +755,7 @@ struct ReaderView: View {
                 .fill(Ink.seal)
                 .frame(width: 28, height: 4)
             Text("END · \(vm.pages.count) PAGES")
-                .font(.inkMono(11, weight: .semibold))
-                .tracking(1.5)
+                .font(.inkMeta(11, weight: .semibold))
                 .foregroundStyle(Ink.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -809,7 +807,7 @@ private struct ZoomablePage: View {
                         Screentone()
                             .overlay(
                                 Text(String(format: "%03d", index + 1))
-                                    .font(.inkMono(13, weight: .semibold))
+                                    .font(.inkMeta(13, weight: .semibold))
                                     .foregroundStyle(Ink.tertiary)
                             )
                     default:
@@ -877,7 +875,7 @@ private struct WebtoonPage: View {
                 .frame(height: 460)
                 .overlay(
                     Text(String(format: "%03d", index + 1))
-                        .font(.inkMono(13, weight: .semibold))
+                        .font(.inkMeta(13, weight: .semibold))
                         .foregroundStyle(Ink.tertiary)
                 )
         default:
@@ -969,8 +967,7 @@ private struct UndrawnPDFPage: View {
         Screentone(opacity: 0.5)
             .overlay(
                 Text("PAGE COULD NOT BE LOADED")
-                    .font(.inkMono(11, weight: .semibold))
-                    .tracking(1.5)
+                    .font(.inkMeta(11, weight: .semibold))
                     .foregroundStyle(Ink.secondary)
             )
             .accessibilityElement(children: .ignore)
@@ -991,8 +988,7 @@ private struct PageRetry: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 22, weight: .semibold))
                 Text("RETRY")
-                    .font(.inkMono(11, weight: .semibold))
-                    .tracking(1.5)
+                    .font(.inkMeta(11, weight: .semibold))
             }
             .foregroundStyle(Ink.secondary)
         }
@@ -1017,8 +1013,7 @@ private struct InterstitialPage: View {
 
             VStack(spacing: 8) {
                 Text(isNext ? "NEXT CHAPTER" : "PREVIOUS CHAPTER")
-                    .font(.inkMono(12, weight: .bold))
-                    .tracking(2)
+                    .font(.inkMeta(12, weight: .bold))
                     .foregroundStyle(Ink.tertiary)
 
                 Text("Chapter \(chapter.number)")
@@ -1038,8 +1033,7 @@ private struct InterstitialPage: View {
                 VStack(spacing: 8) {
                     ProgressView().tint(Ink.seal)
                     Text("FETCHING PAGES")
-                        .font(.inkMono(10, weight: .semibold))
-                        .tracking(1.5)
+                        .font(.inkMeta(10, weight: .semibold))
                         .foregroundStyle(Ink.tertiary)
                 }
             }

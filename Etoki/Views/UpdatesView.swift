@@ -46,6 +46,10 @@ private struct UpdatesScreen: View {
     /// The Work already revealed. The screen appears again on the way back from a title's page,
     /// and must then keep the reader's place.
     @State private var revealedWork: WorkID?
+    /// The Work kept in view while the list is still growing; `nil` once the reader has done
+    /// anything. A scroll aims at the list's height at that moment, so for a Work near the end,
+    /// chapters loading afterwards would leave its last rows behind the tab bar.
+    @State private var followedWork: WorkID?
 
     private let focusedWork: WorkID?
     private let origin: WorkNavigator.Origin
@@ -102,16 +106,24 @@ private struct UpdatesScreen: View {
             }
             // Again once the push has settled: sections below the screen are measured lazily, so
             // for a Work near the end of the list the first scroll stops short. Before the reader
-            // can have scrolled, and not on chapters loading, which could come after they have.
+            // can have scrolled. Later growth is `followedWork`'s job, on iOS 18.
             .task {
                 guard let focusedWork, revealedWork != focusedWork else { return }
                 revealedWork = focusedWork
+                followedWork = focusedWork
                 do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                guard followedWork == focusedWork else { return }
                 reveal(focusedWork, with: proxy, animated: true)
             }
+            .modifier(ListGrowthObserver(
+                isActive: followedWork != nil,
+                grew: { follow(with: proxy) },
+                readerScrolled: { followedWork = nil }))
+            .onDisappear { followedWork = nil }
             // A second notification tapped while the screen is up moves the focus to its Work.
             .onChange(of: focusedWork) { _, workId in
                 revealedWork = workId
+                followedWork = workId
                 reveal(workId, with: proxy, animated: true)
             }
         }
@@ -135,7 +147,10 @@ private struct UpdatesScreen: View {
                     isExpanded: !collapsed.contains(group.id),
                     toggle: { toggle(group.id) },
                     request: { loader.request(group.id, displayManga: group.summary.displayManga) },
-                    retry: { loader.retry(group.id, displayManga: group.summary.displayManga) },
+                    retry: {
+                        followedWork = nil
+                        loader.retry(group.id, displayManga: group.summary.displayManga)
+                    },
                     markSeen: { markSeen(group) },
                     openSettings: { selectAppTab(.settings) },
                     isFocused: group.id == focusedWork,
@@ -149,7 +164,7 @@ private struct UpdatesScreen: View {
 
     private var noSavedWorks: some View {
         VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Keep your library current", eyebrow: "Updates")
+            InkSectionHeader("Keep your library current")
             Text("Save titles to your Library to keep their chapters current.")
                 .font(.footnote)
                 .foregroundStyle(Ink.secondary)
@@ -180,6 +195,7 @@ private struct UpdatesScreen: View {
     // MARK: Actions
 
     private func toggle(_ workId: WorkID) {
+        followedWork = nil
         if collapsed.contains(workId) { collapsed.remove(workId) } else { collapsed.insert(workId) }
     }
 
@@ -194,12 +210,25 @@ private struct UpdatesScreen: View {
         voiceOverFocus = workId
     }
 
+    /// Keeps the notified Work in view as the list grows. Leaves VoiceOver where it is, and
+    /// stops once it has moved on to something else.
+    private func follow(with proxy: ScrollViewProxy) {
+        guard let followedWork else { return }
+        if let voiceOverFocus, voiceOverFocus != followedWork {
+            self.followedWork = nil
+            return
+        }
+        proxy.scrollTo(followedWork, anchor: .top)
+    }
+
     private func markAllSeen(_ timeline: UpdatesTimeline) {
+        followedWork = nil
         timeline.markAllSeen(in: updates)
         UIAccessibility.post(notification: .announcement, argument: "All updates marked seen")
     }
 
     private func markSeen(_ group: UpdatesTimeline.WorkGroup) {
+        followedWork = nil
         updates.clearNewlyDiscovered(workId: group.id)
         UIAccessibility.post(notification: .announcement,
                              argument: "\(group.summary.displayManga.title) marked seen")
@@ -210,6 +239,7 @@ private struct UpdatesScreen: View {
     /// fetched chapter list is stale and the Works still shown fetch again.
     private func refresh() async {
         guard !library.isRefreshing else { return }
+        followedWork = nil
         await library.refresh()
         let summaries = LibraryUpdatesPresentation.summaries(
             works: works, library: library, history: history, updates: updates, registry: registry)
@@ -224,6 +254,30 @@ private struct UpdatesScreen: View {
             ? "Updates refreshed"
             : "Updates refreshed. Couldn't check \(failed.joined(separator: ", "))."
         UIAccessibility.post(notification: .announcement, argument: announcement)
+    }
+}
+
+/// Reports the list getting taller, or the tab bar taking its space, and the reader's own
+/// scrolling. Does nothing before iOS 18, which has no way to tell the reader's scroll apart.
+private struct ListGrowthObserver: ViewModifier {
+    let isActive: Bool
+    let grew: () -> Void
+    let readerScrolled: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentSize.height + geometry.contentInsets.bottom
+                } action: { old, new in
+                    if isActive, new > old { grew() }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if isActive, phase == .tracking || phase == .interacting { readerScrolled() }
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -375,7 +429,7 @@ private struct UpdatesWorkGroup: View {
                             .font(.inkDisplay(17))
                             .foregroundStyle(Ink.primary)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                        InkStamp(text: newText.uppercased(), tinted: true)
+                        InkStamp(text: newText, tinted: true)
                         if summary.isMuted {
                             Text("Muted")
                                 .font(.caption)
@@ -543,7 +597,7 @@ private struct UpdatesWorkGroup: View {
         } label: {
             HStack(spacing: 8) {
                 ChapterRow(chapter: chapter, manga: manga)
-                InkStamp(text: "NEW", tinted: true)
+                InkStamp(text: "New", tinted: true)
             }
             .contentShape(.rect)
             // "New" is spoken, not only stamped.
@@ -567,7 +621,7 @@ private struct UpdatesWorkGroup: View {
                 }
             }
             Spacer(minLength: 0)
-            InkStamp(text: "NEW", tinted: true)
+            InkStamp(text: "New", tinted: true)
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)

@@ -4,7 +4,7 @@
 //
 //  The "Ink & Seal" design language. Print-inspired: warm paper in light,
 //  near-black ink in dark, a single vermilion seal accent, serif titles,
-//  and monospaced metadata stamps. Every color is a dynamic light/dark pair,
+//  and plain system text for everything else. Every color is a dynamic light/dark pair,
 //  so a `.preferredColorScheme` override (from Settings) repaints everything.
 //
 
@@ -56,6 +56,9 @@ enum Ink {
 
     /// The seal — vermilion (朱). The one accent. Use with restraint.
     static let seal = dynamicColor(light: 0xB93624, dark: 0xFF6B55)
+    /// The seal as a fill behind white text. Deeper than `seal` in dark, where white on the
+    /// text red is only 2.81:1; this is 4.94:1.
+    static let sealFill = dynamicColor(light: 0xB93624, dark: 0xC8412E)
     /// Seal at low opacity, for tint fills behind the accent.
     static let sealSoft = dynamicColor(light: 0xFBE7E2, dark: 0x3A1F1B)
 }
@@ -74,15 +77,16 @@ extension Font {
         return .system(style, design: .serif).weight(weight)
     }
 
-    /// Monospaced metadata stamp — "CH·012", page counts, spine labels.
-    static func inkMono(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
+    /// Metadata: chapter numbers, dates, counts. System text with even-width digits, so
+    /// counts line up without a monospaced voice.
+    static func inkMeta(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         let style: Font.TextStyle = switch size {
         case ..<11: .caption
         case ..<12: .footnote
         case ..<13: .subheadline
         default: .body
         }
-        return .system(style, design: .monospaced).weight(weight)
+        return .system(style).weight(weight).monospacedDigit()
     }
 }
 

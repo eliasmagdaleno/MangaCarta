@@ -31,9 +31,8 @@ struct WorkUpdateRow: View {
                         .font(.subheadline)
                         .foregroundStyle(Ink.secondary)
                     if summary.newlyDiscoveredCount > 0 {
-                        Text("NEW")
-                            .font(.inkMono(10, weight: .bold))
-                            .tracking(0.8)
+                        Text("New")
+                            .font(.inkMeta(10, weight: .bold))
                             .foregroundStyle(Ink.seal)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)

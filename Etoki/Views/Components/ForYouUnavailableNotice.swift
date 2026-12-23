@@ -16,7 +16,7 @@ import SwiftUI
 struct ForYouUnavailableNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("For You", eyebrow: "Nothing to go on yet")
+            InkSectionHeader("For You", detail: "Nothing to go on yet")
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("For You needs titles we can identify.")

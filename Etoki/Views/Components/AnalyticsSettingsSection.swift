@@ -7,7 +7,7 @@ struct AnalyticsSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("Privacy", eyebrow: "Data")
+            InkSectionHeader("Privacy")
             VStack(spacing: 0) {
                 Toggle("Share usage to improve recommendations", isOn: collectingBinding)
                     .font(.subheadline)
