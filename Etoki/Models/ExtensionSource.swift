@@ -195,6 +195,8 @@ final class ExtensionSource: MangaSource {
     var supportsSearch: Bool { declaration.capabilities.supports(.search) }
     var supportsTagBrowse: Bool { declaration.capabilities.supports(.tagBrowse) }
 
+    var supportsCovers: Bool { declaration.capabilities.supports(.covers) }
+
     var publishesExternalIds: Bool { declaration.externalIds.contains("mal") }
 
     var pageImagePolicy: PageImagePolicy? {
@@ -352,6 +354,11 @@ final class ExtensionSource: MangaSource {
         let value = try await invoke(.pages, request: ["chapterId": chapterId,
                                                         "quality": preferDataSaver ? "dataSaver" : "original"])
         return try validated { try validator.validatePages(value).value.map(\.url) }
+    }
+
+    func covers(mangaId: String) async throws -> [MangaCover] {
+        let value = try await invoke(.covers, request: ["listingId": mangaId])
+        return try validated { try validator.validateCovers(value).value.map { $0.toMangaCover() } }
     }
 
     // MARK: - Invocation

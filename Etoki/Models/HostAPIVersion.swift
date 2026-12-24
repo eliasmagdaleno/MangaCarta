@@ -85,7 +85,7 @@ struct HostAPISupport: Equatable, Sendable {
         self.installedVersions = installedVersions.sorted()
     }
 
-    /// Host API v1, including additive minor versions 1, 2, 3, 4, 5, 6 and 7.
+    /// Host API v1, including additive minor versions 1 to 8.
     static let v1 = HostAPISupport(installedVersions: [HostAPIVersion(major: 1, minor: 0),
                                                        HostAPIVersion(major: 1, minor: 1),
                                                        HostAPIVersion(major: 1, minor: 2),
@@ -93,10 +93,11 @@ struct HostAPISupport: Equatable, Sendable {
                                                        HostAPIVersion(major: 1, minor: 4),
                                                        HostAPIVersion(major: 1, minor: 5),
                                                        HostAPIVersion(major: 1, minor: 6),
-                                                       HostAPIVersion(major: 1, minor: 7)])
+                                                       HostAPIVersion(major: 1, minor: 7),
+                                                       HostAPIVersion(major: 1, minor: 8)])
 
     /// "The host selects the highest installed version in the intersection." A declared
-    /// minimum above every installed minor therefore has no intersection at all — 1.8 is
+    /// minimum above every installed minor therefore has no intersection at all — 1.9 is
     /// not satisfied by an installed 1.0.
     func highestVersion(in range: HostAPIVersionRange) -> HostAPIVersion? {
         installedVersions.filter(range.contains).max()

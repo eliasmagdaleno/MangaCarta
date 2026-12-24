@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Home's first card: the last title read, where the reader stopped, and one button.
 struct ContinueReadingCard: View {
-    @EnvironmentObject private var registry: SourceRegistry
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let item: ContinueReading
     let action: () -> Void
@@ -29,8 +28,7 @@ struct ContinueReadingCard: View {
     }
 
     private var cover: some View {
-        CachedAsyncImage(url: item.entry.coverURL,
-                         pagePolicy: registry.coverImagePolicy(for: item.entry.sourceId)) { phase in
+        WorkCoverImage(manga: item.entry.asManga) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {

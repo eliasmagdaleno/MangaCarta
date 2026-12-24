@@ -28,7 +28,7 @@ struct PagedMangaGrid: View {
                     MangaCoverCard(
                         title: manga.title,
                         coverURL: manga.coverURL,
-                        coverPolicy: registry.coverImagePolicy(for: manga.sourceId),
+                        listing: ListingKey(manga),
                         stamp: manga.year.map { String($0) },
                         fill: true
                     )

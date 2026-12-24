@@ -89,7 +89,7 @@ struct BookmarksView: View {
                                         MangaCoverCard(
                                             title: item.title,
                                             coverURL: item.coverURL,
-                                            coverPolicy: registry.coverImagePolicy(for: item.sourceId),
+                                            listing: ListingKey(item.asManga),
                                             badge: unread > 0 ? "\(unread)" : nil,
                                             fill: true
                                         )
@@ -431,7 +431,7 @@ struct BookmarksView: View {
     }
 }
 
-private extension LibraryItem {
+extension LibraryItem {
     /// A minimal `Manga` for navigation; the detail view refetches full data by id.
     var asManga: Manga {
         // `nil` because `LibraryItem` has no id to carry, not because one is being dropped —

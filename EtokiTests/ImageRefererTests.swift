@@ -412,6 +412,9 @@ final class CoverRefererRenderTests: XCTestCase {
                      manga("unknown", source: "gone:source")]
         let view = NavigationStack { MangaRail(items: items) }
             .environmentObject(registry)
+            .environmentObject(CoverChoiceStore(defaults: makeTestDefaults("CoverRefererRenderChoices"),
+                                                works: WorkStore(directory: makeTestDirectory("CoverRefererRender")),
+                                                registry: registry))
             .environment(\.imageCache, imageCache)
         let host = UIHostingController(rootView: view)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

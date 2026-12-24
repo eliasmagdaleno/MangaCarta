@@ -35,6 +35,7 @@ struct EtokiApp: App {
     /// in the environment rather than staying inside the composition.
     @StateObject private var sourcePreferences: SourcePreferenceStore
     @StateObject private var readingModes: ReadingModeStore
+    @StateObject private var coverChoices: CoverChoiceStore
     @StateObject private var fulfillment: FulfillmentCoordinator
     @StateObject private var workSources: WorkSourcesCoordinator
     @StateObject private var analyticsConsent: AnalyticsConsentStore
@@ -327,6 +328,7 @@ struct EtokiApp: App {
         _account = StateObject(wrappedValue: composed.account)
         _sourcePreferences = StateObject(wrappedValue: composed.sourcePreferences)
         _readingModes = StateObject(wrappedValue: composed.readingModes)
+        _coverChoices = StateObject(wrappedValue: composed.coverChoices)
         _fulfillment = StateObject(wrappedValue: composed.fulfillment)
         _workSources = StateObject(wrappedValue: composed.workSources)
         _analyticsConsent = StateObject(wrappedValue: composed.analyticsConsent)
@@ -384,6 +386,7 @@ struct EtokiApp: App {
                 .environmentObject(account)
                 .environmentObject(sourcePreferences)
                 .environmentObject(readingModes)
+                .environmentObject(coverChoices)
                 .environmentObject(fulfillment)
                 .environmentObject(workSources)
                 .environmentObject(analyticsConsent)

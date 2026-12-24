@@ -270,9 +270,14 @@ The app builds and the core reading loop is implemented.
   and any update that changes the normalized policy, asks before persisting; decline keeps the
   whole old bundle. Verification: `docs/superpowers/specs/image-referer-verification.md`.
 - **Cover Referer opt-in** (ADR-0003 Amendment 16, Host API Amendment 10, Host API 1.7):
-  `imageReferer.covers: true` sends the same Referer on that Source's cover loads. Cover views
-  take `registry.coverImagePolicy(for: listing.sourceId)` — exact id, never the active fallback —
-  and pass it to `CachedAsyncImage(pagePolicy:)`; a new cover surface must do the same.
+  `imageReferer.covers: true` sends the same Referer on that Source's cover loads. A cover's policy
+  is `registry.coverImagePolicy(for: listing.sourceId)` — exact id, never the active fallback.
+- **Volume covers** (ADR-0031, ADR-0003 Amendment 19, Host API 1.8): a Source declaring `covers` can
+  list more covers for a Listing, and `CoverChoiceStore` holds the reader's choice per Work.
+  **A screen that shows a title's cover uses `WorkCoverImage`**, which applies the choice, the right
+  Source's policy and the fallback; widgets read the same `candidates(for:ownURL:)`. Only a list that
+  compares Sources passes a Listing's own cover to `CachedAsyncImage(pagePolicy:)`.
+  The MangaDex fixture (bundle v5) has `covers`; it is not published yet.
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

@@ -425,6 +425,42 @@ final class ExtensionDomainSchemaTests: XCTestCase {
 
     // MARK: - Pagination and JSON envelope values
 
+    /// A bad cover costs only itself, and a bad label only the label (Host API Amendment 11).
+    func testCoversDropBadEntriesAndKeepTheRest() throws {
+        func url(_ name: String) -> String { "https://cdn.example.test/\(name).jpg" }
+        let result = try validator.validateCovers(["items": [
+            ["url": url("one"), "volume": " 1 ", "language": "pt-br"],
+            ["url": "https://elsewhere.test/two.jpg"],
+            ["url": "http://cdn.example.test/three.jpg"],
+            ["url": "not a url"],
+            ["volume": "5"],
+            "six",
+            ["url": url("one"), "volume": "7"],
+            ["url": url("eight"), "volume": 8, "language": "not_a_tag"],
+            ["url": url("nine"), "volume": String(repeating: "9", count: 33)]
+        ] as [Any]])
+
+        XCTAssertEqual(result.value, [
+            ExtensionCover(url: URL(string: url("one"))!, volume: "1", language: "pt-BR"),
+            ExtensionCover(url: URL(string: url("eight"))!, volume: nil, language: nil),
+            ExtensionCover(url: URL(string: url("nine"))!, volume: nil, language: nil)
+        ])
+        XCTAssertEqual(result.warnings.map(\.fieldPath), [
+            "items[1].url", "items[2].url", "items[3].url", "items[4].url", "items[5]",
+            "items[7].volume", "items[7].language", "items[8].volume"
+        ])
+    }
+
+    func testCoversAreCappedAndTheWrongShapeIsRefused() throws {
+        let many = (0..<600).map { ["url": "https://cdn.example.test/\($0).jpg"] }
+        let result = try validator.validateCovers(["items": many])
+        XCTAssertEqual(result.value.count, 500)
+        XCTAssertEqual(result.warnings.count, 1)
+        XCTAssertTrue(try validator.validateCovers(["items": [Any]()]).value.isEmpty)
+        XCTAssertThrowsError(try validator.validateCovers(["covers": many]))
+        XCTAssertThrowsError(try validator.validateCovers(many))
+    }
+
     func testPaginationRequiresCursorXorExhaustion() throws {
         let withCursor = try validator.validateListingPage([
             "items": [], "nextCursor": "opaque", "exhausted": false

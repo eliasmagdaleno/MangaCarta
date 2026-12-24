@@ -116,7 +116,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         XCTAssertEqual(declaration.presentation.feeds[.popular]?.title, "Popular")
         XCTAssertEqual(declaration.presentation.feeds[.latestUpdates]?.badge, .new)
         XCTAssertEqual(declaration.presentation.imagePrefetchConcurrencyHint, 4)
-        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 7))
+        XCTAssertEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 8))
         XCTAssertEqual(declaration.configuration,
                        .object(["baseURL": .string("https://example.test")]))
         XCTAssertEqual(declaration.externalIds, [])
@@ -166,7 +166,7 @@ final class SourceDeclarationValidatorTests: XCTestCase {
         currentCapabilities["listing"] = true
         current["capabilities"] = currentCapabilities
         let acceptedCurrent = try accepted(current)
-        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 7))
+        XCTAssertEqual(acceptedCurrent.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 8))
 
         var legacyNoFeature = legacy
         legacyNoFeature.removeValue(forKey: "externalIds")
@@ -698,7 +698,8 @@ final class SourceDeclarationValidatorTests: XCTestCase {
                                    HostAPIVersion(major: 1, minor: 4),
                                    HostAPIVersion(major: 1, minor: 5),
                                    HostAPIVersion(major: 1, minor: 6),
-                                   HostAPIVersion(major: 1, minor: 7)])
+                                   HostAPIVersion(major: 1, minor: 7),
+                                   HostAPIVersion(major: 1, minor: 8)])
     }
 
     func testWildcardAssetOriginIsScopedAndShapeChecked() throws {
@@ -769,6 +770,27 @@ final class SourceDeclarationValidatorTests: XCTestCase {
 
     func testImageLoadReportsAreAbsentUnlessDeclared() throws {
         XCTAssertNil(try accepted(baseDeclaration()).network.imageLoadReports)
+    }
+
+    /// Both the selected version and the declared minimum: an older host refuses the key as
+    /// unknown, so a lower minimum would promise a version that cannot install this.
+    func testCoversRequireHostAPI18AsTheDeclaredMinimum() throws {
+        var declaration = baseDeclaration()
+        var capabilities = try XCTUnwrap(declaration["capabilities"] as? [String: Any])
+        XCTAssertFalse(try accepted(declaration).capabilities.supports(.covers))
+        for value in [true, false] {
+            capabilities["covers"] = value
+            declaration["capabilities"] = capabilities
+            for (minimum, end, refused) in [("1.0", "2.0", 0), ("1.7", "1.8", 7), ("1.7", "2.0", 7)] {
+                declaration["hostAPI"] = ["minimum": minimum, "maximumExclusive": end]
+                XCTAssertEqual(try rejected(declaration),
+                               .featureRequiresHostAPIVersion(feature: "capabilities.covers",
+                                                              minimum: HostAPIVersion(major: 1, minor: 8),
+                                                              selected: HostAPIVersion(major: 1, minor: refused)))
+            }
+            declaration["hostAPI"] = ["minimum": "1.8", "maximumExclusive": "2.0"]
+            XCTAssertEqual(try accepted(declaration).capabilities.supports(.covers), value)
+        }
     }
 
     func testOpenAssetOriginsRequireHostAPI14AndAreBoolean() throws {

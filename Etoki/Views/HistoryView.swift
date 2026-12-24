@@ -80,8 +80,7 @@ struct HistoryView: View {
             }
         } label: {
             HStack(spacing: 12) {
-                CachedAsyncImage(url: entry.coverURL,
-                                 pagePolicy: registry.coverImagePolicy(for: entry.sourceId)) { phase in
+                WorkCoverImage(manga: entry.asManga) { phase in
                     switch phase {
                     case .success(let img): img.resizable().scaledToFill()
                     default: CoverPlaceholder()

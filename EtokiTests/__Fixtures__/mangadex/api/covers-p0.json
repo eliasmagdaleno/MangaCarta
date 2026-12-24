@@ -1,0 +1,249 @@
+{
+ "result": "ok",
+ "response": "collection",
+ "data": [
+  {
+   "id": "8b99da2e-7972-4d52-a6e3-f6a9ceb54315",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "1",
+    "fileName": "78993746-5f18-4775-852a-d3b82edb2ca9.png",
+    "locale": "pt-br"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "66e1dbe7-0738-4e15-ab6c-38adc8e3bad9",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "1",
+    "fileName": "af51e268-4b84-4d74-94d2-bf6e6525d7cb.jpg",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "60e93604-4750-4cf7-a22c-7dfd4742746b",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "1",
+    "fileName": "c29d61e6-5de0-4dc6-bf8a-156246655799.png",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "9f695c47-9559-4bb9-9412-0a695cc41e70",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "2",
+    "fileName": "2aa76b68-bf2c-41c7-bf11-de8ea8315f0e.png",
+    "locale": "pt-br"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "d7ad7065-3007-4010-a510-da45e902688e",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "2",
+    "fileName": "33135835-6e7d-4626-8f2c-a178d464fa07.jpg",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "b1df333e-0d0d-48af-9dc3-b9b9ab3f3a37",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "2",
+    "fileName": "688efe75-05d5-470a-adc8-ee6fc8b3cefb.jpg",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "680daa4d-163a-4bee-a6df-41c0be705f90",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "3",
+    "fileName": "143b9ed4-86ec-4664-915b-eb1a22786499.png",
+    "locale": "pt-br"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "b2f1c29b-e10a-4a07-b967-e04c2fea39a5",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "3",
+    "fileName": "a4dd6ec5-6fb2-44fc-b3bc-ce5cf1a74572.jpg",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "aa1702f3-2601-459c-bed8-e33d1ad4b354",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "3",
+    "fileName": "070a5268-b075-4a57-bbbf-30be950138d8.jpg",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "3c78d696-e5b3-45ef-b935-aa1910f09c1e",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "4",
+    "fileName": "e100448f-ec55-40ce-8d1f-8888d01f698c.jpg",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "8a4d4a67-0202-4e23-b3ba-75893a159110",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "4",
+    "fileName": "ff7794d9-bfca-43b9-99c7-b57b8434ae1f.png",
+    "locale": "pt-br"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "3496b9e0-f1b6-4a61-b35d-26956df9aab4",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "4",
+    "fileName": "d60cf996-5462-40fa-94f7-d25f6a5ecd84.png",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "4fb8c564-a6c8-4a8c-8d2f-e97fec6a52ad",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "5",
+    "fileName": "152e1413-8ac2-4324-bc04-29c40ef2c748.jpg",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "d64613b8-2a14-4c38-a460-49fa9d13e77a",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "5",
+    "fileName": "c388d857-a01f-44e4-b217-ee2125ad8210.png",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "b0624893-cee1-4c25-9a89-d152c57c4d32",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "6",
+    "fileName": "2c2d90fe-663d-48d3-9e4e-4cd3ed45f816.jpg",
+    "locale": "zh"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  },
+  {
+   "id": "69b94ff0-6e11-41b1-8de1-4af9cb001af6",
+   "type": "cover_art",
+   "attributes": {
+    "volume": "6",
+    "fileName": "9c10e0da-52a3-4b20-bab3-3e524ff28397.jpg",
+    "locale": "ja"
+   },
+   "relationships": [
+    {
+     "id": "0a580438-bc72-4503-940b-12a5da881b56",
+     "type": "manga"
+    }
+   ]
+  }
+ ],
+ "limit": 100,
+ "offset": 0,
+ "total": 101
+}

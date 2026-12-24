@@ -11,7 +11,7 @@ struct WidgetPipelineTests {
         f.save("private-title")
         f.read("private-title")
         let reload = WidgetReloadSpy()
-        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache, registry: f.registry,
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
                                                 reloader: reload)
         publisher.publish(budget: .foreground)
         let url = f.directory.appendingPathComponent("snapshot.json")
@@ -35,7 +35,7 @@ struct WidgetPipelineTests {
         var fails = false
         let reload = WidgetReloadSpy()
         let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
-            registry: f.registry, reloader: reload, writer: { data, url in
+                                                reloader: reload, writer: { data, url in
                 if fails { throw CocoaError(.fileWriteOutOfSpace) }
                 try data.write(to: url, options: .atomic)
             })
@@ -78,7 +78,7 @@ struct WidgetPipelineTests {
         f.history.record(manga: f.manga("legacy"), chapter: Chapter(id: "one", number: "1", title: nil),
                          position: ReadingPosition(page: 9), pageCount: 10)
         let builder = WidgetSnapshotBuilder(works: f.works, library: library, history: f.history, updates: f.updates,
-                                            registry: f.registry, defaults: f.defaults)
+                                            registry: f.registry, coverChoices: f.coverChoices, defaults: f.defaults)
         #expect(builder.build(now: .now).snapshot.continueReading.first?.progress == .finishedChapter(chapter: "1", unread: 1))
     }
 
@@ -92,7 +92,7 @@ struct WidgetPipelineTests {
             _ = f.updates.absorb(workId: id, listing: key, rawNumbers: ["1"], now: .distantPast)
             _ = f.updates.absorb(workId: id, listing: key, rawNumbers: ["1", "2"], now: .now)
             let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
-                                                    registry: f.registry, reloader: WidgetReloadSpy())
+                                                reloader: WidgetReloadSpy())
             publisher.publish(budget: .foreground)
             await publisher.waitForCovers()
             let url = f.directory.appendingPathComponent("snapshot.json")
@@ -111,10 +111,49 @@ struct WidgetPipelineTests {
         await disk.store(try #require(image.jpegData(compressionQuality: 0.7)),
                          for: ImageCache.key(for: f.coverURL!, pagePolicy: source.coverImagePolicy))
         let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
-                                                registry: f.registry, reloader: WidgetReloadSpy())
+                                                reloader: WidgetReloadSpy())
         publisher.publish(budget: .foreground)
         await publisher.waitForCovers()
         #expect(WidgetSnapshot.read(from: f.directory.appendingPathComponent("snapshot.json"))?.continueReading.first?.coverFile != nil)
+    }
+
+    /// ADR-0031: the chosen cover replaces the Listing's own once the app has it, and until
+    /// then, or when its Source goes, the widget keeps the own cover.
+    @Test func chosenCoverIsUsedWhenCachedAndOwnCoverOtherwise() async throws {
+        let source = ReviewSource(supportsCovers: true)
+        let f = WidgetFixture(sources: [source], sourceID: source.id)
+        defer { f.clean() }
+        func draw(_ name: String, width: CGFloat) throws -> URL {
+            let url = f.directory.appendingPathComponent(name)
+            let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: 30)).image { _ in }
+            try #require(image.pngData()).write(to: url)
+            return url
+        }
+        f.coverURL = try draw("own.png", width: 20)
+        f.save("book"); f.read("book")
+        let work = try #require(f.works.workId(for: ListingKey(f.manga("book"))))
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
+                                                reloader: WidgetReloadSpy())
+        func shownFile() async throws -> String {
+            publisher.publish(budget: .foreground)
+            await publisher.waitForCovers()
+            let snapshot = WidgetSnapshot.read(from: f.directory.appendingPathComponent("snapshot.json"))
+            return try #require(snapshot?.continueReading.first?.coverFile)
+        }
+        let own = try await shownFile()
+
+        let missing = f.directory.appendingPathComponent("chosen.png")
+        f.coverChoices.choose(missing, from: ListingKey(f.manga("book")), for: work)
+        #expect(try await shownFile() == own)
+
+        _ = try draw("chosen.png", width: 10)
+        let chosen = try await shownFile()
+        #expect(chosen != own)
+        let files = try FileManager.default.contentsOfDirectory(atPath: f.directory.appendingPathComponent("covers").path)
+        #expect(files == [chosen])
+
+        f.coverChoices.clearChoice(for: work)
+        #expect(try await shownFile() == own)
     }
 
     @Test func unencodableCoverDoesNotBlockLaterRows() async throws {
@@ -131,7 +170,7 @@ struct WidgetPipelineTests {
             f.save("book-\(width)"); f.read("book-\(width)")
         }
         let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
-            registry: f.registry, reloader: WidgetReloadSpy(), render: { image in
+                                                reloader: WidgetReloadSpy(), render: { image in
                 image.size.width == 11 ? nil : WidgetCoverRenderer.jpeg(image)
             })
         publisher.publish(budget: .foreground)
@@ -281,8 +320,7 @@ struct WidgetPipelineTests {
         f.coverURL = file
         f.save("cover-book"); f.read("cover-book")
         let reload = WidgetReloadSpy()
-        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache,
-                                                registry: f.registry, reloader: reload)
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: f.cache, reloader: reload)
         publisher.publish(budget: .background(deadline: .distantFuture, maxWorks: 1))
         await publisher.waitForCovers()
         let url = f.directory.appendingPathComponent("snapshot.json")
@@ -314,8 +352,7 @@ struct WidgetPipelineTests {
             Issue.record("Publishing fetched a remote cover")
             return Data()
         })
-        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: cache,
-                                                registry: f.registry, reloader: WidgetReloadSpy())
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: f.directory, cache: cache, reloader: WidgetReloadSpy())
         publisher.publish(budget: .background(deadline: .distantFuture, maxWorks: 1))
         await publisher.waitForCovers()
         #expect(WidgetSnapshot.read(from: f.directory.appendingPathComponent("snapshot.json"))?
@@ -364,7 +401,7 @@ struct WidgetPipelineTests {
         let f = WidgetFixture()
         defer { f.clean() }
         let reload = WidgetReloadSpy()
-        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: nil, cache: f.cache, registry: f.registry,
+        let publisher = WidgetSnapshotPublisher(builder: f.builder(), directory: nil, cache: f.cache,
                                                 reloader: reload)
         publisher.publish(budget: .foreground)
         #expect(reload.count == 0)
@@ -402,6 +439,7 @@ private final class WidgetFixture {
     let history: HistoryStore
     let updates: UpdateStateStore
     let registry: SourceRegistry
+    let coverChoices: CoverChoiceStore
     let cache: ImageCache
     let sourceID: String
     var coverURL: URL?
@@ -414,6 +452,7 @@ private final class WidgetFixture {
         history = HistoryStore(defaults: defaults, works: works)
         updates = UpdateStateStore(directory: directory, works: works)
         registry = SourceRegistry(sources: sources, defaults: defaults)
+        coverChoices = CoverChoiceStore(defaults: defaults, works: works, registry: registry)
         cache = ImageCache(directory: directory.appendingPathComponent("cache"))
     }
     func manga(_ title: String) -> Manga {
@@ -426,7 +465,8 @@ private final class WidgetFixture {
     }
     func builder(rating: String? = nil) -> WidgetSnapshotBuilder {
         WidgetSnapshotBuilder(works: works, library: library, history: history, updates: updates,
-                              registry: registry, defaults: defaults, displayedRating: { _ in rating })
+                              registry: registry, coverChoices: coverChoices,
+                              defaults: defaults, displayedRating: { _ in rating })
     }
     func clean() {
         history.flush(); works.flush(); updates.flush()
@@ -438,6 +478,7 @@ private final class WidgetFixture {
 private struct ReviewSource: MangaSource {
     var isNSFW = false
     var gate: ReviewFetchGate?
+    var supportsCovers = false
     let id = "review-source"
     var name: String { id }
     var pageImagePolicy: PageImagePolicy? { PageImagePolicy(sourceID: QualifiedSourceID(rawValue: id), referer: nil) }

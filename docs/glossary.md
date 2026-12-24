@@ -268,6 +268,9 @@ and persists until changed. Distinct from the primary source in both scope and f
 source is no longer registered falls back to the ranking but is **not** deleted, because an
 uninstalled extension is usually temporary and the reader's choice is not.
 
+**Chosen cover** — a per-Work choice of cover from those its Sources offer, usually a volume's. It is
+shown everywhere the Work's cover is, and set aside while its Source is gone. See ADR-0031.
+
 **Migrate** — switching many saved titles from one Source to another at once. Each switched title gains
 the new Source's copy and is pinned to it, unless it is already pinned to a third Source; the old copy is kept as a backup or removed (as the same title,
 so its reads still count), as the reader chooses once per batch. Only confident matches are switched

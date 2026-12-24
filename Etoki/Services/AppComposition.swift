@@ -152,6 +152,9 @@ struct AppComposition {
     /// Per-Work reading mode over a default (ADR-0026). Observable and written from the
     /// reader and Settings, so it belongs in the environment.
     let readingModes: ReadingModeStore
+
+    /// Which cover each Work shows (ADR-0031). Views and the widgets both read it.
+    let coverChoices: CoverChoiceStore
     let fulfillment: FulfillmentCoordinator
     let workSources: WorkSourcesCoordinator
 
@@ -786,10 +789,12 @@ struct AppComposition {
                         FileManager.default.temporaryDirectory),
             arguments: ProcessInfo.processInfo.arguments, unitTestHost: isUnitTestHost,
             injected: widgetDirectory)
+        self.coverChoices = CoverChoiceStore(defaults: defaults, works: wk, registry: resolvedRegistry)
         let publisher = WidgetSnapshotPublisher(
             builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
-                                           registry: resolvedRegistry, defaults: defaults),
-            directory: widgetRoot, cache: self.imageCache, registry: resolvedRegistry, reloader: WidgetCenterReloader())
+                                           registry: resolvedRegistry, coverChoices: self.coverChoices,
+                                           defaults: defaults),
+            directory: widgetRoot, cache: self.imageCache, reloader: WidgetCenterReloader())
         self.widgetSnapshots = publisher
         refreshCoordinator.didFinishRun = { [weak publisher] in publisher?.publish(budget: $0) }
         self.malDetailStore = malDetailStore

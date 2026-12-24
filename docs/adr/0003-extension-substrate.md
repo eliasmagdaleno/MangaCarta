@@ -1127,3 +1127,21 @@ update checks look titles up in installed Sources without the reader typing a se
 searches alone would be untrue.
 
 This lowers a review risk. It does not show that Apple accepts the sheet as sufficient under 4.7.3.
+
+## Amendment 19 — a Source may offer more than one cover: `covers`, Host API 1.8 (2026-12-23)
+
+Volume covers are in version 1 (owner, 2026-12-22). No Source could return more than a Listing's one
+`coverURL`, so this adds an **optional operation, `covers`**, to the catalogue surface. The wire
+contract is Host API Amendment 11; what the reader's choice does is ADR-0031's.
+
+- **It is an operation, not a longer Listing.** Feeds return hundreds of Listings and nearly all of
+  them never open this view, so the list is fetched only when the reader opens a title's cover.
+- **It is opt-in and versioned.** A Source that does not declare it behaves exactly as before. One
+  that does must declare Host API 1.8 as its minimum, because an older host refuses the unknown key
+  and should say why.
+- **Cover URLs get no new reach.** They pass the same asset policy as every cover, and load under the
+  same Source's cover policy (Amendments 13, 15 and 16). A bad entry costs only itself (ADR-0024).
+- **Nothing new is disclosed.** The Source receives the same Listing id it receives for `detail`.
+
+**Rejected:** an array on Listing or Detail, which every feed or title page would pay for; and
+letting the engine supply display text, which the app could not translate.

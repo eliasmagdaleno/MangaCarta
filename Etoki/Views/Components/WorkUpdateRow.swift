@@ -11,8 +11,7 @@ struct WorkUpdateRow: View {
             MangaDetailView(manga: summary.displayManga, registry: registry)
         } label: {
             HStack(spacing: Gutter.rail) {
-                CachedAsyncImage(url: summary.displayManga.coverURL,
-                                 pagePolicy: registry.coverImagePolicy(for: summary.displayManga.sourceId)) { phase in
+                WorkCoverImage(manga: summary.displayManga) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
                     } else {

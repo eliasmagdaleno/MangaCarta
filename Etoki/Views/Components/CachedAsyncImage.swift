@@ -27,9 +27,9 @@ extension EnvironmentValues {
 }
 
 struct CachedAsyncImage<Content: View>: View {
-    let url: URL?
+    /// Tried in order; the first that loads is shown.
+    let candidates: [CoverCandidate]
     let reportTarget: ImageLoadReportTarget?
-    let pagePolicy: PageImagePolicy?
     @ViewBuilder let content: (AsyncImagePhase) -> Content
 
     @Environment(\.imageCache) private var imageCache
@@ -37,26 +37,35 @@ struct CachedAsyncImage<Content: View>: View {
 
     init(url: URL?, reportTarget: ImageLoadReportTarget? = nil, pagePolicy: PageImagePolicy? = nil,
          @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
-        self.url = url
+        candidates = url.map { [CoverCandidate(url: $0, pagePolicy: pagePolicy)] } ?? []
         self.reportTarget = reportTarget
-        self.pagePolicy = pagePolicy
+        self.content = content
+    }
+
+    /// Covers only, which are never reported. See `WorkCoverImage`.
+    init(candidates: [CoverCandidate], @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
+        self.candidates = candidates
+        reportTarget = nil
         self.content = content
     }
 
     var body: some View {
         content(phase)
-            .task(id: url.map { ImageCache.identity(for: $0, pagePolicy: pagePolicy) }) { await load() }
+            .task(id: candidates.map { ImageCache.identity(for: $0.url, pagePolicy: $0.pagePolicy) }) { await load() }
     }
 
     private func load() async {
         phase = .empty
-        guard let url else { return }
-        let image = await imageCache.loadImage(for: url, reportTarget: reportTarget, pagePolicy: pagePolicy)
-        guard !Task.isCancelled else { return }
-        if let image {
-            phase = .success(Image(uiImage: image))
-        } else {
-            phase = .failure(URLError(.cannotDecodeContentData))
+        guard !candidates.isEmpty else { return }
+        for candidate in candidates {
+            let image = await imageCache.loadImage(for: candidate.url, reportTarget: reportTarget,
+                                                   pagePolicy: candidate.pagePolicy)
+            guard !Task.isCancelled else { return }
+            if let image {
+                phase = .success(Image(uiImage: image))
+                return
+            }
         }
+        phase = .failure(URLError(.cannotDecodeContentData))
     }
 }
