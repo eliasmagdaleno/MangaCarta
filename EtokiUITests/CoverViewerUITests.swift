@@ -224,10 +224,13 @@ final class CoverViewerUITests: XCTestCase {
                                               bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
-        let blue = stride(from: 0, to: pixels.count, by: 4).filter {
-            Int(pixels[$0 + 2]) > Int(pixels[$0]) + 40 && Int(pixels[$0 + 2]) > Int(pixels[$0 + 1]) + 40
+        // Spelled out in steps: CI's older compiler gives up on this as one expression.
+        var blue = 0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let red = Int(pixels[index]), green = Int(pixels[index + 1]), blueness = Int(pixels[index + 2])
+            if blueness > red + 40, blueness > green + 40 { blue += 1 }
         }
-        return Double(blue.count) / Double(side * side)
+        return Double(blue) / Double(side * side)
     }
 
     private func tapLibraryTab(_ app: XCUIApplication) {
