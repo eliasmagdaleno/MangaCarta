@@ -343,7 +343,7 @@ jobs:
           - shard: 3
             suites: >-
               MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
-              LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests
+              LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests CoverViewerUITests
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
