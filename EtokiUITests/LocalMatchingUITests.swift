@@ -414,13 +414,14 @@ final class LocalMatchingUITests: XCTestCase {
     /// on a 17 Pro Max, another on a 17 Pro), so where a swipe happens to stop decides the result.
     private func scrollBelowBar(_ app: XCUIApplication, _ element: XCUIElement) {
         let top = app.navigationBars.firstMatch.frame.maxY + 8
-        let edge = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+        // Mid-page: along the right edge, CI's iOS 26.2 never scrolled.
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         for _ in 0..<8 where abs(element.frame.minY - top) > 6 {
             let distance = min(max(top - element.frame.minY, -300), 300)
             // The first 10 points only start the scroll.
             let drag = distance + (distance < 0 ? -10 : 10)
-            edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 0, dy: drag)),
-                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: drag)),
+                         withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertEqual(element.frame.minY, top, accuracy: 6, "the section starts just below the bar")
     }
