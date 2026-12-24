@@ -438,24 +438,13 @@ struct MangaDetailView: View {
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
 
         return layout {
-            // Cover plate.
-            CachedAsyncImage(url: manga.coverURL,
-                             pagePolicy: registry.coverImagePolicy(for: manga.sourceId)) { phase in
-                switch phase {
-                case .success(let img): img.resizable().scaledToFill()
-                case .empty: CoverPlaceholder(showsSpinner: manga.coverURL != nil)
-                default: CoverPlaceholder()
-                }
-            }
-            .frame(width: min(coverWidth, 198), height: min(coverHeight, 282))
-            .clipShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Gutter.cardRadius)
-                    .strokeBorder(Ink.hairline, lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
-            // The title beside it names the work; an unlabeled image is only a stop for VoiceOver.
-            .accessibilityHidden(true)
+            LiftableCover(title: manga.title,
+                          art: manga.coverURL.map {
+                              CoverArt(url: $0, pagePolicy: registry.coverImagePolicy(for: manga.sourceId))
+                          },
+                          size: CGSize(width: min(coverWidth, 198), height: min(coverHeight, 282)),
+                          spineOnRight: readingModes.effectiveMode(for: workID, listing: vm.activeListing)
+                              == .rightToLeft)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(manga.title)
