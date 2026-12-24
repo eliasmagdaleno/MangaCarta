@@ -94,6 +94,49 @@ final class UpdatesUITests: XCTestCase {
         attach(app, name: "03c-home-try-again-hit-area")
     }
 
+    /// Home's Continue reading card opens the reader at the saved page. Finishing the chapter
+    /// takes the card off Home, and must not take the open reader with it.
+    func testContinueReadingOpensTheSavedPageAndSurvivesFinishing() throws {
+        // Signed out: finishing a chapter must never reach a MyAnimeList account.
+        let app = launch(state: "continue-reading", extraArguments: ["-uitest-mal-signed-out"])
+        let resume = app.buttons["continueReadingButton"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 10))
+        XCTAssertEqual(resume.label, "Continue")
+        XCTAssertTrue(app.descendants(matching: .any)[
+            "Continue reading, Half Read Fixture, Chapter 1, page 2 of 3"].exists)
+        attach(app, name: "21-home-continue-reading")
+
+        resume.tap()
+        let close = app.buttons["readerCloseButton"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "Continue opens the reader")
+        XCTAssertTrue(app.descendants(matching: .any)["Page 2 of 3"].waitForExistence(timeout: 10),
+                      "at the saved page")
+
+        app.swipeRight()   // the default mode reads right to left
+        XCTAssertTrue(app.descendants(matching: .any)["Page 3 of 3"].waitForExistence(timeout: 10))
+        sleep(2)
+        XCTAssertTrue(app.descendants(matching: .any)["Page 3 of 3"].exists, "the reader is still open")
+        attach(app, name: "22-reader-after-finishing")
+
+        close.tap()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10))
+        XCTAssertFalse(resume.exists, "positive control: the chapter counted as finished")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Popular"].waitForExistence(timeout: 5), "the Source's section loads")
+        attach(app, name: "24-home-source-sections")
+    }
+
+    /// The card at the largest text size: its button is reachable and nothing runs off the side.
+    func testContinueReadingFitsAtTheLargestTextSize() throws {
+        let app = launch(state: "continue-reading", accessibilitySize: true)
+        let resume = app.buttons["continueReadingButton"]
+        for _ in 0..<4 where !(resume.exists && resume.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(resume.isHittable)
+        XCTAssertGreaterThanOrEqual(resume.frame.height, 44)
+        XCTAssertLessThanOrEqual(resume.frame.maxX, app.windows.firstMatch.frame.maxX)
+        attach(app, name: "23-home-continue-reading-large-text")
+    }
+
     func testSettingsKeepsTheNotificationSwitchReachableAtAccessibilitySize() throws {
         let app = launch(state: "not-checked", accessibilitySize: true)
 
@@ -182,17 +225,17 @@ final class UpdatesUITests: XCTestCase {
 
     // MARK: - Updates screen (spec 2026-11-09)
     //
-    // Every test reaches the screen through a real entry point: Home's "View all", Library's
+    // Every test reaches the screen through a real entry point: Home's "See all", Library's
     // Updates chip, or a delivered notification.
 
-    /// AC 7: Home's "View all" opens Updates, with day sections, Work groups and chapter rows,
+    /// AC 7: Home's "See all" opens Updates, with day sections, Work groups and chapter rows,
     /// a chapter that reaches the reader, and a discovery with no chapter behind it.
     func testUpdatesDestinationShowsDayWorkAndChapterRows() throws {
         let app = launch(state: "updates-home-link")
         let viewAll = app.buttons["homeViewAllUpdates"]
         for _ in 0..<6 where !(viewAll.exists && viewAll.isHittable) { app.swipeUp() }
         XCTAssertTrue(viewAll.waitForExistence(timeout: 10), "six updated Works are past Home's limit")
-        XCTAssertEqual(viewAll.label, "View all 6 updates")
+        XCTAssertEqual(viewAll.label, "See all 6 updates")
         viewAll.tap()
 
         XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 10))

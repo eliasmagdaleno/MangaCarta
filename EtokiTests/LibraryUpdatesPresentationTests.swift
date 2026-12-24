@@ -128,12 +128,28 @@ struct LibraryUpdatesPresentationTests {
     /// The sentence and the visible subtitle come from one string, so they cannot drift.
     @Test("The spoken label contains the subtitle the row draws")
     func labelContainsTheSubtitle() {
-        let summary = Self.summary(unread: 3, newlyDiscovered: 2)
-        #expect(summary.accessibilityLabel.contains(summary.unreadChapterText))
+        let summary = Self.summary(unread: 3, newlyDiscovered: 2, newestNewChapter: "10.5")
+        #expect(summary.newestChapterText == "Chapter 10.5 is out")
+        #expect(summary.accessibilityLabel
+                == "Blood and Ink, Chapter 10.5 is out, 3 unread chapters, 2 new chapters")
     }
 
-    private static func summary(unread: Int, newlyDiscovered: Int,
-                                isMuted: Bool = false) -> WorkUpdateSummary {
+    @Test("The newest new chapter is the highest number, not the last reported")
+    func newestNewChapterIsTheHighest() throws {
+        let fixture = try Fixture()
+        defer { fixture.suite.remove() }
+        let manga = fixture.save("m1", title: "Alpha")
+        let id = try #require(fixture.works.workId(for: ListingKey(manga)))
+        _ = fixture.updates.absorb(workId: id, listing: ListingKey(manga), rawNumbers: ["1"], now: now)
+        #expect(try #require(fixture.summaries(now: now).first).newestNewChapter == nil)
+
+        _ = fixture.updates.absorb(workId: id, listing: ListingKey(manga),
+                                   rawNumbers: ["1", "9", "10.5", "2"], now: now)
+        #expect(try #require(fixture.summaries(now: now).first).newestNewChapter == "10.5")
+    }
+
+    private static func summary(unread: Int, newlyDiscovered: Int, isMuted: Bool = false,
+                                newestNewChapter: String? = nil) -> WorkUpdateSummary {
         WorkUpdateSummary(
             id: WorkID(),
             displayManga: Manga(id: "m1", sourceId: "mangadex", title: "Blood and Ink",
@@ -145,7 +161,8 @@ struct LibraryUpdatesPresentationTests {
             lastSuccessfulCheck: nil,
             freshness: .fresh,
             recoverySummaries: [],
-            isMuted: isMuted
+            isMuted: isMuted,
+            newestNewChapter: newestNewChapter
         )
     }
 }

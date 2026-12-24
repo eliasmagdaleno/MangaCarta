@@ -114,6 +114,9 @@ final class TitleSourcesUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Library"].tap()
+        // Home's Continue reading card shows "Fixture Title" too, so a lost tab tap would
+        // otherwise look like a title that does not open (#519).
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "The Library tab did not open")
         guard openTitle else { return app }
         let title = app.staticTexts["Fixture Title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))

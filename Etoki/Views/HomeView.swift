@@ -28,6 +28,12 @@ struct UnavailableSourceView: View {
     }
 }
 
+/// What the Continue reading card opened, fixed at the tap.
+private struct OpenedTitle: Hashable {
+    let entry: ReadingEntry
+    let inReader: Bool
+}
+
 private struct HomeScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var vm: HomeViewModel
@@ -46,240 +52,252 @@ private struct HomeScreen: View {
     @Environment(\.selectAppTab) private var selectAppTab
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
+    @Environment(\.imageCache) private var imageCache
     @State private var showingImporter = false
+    @State private var opened: OpenedTitle?
     @EnvironmentObject private var importer: LocalImportViewModel
     @EnvironmentObject private var consent: AnalyticsConsentStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
 
     var body: some View {
-        // Capture the browse source as a value so the escaping "See all" fetch closures
-        // don't reach back into MainActor-isolated state.
-        return NavigationStack {
-            if let source = vm.source {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Gutter.section) {
-                    if consent.shouldShowNotice {
-                        AnalyticsNotice()
-                            .padding(.horizontal, Gutter.page)
-                    }
-
-                    // Source switcher — every visible source, one tap away.
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Browse source · changes Home discovery", systemImage: "globe")
-                            .font(.footnote)
-                            .foregroundStyle(Ink.secondary)
-                            .padding(.horizontal, Gutter.page)
-
-                        SourceChipBar(
-                            sources: registry.visibleSources(includeAdult: showAdultSources),
-                            activeID: registry.activeSourceID
-                        ) { id in
-                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                                registry.activeSourceID = id
-                            }
-                        }
-                    }
-
-                    if vm.unreadableRatings {
-                        InkNotice(MangaListingPage.ratingNotice).padding(.horizontal, Gutter.page)
-                    }
-                    if let err = vm.errorMessage {
-                        VStack(alignment: .leading, spacing: 10) {
-                            InkNotice("Home couldn't update. \(err)")
-                            // Frame and content shape on the label, not the button (#326).
-                            Button(action: vm.refresh) {
-                                Text("Try Home Again")
-                                    .frame(minHeight: 44)
-                                    .contentShape(.rect)
-                            }
-                                .font(.subheadline.bold())
-                                .foregroundStyle(Ink.seal)
-                        }
-                        .padding(.horizontal, Gutter.page)
-                    }
-
-                    if vm.isLoading && vm.popular.isEmpty {
-                        loadingRail
-                    }
-
-                    let updateSummaries = LibraryUpdatesPresentation.summaries(
-                        works: works, library: library, history: history, updates: updates)
-                    let discoveredUpdates = updateSummaries.filter { $0.newlyDiscoveredCount > 0 }
-                    if library.items.isEmpty {
-                        noSavedWorksState
-                    } else {
-                        VStack(alignment: .leading, spacing: 12) {
-                            UpdatesHeader(
-                                totalUnread: updateSummaries.reduce(0) { $0 + $1.unreadChapterCount },
-                                lastChecked: updateSummaries.compactMap(\.lastSuccessfulCheck).max(),
-                                isRefreshing: library.isRefreshing,
-                                refresh: refreshUpdates
-                            )
-                            let recoverySources = Set(updateSummaries.flatMap(\.recoverySummaries)).sorted()
-                            if !recoverySources.isEmpty {
-                                InkNotice("Couldn't check \(recoverySources.joined(separator: ", ")). Try again.")
-                                    .padding(.horizontal, Gutter.page)
-                            }
-                            if !discoveredUpdates.isEmpty {
-                                ForEach(LibraryUpdatesPresentation.homeSummaries(discoveredUpdates)) { summary in
-                                    WorkUpdateRow(summary: summary)
-                                        .padding(.horizontal, Gutter.page)
-                                }
-                                if discoveredUpdates.count > UpdateTuning.homeSummaryLimit {
-                                    NavigationLink("View all \(discoveredUpdates.count) updates") {
-                                        UpdatesView()
-                                    }
-                                    .accessibilityIdentifier("homeViewAllUpdates")
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(Ink.seal)
-                                    .padding(.horizontal, Gutter.page)
-                                    .frame(minHeight: 44)
-                                }
-                            }
-                        }
-                    }
-
-                    // Personalized rail #0 — hidden until there's enough reading signal,
-                    // except when the engine reports the gate can never open (ADR-0015).
-                    if !engine.recommendations.isEmpty {
-                        VStack(alignment: .leading, spacing: 14) {
-                            (dynamicTypeSize.isAccessibilitySize
-                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                             : AnyLayout(ZStackLayout(alignment: .trailing))) {
-                                InkSectionHeader("For You")
-                                NavigationLink {
-                                    // Recommendations are a bounded ranked list, so the
-                                    // grid loads the full pool once then ends (offset > 0
-                                    // → empty page → PagedMangaLoader stops).
-                                    CategoryGridView(
-                                        title: "For You",
-                                        initialItems: engine.recommendations.map(\.manga),
-                                        pagedFetch: { _, offset in
-                                            offset == 0 ? await engine.rankedRecommendations() : []
-                                        })
-                                } label: {
-                                    HStack(spacing: 3) {
-                                        Text("See all")
-                                        Image(systemName: "chevron.right")
-                                    }
-                                    .font(.inkMeta(11, weight: .semibold))
-                                    .foregroundStyle(Ink.seal)
-                                }
-                                .buttonStyle(.plain)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .padding(.trailing, Gutter.page)
-                            }
-                            RecommendationRail(
-                                items: engine.recommendations,
-                                onNotInterested: { engine.markNotInterested($0) },
-                                onMoreLikeThis: { engine.markMoreLikeThis($0) },
-                                onOpen: { manga, rank in
-                                    let reason = engine.recommendations.first(where: { $0.manga.id == manga.id })?.reasonKind ?? .other
-                                    analytics.forYouOpened(manga: manga, rank: rank, reason: reason)
-                                }
-                            )
-                            // Only when the rail is thinner than the history behind it.
-                            // At parity it renders nothing — see ForYouBasisNotice.
-                            if case .ready(let tagged, let of) = engine.railState, tagged < of {
-                                ForYouBasisNotice(tagged: tagged, of: of)
-                            }
-                        }
-                        .onAppear { analytics.forYouShown(count: engine.recommendations.count) }
-                    } else if engine.railState == .noTaggableSignal {
-                        // The only closed gate that gets words. `building` and
-                        // `needMoreReading` still render nothing, deliberately: a
-                        // first-launch reader does not need the recommender's internals
-                        // reported as a progress bar (ADR-0015).
-                        ForYouUnavailableNotice()
-                    }
-
-                    let titles = source.homeRailTitles.count >= 3 ? source.homeRailTitles : ["Popular", "Recently Updated", "Newly Added"]
-                    // Eyebrows describe each feed's true ordering; sources that
-                    // don't provide them just show the plain serif title.
-
-                    if source.homeFeedCapabilities.contains(.popular) {
-                        section(titles[0],
-                                items: vm.popular,
-                                stamp: yearStamp,
-                                pagedFetch: { limit, offset in
-                                    try await source.popular(limit: limit, offset: offset)
-                                })
-                    }
-
-                    if source.homeFeedCapabilities.contains(.latestUpdates) {
-                        section(titles[1],
-                                items: vm.latestUpdates.map { $0.manga },
-                                stamp: source.latestRailShowsNewBadge ? { _ in "New" } : yearStamp,
-                                tinted: source.latestRailShowsNewBadge,
-                                // Pages the underlying chapter feed, which dedupes down to far
-                                // fewer manga — so ask for a bigger page to still fill a screen.
-                                pageSize: 48,
-                                pagedFetch: { limit, offset in
-                                    try await source
-                                        .latestUpdates(limitTitles: limit, offset: offset)
-                                        .map { $0.manga }
-                                })
-                    }
-
-                    if source.homeFeedCapabilities.contains(.newTitles) {
-                        section(titles[2],
-                                items: vm.newTitles,
-                                stamp: yearStamp,
-                                pagedFetch: { limit, offset in
-                                    try await source.newTitles(limit: limit, offset: offset)
-                                }, showEmptyContinuation: vm.newTitlesCanContinue, listingFetch: { limit, offset in
-                                    try await source.listingPage(operation: "newTitles", query: "", limit: limit, offset: offset)
-                                })
-                    }
+        let resumable = ContinueReading.choose(history: history, works: works, library: library,
+                                               updates: updates, registry: registry)
+        NavigationStack {
+            Group {
+                if let source = vm.source {
+                    feed(source, resumable: resumable)
+                } else {
+                    sourcelessHome(resumable: resumable)
                 }
-                .padding(.top, 4)
-                .padding(.bottom, 32)
             }
             .background(Ink.background)
-            .task(id: registry.activeSourceID) { vm.loadHome() }
-            .task { engine.load() }
-            // Pull-to-refresh reseeds the exploration mix and rebuilds from the latest
-            // reading signal — the only way a cold-start rail surfaces (or reshuffles)
-            // without relaunching, since the Home tab stays alive so `.task` fires once.
-            .refreshable { await engine.refresh() }
-            .onChange(of: showAdultSources) { _, _ in
-                // ADR-0022 A6: the switch changes which titles discovery may show.
-                vm.refresh()
-                Task { await engine.refresh() }
-            }
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.large)
+            // Driven by a value captured on the tap. A link inside the card would go away with
+            // the card when the reader finishes the chapter, and could take the reader with it.
+            .navigationDestination(item: $opened, destination: destination)
             .fileImporter(isPresented: $showingImporter,
                           allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { importer.importFiles(urls) }
             }
-            } else {
-                Group {
-                    if consent.shouldShowNotice || dynamicTypeSize.isAccessibilitySize {
-                        ScrollView {
-                            VStack(spacing: Gutter.section) {
-                                if consent.shouldShowNotice {
-                                    AnalyticsNotice()
-                                        .padding(.horizontal, Gutter.page)
-                                }
-                                noSourcesState
-                            }
-                            .padding(.vertical, Gutter.page)
-                        }
-                    } else {
-                        noSourcesState
-                    }
+        }
+    }
+
+    /// The card, then the usage notice. Both are absent for most launches.
+    @ViewBuilder
+    private func topCards(_ resumable: ContinueReading?) -> some View {
+        if let resumable {
+            ContinueReadingCard(item: resumable) {
+                opened = OpenedTitle(entry: resumable.entry, inReader: resumable.step == .resume)
+            }
+            .padding(.horizontal, Gutter.page)
+        }
+        if consent.shouldShowNotice {
+            AnalyticsNotice()
+                .padding(.horizontal, Gutter.page)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ opened: OpenedTitle) -> some View {
+        let manga = opened.entry.asManga
+        if !opened.inReader {
+            MangaDetailView(manga: manga, registry: registry)
+        } else if let source = registry.source(for: manga) {
+            ReaderView(manga: manga, chapter: opened.entry.asChapter, source: source,
+                       imageCache: imageCache, initialPosition: opened.entry.position)
+        } else {
+            UnavailableSourceView()
+        }
+    }
+
+    /// Home without a browse Source: imported files can still be resumed.
+    @ViewBuilder
+    private func sourcelessHome(resumable: ContinueReading?) -> some View {
+        if resumable != nil || consent.shouldShowNotice || dynamicTypeSize.isAccessibilitySize {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Gutter.section) {
+                    topCards(resumable)
+                    noSourcesState
                 }
-                .background(Ink.background)
-                .navigationTitle("Home")
-                .navigationBarTitleDisplayMode(.large)
-                .fileImporter(isPresented: $showingImporter,
-                              allowedContentTypes: LocalImportViewModel.allowedContentTypes,
-                              allowsMultipleSelection: true) { result in
-                    if case .success(let urls) = result { importer.importFiles(urls) }
+                .padding(.vertical, Gutter.page)
+            }
+        } else {
+            noSourcesState
+        }
+    }
+
+    @ViewBuilder
+    private var newChapters: some View {
+        let updateSummaries = LibraryUpdatesPresentation.summaries(
+            works: works, library: library, history: history, updates: updates)
+        let discoveredUpdates = updateSummaries.filter { $0.newlyDiscoveredCount > 0 }
+        if library.items.isEmpty {
+            noSavedWorksState
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                UpdatesHeader(
+                    updatedTitles: discoveredUpdates.count,
+                    lastChecked: updateSummaries.compactMap(\.lastSuccessfulCheck).max(),
+                    isRefreshing: library.isRefreshing,
+                    refresh: refreshUpdates
+                )
+                let recoverySources = Set(updateSummaries.flatMap(\.recoverySummaries)).sorted()
+                if !recoverySources.isEmpty {
+                    InkNotice("Couldn't check \(recoverySources.joined(separator: ", ")). Try again.")
+                        .padding(.horizontal, Gutter.page)
+                        .padding(.bottom, 4)
+                }
+                ForEach(LibraryUpdatesPresentation.homeSummaries(discoveredUpdates)) { summary in
+                    WorkUpdateRow(summary: summary)
+                        .padding(.horizontal, Gutter.page)
                 }
             }
+        }
+    }
+
+    /// Which Source the sections beneath come from, and what went wrong loading them.
+    @ViewBuilder
+    private var sourceChoice: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Browse from")
+                .font(.footnote)
+                .foregroundStyle(Ink.secondary)
+                .padding(.horizontal, Gutter.page)
+
+            SourceChipBar(
+                sources: registry.visibleSources(includeAdult: showAdultSources),
+                activeID: registry.activeSourceID
+            ) { id in
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                    registry.activeSourceID = id
+                }
+            }
+        }
+
+        if vm.unreadableRatings {
+            InkNotice(MangaListingPage.ratingNotice).padding(.horizontal, Gutter.page)
+        }
+        if let err = vm.errorMessage {
+            VStack(alignment: .leading, spacing: 10) {
+                InkNotice("Home couldn't update. \(err)")
+                // Frame and content shape on the label, not the button (#326).
+                Button(action: vm.refresh) {
+                    Text("Try Home Again")
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Ink.seal)
+            }
+            .padding(.horizontal, Gutter.page)
+        }
+
+        if vm.isLoading && vm.popular.isEmpty {
+            loadingRail
+        }
+    }
+
+    // Takes the browse source as a value so the escaping "See all" fetch closures
+    // don't reach back into MainActor-isolated state.
+    private func feed(_ source: MangaSource, resumable: ContinueReading?) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Gutter.section) {
+                topCards(resumable)
+                newChapters
+
+                // Personalized rail #0 — hidden until there's enough reading signal,
+                // except when the engine reports the gate can never open (ADR-0015).
+                if !engine.recommendations.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HomeSectionHeader(title: "For You") {
+                            // Recommendations are a bounded ranked list, so the
+                            // grid loads the full pool once then ends (offset > 0
+                            // → empty page → PagedMangaLoader stops).
+                            CategoryGridView(
+                                title: "For You",
+                                initialItems: engine.recommendations.map(\.manga),
+                                pagedFetch: { _, offset in
+                                    offset == 0 ? await engine.rankedRecommendations() : []
+                                })
+                        }
+                        RecommendationRail(
+                            items: engine.recommendations,
+                            onNotInterested: { engine.markNotInterested($0) },
+                            onMoreLikeThis: { engine.markMoreLikeThis($0) },
+                            onOpen: { manga, rank in
+                                let reason = engine.recommendations.first(where: { $0.manga.id == manga.id })?.reasonKind ?? .other
+                                analytics.forYouOpened(manga: manga, rank: rank, reason: reason)
+                            }
+                        )
+                        // Only when the rail is thinner than the history behind it.
+                        // At parity it renders nothing — see ForYouBasisNotice.
+                        if case .ready(let tagged, let of) = engine.railState, tagged < of {
+                            ForYouBasisNotice(tagged: tagged, of: of)
+                        }
+                    }
+                    .onAppear { analytics.forYouShown(count: engine.recommendations.count) }
+                } else if engine.railState == .noTaggableSignal {
+                    // The only closed gate that gets words. `building` and
+                    // `needMoreReading` still render nothing, deliberately: a
+                    // first-launch reader does not need the recommender's internals
+                    // reported as a progress bar (ADR-0015).
+                    ForYouUnavailableNotice()
+                }
+
+                sourceChoice
+
+                let titles = source.homeRailTitles.count >= 3 ? source.homeRailTitles : ["Popular", "Recently Updated", "Newly Added"]
+
+                if source.homeFeedCapabilities.contains(.popular) {
+                    section(titles[0],
+                            items: vm.popular,
+                            stamp: yearStamp,
+                            pagedFetch: { limit, offset in
+                                try await source.popular(limit: limit, offset: offset)
+                            })
+                }
+
+                if source.homeFeedCapabilities.contains(.latestUpdates) {
+                    section(titles[1],
+                            items: vm.latestUpdates.map { $0.manga },
+                            stamp: source.latestRailShowsNewBadge ? { _ in "New" } : yearStamp,
+                            tinted: source.latestRailShowsNewBadge,
+                            // Pages the underlying chapter feed, which dedupes down to far
+                            // fewer manga — so ask for a bigger page to still fill a screen.
+                            pageSize: 48,
+                            pagedFetch: { limit, offset in
+                                try await source
+                                    .latestUpdates(limitTitles: limit, offset: offset)
+                                    .map { $0.manga }
+                            })
+                }
+
+                if source.homeFeedCapabilities.contains(.newTitles) {
+                    section(titles[2],
+                            items: vm.newTitles,
+                            stamp: yearStamp,
+                            pagedFetch: { limit, offset in
+                                try await source.newTitles(limit: limit, offset: offset)
+                            }, showEmptyContinuation: vm.newTitlesCanContinue, listingFetch: { limit, offset in
+                                try await source.listingPage(operation: "newTitles", query: "", limit: limit, offset: offset)
+                            })
+                }
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 32)
+        }
+        .task(id: registry.activeSourceID) { vm.loadHome() }
+        .task { engine.load() }
+        // Pull-to-refresh reseeds the exploration mix and rebuilds from the latest
+        // reading signal — the only way a cold-start rail surfaces (or reshuffles)
+        // without relaunching, since the Home tab stays alive so `.task` fires once.
+        .refreshable { await engine.refresh() }
+        .onChange(of: showAdultSources) { _, _ in
+            // ADR-0022 A6: the switch changes which titles discovery may show.
+            vm.refresh()
+            Task { await engine.refresh() }
         }
     }
 
@@ -306,25 +324,10 @@ private struct HomeScreen: View {
                          showEmptyContinuation: Bool = false,
                          listingFetch: ((_ limit: Int, _ offset: Int) async throws -> MangaListingPage)? = nil) -> some View {
         if !items.isEmpty || showEmptyContinuation {
-            VStack(alignment: .leading, spacing: 14) {
-                (dynamicTypeSize.isAccessibilitySize
-                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                 : AnyLayout(ZStackLayout(alignment: .trailing))) {
-                    InkSectionHeader(title)
-                    NavigationLink {
-                        CategoryGridView(title: title, initialItems: items,
-                                         pageSize: pageSize, pagedFetch: pagedFetch, listingFetch: listingFetch)
-                    } label: {
-                        HStack(spacing: 3) {
-                            Text("See all")
-                            Image(systemName: "chevron.right")
-                        }
-                        .font(.inkMeta(11, weight: .semibold))
-                        .foregroundStyle(Ink.seal)
-                    }
-                    .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, Gutter.page)
+            VStack(alignment: .leading, spacing: 6) {
+                HomeSectionHeader(title: title) {
+                    CategoryGridView(title: title, initialItems: items,
+                                     pageSize: pageSize, pagedFetch: pagedFetch, listingFetch: listingFetch)
                 }
                 MangaRail(items: items, stampFor: stamp, stampTinted: tinted)
             }

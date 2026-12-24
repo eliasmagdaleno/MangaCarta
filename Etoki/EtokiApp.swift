@@ -212,6 +212,9 @@ struct EtokiApp: App {
                 ? SourceRegistry(sources: [UpdatesUITestSource(), UpdatesUITestAltSource()])
                 : updateState == .notificationActions
                 ? SourceRegistry(sources: [NotificationActionsUITestSource()])
+                : updateState == .continueReading
+                ? SourceRegistry(sources: [ContinueReadingUITestSource(), UpdatesScreenUITestSource(),
+                                           FailingUpdatesUITestSource()])
                 : updateState.usesUpdatesScreenSources
                 ? SourceRegistry(sources: [UpdatesScreenUITestSource(), FailingUpdatesUITestSource()])
                 : SourceRegistry(sources: [UpdatesUITestSource()])
@@ -595,10 +598,13 @@ enum UpdatesUITestFixture {
         /// app enters the background, for the notification-tap route (slice 3).
         case notificationTap = "notification-tap"
         case widgetLink = "widget-link"
+        /// `updatesScreen` plus a title left on page 2 of its only chapter, 3 pages long, and a
+        /// browse Source with a feed: Home with its Continue reading card and every section.
+        case continueReading = "continue-reading"
 
         /// The states built on the Updates screen's two Sources.
         var usesUpdatesScreenSources: Bool {
-            self == .updatesScreen || self == .updatesHomeLink || self == .notificationTap || self == .widgetLink
+            [.updatesScreen, .updatesHomeLink, .notificationTap, .widgetLink, .continueReading].contains(self)
         }
     }
 
@@ -650,7 +656,7 @@ enum UpdatesUITestFixture {
                                   status: "ongoing", year: nil, coverURL: nil, malId: nil)
             let alternateWork = composition.works.mint(from: alternate)
             composition.works.merge(alternateWork, into: workId)
-        case .updatesScreen, .updatesHomeLink, .notificationTap, .widgetLink:
+        case .updatesScreen, .updatesHomeLink, .notificationTap, .widgetLink, .continueReading:
             // Chapters 2–4 are new; the Source lists 1–3, so 4 has no chapter behind it.
             _ = composition.updates.absorb(workId: workId, listing: listing,
                                            rawNumbers: ["1"], now: .now)
@@ -682,6 +688,12 @@ enum UpdatesUITestFixture {
                                                    rawNumbers: ["1", "2"], now: earlier)
                     extraWorks.append((extraWork, extra))
                 }
+            }
+            if state == .continueReading {
+                composition.history.record(manga: ContinueReadingUITestSource.manga(0),
+                                           chapter: ContinueReadingUITestSource.chapter,
+                                           position: ReadingPosition(page: 1),
+                                           pageCount: ContinueReadingUITestSource.pageCount)
             }
             if state == .notificationTap, let notified = extraWorks.last {
                 // The last Work in the oldest section: off screen until the focus scrolls to it.
@@ -792,6 +804,48 @@ struct UpdatesScreenUITestSource: MangaSource {
         (1...3).map { Chapter(id: "us-chapter-\($0)", number: "\($0)", title: "Fixture Chapter \($0)") }
     }
     func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+}
+
+/// The Continue reading card's Source: a popular feed, and one chapter whose pages are images
+/// drawn here, so the reader opens without a network.
+struct ContinueReadingUITestSource: MangaSource {
+    static let sourceID = "continue-reading-ui-test"
+    static let pageCount = 3
+    static let chapter = Chapter(id: "cr-chapter-1", number: "1", title: nil)
+
+    let id = sourceID
+    let name = "Reading Fixture"
+    let homeFeedCapabilities: Set<SourceOperation> = [.popular]
+
+    static func manga(_ index: Int) -> Manga {
+        Manga(id: "continue-fixture-\(index)", sourceId: sourceID,
+              title: index == 0 ? "Half Read Fixture" : "Popular Fixture \(index)",
+              description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil)
+    }
+
+    func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+    func popular(limit: Int, offset: Int) async throws -> [Manga] {
+        offset == 0 ? (1...8).map(Self.manga) : []
+    }
+    func mangaDetail(id: String) async throws -> MangaDetail {
+        MangaDetail(description: "", authors: [], tags: [], contentRating: nil)
+    }
+    func chapters(mangaId: String) async throws -> [Chapter] { [Self.chapter] }
+    func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] {
+        try (1...Self.pageCount).map { number in
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("continue-reading-ui-test-\(number).png")
+            let size = CGSize(width: 300, height: 450)
+            let page = UIGraphicsImageRenderer(size: size).pngData { context in
+                UIColor.white.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                ("\(number)" as NSString).draw(at: CGPoint(x: 120, y: 170),
+                                               withAttributes: [.font: UIFont.boldSystemFont(ofSize: 90)])
+            }
+            try page.write(to: url)
+            return url
+        }
+    }
 }
 
 /// A Source that is registered but never answers: the Updates screen's load-failure row and,

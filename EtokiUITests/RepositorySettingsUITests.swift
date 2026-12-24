@@ -206,7 +206,9 @@ extension RepositorySettingsUITests {
         XCTAssertTrue(accept.isHittable)
         accept.tap()
         XCTAssertTrue(install.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["settings.source.referer-long"].waitForExistence(timeout: 5))
+        // The row that went away was the last one, so the list can settle at its bottom, with
+        // the installed Source above the rows it has built.
+        app.reveal(app.buttons["settings.source.referer-long"])
     }
 
     private func auditDisclosure(_ app: XCUIApplication) throws {

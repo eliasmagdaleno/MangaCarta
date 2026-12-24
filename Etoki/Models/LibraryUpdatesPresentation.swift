@@ -18,16 +18,19 @@ struct WorkUpdateSummary: Codable, Identifiable, Equatable {
     let freshness: UpdateFreshness
     let recoverySummaries: [String]
     let isMuted: Bool
+    /// The highest newly discovered chapter, as "5" or "10.5". Nil when nothing is new.
+    var newestNewChapter: String?
 }
 
 extension WorkUpdateSummary {
     /// The row as one spoken sentence (issue #90).
     ///
-    /// The "NEW" badge is a capsule of tracked uppercase, and the row's label used to omit
-    /// it entirely — so the one thing the badge exists to say was the one thing VoiceOver
-    /// did not. Muted is the same kind of state: visible in the row, previously silent.
+    /// It says everything the row draws, plus the unread count and Muted, which the row does
+    /// not have room for.
     var accessibilityLabel: String {
-        var parts = [displayManga.title, unreadChapterText]
+        var parts = [displayManga.title]
+        if let newestChapterText { parts.append(newestChapterText) }
+        parts.append(unreadChapterText)
         if newlyDiscoveredCount > 0 {
             parts.append(newlyDiscoveredCount == 1
                          ? "1 new chapter"
@@ -37,8 +40,11 @@ extension WorkUpdateSummary {
         return parts.joined(separator: ", ")
     }
 
-    /// The unread count as the row draws it, shared so the sentence and the subtitle
-    /// cannot drift apart.
+    /// The row's subtitle, shared with the spoken sentence so the two cannot drift apart.
+    var newestChapterText: String? {
+        newestNewChapter.map { "Chapter \($0) is out" }
+    }
+
     var unreadChapterText: String {
         unreadChapterCount == 1 ? "1 unread chapter" : "\(unreadChapterCount) unread chapters"
     }
@@ -82,7 +88,8 @@ enum LibraryUpdatesPresentation {
                 lastSuccessfulCheck: state.lastSuccessfulCheck,
                 freshness: freshness(for: state, isRefreshing: refreshing, now: now),
                 recoverySummaries: recovery,
-                isMuted: state.isMuted
+                isMuted: state.isMuted,
+                newestNewChapter: state.newlyDiscovered.max()?.value.description
             )
         }.sorted { lhs, rhs in
             if lhs.newestDiscoveryAt != rhs.newestDiscoveryAt {
