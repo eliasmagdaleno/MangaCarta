@@ -442,19 +442,25 @@ struct ExtensionDomainValidator {
             }
             guard seen.insert(url).inserted else { continue }
 
-            var volume: String?
-            if object["volume"] != nil {
-                volume = try? requiredNonemptyString(object, key: "volume", path: path, maximumUnicodeScalars: 32)
-                if volume == nil { warnings.append(warning(.invalidField, index, "\(path).volume")) }
-            }
-            var language: String?
-            if let raw = object["language"] {
-                language = (raw as? String).flatMap(BCP47.canonicalized)
-                if language == nil { warnings.append(warning(.invalidField, index, "\(path).language")) }
-            }
-            covers.append(ExtensionCover(url: url, volume: volume, language: language))
+            covers.append(cover(url, from: object, index: index, path: path, warnings: &warnings))
         }
         return ExtensionValidatedResult(value: covers, warnings: warnings)
+    }
+
+    /// A bad volume or language costs only that label.
+    private func cover(_ url: URL, from object: [String: Any], index: Int, path: String,
+                       warnings: inout [ExtensionValidationWarning]) -> ExtensionCover {
+        var volume: String?
+        if object["volume"] != nil {
+            volume = try? requiredNonemptyString(object, key: "volume", path: path, maximumUnicodeScalars: 32)
+            if volume == nil { warnings.append(warning(.invalidField, index, "\(path).volume")) }
+        }
+        var language: String?
+        if let raw = object["language"] {
+            language = (raw as? String).flatMap(BCP47.canonicalized)
+            if language == nil { warnings.append(warning(.invalidField, index, "\(path).language")) }
+        }
+        return ExtensionCover(url: url, volume: volume, language: language)
     }
 
     // MARK: - Domain fields
