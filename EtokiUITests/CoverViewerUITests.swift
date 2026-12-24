@@ -136,17 +136,29 @@ final class CoverViewerUITests: XCTestCase {
     }
 
     func testCoverPickerPassesTheAccessibilityAudit() throws {
+        var heights: [String: [CGFloat]] = [:]
         for (index, size) in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"].enumerated() {
             let app = launchWithCovers(["-UIPreferredContentSizeCategoryName", size])
             openLibraryTitle(app)
             _ = open(app)
-            XCTAssertTrue(app.buttons["chooseCoverButton"].waitForExistence(timeout: 5))
+            let choose = app.buttons["chooseCoverButton"]
+            XCTAssertTrue(choose.waitForExistence(timeout: 5))
+            heights["Choose cover", default: []].append(choose.frame.height)
             attach(app, "\(index + 1)a-viewer")
             try audit(app, size)
             openPicker(app)
             attach(app, "\(index + 1)b-picker")
+            for label in ["Usual cover", "In use", "Volume 1"] {
+                let text = app.staticTexts[label].firstMatch
+                XCTAssertTrue(text.exists, label)
+                heights[label, default: []].append(text.frame.height)
+            }
             try audit(app, size)
             app.terminate()
+        }
+        // Stands in for the Dynamic Type check that `audit` leaves out on an iPad.
+        for (label, height) in heights {
+            XCTAssertGreaterThan(height[1], height[0] * 1.5, "'\(label)' grows with the text size")
         }
     }
 
@@ -154,7 +166,13 @@ final class CoverViewerUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ size: String) throws {
         // The two types left out misfire here; see `AccessibilityAuditUITests`.
-        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
+        var types = XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])
+        // On an iPad the Dynamic Type check itself can hang the app while the cover is up: it runs
+        // through the text sizes, and UIKit's own tab bar (`_UIFloatingTabBar`) under the cover then
+        // never finishes its layout (iOS 26.5, 2026-12-24: 8 of 58 checks). Over 1,000 changes of
+        // the real setting never did it. The picker test measures the text instead.
+        if UIDevice.current.userInterfaceIdiom == .pad { types.remove(.dynamicType) }
+        try app.performAccessibilityAudit(for: types) { issue in
             // The system caps the size of a navigation bar's own buttons.
             if issue.auditType == .dynamicType, issue.element?.label == "Cancel" { return true }
             // The check grows the text, which pushes lower rows out of an iPad's sheet mid-check.
