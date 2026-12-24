@@ -1,6 +1,6 @@
 # App Store submission copy
 
-**Status: DRAFT for owner editing (updated 2026-12-22).** This file owns the *text* submitted to App Store
+**Status: DRAFT for owner editing (updated 2026-12-24).** This file owns the *text* submitted to App Store
 Connect: review notes, age-rating answers and listing copy. The *decisions* behind that text belong
 to the ADRs, which are linked here rather than repeated:
 
@@ -29,71 +29,54 @@ Placeholders are in `[[double brackets]]`.
 
 ## 1. App Review notes
 
-> Etoki is a reader for comics and manga the user already has. It ships with no content. It
-> does not host content, and it does not link to, suggest or preinstall any content service.
->
-> **How to test (no account needed):**
-> 1. Download the sample file from [[URL to sample CBZ, our own original art, supplied by the
->    owner]] and save it to Files. It is also attached to this submission as [[filename]].
-> 2. Launch Etoki. The first screen explains that the app does not provide content and offers
->    **Import from Files**.
-> 3. Choose the sample file. It appears in Library; tap it to read. Try paged and vertical modes,
->    right-to-left, pinch zoom (paged modes), and read/unread marks. ZIP, CBR, RAR, image-based EPUB and PDF files
->    import the same way. Password-protected and multi-volume archives, copy-protected EPUBs and text EPUBs are refused
->    with a message.
-> 4. Optional: in Settings, choose a watched folder in Files. New comics in that folder are imported when the app opens.
-> 5. Optional: add the Continue Reading or New Chapters widget to the Home Screen.
->
-> **Optional: your own server.** Settings can connect to a user's own OPDS server, such as Komga or Kavita. Demo server
-> with public-domain books: [[address, user name and password; owner decision, hosting still open]]. The local-network
-> permission and the plain-HTTP allowance exist only for servers on the user's own network, and the app asks before
-> it uses plain HTTP.
->
-> **Optional: MyAnimeList.** Settings offers sign-in to an existing MyAnimeList account through the system sign-in sheet.
-> It sends finished chapters to that account and is not needed for anything else. Etoki creates no accounts.
-> [[Demo account, or a line saying why none is given]].
->
-> **Optional: repositories.** In Settings › Repositories, a user can add a repository by entering a
-> URL they found themselves. A repository lists configuration-backed JavaScript plug-ins. They run
-> in a sandboxed JavaScriptCore context with a fixed host API. They return titles, chapters and page addresses; the
-> screens and features are all in the app.
-> The app ships with no repository and no repository URL, and neither our App Store page nor our
-> website lists one. Before any plug-in is installed, the app says what it will receive (searches, the titles the
-> user opens, and titles from the library that the app looks up there), and the user confirms or cancels.
-> Each plug-in declares a content class. Installing one declared as containing
-> adult titles, or as adult throughout, requires the user to confirm they are 18 or older (a
-> declared-age gate); if they decline, nothing is installed. Even after that, adult titles stay
-> hidden until the user turns on "Show adult content" in Settings, which is off by default.
->
-> **Reporting a problem.** Settings › About and every installed plug-in's row have a **Report a problem** link. It
-> opens an email to the developer that the user can read before sending. From a plug-in's row, the draft
-> names that plug-in. On a device with no mail account, the app shows the address and the text to copy.
->
-> Updates to installed plug-ins from signed repositories can install automatically; updates that need
-> the user's approval wait in Settings.
->
-> A plug-in may ask the app to report how its page images loaded, to an address the plug-in names. The user is told
-> before it is installed. Each report holds the image address, whether the download succeeded,
-> whether it came from a cache, its size and its load time. Reports carry no cookies and
-> no account or device identifier. The app sends none unless an installed plug-in asks for them.
->
-> No account is needed to import and read local files. There are no purchases or ads. Contact:
-> [[name, email, phone]].
+Paste the block below. It is about 3460 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
+page, so look at the counter when pasting.
 
-Notes on the text:
+```text
+Etoki is a reader for comics and manga the user already has. It ships with no content, hosts none, and does not link to, suggest or preinstall any content service.
 
-- It does not volunteer guideline numbers. That instruction comes from ADR-0022 Amendment 2 and is
-  kept.
+HOW TO TEST (no account needed)
+1. Save the attached sample file, [[sample file name]], to Files. It is our own original art. Also at [[URL to the sample file]].
+2. Open Etoki. Home says that Etoki does not provide or host content. Tap Import from Files and choose the sample.
+3. Open it from Library. Try paged and vertical modes, right-to-left, pinch zoom (paged modes) and read marks.
+ZIP, CBR, RAR, image-based EPUB and PDF files import the same way. Password-protected and copy-protected files are refused with a message.
+Optional: choose a watched folder in Settings, or add the Continue Reading and New Chapters widgets.
+
+OWN SERVER (optional)
+Settings can connect to the user's own OPDS server, such as Komga or Kavita. Demo: [[address, user name and password]]. Local-network access and plain HTTP are only for servers on the user's own network, and the app asks before using plain HTTP.
+
+MYANIMELIST (optional)
+Users can sign in to an existing MyAnimeList account in the system sign-in sheet to send finished chapters to it. Nothing else needs it, and Etoki creates no accounts. [[Demo account, or: No demo account is given because the account belongs to another company.]]
+
+PLUG-INS, CALLED SOURCES (optional)
+- What they are: JavaScript that finds titles, chapters and page addresses on a site. None ships with the app. A user adds a repository by typing its web address in Settings, then picks Sources from it. The app, our store page and our website name no repository.
+- No index: we have no index of Sources with universal links, because we offer no Sources. The app only lists what is in a repository the user added.
+- What they can reach: they run in JavaScriptCore. The app gives them only web requests, a web page to read data from (hidden, but shown if a site asks for a human check), small storage and logging, limited to the addresses each Source declares. They get no photos, contacts, location or files, and they add no screens. We have not asked Apple for permission for these functions. Please tell us if you consider any of them a native API.
+- Consent: before every install a sheet says the Source will receive searches, titles opened and library titles looked up there, plus anything else it declares, such as page-loading reports. The user confirms or cancels. This is asked at install, not on each request. Signed repositories can update Sources automatically; an update that changes what was disclosed waits for approval.
+- Adult content: each Source declares its class. One with adult titles installs only after the user confirms they are 18 or over. Adult titles stay hidden until "Show adult content" is turned on; it is off by default. This relies on what Sources declare; we do not check it.
+- Reporting: Settings > About and each Source have "Report a problem", which opens an email to us. A Source can be turned off or removed. Users cannot post or message, so there are no users to block.
+
+ANALYTICS
+Off unless the user agrees. It sends titles saved or finished, by MyAnimeList and AniList number, responses to recommendations and which features are used, with a random ID, to our own server. It never sends names, searches, adult titles or the user's files. Users can turn it off and delete the data in Settings > Privacy and usage sharing.
+
+No purchases or ads. Contact: [[name, email, phone]]
+```
+
+### Notes on the text
+
+- **It describes the plug-in rules without quoting guideline numbers.** ADR-0022 Amendment 2 says not to volunteer them. The gaps themselves are stated openly. Section 4 has the numbers for the owner.
 - **No test repository is given to App Review (owner decision 3, 2026-09-24).** Handing Apple a
   URL cuts against "the app ships and suggests no repository", and local import is the path
   reviewers are meant to test. If a reviewer asks to see plug-ins working, create a repository with
-  only owned sample content then — never the first-party engines repository (ADR-0003 A6).
-- **No demo MyAnimeList account exists yet.** Guideline 2.1(a) asks for demo account details when an app has a login,
-  or an explanation. The login is optional and belongs to another company, so the notes can say that; a spare account
-  is safer.
-- "Import from Files" and the "does not provide content" line match the empty states in Home and
-  Library (rechecked 2026-10-01, after compiled and bundled Sources were removed). Recheck them
-  against the release build.
+  only owned sample content then, never the first-party engines repository (ADR-0003 A6). **Risk:** Apple asks for full access to what the app does,
+  so a reviewer may ask and the review would pause. Having that sample repository ready would shorten the pause.
+- **Sample file:** `Lanterns for the Last Roof` from `store-art-1222` is the plan. It has to be attached in App Store Connect.
+- **No demo MyAnimeList account exists yet.** Guideline 2.1(a) asks for demo account details when an app has a login. It offers a built-in demo mode
+  instead, with Apple's approval, and does not say an explanation is enough. A spare account is safer.
+- **Demo server:** hosting is still open. If there is none, delete the word "Demo" and its blank, and expect a reviewer to ask.
+- Checked against the code on 2026-12-24 (ed969b3e): empty-screen wording (`HomeView.swift`, `BookmarksView.swift`), install notice (`RepositorySettingsViewModel.installNoticeCopy`),
+  plug-in functions (`Host*JSCapability.swift`), adult switch (`AdultContentFilter.swift`), report link (`ReportProblemButton.swift`), analytics wording
+  (`AnalyticsNotice.swift`, `AnalyticsSettingsPage.swift`). It was read, not run.
 
 ## 2. Age-rating questionnaire
 
@@ -236,11 +219,24 @@ Plan, the same five shots on each device, in this order:
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
 | **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the app already has a report link (see 4.7.1); the next fallback is having the installer refuse adult classes (ADR-0022 A2 consequences). |
 | **2.5.2** (downloaded code must not add or change features) | Plug-ins are downloaded JavaScript, and signed low-risk updates install without a tap. **This is the biggest review risk.** | They run in JavaScriptCore behind a fixed host API and return data, not screens. Apple allows plug-ins only under 4.7, so the 4.7 rows below decide this. |
-| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | There is an adult filter, a "Report a problem" email link, and a Source can be disabled or removed. There are no user accounts or posts, so there is nobody to block. | The link is in Settings › About and on each Source's row. Reports arrive by email, so the owner has to read that inbox and answer in good time. |
-| **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | The host API gives plug-ins network requests, a web view and HTML parsing, through the app. | Our reading is that a fixed, limited API is not "exposing native platform APIs". Apple may disagree. |
+| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | The filter trusts what each Source declares. A title with no rating, from a Source that does not declare adult titles, is shown. There are no user accounts or posts, so there is nobody to block. | The notes state the limit. The report link is in Settings › About and on each Source's row. Reports arrive by email, so the owner has to read that inbox and answer in good time. |
+| **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | **Unclear.** The app gives plug-ins web requests, a hidden web view, storage and logging. We have no permission from Apple. | See the options below. The notes list the functions and say no permission was asked for. |
 | **4.7.3** (consent before sharing data with a plug-in) | Plug-ins receive searches, the titles opened, and library titles the app looks up. | Every install shows a sheet that says so, with a confirm button (ADR-0003 Amendment 18). Reports, open addresses and Referer are disclosed on the same sheet. Consent is asked once per install, not each time; Apple may read "each instance" more strictly. |
-| **4.7.4** (index of the software offered, with universal links) | The app offers no plug-ins of its own, so there is nothing to index. A reviewer may still ask. | The notes say the app ships and suggests no repository. |
+| **4.7.4** (index of the software offered, with universal links) | **Not met as written.** Etoki has no index and no universal links. | See the options below. The notes say so and give the reason. |
 | **4.7.5** (identify software above the app's rating; age gate) | Adult plug-ins. | Each plug-in declares its class; adult ones need the declared-age gate. |
+
+### Rules Etoki may not meet
+
+Read on 2026-12-24 in [Apple's guidelines](https://developer.apple.com/app-store/review/guidelines/). The risk levels are our reading.
+
+| Rule | Risk | Options |
+|---|---|---|
+| **4.7.4** wants an index with links to "all of the software offered in your app". Etoki has none. | High. A reviewer can reject on the plain wording. Our argument is that we offer no Sources. | (a) Explain it, as the notes do. (b) If rejected, use the fallback below. (c) Publish an index, which would undo the decision to suggest no Source. |
+| **4.7.2** needs "prior permission from Apple" to expose native APIs. | Medium to high. Apple may count the web requests or hidden web view. | (a) Explain it and invite an answer, as the notes do. (b) Ask Apple before submitting, which takes longer. |
+| **4.7.3** wants consent "in each instance". Etoki asks once per install. | Medium. | (a) Explain it, as the notes do. (b) Ask more often, which needs an app change. |
+| **4.7.1** wants filtering, reporting and blocking. | Medium. The filter trusts Sources, and there is no block feature. | (a) Explain it, as the notes do. (b) Hide unrated titles too, which needs an app change. |
+| **2.5.2** bars downloaded code that changes what the app does. | High. It is the usual ground against plug-ins, and 4.7 is the exception Etoki relies on. | (a) Rely on 4.7. (b) Use the fallback below. |
+| **5.2.2 and 5.2.3** cover content from third-party services without permission. | High if a reviewer adds a public repository. Etoki cannot show permission for sites a user picks. | (a) Rely on shipping and naming no Source. (b) Use the fallback below. |
 
 **Owner decision, 2026-12-22: plug-ins are in version 1.** If Review rejects them, the fallback is local files plus the user's own
 servers, with repositories switched off and brought back later. That would remove every 2.5.2 and 4.7 row. Nothing in the app does it today.
@@ -300,21 +296,19 @@ reasoning, and Amendment 3 records the slice-2 build.
 
 ## 6. Export compliance
 
-App Store Connect asks about encryption with every build until `ITSAppUsesNonExemptEncryption` is in `Info.plist`. The key
-is not there yet, because the answer is the owner's to give. What the code contains, checked on 2026-12-22:
-
-- HTTPS, the Keychain, and CryptoKit for hashes and for checking signatures. All of it is part of iOS. Apple asks for no
-  documents for an app limited to that.
-- **UnRAR** brings its own AES code, compiled into the app. The app refuses password-protected RAR files, so it
-  never decrypts for the user, but the code is there. AES is a standard algorithm. Apple's table asks an app that uses
-  a standard algorithm "not provided within the Apple operating system" for a **French encryption declaration, and only
-  if the app is sold in France**
-  ([table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)).
+[`export-compliance.md`](export-compliance.md) owns this: what encryption the app contains, the answers for App Store Connect and `Info.plist`, and the draft French form.
 
 **Owner decision, 2026-12-22:** file the French form. France is not left out, and the RAR package keeps its AES code. The owner files it.
-Do not set the key to `false` before the form is settled. Apple makes the developer responsible for a wrong answer.
 
 ## 7. Building the upload
 
 Apple accepts only builds made with Xcode 26 or later and the iOS 26 SDK or later (required since 2026-04-28). CI uses Xcode 16.4, so the
 upload has to be built on the local Mac.
+
+**Analytics address.** `ANALYTICS_HOST` comes from the git-ignored `Secrets.xcconfig`, which both the Debug and Release settings of the app target use, and the
+Archive action builds Release. Checked on 2026-12-24: in the main checkout, the Release settings give a valid value. A worktree without that file gives none, and the app then sends
+nothing and shows no error. Only the archive proves it. After archiving, this prints `ok` without showing the address:
+
+```sh
+/usr/libexec/PlistBuddy -c 'Print :AnalyticsHost' "<archive>.xcarchive/Products/Applications/Etoki.app/Info.plist" | grep -Eq '^[A-Za-z0-9.-]+$' && echo ok || echo MISSING
+```
