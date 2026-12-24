@@ -16,10 +16,10 @@ import SwiftUI
 struct ForYouUnavailableNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InkSectionHeader("For You", detail: "Nothing to go on yet")
+            InkSectionHeader("For you", detail: "Nothing to go on yet")
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("For You needs titles we can identify.")
+                Text("Recommendations need titles we can identify.")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Ink.primary)
                 // The last clause is the reason this notice exists. An empty rail implies

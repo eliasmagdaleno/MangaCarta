@@ -44,7 +44,7 @@ struct UnmatchedTitleNotice: View {
                 // and a refused Work is filtered out of the drain besides. So it genuinely
                 // contributes nothing to recommendations.
                 Text("There's nothing to compare it against, so we can't suggest similar "
-                     + "titles — and reading it isn't shaping your For You recommendations "
+                     + "titles — and reading it isn't shaping your recommendations "
                      + "either.")
                     .font(.footnote)
                     .foregroundStyle(Ink.secondary)
