@@ -204,7 +204,7 @@ The center cover faces forward and its neighbors turn away on each side. VoiceOv
 
 ### Rotating Cover
 
-The cover becomes a thin book with a front, spine, and plain back, on the ordinary paper background. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears only when the Source offers more covers; the choice belongs to the Work and is used wherever the app shows it.
+The cover becomes a thin book with a front, spine, and plain back, on the ordinary paper background. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
 
 ### Source Control
 

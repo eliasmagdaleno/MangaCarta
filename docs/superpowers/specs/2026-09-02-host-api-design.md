@@ -265,6 +265,7 @@ The operation names and request/result values are:
 | `pages` | `{chapterId, quality}` | `{items: [Page]}` |
 | `webURL` | `{listingId}` | `{url}` |
 | `listing` | `{listingId}` | `Listing` or `null` when not found |
+| `covers` | `{listingId}` | `{items: [Cover]}` (Host API 1.8, Amendment 11) |
 
 `quality` is `dataSaver` or `original`. The runtime calls only declared capabilities. `search`,
 `detail`, `chapters`, and `pages` are required for a browsable/readable Source; at least one of
@@ -950,3 +951,30 @@ including the flag. A policy without the flag keeps Amendment 9's identity.
 A change to `covers` is a normalized policy change for the update acknowledgement; equivalent
 spellings (absent and `false`) are not. Repository format and page-result format do not change,
 and `Page.headers` remains reserved.
+
+## Amendment 11 — more covers for a Listing, Host API 1.8 (2026-12-23)
+
+The decision is owned by
+[ADR-0003 Amendment 19](../../adr/0003-extension-substrate.md#amendment-19--a-source-may-offer-more-than-one-cover-covers-host-api-18-2026-12-23).
+This adds one optional operation, `covers`, declared in `capabilities`. Its request is
+`{listingId}` and its result is `{items: [Cover]}`:
+
+```json
+{ "url": "https://cdn.example.test/volume-3.jpg", "volume": "3", "language": "ja" }
+```
+
+`url` is required and follows the same asset policy as `coverURL`, including the declared Referer
+for covers. `volume` is an optional string of at most 32 Unicode scalars: the bare number or name,
+never a phrase such as "Volume 3", because the host writes and translates the label. `language` is an
+optional BCP 47 tag for the edition the art comes from.
+
+The list is every cover the Source offers, the Listing's current one included, in the order to show
+them. An item that is not an object, or whose `url` is missing or refused by policy, is dropped with
+a warning. A malformed `volume` or `language` is dropped with a warning and the cover is kept. A
+repeated `url` is dropped silently. The host keeps the first 500 covers and records a warning for the
+rest. An empty list is valid and means there is nothing to choose.
+
+If `capabilities.covers` is present, with any value, both the selected version and the explicit
+`hostAPI.minimum` must be at least **1.8**; otherwise the whole declaration is rejected. §7's
+advertised set gains 1.8. `covers` is not part of the reading or discovery requirements, takes no
+`language`, and is called only when the reader opens a title's cover.

@@ -1,10 +1,11 @@
 import Foundation
 import CryptoKit
 
+/// One image a Work's widget row could show. A Work can have two, best first.
 struct WidgetCoverRequest {
     let workID: UUID
     let url: URL
-    let sourceID: String
+    let pagePolicy: PageImagePolicy?
     let fileName: String
 }
 
@@ -15,6 +16,7 @@ struct WidgetSnapshotBuilder {
     let history: HistoryStore
     let updates: UpdateStateStore
     let registry: SourceRegistry
+    let coverChoices: CoverChoiceStore
     let defaults: UserDefaults
     /// Transient evidence only; saved state currently has no displayed Listing rating.
     var displayedRating: (ListingKey) -> String? = { _ in nil }
@@ -56,10 +58,15 @@ struct WidgetSnapshotBuilder {
     private func row(_ summary: WorkUpdateSummary, date: Date, progress: WidgetWorkRow.Progress?, count: Int,
                      covers: inout [WidgetCoverRequest]) -> WidgetWorkRow {
         let hidden = works.work(summary.id).map { hidesDetails(for: $0, displayed: ListingKey(summary.displayManga)) } ?? true
-        if !hidden, let url = summary.displayManga.coverURL {
-            let hash = SHA256.hash(data: Data(url.absoluteString.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
-            covers.append(WidgetCoverRequest(workID: summary.id.raw, url: url, sourceID: summary.displayManga.sourceId,
-                                             fileName: "\(summary.id.raw.uuidString)-\(hash).jpg"))
+        if !hidden {
+            let displayed = summary.displayManga
+            for candidate in coverChoices.candidates(for: ListingKey(displayed), ownURL: displayed.coverURL) {
+                let hash = SHA256.hash(data: Data(candidate.url.absoluteString.utf8))
+                    .prefix(6).map { String(format: "%02x", $0) }.joined()
+                covers.append(WidgetCoverRequest(workID: summary.id.raw, url: candidate.url,
+                                                 pagePolicy: candidate.pagePolicy,
+                                                 fileName: "\(summary.id.raw.uuidString)-\(hash).jpg"))
+            }
         }
         return WidgetWorkRow(workId: summary.id.raw, title: hidden ? nil : works.work(summary.id)?.displayTitle,
                              isRedacted: hidden, progress: hidden ? nil : progress, newChapterCount: count,

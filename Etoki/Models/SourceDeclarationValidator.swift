@@ -283,6 +283,14 @@ enum SourceDeclarationValidator {
         if !externalIds.isEmpty && !declared.supports(.listing) {
             throw SourceDeclarationError.externalIDsRequireListing
         }
+        // The key itself is 1.8 vocabulary, and an older host refuses it as unknown, so the
+        // declared minimum has to say so too (ADR-0003 Amendment 19).
+        let coversVersion = HostAPIVersion(major: 1, minor: 8)
+        if root["capabilities"].flatMap(\.objectValue)?[SourceOperation.covers.rawValue] != nil,
+           min(selected, range.minimum) < coversVersion {
+            throw SourceDeclarationError.featureRequiresHostAPIVersion(
+                feature: "capabilities.covers", minimum: coversVersion, selected: min(selected, range.minimum))
+        }
         let languagePolicy = try languages(from: root)
         let networkPolicy = try network(from: root, selectedHostAPIVersion: selected, minimum: range.minimum)
         let presentationRecord = try presentation(from: root, capabilities: declared)

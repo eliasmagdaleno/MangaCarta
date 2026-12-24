@@ -62,6 +62,11 @@ protocol MangaSource {
     func chapters(mangaId: String) async throws -> [Chapter]
     /// The per-page image URLs for a chapter.
     func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL]
+    /// Whether this source can list more than one cover for a manga (see `covers`).
+    var supportsCovers: Bool { get }
+    /// Every cover the source offers for a manga, its current one included, in display order.
+    /// Optional capability (ADR-0003 Amendment 19).
+    func covers(mangaId: String) async throws -> [MangaCover]
     /// How many page images the reader may prefetch concurrently for this source.
     /// Lower it for rate-limit-sensitive image CDNs. Default 5.
     var imagePrefetchConcurrency: Int { get }
@@ -155,6 +160,12 @@ extension MangaSource {
 
     func mangaByTag(tag: String, limit: Int, offset: Int) async throws -> [Manga] {
         throw SourceError.unsupported("mangaByTag")
+    }
+
+    var supportsCovers: Bool { false }
+
+    func covers(mangaId: String) async throws -> [MangaCover] {
+        throw SourceError.unsupported("covers")
     }
 
     func newTitles(limit: Int, offset: Int) async throws -> [Manga] {

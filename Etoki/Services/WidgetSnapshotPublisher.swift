@@ -15,14 +15,13 @@ final class WidgetSnapshotPublisher {
     private let builder: WidgetSnapshotBuilder
     private let directory: URL?
     private let cache: ImageCache
-    private let registry: SourceRegistry
     private let reloader: any WidgetReloading
     private let writer: (Data, URL) throws -> Void
     private let render: @Sendable (UIImage) -> Data?
     private var generation = 0
     private var coverTask: Task<Void, Never>?
 
-    init(builder: WidgetSnapshotBuilder, directory: URL?, cache: ImageCache, registry: SourceRegistry,
+    init(builder: WidgetSnapshotBuilder, directory: URL?, cache: ImageCache,
          reloader: any WidgetReloading,
          render: @escaping @Sendable (UIImage) -> Data? = WidgetCoverRenderer.jpeg,
          writer: @escaping (Data, URL) throws -> Void = { data, url in
@@ -33,7 +32,6 @@ final class WidgetSnapshotPublisher {
         self.builder = builder
         self.directory = directory
         self.cache = cache
-        self.registry = registry
         self.reloader = reloader
     }
 
@@ -51,9 +49,10 @@ final class WidgetSnapshotPublisher {
         var built = builder.build(now: .now)
         let coversDirectory = directory.appendingPathComponent("covers", isDirectory: true)
         try? FileManager.default.createDirectory(at: coversDirectory, withIntermediateDirectories: true)
-        var seen: Set<UUID> = []
-        let ordered = built.covers.filter { seen.insert($0.workID).inserted }
-        let requests = Dictionary(ordered.map { ($0.workID, $0) }, uniquingKeysWith: { first, _ in first })
+        // A Work in both lists asks twice for the same files.
+        var seen: Set<String> = []
+        let ordered = built.covers.filter { seen.insert($0.fileName).inserted }
+        let requests = Dictionary(grouping: ordered, by: \.workID)
         attachExistingCovers(to: &built.snapshot, requests: requests, directory: coversDirectory)
         guard writeIfChanged(built.snapshot, directory: directory) else { return }
         collectCovers(snapshot: built.snapshot, directory: coversDirectory)
@@ -61,15 +60,20 @@ final class WidgetSnapshotPublisher {
         coverTask = Task { [weak self] in
             guard let self else { return }
             var completed = snapshot
-            for request in ordered {
+            var settled: Set<UUID> = []
+            for request in ordered where !settled.contains(request.workID) {
                 guard !Task.isCancelled, generation == current, hasTime(budget) else { break }
                 let file = coversDirectory.appendingPathComponent(request.fileName)
-                guard let image = await missingCover(request, directory: coversDirectory) else { continue }
-                let render = self.render
-                let data = await Task.detached(priority: .utility) { render(image) }.value
+                // The best image a Work already has settles it; its second choice is not rendered.
+                guard !FileManager.default.fileExists(atPath: file.path) else {
+                    settled.insert(request.workID)
+                    continue
+                }
+                let data = await thumbnail(for: request)
                 guard !Task.isCancelled, generation == current, hasTime(budget) else { break }
                 guard let data else { continue }
                 try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                settled.insert(request.workID)
             }
             guard !Task.isCancelled, generation == current else { return }
             attachExistingCovers(to: &completed, requests: requests, directory: coversDirectory)
@@ -78,10 +82,11 @@ final class WidgetSnapshotPublisher {
         }
     }
 
-    private func missingCover(_ request: WidgetCoverRequest, directory: URL) async -> UIImage? {
-        if FileManager.default.fileExists(atPath: directory.appendingPathComponent(request.fileName).path) { return nil }
-        let policy = registry.coverImagePolicy(for: request.sourceID)
-        return await cache.cachedImage(for: request.url, pagePolicy: policy)
+    /// Nil when the app has not loaded this cover yet, or it cannot be made small enough.
+    private func thumbnail(for request: WidgetCoverRequest) async -> Data? {
+        guard let image = await cache.cachedImage(for: request.url, pagePolicy: request.pagePolicy) else { return nil }
+        let render = self.render
+        return await Task.detached(priority: .utility) { render(image) }.value
     }
 
     func waitForCovers() async { await coverTask?.value }
@@ -93,11 +98,12 @@ final class WidgetSnapshotPublisher {
         return true
     }
 
-    private func attachExistingCovers(to snapshot: inout WidgetSnapshot, requests: [UUID: WidgetCoverRequest], directory: URL) {
+    private func attachExistingCovers(to snapshot: inout WidgetSnapshot, requests: [UUID: [WidgetCoverRequest]], directory: URL) {
         func attach(_ row: WidgetWorkRow) -> WidgetWorkRow {
             var row = row
-            if !row.isRedacted, let request = requests[row.workId],
-               FileManager.default.fileExists(atPath: directory.appendingPathComponent(request.fileName).path) {
+            if !row.isRedacted, let request = requests[row.workId]?.first(where: {
+                FileManager.default.fileExists(atPath: directory.appendingPathComponent($0.fileName).path)
+            }) {
                 row.coverFile = request.fileName
             }
             return row

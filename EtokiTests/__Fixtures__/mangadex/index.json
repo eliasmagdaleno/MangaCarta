@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "mangadex-api",
-      "version": 4,
+      "version": 5,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangadex/engine.js",
-      "scriptSHA256": "4d5f87835724d3ec7e467fef2b575da3082830f224a40aa79f59377fc09b25c5",
+      "scriptSHA256": "db2104ee72f7afaead8fa19d3013055214398451b6ffcb5de4618875ddea68db",
       "sources": [
         {
           "localId": "mangadex",
@@ -24,7 +24,8 @@
             "chapters": true,
             "pages": true,
             "webURL": true,
-            "listing": true
+            "listing": true,
+            "covers": true
           },
           "languages": { "mode": "selectable", "values": ["en", "es-419", "es", "pt-BR", "fr", "id", "ru", "it", "de", "tr", "vi", "pl", "ar", "th", "uk", "zh", "zh-HK", "ko", "ja", "tl", "ms", "hu", "cs", "ro", "nl"] },
           "network": {
@@ -43,7 +44,7 @@
               "newTitles": { "eyebrow": "Just added" }
             }
           },
-          "hostAPI": { "minimum": "1.3", "maximumExclusive": "2.0" },
+          "hostAPI": { "minimum": "1.8", "maximumExclusive": "2.0" },
           "configuration": {
             "apiBaseURL": "https://api.mangadex.org",
             "coverBaseURL": "https://uploads.mangadex.org",

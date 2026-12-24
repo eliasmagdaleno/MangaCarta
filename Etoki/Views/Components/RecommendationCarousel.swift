@@ -208,15 +208,13 @@ private struct CarouselAccessibility: ViewModifier {
 
 /// A cover standing on the page, with a short fading reflection under it.
 private struct CarouselCover: View {
-    @EnvironmentObject private var registry: SourceRegistry
     let item: ScoredManga
     let width: CGFloat
     let height: CGFloat
     let reflectionHeight: CGFloat
 
     var body: some View {
-        CachedAsyncImage(url: item.manga.coverURL,
-                         pagePolicy: registry.coverImagePolicy(for: item.manga.sourceId)) { phase in
+        WorkCoverImage(manga: item.manga) { phase in
             VStack(spacing: 2) {
                 plate(phase)
                     .shadow(color: .black.opacity(0.14), radius: 7, y: 3)
@@ -250,7 +248,6 @@ private struct CarouselCover: View {
 
 /// The accessibility text sizes: titles and reasons in full. "See all" above it has the rest.
 private struct RecommendationList: View {
-    @EnvironmentObject private var registry: SourceRegistry
     static let limit = 6
     let items: [ScoredManga]
     let onNotInterested: (Manga) -> Void
@@ -280,8 +277,7 @@ private struct RecommendationList: View {
 
     private func row(_ item: ScoredManga) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            CachedAsyncImage(url: item.manga.coverURL,
-                             pagePolicy: registry.coverImagePolicy(for: item.manga.sourceId)) { phase in
+            WorkCoverImage(manga: item.manga) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFill()
                 } else {

@@ -66,6 +66,15 @@ struct MangaUpdate: Identifiable {                  // Helper type for Latest Up
     }
 }
 
+/// One of the covers a Source offers for a title, such as a volume's (ADR-0003 Amendment 19).
+struct MangaCover: Codable, Hashable {
+    let url: URL
+    /// The bare number or name: "3", not "Volume 3".
+    var volume: String?
+    /// BCP 47 tag of the edition the art comes from.
+    var language: String?
+}
+
 // MARK: - Detail + Chapter domain types (used by MangaDetailView / MangaDetailViewModel)
 
 /// A single readable chapter for the detail screen's chapter list.

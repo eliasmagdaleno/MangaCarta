@@ -407,8 +407,7 @@ private struct UpdatesWorkGroup: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                     : AnyLayout(HStackLayout(alignment: .center, spacing: Gutter.rail))
                 layout {
-                    CachedAsyncImage(url: summary.displayManga.coverURL,
-                                     pagePolicy: registry.coverImagePolicy(for: summary.displayManga.sourceId)) { phase in
+                    WorkCoverImage(manga: summary.displayManga) { phase in
                         if let image = phase.image {
                             image.resizable().scaledToFill()
                         } else {

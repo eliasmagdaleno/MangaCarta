@@ -148,9 +148,10 @@ final class MangaDexEngineTests: XCTestCase {
                                storedLanguage: { language })
     }
 
-    /// Host API 1.3 is the floor because image-load reports need it: MangaDex@Home asks
+    /// Host API 1.8 is the floor because `covers` needs it. The reports, which needed 1.3, stay:
+    /// MangaDex@Home asks
     /// readers to report every page load from its network to `api.mangadex.network`.
-    func testTheDeclarationValidatesUnderHostAPI13WithImageLoadReports() throws {
+    func testTheDeclarationValidatesUnderHostAPI18WithImageLoadReports() throws {
         let declaration = try declaration()
         XCTAssertEqual(declaration.network.httpOrigins,
                        ["https://api.mangadex.org", "https://api.mangadex.network"])
@@ -160,8 +161,8 @@ final class MangaDexEngineTests: XCTestCase {
         XCTAssertEqual(declaration.network.imageLoadReports,
                        ImageLoadReportPolicy(endpoint: URL(string: "https://api.mangadex.network/report")!,
                                              origins: ["https://*.mangadex.network"]))
-        // The host selects its highest supported minor; 1.3 is the floor this engine needs.
-        XCTAssertGreaterThanOrEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 3))
+        // The host selects its highest supported minor; 1.8 is the floor this engine needs.
+        XCTAssertGreaterThanOrEqual(declaration.selectedHostAPIVersion, HostAPIVersion(major: 1, minor: 8))
         XCTAssertEqual(declaration.languages.mode, .selectable)
         XCTAssertEqual(declaration.languages.tags.first, "en")
     }
@@ -332,6 +333,28 @@ final class MangaDexEngineTests: XCTestCase {
 
         XCTAssertEqual(found?.malId, MangaDexFixtures.malID)
         XCTAssertNil(missing)
+    }
+
+    /// Every page is read, and the title's current cover is one of the choices, by the same URL.
+    func testCoversReadEveryPageAndNameVolumeAndLanguage() async throws {
+        let api = MangaDexFixtures.api
+        let id = MangaDexFixtures.mangaID
+        for (offset, file) in [(0, "covers-p0.json"), (100, "covers-p1.json")] {
+            await host.transport.route("\(api)/cover?manga[]=\(id)&order[volume]=asc&limit=100&offset=\(offset)", to: file)
+        }
+        await host.transport.route("\(api)/manga/\(id)?includes[]=cover_art", to: "listing.json")
+        let source = try makeSource()
+        XCTAssertTrue(source.supportsCovers)
+
+        let covers = try await source.covers(mangaId: id)
+        let listing = try await source.manga(id: id)
+
+        XCTAssertEqual(covers.count, 24)
+        XCTAssertEqual(covers.first, MangaCover(
+            url: URL(string: "https://uploads.mangadex.org/covers/\(id)/78993746-5f18-4775-852a-d3b82edb2ca9.png.512.jpg")!,
+            volume: "1", language: "pt-BR"))
+        XCTAssertEqual(covers.last?.volume, "12")
+        XCTAssertTrue(covers.contains { $0.url == listing?.coverURL })
     }
 
     func testWebURLPointsAtTheTitlePage() async throws {

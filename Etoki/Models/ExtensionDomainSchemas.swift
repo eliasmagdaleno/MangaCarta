@@ -158,6 +158,14 @@ struct ExtensionPage: Equatable {
     let url: URL
 }
 
+struct ExtensionCover: Equatable {
+    let url: URL
+    let volume: String?
+    let language: String?
+
+    func toMangaCover() -> MangaCover { MangaCover(url: url, volume: volume, language: language) }
+}
+
 struct ExtensionDomainValidator {
     private static let maximumSafeJSONInteger = 9_007_199_254_740_991.0
     private static let statuses: Set<String> = [
@@ -394,6 +402,65 @@ struct ExtensionDomainValidator {
             }
         }
         return ExtensionValidatedResult(value: pages, warnings: [])
+    }
+
+    static let maximumCovers = 500
+
+    /// Host API 1.8, Amendment 11. A cover is optional art, so a bad one costs only itself
+    /// (ADR-0024); only a result of the wrong shape is refused.
+    func validateCovers(_ value: Any) throws -> ExtensionValidatedResult<[ExtensionCover]> {
+        try validateJSON(value)
+        let rawItems = try operationItems(value, operation: "covers")
+        var covers: [ExtensionCover] = []
+        var seen: Set<URL> = []
+        var warnings: [ExtensionValidationWarning] = []
+
+        for (index, item) in rawItems.enumerated() {
+            guard covers.count < Self.maximumCovers else {
+                warnings.append(warning(.invalidField, index, "items"))
+                break
+            }
+            let path = "items[\(index)]"
+            guard let object = item as? [String: Any] else {
+                warnings.append(warning(.invalidField, index, path))
+                continue
+            }
+            guard let rawURL = object["url"] as? String else {
+                warnings.append(warning(.missingRequiredField, index, "\(path).url"))
+                continue
+            }
+            let url: URL
+            switch assetURL(rawURL) {
+            case .malformed:
+                warnings.append(warning(.malformedURL, index, "\(path).url"))
+                continue
+            case .policyInvalid:
+                warnings.append(warning(.policyInvalidURL, index, "\(path).url"))
+                continue
+            case .valid(let valid):
+                url = valid
+            }
+            guard seen.insert(url).inserted else { continue }
+
+            covers.append(cover(url, from: object, index: index, path: path, warnings: &warnings))
+        }
+        return ExtensionValidatedResult(value: covers, warnings: warnings)
+    }
+
+    /// A bad volume or language costs only that label.
+    private func cover(_ url: URL, from object: [String: Any], index: Int, path: String,
+                       warnings: inout [ExtensionValidationWarning]) -> ExtensionCover {
+        var volume: String?
+        if object["volume"] != nil {
+            volume = try? requiredNonemptyString(object, key: "volume", path: path, maximumUnicodeScalars: 32)
+            if volume == nil { warnings.append(warning(.invalidField, index, "\(path).volume")) }
+        }
+        var language: String?
+        if let raw = object["language"] {
+            language = (raw as? String).flatMap(BCP47.canonicalized)
+            if language == nil { warnings.append(warning(.invalidField, index, "\(path).language")) }
+        }
+        return ExtensionCover(url: url, volume: volume, language: language)
     }
 
     // MARK: - Domain fields

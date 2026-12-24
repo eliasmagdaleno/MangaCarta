@@ -59,6 +59,8 @@ enum SourceOperation: String, CaseIterable, Hashable, Sendable {
     case pages
     case webURL
     case listing
+    /// Every cover the Source offers for one Listing (Host API 1.8, ADR-0003 Amendment 19).
+    case covers
 
     /// "`search`, `detail`, `chapters`, and `pages` are required for a browsable/readable
     /// Source". Order is the reporting order when several are missing.
