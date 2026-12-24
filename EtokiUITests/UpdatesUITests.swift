@@ -137,6 +137,79 @@ final class UpdatesUITests: XCTestCase {
         attach(app, name: "23-home-continue-reading-large-text")
     }
 
+    /// Home's For you carousel: it opens on the best pick with covers on both sides, a swipe or a
+    /// tap on a side cover changes the title, a tap on the center opens it, and "Not interested"
+    /// brings in a neighbor.
+    func testForYouCarouselBrowsesOpensAndDismisses() throws {
+        let app = launch(state: "continue-reading", extraArguments: ["-uitest-recommendations"])
+        let carousel = app.descendants(matching: .any)["recommendationCarousel"].firstMatch
+        XCTAssertTrue(carousel.waitForExistence(timeout: 10))
+        bringOnScreen(carousel, in: app)
+        XCTAssertLessThanOrEqual(carousel.frame.width, app.windows.firstMatch.frame.width)
+        XCTAssertEqual(carousel.label, "Best Pick")
+        XCTAssertEqual(carousel.value as? String, "Because you read Umbrella, 4 of 7")
+        attach(app, name: "25-home-for-you")
+
+        carousel.swipeLeft(velocity: .slow)
+        XCTAssertTrue(waitForChange(of: carousel, from: "Best Pick"), "a swipe changes the title")
+        sleep(1)   // a tap while the covers are still moving only stops them
+        attach(app, name: "26-home-for-you-swiped")
+
+        // The strip a neighbor shows beside the center cover.
+        let beforeTap = carousel.label
+        carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            .withOffset(CGVector(dx: -105, dy: 0)).tap()
+        XCTAssertTrue(waitForChange(of: carousel, from: beforeTap), "a side cover comes to the center")
+        sleep(1)
+        XCTAssertTrue(carousel.exists, "and is not opened")
+        attach(app, name: "27-home-for-you-side-tapped")
+
+        let center = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let dismissed = carousel.label
+        center.press(forDuration: 1.2)
+        let notInterested = app.buttons["Not interested"]
+        XCTAssertTrue(notInterested.waitForExistence(timeout: 5))
+        attach(app, name: "28-home-for-you-menu")
+        notInterested.tap()
+        XCTAssertTrue(waitForChange(of: carousel, from: dismissed), "a neighbor takes its place")
+        XCTAssertTrue((carousel.value as? String)?.hasSuffix("of 6") == true)
+        attach(app, name: "29-home-for-you-dismissed")
+
+        let opened = carousel.label
+        center.tap()
+        XCTAssertTrue(app.staticTexts[opened].waitForExistence(timeout: 10))
+        XCTAssertTrue(carousel.waitForNonExistence(timeout: 5), "the center cover opens its title")
+    }
+
+    /// Accessibility text sizes list the titles in full instead of the carousel.
+    func testForYouIsAListAtTheLargestTextSize() throws {
+        let app = launch(state: "continue-reading", accessibilitySize: true,
+                         extraArguments: ["-uitest-recommendations"])
+        let row = app.buttons.matching(identifier: "recommendationRow").firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.isHittable)
+        XCTAssertEqual(row.label, "Best Pick, Because you read Umbrella")
+        XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)
+        XCTAssertFalse(app.descendants(matching: .any)["recommendationCarousel"].exists)
+        attach(app, name: "30-home-for-you-large-text")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Best Pick"].waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+    }
+
+    private func bringOnScreen(_ element: XCUIElement, in app: XCUIApplication) {
+        // The tab bar floats over the page's bottom edge.
+        let limit = app.windows.firstMatch.frame.maxY - 100
+        for _ in 0..<5 where element.frame.maxY > limit { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(element.frame.maxY, limit)
+    }
+
+    private func waitForChange(of element: XCUIElement, from label: String) -> Bool {
+        let predicate = NSPredicate(format: "exists == true AND label != %@", label)
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)],
+                              timeout: 5) == .completed
+    }
+
     func testSettingsKeepsTheNotificationSwitchReachableAtAccessibilitySize() throws {
         let app = launch(state: "not-checked", accessibilitySize: true)
 

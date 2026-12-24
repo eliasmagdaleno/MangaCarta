@@ -161,6 +161,13 @@ final class RecommendationEngine: ObservableObject {
     }
 
     private func rebuild() async {
+#if DEBUG
+        if let fixture = UpdatesUITestFixture.recommendations {
+            railState = .ready(tagged: fixture.count, of: fixture.count)
+            recommendations = fixture
+            return
+        }
+#endif
         // `railState` is published on both paths BEFORE the cancellation check below, or a
         // cancelled rebuild strands the UI on a stale explanation (ADR-0015).
         let profile: TasteProfile, excluding: Set<String>

@@ -28,10 +28,10 @@ struct UnavailableSourceView: View {
     }
 }
 
-/// What the Continue reading card opened, fixed at the tap.
-private struct OpenedTitle: Hashable {
-    let entry: ReadingEntry
-    let inReader: Bool
+/// What the Continue reading card or the carousel opened, fixed at the tap.
+private enum OpenedTitle: Hashable {
+    case reader(ReadingEntry)
+    case details(Manga)
 }
 
 private struct HomeScreen: View {
@@ -89,7 +89,7 @@ private struct HomeScreen: View {
     private func topCards(_ resumable: ContinueReading?) -> some View {
         if let resumable {
             ContinueReadingCard(item: resumable) {
-                opened = OpenedTitle(entry: resumable.entry, inReader: resumable.step == .resume)
+                opened = resumable.step == .resume ? .reader(resumable.entry) : .details(resumable.entry.asManga)
             }
             .padding(.horizontal, Gutter.page)
         }
@@ -101,14 +101,16 @@ private struct HomeScreen: View {
 
     @ViewBuilder
     private func destination(_ opened: OpenedTitle) -> some View {
-        let manga = opened.entry.asManga
-        if !opened.inReader {
+        switch opened {
+        case .details(let manga):
             MangaDetailView(manga: manga, registry: registry)
-        } else if let source = registry.source(for: manga) {
-            ReaderView(manga: manga, chapter: opened.entry.asChapter, source: source,
-                       imageCache: imageCache, initialPosition: opened.entry.position)
-        } else {
-            UnavailableSourceView()
+        case .reader(let entry):
+            if let source = registry.source(for: entry.asManga) {
+                ReaderView(manga: entry.asManga, chapter: entry.asChapter, source: source,
+                           imageCache: imageCache, initialPosition: entry.position)
+            } else {
+                UnavailableSourceView()
+            }
         }
     }
 
@@ -211,24 +213,25 @@ private struct HomeScreen: View {
                 // except when the engine reports the gate can never open (ADR-0015).
                 if !engine.recommendations.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        HomeSectionHeader(title: "For You") {
+                        HomeSectionHeader(title: "For you") {
                             // Recommendations are a bounded ranked list, so the
                             // grid loads the full pool once then ends (offset > 0
                             // → empty page → PagedMangaLoader stops).
                             CategoryGridView(
-                                title: "For You",
+                                title: "For you",
                                 initialItems: engine.recommendations.map(\.manga),
                                 pagedFetch: { _, offset in
                                     offset == 0 ? await engine.rankedRecommendations() : []
                                 })
                         }
-                        RecommendationRail(
+                        RecommendationCarousel(
                             items: engine.recommendations,
                             onNotInterested: { engine.markNotInterested($0) },
                             onMoreLikeThis: { engine.markMoreLikeThis($0) },
                             onOpen: { manga, rank in
                                 let reason = engine.recommendations.first(where: { $0.manga.id == manga.id })?.reasonKind ?? .other
                                 analytics.forYouOpened(manga: manga, rank: rank, reason: reason)
+                                opened = .details(manga)
                             }
                         )
                         // Only when the rail is thinner than the history behind it.
