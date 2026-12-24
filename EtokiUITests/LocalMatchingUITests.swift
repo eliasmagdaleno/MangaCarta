@@ -123,8 +123,12 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(section.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Not matched"].exists)
         let matchButton = app.buttons["matchLocalTitle"]
-        for _ in 0..<6 where !matchButton.isHittable { app.swipeUp() }
-        try audit(app, screen: "local-match-detail")
+        scrollBelowBar(app, app.staticTexts["Metadata and sync"].firstMatch)
+        XCTAssertTrue(matchButton.isHittable, "the whole section is on screen")
+        attach(app, name: "local-match-detail")
+        // Two calls because the page is scrolled (#442). Together they run every check.
+        try audit(app, screen: "local-match-detail", types: Self.audited.subtracting(.dynamicType))
+        try audit(app, screen: "local-match-detail", types: .dynamicType)
 
         tapWhenHittable(app, matchButton)
         let first = app.buttons["localMatchCandidate-9101"]
@@ -133,7 +137,9 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(first.label.contains("MAL, Provider title, matched spelling Series, ID 9101, Ambiguous"),
                       first.label)
         attach(app, name: "local-match-sheet-accessibility-xl")
-        try audit(app, screen: "local-match-sheet")
+        // The Dynamic Type check reports this list's buttons at every size and scroll position, though
+        // their text grows. `testMatchSheetButtonsGrowWithTheTextSize` measures it.
+        try audit(app, screen: "local-match-sheet", ignoringTextSizeOf: ["Use this match"])
 
         first.tap()
         XCTAssertEqual(first.value as? String, "Selected")
@@ -155,6 +161,29 @@ final class LocalMatchingUITests: XCTestCase {
         confirmation.tap()
         XCTAssertTrue(app.staticTexts["Not matched"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["localMatchReadOnSource"].exists)
+    }
+
+    /// Covers what the audit above leaves out: these buttons really follow the text size.
+    /// A row is 44 points of button plus padding until its text is taller than that.
+    func testMatchSheetButtonsGrowWithTheTextSize() throws {
+        var heights: [String: [CGFloat]] = [:]
+        for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let app = launch(extraArguments: ["-UIPreferredContentSizeCategoryName", size])
+            openLocalWork(app)
+            tapWhenHittable(app, app.buttons["matchLocalTitle"])
+            XCTAssertTrue(app.buttons["localMatchCandidate-9101"].waitForExistence(timeout: 10))
+            for title in ["Use this match", "Search again"] {
+                let button = app.buttons[title]
+                for _ in 0..<6 where !button.exists { app.swipeUp() }
+                XCTAssertTrue(button.exists, title)
+                heights[title, default: []].append(button.frame.height)
+            }
+            attach(app, name: "match-sheet-\(size)")
+            app.terminate()
+        }
+        for (title, height) in heights {
+            XCTAssertGreaterThan(height[1], height[0] + 10, "'\(title)' grows with the text size")
+        }
     }
 
     func testReadingSourceSelectsSameMALCopyExplicitly() throws {
@@ -354,7 +383,8 @@ final class LocalMatchingUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, screen: String,
-                       types: XCUIAccessibilityAuditType = audited) throws {
+                       types: XCUIAccessibilityAuditType = audited,
+                       ignoringTextSizeOf ignored: Set<String> = []) throws {
         let controlIDs = ["matchLocalTitle", "changeLocalMatch", "unmatchLocalTitle",
                           "localMatchCandidate-9101", "localMatchCandidate-9102"]
         for identifier in controlIDs {
@@ -365,6 +395,7 @@ final class LocalMatchingUITests: XCTestCase {
             }
         }
         try app.performAccessibilityAudit(for: types) { issue in
+            if issue.auditType == .dynamicType, ignored.contains(issue.element?.label ?? "") { return true }
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
             XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
             return true
@@ -376,6 +407,23 @@ final class LocalMatchingUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Puts the element just under the navigation bar. The audit reports text that is sliding
+    /// behind the bar's Back button as inaccessible, whatever the text is (2026-12-24: one line
+    /// on a 17 Pro Max, another on a 17 Pro), so where a swipe happens to stop decides the result.
+    private func scrollBelowBar(_ app: XCUIApplication, _ element: XCUIElement) {
+        let top = app.navigationBars.firstMatch.frame.maxY + 8
+        // Mid-page: along the right edge, CI's iOS 26.2 never scrolled.
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where abs(element.frame.minY - top) > 6 {
+            let distance = min(max(top - element.frame.minY, -300), 300)
+            // The first 10 points only start the scroll.
+            let drag = distance + (distance < 0 ? -10 : 10)
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: drag)),
+                         withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertEqual(element.frame.minY, top, accuracy: 6, "the section starts just below the bar")
     }
 
     private func tapWhenHittable(_ app: XCUIApplication, _ button: XCUIElement) {
