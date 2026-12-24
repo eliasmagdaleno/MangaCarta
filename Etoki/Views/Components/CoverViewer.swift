@@ -1,0 +1,347 @@
+//
+//  CoverViewer.swift
+//  Etoki
+//
+//  The title page's cover, and the full-screen view it lifts into: a thin book the reader
+//  turns by dragging (`DESIGN.md`, "Rotating Cover"). The arithmetic is in `CoverTurn`.
+//
+
+import SwiftUI
+
+/// One cover image and what loading it needs.
+struct CoverArt: Equatable {
+    let url: URL
+    let pagePolicy: PageImagePolicy?
+}
+
+// MARK: - On the title page
+
+/// The cover plate in the title page's hero. Tapping it lifts it into `CoverViewer`.
+struct LiftableCover: View {
+    let title: String
+    let art: CoverArt?
+    let size: CGSize
+    let spineOnRight: Bool
+
+    /// Kept here rather than on the page: it changes on every scroll step.
+    @State private var frame: CGRect = .zero
+    @State private var isPresented = false
+    /// The plate leaves the page while the book is up, so there is never a second copy of it.
+    @State private var isLifted = false
+
+    var body: some View {
+        if let art {
+            Button { setPresented(true) } label: { plate }
+                .buttonStyle(.plain)
+                .opacity(isLifted ? 0 : 1)
+                .accessibilityLabel("View cover")
+                .accessibilityIdentifier("detailCover")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+                .fullScreenCover(isPresented: $isPresented, onDismiss: { isLifted = false }, content: {
+                    CoverViewer(title: title, art: art, source: frame, spineOnRight: spineOnRight,
+                                isLifted: $isLifted, close: { setPresented(false) })
+                        .presentationBackground(.clear)
+                })
+        } else {
+            // Nothing to lift. The title beside it names the work.
+            plate.accessibilityHidden(true)
+        }
+    }
+
+    private var plate: some View {
+        CachedAsyncImage(url: art?.url, pagePolicy: art?.pagePolicy) { phase in
+            switch phase {
+            case .success(let img): img.resizable().scaledToFill()
+            case .empty: CoverPlaceholder(showsSpinner: art != nil)
+            default: CoverPlaceholder()
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: Gutter.cardRadius)
+                .strokeBorder(Ink.hairline, lineWidth: 1)
+        )
+        // Before the shadow: a filled image is still tappable where the clip hides it.
+        .contentShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
+        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
+    }
+
+    /// The viewer makes its own entrance, so the system's slide is turned off.
+    private func setPresented(_ presented: Bool) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { isPresented = presented }
+    }
+}
+
+// MARK: - Full screen
+
+struct CoverViewer: View {
+    let title: String
+    let art: CoverArt
+    /// Where the plate sits on the page, in global coordinates.
+    let source: CGRect
+    let spineOnRight: Bool
+    @Binding var isLifted: Bool
+    let close: () -> Void
+
+    @Environment(\.imageCache) private var imageCache
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var image: UIImage?
+    @State private var isLoading = true
+    @State private var turn = CoverTurn()
+    @State private var grip: Grip?
+    @GestureState private var isDragging = false
+    /// 0 on the page, 1 full screen.
+    @State private var lift: Double = 0
+    @State private var isClosing = false
+
+    private struct Grip {
+        /// The angle and finger position when the drag took hold.
+        let angle: Double
+        let x: CGFloat
+        /// When the finger last moved.
+        var moved: Date
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let book = bookFrame(in: geo.size)
+            ZStack {
+                Ink.background
+                    .opacity(reduceMotion ? 1 : lift)
+                    .ignoresSafeArea()
+                TimelineView(.animation(paused: !turn.isSettling)) { timeline in
+                    CoverBook(lift: reduceMotion ? 1 : lift,
+                              angle: turn.angle(at: timeline.date),
+                              source: localSource(in: geo),
+                              destination: book,
+                              spineOnRight: spineOnRight,
+                              title: title,
+                              image: image,
+                              isLoading: isLoading)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { turn.faceForward(at: .now, animated: !reduceMotion) }
+            .gesture(drag(across: book.width))
+            .accessibilityHidden(true)
+            // Outside the gestures: inside, it merges with them and VoiceOver outlines the
+            // whole screen. Centered by the overlay, as the book is.
+            .overlay { spokenCover(size: book.size).allowsHitTesting(false) }
+            .overlay(alignment: .topTrailing) {
+                closeButton.opacity(reduceMotion ? 1 : lift)
+            }
+        }
+        // Under Reduce Motion the whole view fades in and out in place.
+        .opacity(reduceMotion ? lift : 1)
+        .onAppear(perform: open)
+        .task { await load() }
+        .task(id: turn) {
+            guard turn.isSettling else { return }
+            try? await Task.sleep(for: .seconds(CoverTurn.settleDuration))
+            if !Task.isCancelled { turn.finishSettling() }
+        }
+        .onChange(of: isDragging) { _, dragging in
+            // Also runs when the system cancels a drag, which never reaches `onEnded`.
+            if !dragging { grip = nil }
+        }
+    }
+
+    // MARK: Pieces
+
+    /// What VoiceOver gets in place of the book: one image with the gestures as actions.
+    private func spokenCover(size: CGSize) -> some View {
+        Color.clear
+            .frame(width: size.width, height: size.height)
+            .contentShape(.accessibility, Rectangle())
+            .accessibilityElement()
+            .accessibilityLabel("Cover of \(title)")
+            .accessibilityValue(turn.facing.rawValue)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier("coverBook")
+            .accessibilityAction(named: "Turn over") { turn.turnOver(at: .now, animated: !reduceMotion) }
+            .accessibilityAction(named: "Face forward") { turn.faceForward(at: .now, animated: !reduceMotion) }
+            .accessibilityAction(named: "Close", dismissCover)
+            .accessibilityAction(.escape, dismissCover)
+    }
+
+    private var closeButton: some View {
+        Button(action: dismissCover) {
+            Image(systemName: "xmark")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Ink.primary)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Ink.surface))
+                .overlay(Circle().strokeBorder(Ink.hairline, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityLabel("Close cover")
+        .accessibilityInputLabels(["Close", "Close cover"])
+        .accessibilityIdentifier("coverCloseButton")
+        .padding(.horizontal, Gutter.page)
+        .padding(.top, 8)
+    }
+
+    // MARK: Layout
+
+    /// As large as fits with room for the near edge, which perspective enlarges mid-turn.
+    private func bookFrame(in available: CGSize) -> CGRect {
+        // Odd shapes, such as a wide first page standing in for a cover, are cropped.
+        let aspect = image.map { min(max($0.size.width / max($0.size.height, 1), 0.55), 1) } ?? 2 / 3
+        let height = min(available.height * 0.8, available.width * 0.74 / aspect)
+        let size = CGSize(width: height * aspect, height: height)
+        return CGRect(x: (available.width - size.width) / 2, y: (available.height - size.height) / 2,
+                      width: size.width, height: size.height)
+    }
+
+    private func localSource(in geo: GeometryProxy) -> CGRect {
+        let origin = geo.frame(in: .global).origin
+        return source.offsetBy(dx: -origin.x, dy: -origin.y)
+    }
+
+    // MARK: Actions
+
+    /// Dragging across the book's width turns it half way round.
+    private func drag(across width: CGFloat) -> some Gesture {
+        let degreesPerPoint = 180 / max(width, 1)
+        return DragGesture()
+            .updating($isDragging) { _, dragging, _ in dragging = true }
+            .onChanged { value in
+                guard !isClosing else { return }
+                var held = grip ?? Grip(angle: turn.angle(at: .now), x: value.location.x, moved: value.time)
+                held.moved = value.time
+                grip = held
+                turn.hold(held.angle + (value.location.x - held.x) * degreesPerPoint)
+            }
+            .onEnded { value in
+                guard !isClosing else { return }
+                // A finger that stopped before lifting is not a flick, but the gesture still
+                // reports the speed it had when it last moved.
+                let stopped = grip.map { value.time.timeIntervalSince($0.moved) > 0.1 } ?? true
+                turn.release(velocity: stopped ? 0 : value.velocity.width * degreesPerPoint,
+                             at: .now, animated: !reduceMotion)
+            }
+    }
+
+    private func open() {
+        image = imageCache.image(for: art.url, pagePolicy: art.pagePolicy)
+        if !reduceMotion { isLifted = true }
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.4)) { lift = 1 }
+    }
+
+    private func dismissCover() {
+        guard !isClosing else { return }
+        isClosing = true
+        // `CoverBook` unwinds the angle along with the lift, by the shorter way round.
+        turn.hold(CoverTurn.wrapped(turn.angle(at: .now)))
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.35)) {
+            lift = 0
+        } completion: {
+            isLifted = false
+            close()
+        }
+    }
+
+    private func load() async {
+        if image == nil {
+            image = await imageCache.loadImage(for: art.url, pagePolicy: art.pagePolicy)
+        }
+        isLoading = false
+    }
+}
+
+// MARK: - The book
+
+/// The book between its place on the page (`lift` 0) and full screen (`lift` 1).
+/// `Animatable`, so its size, position and faces are worked out again on every frame.
+private struct CoverBook: View, Animatable {
+    var lift: Double
+    let angle: Double
+    let source: CGRect
+    let destination: CGRect
+    let spineOnRight: Bool
+    let title: String
+    let image: UIImage?
+    let isLoading: Bool
+
+    var animatableData: Double {
+        get { lift }
+        set { lift = newValue }
+    }
+
+    var body: some View {
+        let frame = CGRect(x: between(source.minX, destination.minX), y: between(source.minY, destination.minY),
+                           width: between(source.width, destination.width),
+                           height: between(source.height, destination.height))
+        let box = CoverBox(size: frame.size, spineOnRight: spineOnRight)
+        let turned = angle * lift
+        ZStack {
+            ForEach(CoverBox.Face.allCases, id: \.self) { face in
+                if box.isVisible(face, angle: turned) {
+                    faceView(face, box: box)
+                        .overlay(Color.black.opacity(box.shade(face, angle: turned) * 0.3))
+                        .overlay(Rectangle().strokeBorder(Ink.hairline, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: between(Gutter.cardRadius, 2)))
+                        .projectionEffect(ProjectionTransform(box.transform(face, angle: turned)))
+                }
+            }
+        }
+        .frame(width: frame.width, height: frame.height)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
+        .position(x: frame.midX, y: frame.midY)
+    }
+
+    private func between(_ page: CGFloat, _ full: CGFloat) -> CGFloat { page + (full - page) * lift }
+
+    @ViewBuilder
+    private func faceView(_ face: CoverBox.Face, box: CoverBox) -> some View {
+        let size = box.faceSize(face)
+        switch face {
+        case .front:
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    CoverPlaceholder(showsSpinner: isLoading)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .clipped()
+        case .back:
+            Ink.surfaceAlt.frame(width: size.width, height: size.height)
+        case .spine:
+            // Lettering on an object, so it follows the book's size rather than the text size.
+            Ink.surfaceAlt
+                .frame(width: size.width, height: size.height)
+                .overlay {
+                    Text(title)
+                        .font(.system(size: size.width * 0.5, weight: .bold, design: .serif))
+                        .foregroundStyle(Ink.primary)
+                        .lineLimit(1)
+                        .frame(width: size.height * 0.86)
+                        .fixedSize()
+                        .rotationEffect(.degrees(90))
+                }
+        case .pages:
+            PageEdges().frame(width: size.width, height: size.height)
+        }
+    }
+}
+
+/// The cut edge of the pages: paper with a few fine lines.
+private struct PageEdges: View {
+    var body: some View {
+        Canvas { context, size in
+            for line in 1..<6 {
+                let x = size.width * CGFloat(line) / 6
+                context.fill(Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)), with: .color(Ink.tertiary))
+            }
+        }
+        .background(Ink.surface)
+    }
+}
