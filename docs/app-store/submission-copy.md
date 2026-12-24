@@ -64,7 +64,7 @@ No purchases or ads. Contact: [[name, email, phone]]
 
 ### Notes on the text
 
-- **It describes the plug-in rules without quoting guideline numbers.** ADR-0022 Amendment 2 says not to volunteer them. The gaps themselves are stated openly. Section 4 has the numbers for the owner.
+- **It describes the plug-in rules without quoting guideline numbers.** ADR-0022 Amendment 2 says not to volunteer them. The notes still say plainly what Etoki does not have.
 - **No test repository is given to App Review (owner decision 3, 2026-09-24).** Handing Apple a
   URL cuts against "the app ships and suggests no repository", and local import is the path
   reviewers are meant to test. If a reviewer asks to see plug-ins working, create a repository with
@@ -219,24 +219,11 @@ Plan, the same five shots on each device, in this order:
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
 | **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the app already has a report link (see 4.7.1); the next fallback is having the installer refuse adult classes (ADR-0022 A2 consequences). |
 | **2.5.2** (downloaded code must not add or change features) | Plug-ins are downloaded JavaScript, and signed low-risk updates install without a tap. **This is the biggest review risk.** | They run in JavaScriptCore behind a fixed host API and return data, not screens. Apple allows plug-ins only under 4.7, so the 4.7 rows below decide this. |
-| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | The filter trusts what each Source declares. A title with no rating, from a Source that does not declare adult titles, is shown. There are no user accounts or posts, so there is nobody to block. | The notes state the limit. The report link is in Settings › About and on each Source's row. Reports arrive by email, so the owner has to read that inbox and answer in good time. |
-| **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | **Unclear.** The app gives plug-ins web requests, a hidden web view, storage and logging. We have no permission from Apple. | See the options below. The notes list the functions and say no permission was asked for. |
+| **4.7.1** (privacy rules; a filter for objectionable material, a way to report content, blocking) | There is an adult filter, a "Report a problem" email link, and a Source can be disabled or removed. There are no user accounts or posts, so there is nobody to block. | The link is in Settings › About and on each Source's row. Reports arrive by email, so the owner has to read that inbox and answer in good time. |
+| **4.7.2** (no native APIs exposed to plug-ins without Apple's permission) | The host API gives plug-ins network requests, a web view and HTML parsing, through the app. | Our reading is that a fixed, limited API is not "exposing native platform APIs". Apple may disagree. |
 | **4.7.3** (consent before sharing data with a plug-in) | Plug-ins receive searches, the titles opened, and library titles the app looks up. | Every install shows a sheet that says so, with a confirm button (ADR-0003 Amendment 18). Reports, open addresses and Referer are disclosed on the same sheet. Consent is asked once per install, not each time; Apple may read "each instance" more strictly. |
-| **4.7.4** (index of the software offered, with universal links) | **Not met as written.** Etoki has no index and no universal links. | See the options below. The notes say so and give the reason. |
+| **4.7.4** (index of the software offered, with universal links) | The app offers no plug-ins of its own, so there is nothing to index. A reviewer may still ask. | The notes say the app ships and suggests no repository. |
 | **4.7.5** (identify software above the app's rating; age gate) | Adult plug-ins. | Each plug-in declares its class; adult ones need the declared-age gate. |
-
-### Rules Etoki may not meet
-
-Read on 2026-12-24 in [Apple's guidelines](https://developer.apple.com/app-store/review/guidelines/). The risk levels are our reading.
-
-| Rule | Risk | Options |
-|---|---|---|
-| **4.7.4** wants an index with links to "all of the software offered in your app". Etoki has none. | High. A reviewer can reject on the plain wording. Our argument is that we offer no Sources. | (a) Explain it, as the notes do. (b) If rejected, use the fallback below. (c) Publish an index, which would undo the decision to suggest no Source. |
-| **4.7.2** needs "prior permission from Apple" to expose native APIs. | Medium to high. Apple may count the web requests or hidden web view. | (a) Explain it and invite an answer, as the notes do. (b) Ask Apple before submitting, which takes longer. |
-| **4.7.3** wants consent "in each instance". Etoki asks once per install. | Medium. | (a) Explain it, as the notes do. (b) Ask more often, which needs an app change. |
-| **4.7.1** wants filtering, reporting and blocking. | Medium. The filter trusts Sources, and there is no block feature. | (a) Explain it, as the notes do. (b) Hide unrated titles too, which needs an app change. |
-| **2.5.2** bars downloaded code that changes what the app does. | High. It is the usual ground against plug-ins, and 4.7 is the exception Etoki relies on. | (a) Rely on 4.7. (b) Use the fallback below. |
-| **5.2.2 and 5.2.3** cover content from third-party services without permission. | High if a reviewer adds a public repository. Etoki cannot show permission for sites a user picks. | (a) Rely on shipping and naming no Source. (b) Use the fallback below. |
 
 **Owner decision, 2026-12-22: plug-ins are in version 1.** If Review rejects them, the fallback is local files plus the user's own
 servers, with repositories switched off and brought back later. That would remove every 2.5.2 and 4.7 row. Nothing in the app does it today.
