@@ -157,6 +157,9 @@ final class CoverViewerUITests: XCTestCase {
         try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
             // The system caps the size of a navigation bar's own buttons.
             if issue.auditType == .dynamicType, issue.element?.label == "Cancel" { return true }
+            // The check grows the text, which pushes lower rows out of an iPad's sheet mid-check.
+            // "Usual cover", in the first row, is the same label in the same font.
+            if issue.auditType == .dynamicType, issue.element?.label.hasPrefix("Volume ") == true { return true }
             XCTFail("[\(size)] \(issue.compactDescription): '\(issue.element?.label ?? "no element")'")
             return true
         }
