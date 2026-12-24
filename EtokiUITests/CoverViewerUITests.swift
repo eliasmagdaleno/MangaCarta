@@ -31,6 +31,7 @@ final class CoverViewerUITests: XCTestCase {
         try waitForFacing("Front", book)
         turn(book, by: 0.35)
         attach(app, "5-pages")
+        XCTAssertFalse(app.buttons["chooseCoverButton"].exists, "a local title's Source has no more covers")
 
         app.buttons["coverCloseButton"].tap()
         XCTAssertTrue(book.waitForNonExistence(timeout: 5))
@@ -68,16 +69,169 @@ final class CoverViewerUITests: XCTestCase {
             attach(app, "\(index + 1)a-page")
             _ = open(app)
             attach(app, "\(index + 1)b-open")
-            // The two types left out misfire here; see `AccessibilityAuditUITests`.
-            try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
-                XCTFail("[\(size)] \(issue.compactDescription): '\(issue.element?.label ?? "no element")'")
-                return true
-            }
+            try audit(app, size)
+            app.terminate()
+        }
+    }
+
+    // MARK: - Choosing a cover (ADR-0031)
+
+    /// The fixture's own cover is red and volume 5 is blue.
+    func testChosenCoverShowsEverywhereSurvivesARelaunchAndCanBeReset() throws {
+        var app = launchWithCovers()
+        XCTAssertTrue(try waitForBlue(false, in: homeCard(app)))
+        openLibraryTitle(app)
+        var book = open(app)
+        attach(app, "1-choose-button")
+        openPicker(app)
+        XCTAssertTrue(app.buttons["usualCover"].isSelected)
+        attach(app, "2-picker")
+        app.buttons["Volume 5"].tap()
+        XCTAssertTrue(app.buttons["Volume 5"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(try waitForBlue(true, in: book), "the book turns into the chosen cover")
+        attach(app, "3-chosen")
+        close(app, book)
+        XCTAssertTrue(try waitForBlue(true, in: app.buttons["detailCover"]))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(try waitForBlue(true, in: libraryCard(app)))
+
+        app.terminate()
+        app = launchWithCovers(["-uitest-keep-storage"])
+        XCTAssertTrue(try waitForBlue(true, in: homeCard(app)), "Home, after a relaunch")
+        attach(app, "4-relaunched-home")
+        openLibraryTitle(app)
+        attach(app, "5-title-page")
+        book = open(app)
+        openPicker(app)
+        XCTAssertTrue(app.buttons["Volume 5"].isSelected)
+        XCTAssertFalse(app.buttons["usualCover"].isSelected)
+        attach(app, "6-picker-chosen")
+        app.buttons["usualCover"].tap()
+        XCTAssertTrue(app.buttons["usualCover"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(try waitForBlue(false, in: book))
+        close(app, book)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(try waitForBlue(false, in: libraryCard(app)))
+    }
+
+    func testChooseCoverStaysClearOfTheBookWhenTheDeviceTurns() throws {
+        let app = launchWithCovers()
+        openLibraryTitle(app)
+        let book = open(app)
+        let choose = app.buttons["chooseCoverButton"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        for (index, orientation) in [UIDeviceOrientation.landscapeLeft, .portrait].enumerated() {
+            XCUIDevice.shared.orientation = orientation
+            settle()
+            attach(app, "\(index + 1)a-viewer")
+            let screen = app.windows.firstMatch.frame
+            XCTAssertEqual(screen.width > screen.height, orientation.isLandscape, "the app turned: \(screen)")
+            XCTAssertFalse(choose.frame.intersects(book.frame), "\(choose.frame) over \(book.frame)")
+            openPicker(app)
+            attach(app, "\(index + 1)b-picker")
+            XCTAssertTrue(app.buttons["usualCover"].isHittable)
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.buttons["usualCover"].waitForNonExistence(timeout: 5))
+        }
+    }
+
+    func testCoverPickerPassesTheAccessibilityAudit() throws {
+        for (index, size) in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"].enumerated() {
+            let app = launchWithCovers(["-UIPreferredContentSizeCategoryName", size])
+            openLibraryTitle(app)
+            _ = open(app)
+            XCTAssertTrue(app.buttons["chooseCoverButton"].waitForExistence(timeout: 5))
+            attach(app, "\(index + 1)a-viewer")
+            try audit(app, size)
+            openPicker(app)
+            attach(app, "\(index + 1)b-picker")
+            try audit(app, size)
             app.terminate()
         }
     }
 
     // MARK: - Helpers
+
+    private func audit(_ app: XCUIApplication, _ size: String) throws {
+        // The two types left out misfire here; see `AccessibilityAuditUITests`.
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
+            // The system caps the size of a navigation bar's own buttons.
+            if issue.auditType == .dynamicType, issue.element?.label == "Cancel" { return true }
+            XCTFail("[\(size)] \(issue.compactDescription): '\(issue.element?.label ?? "no element")'")
+            return true
+        }
+    }
+
+    /// Home and the library hold one title whose Source offers six covers.
+    private func launchWithCovers(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-updates-state", "continue-reading", "-uitest-covers"] + arguments
+        app.launch()
+        XCTAssertTrue(homeCard(app).waitForExistence(timeout: 15))
+        return app
+    }
+
+    private func homeCard(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["continueReadingCard"].firstMatch
+    }
+
+    private func libraryCard(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "libraryCoverCard")
+            .matching(NSPredicate(format: "label BEGINSWITH 'Half Read Fixture'")).firstMatch
+    }
+
+    private func openLibraryTitle(_ app: XCUIApplication) {
+        tapLibraryTab(app)
+        let card = libraryCard(app)
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.tap()
+        XCTAssertTrue(app.buttons["detailCover"].waitForExistence(timeout: 15))
+        settle()
+    }
+
+    private func openPicker(_ app: XCUIApplication) {
+        let choose = app.buttons["chooseCoverButton"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        choose.tap()
+        XCTAssertTrue(app.buttons["usualCover"].waitForExistence(timeout: 5))
+        settle()
+    }
+
+    private func close(_ app: XCUIApplication, _ book: XCUIElement) {
+        app.buttons["coverCloseButton"].tap()
+        XCTAssertTrue(book.waitForNonExistence(timeout: 5))
+        settle()
+    }
+
+    /// Whether the blue cover fills a good part of the element, given time to load.
+    private func waitForBlue(_ expected: Bool, in element: XCUIElement) throws -> Bool {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for _ in 0..<10 {
+            if try (blueShare(of: element) > 0.1) == expected { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
+    private func blueShare(of element: XCUIElement) throws -> Double {
+        let image = try XCTUnwrap(element.screenshot().image.cgImage)
+        let side = 40
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8,
+                                              bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let blue = stride(from: 0, to: pixels.count, by: 4).filter {
+            Int(pixels[$0 + 2]) > Int(pixels[$0]) + 40 && Int(pixels[$0 + 2]) > Int(pixels[$0 + 1]) + 40
+        }
+        return Double(blue.count) / Double(side * side)
+    }
+
+    private func tapLibraryTab(_ app: XCUIApplication) {
+        // An iPad's tab bar is not always reported as one.
+        let tab = app.tabBars.buttons["Library"]
+        (tab.waitForExistence(timeout: 5) ? tab : app.buttons["Library"].firstMatch).tap()
+    }
 
     private func launch(_ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
@@ -87,9 +241,7 @@ final class CoverViewerUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] =
             ProcessInfo.processInfo.environment["COVER_FIXTURE"] ?? LocalImportUITests.fixtureBase64
         app.launch()
-        // An iPad's tab bar is not always reported as one.
-        let tab = app.tabBars.buttons["Library"]
-        (tab.waitForExistence(timeout: 5) ? tab : app.buttons["Library"].firstMatch).tap()
+        tapLibraryTab(app)
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()

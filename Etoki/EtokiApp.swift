@@ -618,19 +618,23 @@ enum UpdatesUITestFixture {
         return State(rawValue: arguments[index + 1])
     }
 
+    /// A relaunch over what the last launch saved: nothing is wiped or seeded again.
+    private static var keepsStorage: Bool { ProcessInfo.processInfo.arguments.contains("-uitest-keep-storage") }
+
     static func freshStorage(for state: State) -> (defaults: UserDefaults, directory: URL) {
         let suite = "updates-ui-test.\(state.rawValue)"
         let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MangaCarta-UpdatesUITest-\(state.rawValue)", isDirectory: true)
+        if keepsStorage { return (defaults, directory) }
+        defaults.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: directory)
         return (defaults, directory)
     }
 
     @MainActor
     static func seed(_ state: State, in composition: AppComposition) {
-        guard state != .empty else { return }
+        guard state != .empty, !keepsStorage else { return }
         let sourceID = state == .notificationActions
             ? NotificationActionsUITestSource.sourceID
             : state.usesUpdatesScreenSources ? UpdatesScreenUITestSource.sourceID : UpdatesUITestSource.sourceID
@@ -692,12 +696,7 @@ enum UpdatesUITestFixture {
                     extraWorks.append((extraWork, extra))
                 }
             }
-            if state == .continueReading {
-                composition.history.record(manga: ContinueReadingUITestSource.manga(0),
-                                           chapter: ContinueReadingUITestSource.chapter,
-                                           position: ReadingPosition(page: 1),
-                                           pageCount: ContinueReadingUITestSource.pageCount)
-            }
+            if state == .continueReading { seedHalfReadTitle(in: composition) }
             if state == .notificationTap, let notified = extraWorks.last {
                 // The last Work in the oldest section: off screen until the focus scrolls to it.
                 let event = UpdateEvent(workId: notified.work, title: notified.manga.title, newChapterCount: 1,
@@ -717,6 +716,15 @@ enum UpdatesUITestFixture {
                                     discoveredOrdinals: [ChapterOrdinal.parse("2")!])
             scheduleWhenBackgrounded(event, in: composition)
         }
+    }
+
+    @MainActor
+    private static func seedHalfReadTitle(in composition: AppComposition) {
+        let manga = ContinueReadingUITestSource.manga(0)
+        if !covers.isEmpty { composition.library.toggle(manga) }
+        composition.history.record(manga: manga, chapter: ContinueReadingUITestSource.chapter,
+                                   position: ReadingPosition(page: 1),
+                                   pageCount: ContinueReadingUITestSource.pageCount)
     }
 
     /// Builds the notification with the production notifier, so its category and payload are
@@ -823,8 +831,12 @@ struct ContinueReadingUITestSource: MangaSource {
     static func manga(_ index: Int) -> Manga {
         Manga(id: "continue-fixture-\(index)", sourceId: sourceID,
               title: index == 0 ? "Half Read Fixture" : "Popular Fixture \(index)",
-              description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil)
+              description: "", status: "ongoing", year: nil,
+              coverURL: index == 0 ? UpdatesUITestFixture.covers.first?.url : nil, malId: nil)
     }
+
+    var supportsCovers: Bool { !UpdatesUITestFixture.covers.isEmpty }
+    func covers(mangaId: String) async throws -> [MangaCover] { UpdatesUITestFixture.covers }
 
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
     func popular(limit: Int, offset: Int) async throws -> [Manga] {
@@ -852,21 +864,36 @@ struct ContinueReadingUITestSource: MangaSource {
 }
 
 extension UpdatesUITestFixture {
+    /// `-uitest-covers`: six drawn volume covers for the half-read title, each its own color,
+    /// so a test can tell which one a screen shows. The first is the title's own.
+    static let covers: [MangaCover] = {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-covers") else { return [] }
+        return (1...6).map { volume in
+            MangaCover(url: drawnCover("volume-ui-test-\(volume)", number: volume, hue: CGFloat(volume - 1) / 6),
+                       volume: "\(volume)")
+        }
+    }()
+
+    private static func drawnCover(_ name: String, number: Int, hue: CGFloat) -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).png")
+        let size = CGSize(width: 300, height: 450)
+        let cover = UIGraphicsImageRenderer(size: size).pngData { context in
+            UIColor(hue: hue, saturation: 0.35, brightness: 0.85, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            ("\(number)" as NSString).draw(at: CGPoint(x: 105, y: 150), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 130, weight: .bold), .foregroundColor: UIColor.black])
+        }
+        try? cover.write(to: url)
+        return url
+    }
+
     /// Seven recommendations with drawn covers, in rank order, for the For you carousel.
     static let recommendations: [ScoredManga]? = {
         guard ProcessInfo.processInfo.arguments.contains("-uitest-recommendations") else { return nil }
         let titles = ["Best Pick", "Second Pick", "Third Pick With a Title Long Enough for Two Lines",
                       "Fourth Pick", "Fifth Pick", "Sixth Pick", "Seventh Pick"]
         return titles.enumerated().map { index, title in
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("for-you-ui-test-\(index).png")
-            let size = CGSize(width: 300, height: 450)
-            let cover = UIGraphicsImageRenderer(size: size).pngData { context in
-                UIColor(hue: CGFloat(index) / 7, saturation: 0.35, brightness: 0.85, alpha: 1).setFill()
-                context.fill(CGRect(origin: .zero, size: size))
-                ("\(index + 1)" as NSString).draw(at: CGPoint(x: 105, y: 150), withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 130, weight: .bold), .foregroundColor: UIColor.black])
-            }
-            try? cover.write(to: url)
+            let url = drawnCover("for-you-ui-test-\(index)", number: index + 1, hue: CGFloat(index) / 7)
             let manga = Manga(id: "for-you-fixture-\(index)", sourceId: ContinueReadingUITestSource.sourceID,
                               title: title, description: "", status: "ongoing", year: nil, coverURL: url, malId: nil)
             return ScoredManga(manga: manga, score: Double(7 - index), reason: "Because you read Umbrella")

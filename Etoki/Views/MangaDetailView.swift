@@ -438,10 +438,8 @@ struct MangaDetailView: View {
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
 
         return layout {
-            LiftableCover(title: manga.title,
-                          art: manga.coverURL.map {
-                              CoverArt(url: $0, pagePolicy: registry.coverImagePolicy(for: manga.sourceId))
-                          },
+            LiftableCover(manga: manga,
+                          serving: vm.activeListing,
                           size: CGSize(width: min(coverWidth, 198), height: min(coverHeight, 282)),
                           spineOnRight: readingModes.effectiveMode(for: workID, listing: vm.activeListing)
                               == .rightToLeft)

@@ -8,21 +8,19 @@
 
 import SwiftUI
 
-/// One cover image and what loading it needs.
-struct CoverArt: Equatable {
-    let url: URL
-    let pagePolicy: PageImagePolicy?
-}
-
 // MARK: - On the title page
 
 /// The cover plate in the title page's hero. Tapping it lifts it into `CoverViewer`.
 struct LiftableCover: View {
-    let title: String
-    let art: CoverArt?
+    let manga: Manga
+    /// The Listing being read, which is asked for more covers first.
+    let serving: ListingKey
     let size: CGSize
     let spineOnRight: Bool
 
+    @EnvironmentObject private var coverChoices: CoverChoiceStore
+    /// Observed so a Source that comes or goes changes the cover while the page is up.
+    @EnvironmentObject private var registry: SourceRegistry
     /// Kept here rather than on the page: it changes on every scroll step.
     @State private var frame: CGRect = .zero
     @State private var isPresented = false
@@ -30,29 +28,31 @@ struct LiftableCover: View {
     @State private var isLifted = false
 
     var body: some View {
-        if let art {
-            Button { setPresented(true) } label: { plate }
+        let candidates = coverChoices.candidates(for: ListingKey(manga), ownURL: manga.coverURL)
+        // Stays while the book is up: going back to the usual cover can leave nothing to show.
+        if !candidates.isEmpty || isPresented {
+            Button { setPresented(true) } label: { plate(candidates) }
                 .buttonStyle(.plain)
                 .opacity(isLifted ? 0 : 1)
                 .accessibilityLabel("View cover")
                 .accessibilityIdentifier("detailCover")
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
                 .fullScreenCover(isPresented: $isPresented, onDismiss: { isLifted = false }, content: {
-                    CoverViewer(title: title, art: art, source: frame, spineOnRight: spineOnRight,
-                                isLifted: $isLifted, close: { setPresented(false) })
+                    CoverViewer(manga: manga, serving: serving, candidates: candidates,
+                                source: frame, spineOnRight: spineOnRight, isLifted: $isLifted, close: { setPresented(false) })
                         .presentationBackground(.clear)
                 })
         } else {
             // Nothing to lift. The title beside it names the work.
-            plate.accessibilityHidden(true)
+            plate(candidates).accessibilityHidden(true)
         }
     }
 
-    private var plate: some View {
-        CachedAsyncImage(url: art?.url, pagePolicy: art?.pagePolicy) { phase in
+    private func plate(_ candidates: [CoverCandidate]) -> some View {
+        CachedAsyncImage(candidates: candidates) { phase in
             switch phase {
             case .success(let img): img.resizable().scaledToFill()
-            case .empty: CoverPlaceholder(showsSpinner: art != nil)
+            case .empty: CoverPlaceholder(showsSpinner: !candidates.isEmpty)
             default: CoverPlaceholder()
             }
         }
@@ -78,8 +78,10 @@ struct LiftableCover: View {
 // MARK: - Full screen
 
 struct CoverViewer: View {
-    let title: String
-    let art: CoverArt
+    let manga: Manga
+    let serving: ListingKey
+    /// The images to try, best first. Changes when the reader chooses a cover.
+    let candidates: [CoverCandidate]
     /// Where the plate sits on the page, in global coordinates.
     let source: CGRect
     let spineOnRight: Bool
@@ -88,6 +90,10 @@ struct CoverViewer: View {
 
     @Environment(\.imageCache) private var imageCache
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @EnvironmentObject private var registry: SourceRegistry
+    @EnvironmentObject private var works: WorkStore
+    @StateObject private var covers = CoverOptionsModel()
+    @State private var isChoosing = false
     @State private var image: UIImage?
     @State private var isLoading = true
     @State private var turn = CoverTurn()
@@ -118,7 +124,7 @@ struct CoverViewer: View {
                               source: localSource(in: geo),
                               destination: book,
                               spineOnRight: spineOnRight,
-                              title: title,
+                              title: manga.title,
                               image: image,
                               isLoading: isLoading)
                 }
@@ -130,14 +136,27 @@ struct CoverViewer: View {
             // Outside the gestures: inside, it merges with them and VoiceOver outlines the
             // whole screen. Centered by the overlay, as the book is.
             .overlay { spokenCover(size: book.size).allowsHitTesting(false) }
-            .overlay(alignment: .topTrailing) {
-                closeButton.opacity(reduceMotion ? 1 : lift)
+            .overlay(alignment: .top) {
+                HStack(alignment: .top, spacing: Gutter.rail) {
+                    if !covers.options.isEmpty { chooseButton }
+                    Spacer(minLength: 0)
+                    closeButton
+                }
+                .padding(.horizontal, Gutter.page)
+                .padding(.top, 8)
+                .opacity(reduceMotion ? 1 : lift)
             }
         }
         // Under Reduce Motion the whole view fades in and out in place.
         .opacity(reduceMotion ? lift : 1)
         .onAppear(perform: open)
-        .task { await load() }
+        .task(id: candidates.map { ImageCache.identity(for: $0.url, pagePolicy: $0.pagePolicy) }) { await load() }
+        .task {
+            let listing = ListingKey(manga)
+            let others = works.workId(for: listing).flatMap { works.work($0)?.listings } ?? []
+            await covers.load(serving: serving, others: others, registry: registry)
+        }
+        .sheet(isPresented: $isChoosing) { CoverPicker(manga: manga, covers: covers) }
         .task(id: turn) {
             guard turn.isSettling else { return }
             try? await Task.sleep(for: .seconds(CoverTurn.settleDuration))
@@ -157,14 +176,36 @@ struct CoverViewer: View {
             .frame(width: size.width, height: size.height)
             .contentShape(.accessibility, Rectangle())
             .accessibilityElement()
-            .accessibilityLabel("Cover of \(title)")
+            .accessibilityLabel("Cover of \(manga.title)")
             .accessibilityValue(turn.facing.rawValue)
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("coverBook")
             .accessibilityAction(named: "Turn over") { turn.turnOver(at: .now, animated: !reduceMotion) }
             .accessibilityAction(named: "Face forward") { turn.faceForward(at: .now, animated: !reduceMotion) }
+            .accessibilityActions {
+                if !covers.options.isEmpty { Button("Choose cover") { isChoosing = true } }
+            }
             .accessibilityAction(named: "Close", dismissCover)
             .accessibilityAction(.escape, dismissCover)
+    }
+
+    /// Shown only when a Source offers more covers (ADR-0031).
+    private var chooseButton: some View {
+        Button { isChoosing = true } label: {
+            Text("Choose cover")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Ink.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: Gutter.cardRadius).fill(Ink.surface))
+                .overlay(RoundedRectangle(cornerRadius: Gutter.cardRadius).strokeBorder(Ink.hairline, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("chooseCoverButton")
     }
 
     private var closeButton: some View {
@@ -182,8 +223,6 @@ struct CoverViewer: View {
         .accessibilityLabel("Close cover")
         .accessibilityInputLabels(["Close", "Close cover"])
         .accessibilityIdentifier("coverCloseButton")
-        .padding(.horizontal, Gutter.page)
-        .padding(.top, 8)
     }
 
     // MARK: Layout
@@ -228,7 +267,8 @@ struct CoverViewer: View {
     }
 
     private func open() {
-        image = imageCache.image(for: art.url, pagePolicy: art.pagePolicy)
+        // Whichever the plate is showing: a chosen cover that failed to load is not in memory.
+        image = candidates.lazy.compactMap { imageCache.image(for: $0.url, pagePolicy: $0.pagePolicy) }.first
         if !reduceMotion { isLifted = true }
         withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.4)) { lift = 1 }
     }
@@ -247,9 +287,14 @@ struct CoverViewer: View {
     }
 
     private func load() async {
-        if image == nil {
-            image = await imageCache.loadImage(for: art.url, pagePolicy: art.pagePolicy)
+        isLoading = true
+        var loaded: UIImage?
+        for candidate in candidates where loaded == nil {
+            loaded = await imageCache.loadImage(for: candidate.url, pagePolicy: candidate.pagePolicy)
+            guard !Task.isCancelled else { return }
         }
+        // The last cover stays up until its replacement is ready.
+        image = loaded
         isLoading = false
     }
 }
