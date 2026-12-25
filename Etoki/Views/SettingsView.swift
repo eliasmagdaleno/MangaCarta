@@ -107,6 +107,7 @@ private struct SettingsRoot: View {
         switch destination {
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
+        case .reader: ReaderSettingsPage()
         case .files: LocalFilesSettingsPage()
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
@@ -173,12 +174,6 @@ private struct SettingsGroupContent: View {
 private struct ReadingSettingsSection: View {
     let header: String?
     @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
-    @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
-    @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
-    @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
-    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
-    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
     @EnvironmentObject private var readingModes: ReadingModeStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
 
@@ -203,28 +198,9 @@ private struct ReadingSettingsSection: View {
             }
         } header: {
             if let header { SettingsHeader(header) }
+            SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
         } footer: {
             SettingsFooter("Titles you've set a mode for in the reader keep it.")
-        }
-        Section {
-            SettingsToggle(title: "Tap the sides to turn pages", isOn: $tapSidesToTurn)
-                .accessibilityIdentifier("tapSidesToggle")
-            SettingsToggle(title: "Two pages in landscape", isOn: $twoPages)
-                .accessibilityIdentifier("twoPagesToggle")
-            if twoPages {
-                SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
-            }
-            Picker(selection: $background) {
-                ForEach(ReaderBackground.allCases) { Text($0.label).tag($0) }
-            } label: {
-                Text("Page background").foregroundStyle(Ink.primary)
-            }
-            .tint(Ink.secondary)
-            .accessibilityIdentifier("readerBackgroundPicker")
-            SettingsToggle(title: "Dim pages", isOn: $dimPages)
-            SettingsToggle(title: "Keep the screen on while reading", isOn: $keepScreenOn)
-        } footer: {
-            SettingsFooter("Side taps and two pages work in the paged modes. A tap in the middle still shows and hides the controls.")
         }
     }
 }
