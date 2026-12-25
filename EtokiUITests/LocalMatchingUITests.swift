@@ -48,7 +48,7 @@ final class LocalMatchingUITests: XCTestCase {
 
     /// Two entries share the file's name, so nothing is guessed until the reader names the author.
     func testTheReadersAuthorFindsTheDetails() throws {
-        let app = launch()
+        let app = launch(extraArguments: ["-uitest-ask-find-details"])
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(app.buttons["Find details"].waitForExistence(timeout: 10))
         attach(app, name: "local-details-1-prompt")
@@ -402,11 +402,8 @@ final class LocalMatchingUITests: XCTestCase {
         app.tabBars.buttons["Library"].tap()
         let localCard = app.buttons.matching(identifier: "libraryCoverCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "Series")).firstMatch
-        // At the largest text sizes the question about finding details fills the screen first.
-        XCTAssertTrue(app.buttons.matching(identifier: "libraryCoverCard").firstMatch.waitForExistence(timeout: 5)
-                      || app.buttons["Find details"].exists)
-        for _ in 0..<4 where !localCard.exists { app.swipeUp() }
-        tapWhenHittable(app, localCard)
+        XCTAssertTrue(localCard.waitForExistence(timeout: 10))
+        localCard.tap()
     }
 
     private func selectCandidate(_ app: XCUIApplication, id: Int) {

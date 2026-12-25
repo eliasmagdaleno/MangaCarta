@@ -246,6 +246,14 @@ struct EtokiApp: App {
             repositoryTransport = RepositoryTrustUITestTransport()
             defaults.set(false, forKey: RepositoryUpdateCoordinator.settingsKey)
         }
+        // Library's question about finding details fills a phone at the largest text size. Only the
+        // tests about it want it there.
+        let arguments = ProcessInfo.processInfo.arguments
+        if !arguments.contains("-uitest-ask-find-details"),
+           arguments.contains("-uitest-local-import") || LocalFolderUITestFixture.isRequested
+            || LocalMatchingUITestFixture.isRequested {
+            defaults.set(false, forKey: LocalDetailsCoordinator.settingKey)
+        }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {
             $0.hasPrefix("-uitest-")
