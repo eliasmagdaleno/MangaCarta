@@ -400,7 +400,7 @@ struct ReadingModeSourceHintTests {
         let manga = Manga(id: "a", sourceId: "src", title: "A", description: "", status: "", year: nil,
                           coverURL: nil, malId: nil)
         let vm = MangaDetailViewModel(manga: manga, source: TaggedSource(sent: sent))
-        await vm.load()
+        await vm.loadAsync()
         #expect(vm.readingModeHint == expected)
     }
 }
