@@ -93,6 +93,8 @@ struct MangaDetailView: View {
                                record: confirmedLocalMatch, registry: registry)
     }
 
+    private var knownMALID: Int? { workID.flatMap { works.work($0)?.externalIds.mal } }
+
     private var sourcePicker: SourcePickerPresentation? {
         let candidates: [ListingCandidate]
         if let workID {
@@ -272,8 +274,10 @@ struct MangaDetailView: View {
         .task { await reconcileListingCounts() }
         .task { await loadLocalSize() }
         .task { mangaWebURL = try? await mangaSource?.webURL(forManga: manga.id) }
-        .task {
-            await malHubRails.load(for: manga, detailStore: malDetailStore,
+        // The Work's own id, so a matched file or server title keeps its rails: neither may be
+        // looked up by name.
+        .task(id: knownMALID) {
+            await malHubRails.load(for: manga.identified(malId: knownMALID), detailStore: malDetailStore,
                                    fetchDetail: malDetailFetch, entityStore: entityResolutionStore)
         }
         .task { clearNewlyDiscovered() }
