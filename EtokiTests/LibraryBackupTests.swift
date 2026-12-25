@@ -137,6 +137,42 @@ struct LibraryBackupTests {
         #expect(kept.boundKey == "key")
     }
 
+    @Test func aServerAddedAgainOnTheNewDeviceKeepsItsIdentity() async throws {
+        let old = try Device(), new = try Device()
+        let saved = ServerRecord(name: "Attic shelf", catalogURL: try #require(URL(string: "https://attic.example/opds")),
+                                 username: "reader-name")
+        try await ServerStore(directory: old.directory).upsert(saved)
+        let own = ServerRecord(name: "Here", catalogURL: try #require(URL(string: "https://here.example/opds")))
+        try await ServerStore(directory: new.directory).upsert(own)
+
+        let file = try #require(String(bytes: old.service.encoded(old.service.make()), encoding: .utf8))
+        for secret in ["attic.example", "Attic shelf", "reader-name"] { #expect(!file.contains(secret)) }
+
+        try transfer(from: old, to: new)
+        let store = ServerStore(directory: new.directory)
+        #expect(try await store.records() == [own], "a restore never adds a server")
+        #expect(try await store.reusableID(for: saved.catalogURL) == saved.id)
+        #expect(try await store.reusableID(for: own.catalogURL) == nil)
+        #expect(try await store.knownServerIDs() == [own.id, saved.id])
+    }
+
+    /// The device's own answer for an address wins, and an unreadable server list is not replaced.
+    @Test func aRestoreNeverChangesAServerTheDeviceKnows() async throws {
+        let old = try Device(), new = try Device()
+        let url = try #require(URL(string: "https://attic.example/opds"))
+        let known = ServerRecord(name: "Attic", catalogURL: url)
+        try await ServerStore(directory: old.directory).upsert(ServerRecord(name: "Attic", catalogURL: url))
+        try await ServerStore(directory: new.directory).upsert(known)
+        try await ServerStore(directory: new.directory).remove(id: known.id)
+        try transfer(from: old, to: new)
+        #expect(try await ServerStore(directory: new.directory).reusableID(for: url) == known.id)
+
+        let list = new.directory.appendingPathComponent("servers.json")
+        try Data("broken".utf8).write(to: list)
+        try transfer(from: old, to: new)
+        #expect(try Data(contentsOf: list) == Data("broken".utf8))
+    }
+
     @Test func wrongNewerAndDamagedFilesAreRefused() throws {
         let service = try Device().service
         #expect(throws: LibraryBackupError.notABackup) { try service.read(Data("hello".utf8)) }

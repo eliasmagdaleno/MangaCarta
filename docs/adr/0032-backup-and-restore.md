@@ -20,5 +20,5 @@ The library, reading history and settings live only on the device. Without sync,
 ## Consequences
 
 - Reading done between choosing a backup and reopening the app is replaced, and stays only in the undo copy.
-- Titles from the reader's own server do not reconnect on a new device yet: servers are left out, and a server added again gets a new id.
+- Titles from the reader's own server reconnect when the reader adds that server again (ADR-0029 Amendment 3). The file holds a fingerprint of each server's address and its id, never the address, name or sign-in. Someone who has the file could still check a guessed address against it.
 - Merging two libraries is not offered. That is a sync problem.

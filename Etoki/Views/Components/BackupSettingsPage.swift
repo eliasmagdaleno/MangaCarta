@@ -39,7 +39,7 @@ struct BackupSettingsPage: View {
                 }
             } footer: {
                 SettingsFooter("""
-                    On a new device, import your comics again and add your repositories by their addresses. \
+                    On a new device, import your comics again and add your repositories and servers by their addresses. \
                     Etoki then reconnects them to your history.
                     """)
             }

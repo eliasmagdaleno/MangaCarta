@@ -35,7 +35,27 @@ actor ServerStore {
     }
     private let file: URL
 
-    init(directory: URL) { file = directory.appendingPathComponent("servers.json") }
+    init(directory: URL) { file = Self.file(in: directory) }
+
+    private static func file(in directory: URL) -> URL { directory.appendingPathComponent("servers.json") }
+
+    /// Every address's fingerprint and identity, for a backup. No address, name or sign-in.
+    static func identities(in directory: URL) -> [String: UUID] {
+        guard let envelope = try? read(file(in: directory)) else { return [:] }
+        let saved = envelope.servers.map { (fingerprint(of: $0.catalogURL), $0.id) }
+        return (envelope.identities ?? [:]).merging(saved) { $1 }
+    }
+
+    /// Adds identities from a backup, so adding one of those servers here reconnects its titles.
+    /// What this device already knows wins. Runs before any store exists.
+    static func remember(_ identities: [String: UUID], in directory: URL) {
+        let file = file(in: directory)
+        // Unreadable is left alone: writing here would destroy it.
+        guard !identities.isEmpty, var envelope = try? read(file) else { return }
+        envelope.identities = Self.identities(in: directory).merging(identities) { known, _ in known }
+        envelope.knownServerIDs.formUnion(identities.values)
+        try? write(envelope, to: file)
+    }
 
     func records() throws -> [ServerRecord] { try read().servers }
     func knownServerIDs() throws -> Set<UUID> { try read().knownServerIDs }
@@ -81,7 +101,10 @@ actor ServerStore {
         try write(envelope)
     }
 
-    private func read() throws -> Envelope {
+    private func read() throws -> Envelope { try Self.read(file) }
+    private func write(_ envelope: Envelope) throws { try Self.write(envelope, to: file) }
+
+    private static func read(_ file: URL) throws -> Envelope {
         guard FileManager.default.fileExists(atPath: file.path) else { return Envelope() }
         let data = try Data(contentsOf: file)
         do {
@@ -91,7 +114,7 @@ actor ServerStore {
         } catch { throw ServerStoreError.corruptOrUnsupported }
     }
 
-    private func write(_ envelope: Envelope) throws {
+    private static func write(_ envelope: Envelope, to file: URL) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(envelope).write(to: file, options: .atomic)
     }

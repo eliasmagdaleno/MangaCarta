@@ -13,7 +13,8 @@
 //  **How things find their way back.** An imported comic's id is a hash of its contents, so
 //  importing the same file again reconnects its history. A repository the device does not know is
 //  restored as a *removed* record, the state the app already keeps so that adding the same URL
-//  again reconnects it (repository format design §5.3).
+//  again reconnects it (repository format design §5.3). The reader's own servers work the same way,
+//  by a fingerprint of the address: neither the address nor the sign-in is in the file.
 //
 //  **Restoring is staged.** Every store reads its file once and then writes from memory, so a file
 //  replaced underneath a running app would be overwritten. `stage` checks the backup and puts it
@@ -61,6 +62,9 @@ struct LibraryBackup: Codable, Equatable {
     var files: [String: Data]
     var settings: [String: Value]
     var repositories: [Repository]
+    /// Which identity each of the reader's servers has, by a fingerprint of its address. Adding the
+    /// server again, with its sign-in, reconnects its titles.
+    var servers: [String: UUID]?
 }
 
 enum LibraryBackupError: LocalizedError, Equatable {
@@ -116,7 +120,8 @@ struct LibraryBackupService {
             .compactMapValues(LibraryBackup.Value.init)
         return LibraryBackup(format: LibraryBackup.currentFormat, createdAt: now, appVersion: appVersion,
                              titleCount: Self.items(in: settings)?.count ?? 0,
-                             files: files, settings: settings, repositories: knownRepositories())
+                             files: files, settings: settings, repositories: knownRepositories(),
+                             servers: ServerStore.identities(in: directory))
     }
 
     func encoded(_ backup: LibraryBackup) throws -> Data {
@@ -203,6 +208,7 @@ struct LibraryBackupService {
         for key in defaults.dictionaryRepresentation().keys where Self.isIncluded(key) { defaults.removeObject(forKey: key) }
         for (key, value) in backup.settings { defaults.set(value.object, forKey: key) }
         rememberRepositories(backup.repositories, at: now)
+        ServerStore.remember(backup.servers ?? [:], in: directory)
         cancelStaged()
         try? FileManager.default.removeItem(at: marker)
     }
