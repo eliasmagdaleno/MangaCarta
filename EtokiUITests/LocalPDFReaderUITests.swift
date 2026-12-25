@@ -41,6 +41,37 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-paged-page-two")
     }
 
+    func testSideTapsAndTheSliderTurnPages() throws {
+        let app = launchReader(extraArguments: ["-reader.tapSidesToTurn", "YES", "-reader.background", "black"])
+        selectMode("Right to Left", in: app)
+        let indicator = app.staticTexts["readerPageIndicator"]
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 15))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "the left side goes forward right-to-left")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10))
+        attach(app, name: "reader-controls-black")
+
+        // A hardware keyboard drives the same page turns, through buttons that must stay invisible.
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "left arrow goes forward right-to-left")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10))
+        let unnamed = app.buttons.matching(NSPredicate(format: "label == ''")).allElementsBoundByIndex
+        XCTAssertTrue(unnamed.allSatisfy { $0.frame.width > 0 }, "the keyboard buttons are exposed")
+
+        // Right-to-left mirrors the slider, so its left end is the last page.
+        let slider = app.sliders["readerPageSlider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
+            .press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)))
+        XCTAssertTrue(waitForLabel(indicator, "Page 6 of 6", timeout: 10), indicator.label)
+
+        app.buttons["readerChapterListButton"].tap()
+        XCTAssertTrue(app.navigationBars["Chapters"].waitForExistence(timeout: 5))
+        attach(app, name: "reader-chapter-list")
+    }
+
     func testWebtoonRowsLabelRestoreAndEnd() throws {
         let app = launchReader()
         selectMode("Webtoon (Vertical)", in: app)
@@ -123,9 +154,9 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "ipad-sidebar-after-reader")
     }
 
-    private func launchReader() -> XCUIApplication {
+    private func launchReader(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "local-pdf-reader"]
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "local-pdf-reader"] + extraArguments
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
@@ -170,6 +201,7 @@ final class LocalPDFReaderUITests: XCTestCase {
         menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let choice = app.buttons[title]
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "listening for a hardware keyboard shows no keyboard")
         choice.tap()
     }
 

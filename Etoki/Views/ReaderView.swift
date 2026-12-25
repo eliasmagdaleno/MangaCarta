@@ -134,6 +134,17 @@ struct ReaderView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
+    @Environment(\.colorScheme) private var systemScheme
+
+    @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
+    @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
+    @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
+    @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+
+    /// The page under the reader's finger while they drag the slider. The pager moves only when
+    /// they let go, so a drag does not load, or record, every page it passes.
+    @State private var scrubbedPage: Int?
+    @State private var showsChapterList = false
 
     /// The open title's Work. Opening a chapter mints it, so `nil` is not expected; when it
     /// happens the menu edits the default instead (ADR-0026).
@@ -226,7 +237,7 @@ struct ReaderView: View {
 
     var body: some View {
         ZStack {
-            Ink.background.ignoresSafeArea()
+            pageBackground.ignoresSafeArea()
 
             switch vm.presentation.body {
             case .error(let message, let canRetry):
@@ -235,6 +246,12 @@ struct ReaderView: View {
                 loadingState
             case .content:
                 content
+                if dimPages {
+                    Color.black.opacity(ReaderControls.dimOpacity)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -248,11 +265,24 @@ struct ReaderView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if chromeVisible && mode.isPaged && !vm.pages.isEmpty {
-                pageIndicator.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            if chromeVisible && !vm.pages.isEmpty {
+                bottomBar.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .statusBarHidden(!chromeVisible)
+        // A chosen background brings its own light or dark ink for everything drawn on it.
+        .environment(\.colorScheme, readerScheme)
+        // The status bar follows the app, so over the opposite background it could not be read.
+        .statusBarHidden(!chromeVisible || readerScheme != systemScheme)
+        .background(ReaderKeyCommands(onPress: pressed))
+        .sheet(isPresented: $showsChapterList) {
+            ReaderChapterList(chapters: vm.chapters, currentID: vm.currentChapter.id) { chapter in
+                showsChapterList = false
+                open(chapter)
+            }
+        }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepScreenOn }
+        .onChange(of: keepScreenOn) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .background(TabSidebarHider())
@@ -344,6 +374,58 @@ struct ReaderView: View {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             acknowledgedRequest = vm.lastCompletedRequest
         }
+    }
+
+    private var pageBackground: Color {
+        switch background {
+        case .paper: return Ink.background
+        case .black: return .black
+        case .white: return .white
+        }
+    }
+
+    private var readerScheme: ColorScheme {
+        switch background {
+        case .paper: return systemScheme
+        case .black: return .dark
+        case .white: return .light
+        }
+    }
+
+    /// A tap on a page: the sides turn it when the reader asked for that, anywhere else shows or
+    /// hides the controls.
+    private func tapped(at fraction: CGFloat?) {
+        if let page = ReaderControls.turn(fraction: fraction.map(Double.init), mode: mode, enabled: tapSidesToTurn,
+                                          current: currentPage, range: pageRange) {
+            turn(to: page)
+        } else {
+            toggleChrome()
+        }
+    }
+
+    private func turn(to page: Int) {
+        withAnimation(reduceMotion ? nil : .default) { currentPage = page }
+    }
+
+    private func open(_ chapter: Chapter) {
+        let position = mode.isPaged
+            ? ReadingPosition(page: ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count))
+            : metrics.live ?? vm.pagerTarget
+        Task { await vm.open(chapter, leaving: position) }
+    }
+
+    private func pressed(_ key: ReaderKeyCommands.Key) {
+        switch key {
+        case .left: step(forward: mode == .rightToLeft)
+        case .right: step(forward: mode != .rightToLeft)
+        case .space: step(forward: true)
+        case .escape: dismiss()
+        }
+    }
+
+    private func step(forward: Bool) {
+        guard mode.isPaged, !vm.pages.isEmpty else { return }
+        if let page = ReaderControls.step(forward: forward, current: currentPage, range: pageRange) { turn(to: page) }
     }
 
     private func toggleChrome() {
@@ -519,7 +601,7 @@ struct ReaderView: View {
                                  index: index, currentIndex: currentPage,
                                  pageCount: vm.pages.count, reportTarget: vm.reportTarget,
                                  pagePolicy: vm.pageImagePolicy,
-                                 onTap: toggleChrome)
+                                 onTap: tapped)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
                     InterstitialPage(chapter: next, isNext: true)
@@ -560,12 +642,16 @@ struct ReaderView: View {
         }
     }
 
-    private var pageOrder: [Int] {
+    /// Every pager index in reading order: the pages, plus the chapter card and the trigger page
+    /// on each side that has a neighbour.
+    private var pageRange: Range<Int> {
         let prevExtra = vm.previousChapter != nil ? 2 : 0
         let nextExtra = vm.nextChapter != nil ? 2 : 0
-        let count = vm.pages.count + nextExtra
-        let range = -prevExtra..<count
-        return mode == .rightToLeft ? Array(range.reversed()) : Array(range)
+        return -prevExtra..<(vm.pages.count + nextExtra)
+    }
+
+    private var pageOrder: [Int] {
+        mode == .rightToLeft ? Array(pageRange.reversed()) : Array(pageRange)
     }
 
     private var verticalReader: some View {
@@ -680,17 +766,31 @@ struct ReaderView: View {
             .accessibilityIdentifier("readerCloseButton")
             Spacer()
 
-            VStack(spacing: 2) {
-                Text("Chapter \(vm.currentChapter.number)")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Ink.primary)
-                if let title = vm.currentChapter.title, !title.isEmpty {
-                    Text(title)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Ink.secondary)
-                        .lineLimit(1)
+            Button { showsChapterList = true } label: {
+                VStack(spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text("Chapter \(vm.currentChapter.number)")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Ink.primary)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Ink.secondary)
+                    }
+                    if let title = vm.currentChapter.title, !title.isEmpty {
+                        Text(title)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Ink.secondary)
+                            .lineLimit(1)
+                    }
                 }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.92)))
+                .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows the chapter list")
+            .accessibilityIdentifier("readerChapterListButton")
 
             Spacer()
             Menu {
@@ -725,20 +825,87 @@ struct ReaderView: View {
             .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
     }
 
+    // MARK: Bottom bar
+
+    /// Chapter buttons either side of the page slider. In right-to-left the whole row is
+    /// mirrored, so "forward" is always the way the pages go.
+    private var bottomBar: some View {
+        VStack(spacing: 8) {
+            if mode.isPaged { pageIndicator }
+            HStack(spacing: 12) {
+                if mode == .rightToLeft { nextButton } else { previousButton }
+                if mode.isPaged, vm.pages.count > 1 { pageSlider } else { Spacer(minLength: 0) }
+                if mode == .rightToLeft { previousButton } else { nextButton }
+            }
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, Gutter.page)
+        .padding(.bottom, 12)
+    }
+
+    private var previousButton: some View {
+        chapterButton(to: vm.previousChapter, label: "Previous chapter", identifier: "readerPreviousChapter",
+                      symbol: mode == .rightToLeft ? "chevron.right.to.line" : "chevron.left.to.line")
+    }
+
+    private var nextButton: some View {
+        chapterButton(to: vm.nextChapter, label: "Next chapter", identifier: "readerNextChapter",
+                      symbol: mode == .rightToLeft ? "chevron.left.to.line" : "chevron.right.to.line")
+    }
+
+    @ViewBuilder private func chapterButton(to chapter: Chapter?, label: String, identifier: String,
+                                            symbol: String) -> some View {
+        if let chapter {
+            Button { open(chapter) } label: { chromeIcon(symbol, tint: Ink.primary) }
+                .disabled(vm.isLoading)
+                .accessibilityLabel(label)
+                .accessibilityValue("Chapter \(chapter.number)")
+                .accessibilityIdentifier(identifier)
+        } else {
+            // Keeps the slider centred at either end of the title.
+            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+        }
+    }
+
+    private var shownPage: Int {
+        scrubbedPage ?? ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count)
+    }
+
+    private var pageSlider: some View {
+        Slider(value: Binding(get: { Double(shownPage) }, set: { scrubbedPage = Int($0.rounded()) }),
+               in: 0...Double(vm.pages.count - 1), step: 1) { isEditing in
+            guard !isEditing else { return }
+            if let page = scrubbedPage { currentPage = page }
+            scrubbedPage = nil
+        }
+        .tint(Ink.seal)
+        .environment(\.layoutDirection, mode == .rightToLeft ? .rightToLeft : .leftToRight)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.92)))
+        .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
+        .accessibilityLabel("Page")
+        .accessibilityValue(ReaderAccessibility.pageIndicatorLabel(currentPage: shownPage, pageCount: vm.pages.count))
+        .accessibilityAdjustableAction { direction in
+            let target = shownPage + (direction == .increment ? 1 : -1)
+            if vm.pages.indices.contains(target) { currentPage = target }
+        }
+        .accessibilityIdentifier("readerPageSlider")
+    }
+
     private var pageIndicator: some View {
-        Text("\(min(max(currentPage + 1, 1), vm.pages.count)) · \(vm.pages.count)")
+        Text("\(shownPage + 1) · \(vm.pages.count)")
             .font(.inkMeta(12, weight: .semibold))
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.9)))
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
-            .padding(.bottom, 12)
             // Matching this by its " · " text alone is ambiguous — the end-of-chapter marker
             // reads "END · N PAGES" and a chapter row can carry a middle dot too.
             .accessibilityIdentifier("readerPageIndicator")
             // The middle dot is typography, not speech (issue #90, checklist 6.4).
-            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(currentPage: currentPage,
+            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(currentPage: shownPage,
                                                                       pageCount: vm.pages.count))
     }
 
@@ -765,6 +932,58 @@ struct ReaderView: View {
     }
 }
 
+// MARK: - Chapter list
+
+/// Every chapter of the open title, scrolled to the one being read.
+private struct ReaderChapterList: View {
+    let chapters: [Chapter]
+    let currentID: String
+    let onPick: (Chapter) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List(chapters) { chapter in
+                    let isCurrent = chapter.id == currentID
+                    Button { isCurrent ? dismiss() : onPick(chapter) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Chapter \(chapter.number)")
+                                    .font(.body.weight(isCurrent ? .bold : .regular))
+                                    .foregroundStyle(isCurrent ? Ink.seal : Ink.primary)
+                                if let title = chapter.title, !title.isEmpty {
+                                    Text(title).font(.caption).foregroundStyle(Ink.secondary)
+                                }
+                            }
+                            Spacer()
+                            if isCurrent {
+                                Image(systemName: "book.fill").foregroundStyle(Ink.seal).accessibilityHidden(true)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                    .listRowBackground(Ink.surface)
+                    .id(chapter.id)
+                }
+                .scrollContentBackground(.hidden)
+                .background(Ink.background)
+                .onAppear { proxy.scrollTo(currentID, anchor: .center) }
+            }
+            .navigationTitle("Chapters")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.tint(Ink.seal) }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 // MARK: - Zoomable page
 
 /// A single page hosted inside a `ZoomableContainer`, which supplies native
@@ -778,7 +997,7 @@ private struct ZoomablePage: View {
     let pageCount: Int
     let reportTarget: ImageLoadReportTarget?
     let pagePolicy: PageImagePolicy?
-    let onTap: () -> Void
+    let onTap: (CGFloat?) -> Void
 
     @State private var reloadToken = 0
 
