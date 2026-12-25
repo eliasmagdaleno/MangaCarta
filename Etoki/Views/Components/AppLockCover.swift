@@ -14,11 +14,15 @@ struct AppLockCover: ViewModifier {
     func body(content: Content) -> some View {
         content
             // The window appears a moment after the first frame, which must not show the Library.
-            .overlay { if lock.isCovered { Ink.background.ignoresSafeArea() } }
-            .background(LockWindowAnchor(lock: lock, isCovered: lock.isCovered, colorScheme: colorScheme))
+            .overlay { if isCovered { Ink.background.ignoresSafeArea() } }
+            .background(LockWindowAnchor(lock: lock, isCovered: isCovered, colorScheme: colorScheme))
             .onAppear { becameActive(scenePhase) }
             .onChange(of: scenePhase) { _, phase in becameActive(phase) }
     }
+
+    /// This window as well as the app: with two open, the one put away is pictured in the app
+    /// switcher while the other keeps the app active.
+    private var isCovered: Bool { lock.isCovered || (lock.isEnabled && scenePhase != .active) }
 
     /// One active window makes the app active. The other phases come from the app as a whole.
     private func becameActive(_ phase: ScenePhase) {
