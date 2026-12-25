@@ -6,6 +6,7 @@ struct LocalMatchSheet: View {
     let resolver: MALEntityResolver?
     let coordinator: LocalMatchingCoordinator?
     @EnvironmentObject private var registry: SourceRegistry
+    @EnvironmentObject private var details: LocalDetailsStore
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @Environment(\.dismiss) private var dismiss
     @State private var model: LocalMatchViewModel?
@@ -35,7 +36,9 @@ struct LocalMatchSheet: View {
                 items.append(contentsOf: await local.store.records(forMangaID: listing.mangaId))
             }
         }
-        let evidence = LocalTitleEvidence(items: items)
+        let evidence = LocalTitleEvidence(
+            items: items,
+            edited: work.listings.filter { $0.sourceId == LocalSource.sourceID }.compactMap { details[$0.mangaId]?.title }.first)
         let viewModel = LocalMatchViewModel(
             workID: workID, work: work, evidence: evidence,
             searchCandidates: { candidateWork in

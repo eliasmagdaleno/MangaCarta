@@ -37,6 +37,17 @@ enum LocalMatchingUITestFixture {
                        resolver: resolver, anilist: anilist)
     }
 
+    /// Both entries are called "Series"; only the author tells them apart.
+    @Sendable static func fetchDetail(_ id: Int) async throws -> MyAnimeListMangaDetail {
+        let isFirst = id == 9101
+        return MyAnimeListMangaDetail(
+            id: id, title: isFirst ? "Provider title" : "Alternate provider",
+            synopsis: isFirst ? "The first fixture story." : "The second fixture story.", mainPicture: nil,
+            genres: [.init(id: 1, name: isFirst ? "Adventure" : "Mystery")], relatedManga: [], recommendations: [],
+            nsfw: .white, authors: [.init(node: .init(firstName: isFirst ? "Aki" : "Ren",
+                                                      lastName: isFirst ? "Sora" : "Kato"))])
+    }
+
     @MainActor static func registry(defaults: UserDefaults, localStore: LocalLibraryStore) -> SourceRegistry {
         var sources: [MangaSource] = [LocalSource(store: localStore)]
         if !ProcessInfo.processInfo.arguments.contains("-uitest-local-matching-source-unregistered") {

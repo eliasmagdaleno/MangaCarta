@@ -5,8 +5,10 @@ final class LocalLibraryDeletion {
     private let local: LocalLibraryStore
     private let library: LibraryStore
     private let works: WorkStore
+    private let details: LocalDetailsStore?
 
-    init(local: LocalLibraryStore, library: LibraryStore, works: WorkStore) {
+    init(local: LocalLibraryStore, library: LibraryStore, works: WorkStore, details: LocalDetailsStore? = nil) {
+        self.details = details
         self.local = local
         self.library = library
         self.works = works
@@ -20,8 +22,8 @@ final class LocalLibraryDeletion {
             // Work still need to converge on the user's requested deletion.
             await local.refreshAuthoritativeChapterSnapshot()
         }
-        await LocalImportRegistrar(library: library, works: works, readingModes: nil)
-            .refreshAfterDeletion(mangaID: itemId, in: local)
+        await LocalImportRegistrar(library: library, works: works, readingModes: nil, details: details)
+            .refresh(mangaID: itemId, in: local)
     }
 
     func deleteImportedFile(itemId: String) async throws {
@@ -32,7 +34,7 @@ final class LocalLibraryDeletion {
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             await local.refreshAuthoritativeChapterSnapshot()
         }
-        await LocalImportRegistrar(library: library, works: works, readingModes: nil)
-            .refreshAfterDeletion(mangaID: mangaID, in: local)
+        await LocalImportRegistrar(library: library, works: works, readingModes: nil, details: details)
+            .refresh(mangaID: mangaID, in: local)
     }
 }

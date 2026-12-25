@@ -31,6 +31,8 @@ struct BookmarksView: View {
     @State private var localItemToDelete: LibraryItem?
     @State private var deletionError: String?
     @EnvironmentObject private var importer: LocalImportViewModel
+    @EnvironmentObject private var localDetails: LocalDetailsCoordinator
+    @EnvironmentObject private var localDetailsStore: LocalDetailsStore
     @EnvironmentObject private var workNavigator: WorkNavigator
     /// True only for the Library tab's own instance, so a copy pushed from Home never
     /// answers a notification as well.
@@ -82,6 +84,11 @@ struct BookmarksView: View {
                         )
                     } else {
                         ScrollView {
+                            if localDetails.needsAnswer {
+                                LocalDetailsPrompt(answer: localDetails.setOn)
+                                    .padding(.horizontal, Gutter.page)
+                                    .padding(.top, 12)
+                            }
                             LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
                                 ForEach(displayedItems) { item in
                                     let unread = history.unreadCount(for: item)
@@ -249,7 +256,7 @@ struct BookmarksView: View {
         guard let local = registry.source(id: LocalSource.sourceID) as? LocalSource else { return }
         Task {
             do {
-                try await LocalLibraryDeletion(local: local.store, library: library, works: works)
+                try await LocalLibraryDeletion(local: local.store, library: library, works: works, details: localDetailsStore)
                     .delete(itemId: item.id)
             } catch {
                 deletionError = error.localizedDescription

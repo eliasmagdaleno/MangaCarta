@@ -208,7 +208,9 @@ entry, these requests can contain:
 
 They do not contain your name, your analytics ID or your whole library or history, but MyAnimeList and AniList see your IP
 address, like any website you visit. Titles from your own servers are not looked up. A title you imported as a
-file is looked up only if you tap **Match…** on it, which searches MyAnimeList and your installed sources for that name.
+file is looked up only if you turn on **Find covers and details**, which searches MyAnimeList for the names of your imported
+titles, or if you tap **Match…** on it, which searches MyAnimeList and your installed sources for that name. The files
+themselves are never sent.
 
 ## Children
 
