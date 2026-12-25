@@ -36,5 +36,6 @@ From AniList's documentation, read 2026-12-24:
 
 - AniList's allowance is shared with recommendations through the one limiter, so a send may wait a
   few seconds behind them.
-- Before a release with a client ID: update the published privacy policy, and revisit the terms if the app
+- Before a release with a client ID: update the published privacy policy, name AniList next to MyAnimeList
+  in the App Review notes and the privacy label text (`docs/app-store/submission-copy.md`), and revisit the terms if the app
   ever earns $150 a month.
