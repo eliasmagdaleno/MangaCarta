@@ -182,6 +182,9 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
+  are pure in `ReaderControls`. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
+  `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An

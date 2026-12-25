@@ -107,6 +107,7 @@ private struct SettingsRoot: View {
         switch destination {
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
+        case .reader: ReaderSettingsPage()
         case .files: LocalFilesSettingsPage()
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
@@ -199,6 +200,9 @@ private struct ReadingSettingsSection: View {
             if let header { SettingsHeader(header) }
         } footer: {
             SettingsFooter("Titles you've set a mode for in the reader keep it.")
+        }
+        Section {
+            SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
         }
     }
 }

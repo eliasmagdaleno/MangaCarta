@@ -56,7 +56,9 @@ final class AccessibilityAuditUITests: XCTestCase {
         // though they do grow at every size (screenshots, 2026-12-22). It may be counting rows that
         // growth pushes off screen; not proven. `testSettingsRowsGrowWithTheTextSize` measures them.
         try audit(app, screen: "settings", types: Self.audited.subtracting(.dynamicType))
-        app.openRow("settings.files")
+        app.openRow("settings.reader")
+        try audit(app, screen: "settings-reader", types: Self.audited.subtracting(.dynamicType))
+        app.openSettingsPage("settings.files")
         try audit(app, screen: "settings-files")
     }
 
