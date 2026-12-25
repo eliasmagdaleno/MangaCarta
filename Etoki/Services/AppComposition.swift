@@ -151,6 +151,7 @@ struct AppComposition {
     let sourcePreferences: SourcePreferenceStore
     /// Per-Work reading mode over a default (ADR-0026). Observable and written from the
     /// reader and Settings, so it belongs in the environment.
+    let backup: LibraryBackupController
     let readingModes: ReadingModeStore
 
     /// Which cover each Work shows (ADR-0031). Views and the widgets both read it.
@@ -510,6 +511,9 @@ struct AppComposition {
          coOccurrenceDirectory: URL? = nil,
          analyticsNoticeSuppressed: Bool = false,
          analyticsTransport: (any AnalyticsTransport)? = AnalyticsTransportSelection.current()) {
+        // Before the migrations, so a backup from an older version is migrated like any old data.
+        let backupService = LibraryBackupService(directory: directory, defaults: defaults)
+        backupService.applyStaged()
         let identityMigrationError = Self.runIdentityMigrations(directory: directory, defaults: defaults)
         let resolvedRegistry = registry ?? .shared
         let localLibraryStore = (resolvedRegistry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
@@ -815,6 +819,10 @@ struct AppComposition {
         repositoryUpdates.coordinator = self.extensions?.updates
         self.extensions?.installer.installed = { [weak analytics] adult in
             analytics?.sourceInstalled(adult)
+        }
+        let history = self.history, works = self.works, updates = self.updates
+        self.backup = LibraryBackupController(service: backupService) {
+            works.flush(); updates.flush(); history.flush()
         }
         self.extensionStorageError = extensionResult.error ?? identityMigrationError
     }

@@ -1,0 +1,265 @@
+//
+//  LibraryBackup.swift
+//  Etoki
+//
+//  One file that holds what the reader made: the Library, reading history, collections and
+//  choices. It is the way to a new phone while there is no sync.
+//
+//  **What stays out, and why.** No password or sign-in, because the file can be shared. No
+//  plug-in, plug-in script or repository trust, because opening a file must never install code or
+//  skip an install notice. No consent, age or adult-content answer, because those are given on a
+//  device, not carried to it. No comic files: they are the reader's own and can be large.
+//
+//  **How things find their way back.** An imported comic's id is a hash of its contents, so
+//  importing the same file again reconnects its history. A repository the device does not know is
+//  restored as a *removed* record, the state the app already keeps so that adding the same URL
+//  again reconnects it (repository format design §5.3).
+//
+//  **Restoring is staged.** Every store reads its file once and then writes from memory, so a file
+//  replaced underneath a running app would be overwritten. `stage` checks the backup and puts it
+//  aside; `applyStaged` runs at the next launch, before any store exists.
+//
+
+import Foundation
+
+struct LibraryBackup: Codable, Equatable {
+    static let currentFormat = 1
+
+    struct Repository: Codable, Equatable {
+        let id: UUID
+        let url: URL
+        let name: String
+    }
+
+    /// A settings value of the few kinds the app stores.
+    enum Value: Codable, Equatable {
+        case data(Data), string(String), bool(Bool), strings([String])
+
+        init?(_ object: Any) {
+            // `Bool` first: an `NSNumber` also reads as other types.
+            if let value = object as? Data { self = .data(value) } else if let value = object as? String {
+                self = .string(value)
+            } else if let value = object as? Bool { self = .bool(value) } else if let value = object as? [String] {
+                self = .strings(value)
+            } else { return nil }
+        }
+
+        var object: Any {
+            switch self {
+            case .data(let value): return value
+            case .string(let value): return value
+            case .bool(let value): return value
+            case .strings(let value): return value
+            }
+        }
+    }
+
+    let format: Int
+    let createdAt: Date
+    let appVersion: String
+    var titleCount: Int
+    var files: [String: Data]
+    var settings: [String: Value]
+    var repositories: [Repository]
+}
+
+enum LibraryBackupError: LocalizedError, Equatable {
+    case notABackup, tooNew, tooLarge, damaged, couldNotSave
+
+    var errorDescription: String? {
+        switch self {
+        case .notABackup: return "This file isn't an Etoki backup."
+        case .tooNew: return "This backup was made by a newer version of Etoki. Update the app, then try again."
+        case .tooLarge: return "This file is too large to be an Etoki backup."
+        case .damaged: return "This backup is damaged, so nothing was changed."
+        case .couldNotSave: return "Etoki couldn't save the backup. Check that your device has free space."
+        }
+    }
+}
+
+struct LibraryBackupService {
+    /// Plain JSON, so any Files app or cloud drive accepts it and a reader can see what it holds.
+    static let fileExtension = "json"
+    /// A full history is about 500 entries, and Works are small. This only stops a wrong file from
+    /// being read into memory.
+    static let maximumSize = 64 * 1024 * 1024
+
+    static let fileNames = ["works.json", "updates.json", "local-matches.json"]
+    static let settingKeys: Set<String> = [
+        "library.items", "library.collections", "history.entries", "history.readMarks",
+        "readingMode", "reader.workModes", "reader.sourceHintedWorks",
+        "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
+        "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested"
+    ]
+    static let settingPrefix = "sourceLanguage."
+
+    let directory: URL
+    let defaults: UserDefaults
+
+    private var stagedURL: URL { directory.appendingPathComponent("restore-staged.json") }
+    private var previousURL: URL { directory.appendingPathComponent("restore-previous.json") }
+    private var repositoriesURL: URL { directory.appendingPathComponent("repositories.json") }
+
+    static func isIncluded(_ key: String) -> Bool { settingKeys.contains(key) || key.hasPrefix(settingPrefix) }
+
+    // MARK: - Making a backup
+
+    /// Reads what is on disk, so the caller saves every store first.
+    func make(now: Date = Date(), appVersion: String = LibraryBackupService.appVersion) -> LibraryBackup {
+        var files: [String: Data] = [:]
+        for name in Self.fileNames {
+            files[name] = try? Data(contentsOf: directory.appendingPathComponent(name))
+        }
+        let settings = defaults.dictionaryRepresentation()
+            .filter { Self.isIncluded($0.key) }
+            .compactMapValues(LibraryBackup.Value.init)
+        return LibraryBackup(format: LibraryBackup.currentFormat, createdAt: now, appVersion: appVersion,
+                             titleCount: Self.items(in: settings)?.count ?? 0,
+                             files: files, settings: settings, repositories: knownRepositories())
+    }
+
+    func encoded(_ backup: LibraryBackup) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(backup)
+    }
+
+    static func fileName(for date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return "Etoki backup \(formatter.string(from: date)).\(fileExtension)"
+    }
+
+    static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+    }
+
+    // MARK: - Reading one
+
+    /// Decodes and checks everything the stores will read. A store that cannot read its file starts
+    /// empty and then saves that, so a damaged backup has to be caught here.
+    @MainActor
+    func read(_ data: Data) throws -> LibraryBackup {
+        struct Header: Decodable { let format: Int }
+        guard data.count <= Self.maximumSize else { throw LibraryBackupError.tooLarge }
+        guard let header = try? JSONDecoder().decode(Header.self, from: data) else { throw LibraryBackupError.notABackup }
+        guard header.format <= LibraryBackup.currentFormat else { throw LibraryBackupError.tooNew }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard var backup = try? decoder.decode(LibraryBackup.self, from: data) else { throw LibraryBackupError.damaged }
+
+        // Only what a backup may hold, whatever the file says.
+        backup.files = backup.files.filter { Self.fileNames.contains($0.key) }
+        backup.settings = backup.settings.filter { Self.isIncluded($0.key) }
+        guard filesAreReadable(backup.files), settingsAreReadable(backup.settings) else { throw LibraryBackupError.damaged }
+        backup.titleCount = Self.items(in: backup.settings)?.count ?? 0
+        return backup
+    }
+
+    // MARK: - Restoring
+
+    var hasStagedRestore: Bool { FileManager.default.fileExists(atPath: stagedURL.path) }
+
+    /// The library as it was before the last restore.
+    @MainActor
+    var previous: LibraryBackup? { (try? Data(contentsOf: previousURL)).flatMap { try? read($0) } }
+
+    func stage(_ backup: LibraryBackup) throws {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try encoded(backup).write(to: stagedURL, options: .atomic)
+        } catch { throw LibraryBackupError.couldNotSave }
+    }
+
+    func cancelStaged() { try? FileManager.default.removeItem(at: stagedURL) }
+
+    /// Replaces the library with the staged backup. Runs before any store is made.
+    ///
+    /// Safe to interrupt: the staged file is removed last, so a launch that dies half-way does the
+    /// whole restore again, and `restore-previous.json` is only written the first time round.
+    @MainActor
+    func applyStaged(now: Date = Date()) {
+        guard let data = try? Data(contentsOf: stagedURL) else { return }
+        guard let backup = try? read(data) else { return cancelStaged() }
+
+        let marker = directory.appendingPathComponent("restore-started")
+        if !FileManager.default.fileExists(atPath: marker.path) {
+            // Without a way back there is no restore: keep it staged and try at the next launch.
+            guard (try? encoded(make(now: now)).write(to: previousURL, options: .atomic)) != nil,
+                  (try? Data().write(to: marker)) != nil else { return }
+        }
+        for name in Self.fileNames {
+            let url = directory.appendingPathComponent(name)
+            if let contents = backup.files[name] {
+                guard (try? contents.write(to: url, options: .atomic)) != nil else { return }
+            } else {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        for key in defaults.dictionaryRepresentation().keys where Self.isIncluded(key) { defaults.removeObject(forKey: key) }
+        for (key, value) in backup.settings { defaults.set(value.object, forKey: key) }
+        rememberRepositories(backup.repositories, at: now)
+        cancelStaged()
+        try? FileManager.default.removeItem(at: marker)
+    }
+
+    // MARK: - Repositories
+
+    private func knownRepositories() -> [LibraryBackup.Repository] {
+        guard let data = try? Data(contentsOf: repositoriesURL),
+              let file = try? JSONDecoder().decode(RepositoryStorePersisted.self, from: data) else { return [] }
+        return file.repositories.map { .init(id: $0.id, url: $0.indexURL, name: $0.name) }
+    }
+
+    /// Adds what the device has never seen, as removed records with no key, no bundle and no
+    /// Source. A record it already has is left alone, trust included.
+    private func rememberRepositories(_ repositories: [LibraryBackup.Repository], at date: Date) {
+        var file = RepositoryStorePersisted(repositories: [], bundles: [], sources: [], updateStatuses: nil)
+        if let data = try? Data(contentsOf: repositoriesURL) {
+            // Unreadable is `RepositoryStore`'s to recover. Writing here would destroy it.
+            guard let existing = try? JSONDecoder().decode(RepositoryStorePersisted.self, from: data) else { return }
+            file = existing
+        }
+        let unknown = repositories.filter { candidate in
+            candidate.url.scheme?.lowercased() == "https"
+                && !file.repositories.contains { $0.id == candidate.id || $0.indexURL == candidate.url }
+        }
+        guard !unknown.isEmpty else { return }
+        let added = unknown.map {
+            RepositoryRecord(id: $0.id, indexURL: $0.url, name: $0.name, addedAt: date, lastRefreshedAt: nil,
+                             state: .removed, format: 1)
+        }
+        let merged = RepositoryStorePersisted(repositories: file.repositories + added, bundles: file.bundles,
+                                              sources: file.sources, updateStatuses: file.updateStatuses)
+        try? JSONEncoder().encode(merged).write(to: repositoriesURL, options: .atomic)
+    }
+
+    // MARK: - Checking
+
+    private static func items(in settings: [String: LibraryBackup.Value]) -> [LibraryItem]? {
+        guard case .data(let data)? = settings["library.items"] else { return nil }
+        return try? JSONDecoder().decode([LibraryItem].self, from: data)
+    }
+
+    @MainActor
+    private func filesAreReadable(_ files: [String: Data]) -> Bool {
+        (files["works.json"].map(WorkStore.canRead) ?? true)
+            && (files["updates.json"].map(UpdateStateStore.canRead) ?? true)
+            && (files["local-matches.json"].map(LocalMatchStore.canRead) ?? true)
+    }
+
+    private func settingsAreReadable(_ settings: [String: LibraryBackup.Value]) -> Bool {
+        func reads<T: Decodable>(_ key: String, as type: T.Type) -> Bool {
+            guard let value = settings[key] else { return true }
+            guard case .data(let data) = value else { return false }
+            return (try? JSONDecoder().decode(type, from: data)) != nil
+        }
+        return reads("library.items", as: [LibraryItem].self)
+            && reads("library.collections", as: [LibraryCollection].self)
+            && reads("history.entries", as: [ReadingEntry].self)
+            && reads("history.readMarks", as: [ReadMark].self)
+    }
+}

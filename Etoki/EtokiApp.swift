@@ -77,6 +77,7 @@ struct EtokiApp: App {
     private let refererReaderFixture: ImageRefererUITestFixture.Storage?
 #endif
     private let malDetailStore: MALDetailStore
+    private let backup: LibraryBackupController
     private let malSourceChoiceStore: MALSourceChoiceStore
     private let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
     private let entityResolutionStore: EntityResolutionStore
@@ -313,6 +314,7 @@ struct EtokiApp: App {
         self.extensions = composed.extensions
         self.extensionStorageError = composed.extensionStorageError
         self.imageCache = composed.imageCache
+        self.backup = composed.backup
         self.malDetailStore = composed.malDetailStore
         self.malSourceChoiceStore = composed.malSourceChoiceStore
         self.malDetailFetch = composed.malDetailFetch
@@ -386,6 +388,7 @@ struct EtokiApp: App {
                 .environmentObject(account)
                 .environmentObject(sourcePreferences)
                 .environmentObject(readingModes)
+                .environmentObject(backup)
                 .environmentObject(coverChoices)
                 .environmentObject(fulfillment)
                 .environmentObject(workSources)

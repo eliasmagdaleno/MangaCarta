@@ -201,6 +201,13 @@ final class UpdateStateStore: ObservableObject {
         }
     }
 
+    /// Whether `data` is a file this store would load. Duplicate records are refused too: loading
+    /// them traps, and a restored backup that did that would do it at every launch.
+    nonisolated static func canRead(_ data: Data) -> Bool {
+        guard let payload = try? JSONDecoder().decode(UpdateStatePersisted.self, from: data) else { return false }
+        return Set(payload.records.map(\.workId)).count == payload.records.count
+    }
+
     private func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true

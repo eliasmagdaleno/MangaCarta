@@ -105,6 +105,8 @@ private struct SettingsRoot: View {
     @ViewBuilder
     private func page(_ destination: SettingsDestination) -> some View {
         switch destination {
+        case .backup:
+            BackupSettingsPage()
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
         case .files: LocalFilesSettingsPage()

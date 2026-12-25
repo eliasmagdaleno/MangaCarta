@@ -1,0 +1,157 @@
+import Foundation
+import Testing
+@testable import Etoki
+
+@MainActor
+struct LibraryBackupTests {
+    nonisolated private static func manga(_ title: String, id: String) -> Manga {
+        Manga(id: id, sourceId: "fixture", title: title, description: "", status: "", year: nil, coverURL: nil, malId: nil)
+    }
+
+    private struct Device {
+        let directory: URL
+        let defaults: UserDefaults
+        var service: LibraryBackupService { LibraryBackupService(directory: directory, defaults: defaults) }
+
+        init() throws {
+            let name = "LibraryBackupTests-\(UUID().uuidString)"
+            directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defaults = try #require(UserDefaults(suiteName: name))
+        }
+
+        @MainActor func save(_ title: String, id: String) {
+            let works = WorkStore(directory: directory)
+            let library = LibraryStore(defaults: defaults, works: works)
+            library.toggle(LibraryBackupTests.manga(title, id: id))
+            works.flush()
+        }
+
+        @MainActor var titles: [String] { LibraryStore(defaults: defaults).items.map(\.title) }
+    }
+
+    private func transfer(from old: Device, to new: Device) throws {
+        let backup = try new.service.read(old.service.encoded(old.service.make()))
+        try new.service.stage(backup)
+        new.service.applyStaged()
+    }
+
+    @Test func aBackupMovesTheLibraryAndItsWorks() throws {
+        let old = try Device(), new = try Device()
+        old.save("Moved", id: "m1")
+        old.defaults.set("vertical", forKey: "readingMode")
+        old.defaults.set("fr", forKey: "sourceLanguage.fixture")
+        try transfer(from: old, to: new)
+
+        #expect(new.titles == ["Moved"])
+        let key = ListingKey(sourceId: "fixture", mangaId: "m1")
+        #expect(WorkStore(directory: new.directory).workId(for: key) == WorkStore(directory: old.directory).workId(for: key))
+        #expect(WorkStore(directory: new.directory).workId(for: key) != nil)
+        #expect(new.defaults.string(forKey: "readingMode") == "vertical")
+        #expect(new.defaults.string(forKey: "sourceLanguage.fixture") == "fr")
+        #expect(!new.service.hasStagedRestore)
+    }
+
+    @Test func aRestoreReplacesAndCanBeUndone() throws {
+        let old = try Device(), new = try Device()
+        old.save("Theirs", id: "a")
+        new.save("Mine", id: "b")
+        new.defaults.set("vertical", forKey: "readingMode")
+        try transfer(from: old, to: new)
+        #expect(new.titles == ["Theirs"])
+        #expect(new.defaults.string(forKey: "readingMode") == nil)
+
+        try new.service.stage(#require(new.service.previous))
+        new.service.applyStaged()
+        #expect(new.titles == ["Mine"])
+        #expect(new.defaults.string(forKey: "readingMode") == "vertical")
+    }
+
+    @Test func nothingPrivateOrGrantedLeavesTheDevice() throws {
+        let device = try Device()
+        for key in ["analytics.consent", "settings.declaredAgeOver18", "settings.showAdultSources", "mal"] {
+            device.defaults.set("SECRET", forKey: key)
+        }
+        try Data("SECRET".utf8).write(to: device.directory.appendingPathComponent("servers.json"))
+        let backup = device.service.make()
+        #expect(backup.settings.isEmpty)
+        #expect(backup.files.isEmpty)
+    }
+
+    @Test func aCraftedFileCannotGrantAnything() throws {
+        let device = try Device()
+        var backup = device.service.make()
+        backup.settings["settings.declaredAgeOver18"] = .bool(true)
+        backup.files["repositories.json"] = Data("{}".utf8)
+        backup.files["../escape.json"] = Data("{}".utf8)
+        let read = try device.service.read(device.service.encoded(backup))
+        #expect(read.settings.isEmpty)
+        #expect(read.files.isEmpty)
+    }
+
+    @Test func anUnknownRepositoryComesBackRemovedAndAKnownOneIsLeftAlone() throws {
+        let old = try Device(), new = try Device()
+        let url = try #require(URL(string: "https://example.com/index.json"))
+        let id = UUID()
+        try RepositoryStore(directory: old.directory).commit {
+            $0.repositories[id] = RepositoryRecord(id: id, indexURL: url, name: "Fixture", addedAt: Date(), lastRefreshedAt: nil,
+                                                   state: .active, format: 2, boundKey: "key", lastSequence: 9)
+        }
+        try transfer(from: old, to: new)
+        let restored = try #require(RepositoryStore(directory: new.directory).repository(id))
+        #expect(restored.state == .removed)
+        #expect(restored.boundKey == nil)
+        #expect(RepositoryStore(directory: new.directory).snapshot.sources.isEmpty)
+
+        try transfer(from: old, to: old)
+        let kept = try #require(RepositoryStore(directory: old.directory).repository(id))
+        #expect(kept.state == .active)
+        #expect(kept.boundKey == "key")
+    }
+
+    @Test func wrongNewerAndDamagedFilesAreRefused() throws {
+        let service = try Device().service
+        #expect(throws: LibraryBackupError.notABackup) { try service.read(Data("hello".utf8)) }
+        #expect(throws: LibraryBackupError.tooNew) { try service.read(Data(#"{"format":99}"#.utf8)) }
+        #expect(throws: LibraryBackupError.damaged) { try service.read(Data(#"{"format":1}"#.utf8)) }
+        var backup = service.make()
+        backup.files["works.json"] = Data("broken".utf8)
+        #expect(throws: LibraryBackupError.damaged) { try service.read(service.encoded(backup)) }
+        backup = service.make()
+        backup.settings["library.items"] = .string("broken")
+        #expect(throws: LibraryBackupError.damaged) { try service.read(service.encoded(backup)) }
+    }
+
+    /// Loading duplicates traps, so a backup with them would crash every launch after a restore.
+    @Test func duplicateUpdateRecordsAreRefused() throws {
+        let device = try Device()
+        let works = WorkStore(directory: device.directory)
+        let id = works.mint(from: Self.manga("T", id: "m"))
+        let updates = UpdateStateStore(directory: device.directory, works: works)
+        updates.setMuted(true, workId: id)
+        updates.flush()
+        let url = device.directory.appendingPathComponent("updates.json")
+        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let records = try #require(object["records"] as? [Any])
+        #expect(UpdateStateStore.canRead(try Data(contentsOf: url)))
+        object["records"] = records + records
+        #expect(!UpdateStateStore.canRead(try JSONSerialization.data(withJSONObject: object)))
+    }
+
+    @Test func anInterruptedRestoreKeepsTheOriginalLibraryForUndo() throws {
+        let old = try Device(), new = try Device()
+        old.save("Theirs", id: "a")
+        new.save("Mine", id: "b")
+        try new.service.stage(new.service.read(old.service.encoded(old.service.make())))
+        let staged = try Data(contentsOf: new.directory.appendingPathComponent("restore-staged.json"))
+        new.service.applyStaged()
+        // As if the app had died just before the last step.
+        try staged.write(to: new.directory.appendingPathComponent("restore-staged.json"))
+        try Data().write(to: new.directory.appendingPathComponent("restore-started"))
+        new.service.applyStaged()
+        #expect(new.titles == ["Theirs"])
+        try new.service.stage(#require(new.service.previous))
+        new.service.applyStaged()
+        #expect(new.titles == ["Mine"])
+    }
+}
