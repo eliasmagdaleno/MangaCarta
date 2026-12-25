@@ -8,21 +8,50 @@
 
 import SwiftUI
 
+/// How big the Library's covers are. The other grids keep the standard size.
+enum LibraryCoverSize: String, CaseIterable, Identifiable {
+    case small, standard, large
+
+    static let storageKey = "library.coverSize"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .small: return "Small"
+        case .standard: return "Standard"
+        case .large: return "Large"
+        }
+    }
+}
+
 /// The cover grid's column widths, shared by Library, See all and search results.
 enum CoverGrid {
-    /// Three across on an iPhone. Wider on an iPad, and wider again at accessibility text sizes,
+    /// Three across on an iPhone, down to 375 points wide. Wider on an iPad, and wider again at accessibility text sizes,
     /// where a phone-width cover has no room for its title.
     static func coverWidths(isRegularWidth: Bool, isAccessibilitySize: Bool) -> ClosedRange<CGFloat> {
         switch (isRegularWidth, isAccessibilitySize) {
-        case (false, false): 104...180
+        case (false, false): 100...180
         case (false, true): 130...240
         case (true, false): 150...220
         case (true, true): 220...320
         }
     }
 
-    static func columns(isRegularWidth: Bool, isAccessibilitySize: Bool) -> [GridItem] {
-        let widths = coverWidths(isRegularWidth: isRegularWidth, isAccessibilitySize: isAccessibilitySize)
+    /// Four or two across on an iPhone. Accessibility text sizes need the room, so there `small`
+    /// is the standard size.
+    static func coverWidths(size: LibraryCoverSize, isRegularWidth: Bool, isAccessibilitySize: Bool) -> ClosedRange<CGFloat> {
+        switch (size, isRegularWidth) {
+        case (.small, false) where !isAccessibilitySize: return 72...130
+        case (.small, true) where !isAccessibilitySize: return 110...150
+        case (.large, false): return 150...260
+        case (.large, true): return 220...320
+        default: return coverWidths(isRegularWidth: isRegularWidth, isAccessibilitySize: isAccessibilitySize)
+        }
+    }
+
+    static func columns(size: LibraryCoverSize = .standard, isRegularWidth: Bool, isAccessibilitySize: Bool) -> [GridItem] {
+        let widths = coverWidths(size: size, isRegularWidth: isRegularWidth, isAccessibilitySize: isAccessibilitySize)
         return [GridItem(.adaptive(minimum: widths.lowerBound, maximum: widths.upperBound), spacing: Gutter.rail)]
     }
 }

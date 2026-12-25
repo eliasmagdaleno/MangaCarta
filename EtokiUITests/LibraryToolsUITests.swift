@@ -32,6 +32,22 @@ final class LibraryToolsUITests: XCTestCase {
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 5))
     }
 
+    func testCoverSizeChangesHowManyFitAcross() {
+        var widths: [CGFloat] = []
+        for size in ["small", "standard", "large"] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitest-library-migrate", "-library.coverSize", size]
+            app.launch()
+            app.buttons["Library"].firstMatch.tap()
+            let card = app.buttons["libraryCoverCard"].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 15))
+            widths.append(card.frame.width)
+            attach(app, "library-covers-\(size)")
+        }
+        XCTAssertLessThan(widths[0], widths[1])
+        XCTAssertLessThan(widths[1], widths[2])
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

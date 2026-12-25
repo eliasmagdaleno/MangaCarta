@@ -24,6 +24,7 @@ struct BookmarksView: View {
 
     @State private var selectedCollectionId: String
     @AppStorage(LibrarySort.storageKey) private var sort = LibrarySort.added
+    @AppStorage(LibraryCoverSize.storageKey) private var coverSize = LibraryCoverSize.standard
     @State private var unreadOnly = false
     @State private var query = ""
     @State private var showingManagementSheet = false
@@ -42,7 +43,7 @@ struct BookmarksView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var columns: [GridItem] {
-        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+        CoverGrid.columns(size: coverSize, isRegularWidth: horizontalSizeClass == .regular,
                           isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
@@ -192,6 +193,10 @@ struct BookmarksView: View {
                     Menu {
                         Picker("Sort by", selection: $sort) {
                             ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        Picker("Cover size", selection: $coverSize) {
+                            ForEach(LibraryCoverSize.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.menu)
                         Toggle("Unread only", isOn: $unreadOnly)
