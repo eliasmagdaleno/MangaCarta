@@ -225,6 +225,8 @@ struct MangaDetailView: View {
         return mangaSource
     }
 
+    private var otherNames: [String] { OtherNames.list(manga.altTitles, title: manga.title) }
+
     var body: some View {
         // #519: "detail body" means the push started; appear then disappear means it was popped.
         // A view body takes `let _ =`, not `_ =`.
@@ -237,6 +239,7 @@ struct MangaDetailView: View {
                 actionRow
                 if !vm.tags.isEmpty { tags }
                 if !vm.description.isEmpty || vm.isLoading { SynopsisSection(raw: vm.description) }
+                if !otherNames.isEmpty { OtherNamesSection(names: otherNames) }
                 if detailSectionAvailability.showsPicker {
                     // Bound to the resolved value, so the control never holds a segment
                     // it no longer offers (design §3).
