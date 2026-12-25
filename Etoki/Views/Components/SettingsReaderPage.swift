@@ -12,6 +12,9 @@ struct ReaderSettingsPage: View {
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
     @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+    @AppStorage(ReaderSettingsKey.cropBorders) private var cropBorders = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
 
     var body: some View {
         SettingsList {
@@ -20,6 +23,21 @@ struct ReaderSettingsPage: View {
                     .accessibilityIdentifier("tapSidesToggle")
             } footer: {
                 SettingsFooter("Works in the two paged modes. The middle still shows and hides the controls.")
+            }
+            Section {
+                SettingsToggle(title: "Two pages in landscape", isOn: $twoPages)
+                    .accessibilityIdentifier("twoPagesToggle")
+                if twoPages {
+                    SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
+                }
+            } footer: {
+                SettingsFooter("Shows two pages side by side in the paged modes, like an open book. A cover stays on its own.")
+            }
+            Section {
+                SettingsToggle(title: "Crop empty borders", isOn: $cropBorders)
+                    .accessibilityIdentifier("cropBordersToggle")
+            } footer: {
+                SettingsFooter("Leaves out the blank margin around a single page in the paged modes. PDFs keep theirs.")
             }
             Section {
                 Picker(selection: $background) {
