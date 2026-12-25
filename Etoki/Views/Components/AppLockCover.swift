@@ -108,6 +108,7 @@ private struct AppLockView: View {
                         .foregroundStyle(Ink.primary)
                     Button("Unlock") { Task { await lock.unlock() } }
                         .buttonStyle(.borderedProminent)
+                        .tint(Ink.sealFill)
                         .controlSize(.large)
                         .accessibilityIdentifier("appLock.unlock")
                 }
