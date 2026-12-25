@@ -15,7 +15,6 @@ struct LibrarySettingsSection: View {
     @State private var usage = LocalFilesUsage()
 
     var body: some View {
-        PrivacySettingsSection()
         Section {
             SettingsLink(title: "Collections", value: "\(library.collections.count)",
                          destination: .collections, identifier: "settings.collections")
@@ -28,6 +27,7 @@ struct LibrarySettingsSection: View {
         } header: {
             if let header { SettingsHeader(header) }
         }
+        PrivacySettingsSection()
     }
 
     private var folderStatus: String {
