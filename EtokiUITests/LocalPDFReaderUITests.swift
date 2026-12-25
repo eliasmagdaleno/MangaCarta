@@ -63,7 +63,7 @@ final class LocalPDFReaderUITests: XCTestCase {
         // Right-to-left mirrors the slider, so its left end is the last page.
         let slider = app.sliders["readerPageSlider"]
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
             .press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)))
         XCTAssertTrue(waitForLabel(indicator, "Page 6 of 6", timeout: 10), indicator.label)
 
