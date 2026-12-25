@@ -93,8 +93,9 @@ struct LibraryBackupService {
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "readingMode", "reader.workModes", "reader.sourceHintedWorks",
         "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
-        "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders",
-        "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort"
+        "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders", "reader.rotation",
+        "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort",
+        "library.coverSize"
     ]
     static let settingPrefix = "sourceLanguage."
 
