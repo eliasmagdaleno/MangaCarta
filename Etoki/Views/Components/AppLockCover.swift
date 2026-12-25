@@ -73,8 +73,10 @@ private struct LockWindowAnchor: UIViewRepresentable {
 
         func update() {
             guard isCovered else {
-                cover?.isHidden = true
-                cover = nil
+                guard let cover else { return }
+                cover.isHidden = true
+                self.cover = nil
+                window?.makeKey()
                 return
             }
             guard cover == nil, let scene = window?.windowScene else { return }
@@ -85,7 +87,8 @@ private struct LockWindowAnchor: UIViewRepresentable {
             window.windowLevel = .alert + 1
             window.rootViewController = host
             window.overrideUserInterfaceStyle = style
-            window.isHidden = false
+            // Key, so a hardware keyboard cannot turn pages or type behind the lock.
+            window.makeKeyAndVisible()
             cover = window
         }
     }

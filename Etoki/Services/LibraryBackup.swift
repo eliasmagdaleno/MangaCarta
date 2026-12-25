@@ -231,16 +231,21 @@ struct LibraryBackupService {
 
     /// Every device makes up its own id for a repository and a server, and a title is found through
     /// it. One added here before the restore keeps its id, so the backup's titles are moved to that.
+    @MainActor
     private func withThisDevicesIDs(_ backup: LibraryBackup) -> LibraryBackup {
         let here = knownRepositories()
         let servers = ServerStore.identities(in: serversDirectory)
         var ids: [UUID: UUID] = [:]
+        // One id here stands for one id there. Two becoming the same would list a title twice.
+        var taken = Set(backup.repositories.map(\.id)).union((backup.servers ?? [:]).values)
+        func move(_ theirs: UUID, to own: UUID?) {
+            guard let own, ids[theirs] == nil, taken.insert(own).inserted else { return }
+            ids[theirs] = own
+        }
         for theirs in backup.repositories where !here.contains(where: { $0.id == theirs.id }) {
-            ids[theirs.id] = here.first { $0.url == theirs.url }?.id
+            move(theirs.id, to: here.first { $0.url == theirs.url }?.id)
         }
-        for (address, id) in backup.servers ?? [:] {
-            if let own = servers[address], own != id { ids[id] = own }
-        }
+        for (address, id) in (backup.servers ?? [:]).sorted(by: { $0.key < $1.key }) { move(id, to: servers[address]) }
         guard !ids.isEmpty else { return backup }
 
         // The ids are random, so finding one in the text means it is that id.
@@ -250,9 +255,9 @@ struct LibraryBackupService {
             }
         }
         func moved(_ data: Data) -> Data { String(data: data, encoding: .utf8).map { Data(moved($0).utf8) } ?? data }
-        var backup = backup
-        backup.files = backup.files.mapValues { moved($0) }
-        backup.settings = Dictionary(backup.settings.map { key, value in
+        var result = backup
+        result.files = backup.files.mapValues { moved($0) }
+        result.settings = Dictionary(backup.settings.map { key, value in
             switch value {
             case .data(let data): (moved(key), .data(moved(data)))
             case .string(let text): (moved(key), .string(moved(text)))
@@ -260,7 +265,9 @@ struct LibraryBackupService {
             case .bool: (moved(key), value)
             }
         }, uniquingKeysWith: { first, _ in first })
-        return backup
+        // The file was checked before its ids moved. A made-up one can become unsound by moving them,
+        // and what the stores cannot load would stop every launch.
+        return filesAreReadable(result.files) && settingsAreReadable(result.settings) ? result : backup
     }
 
     // MARK: - Repositories

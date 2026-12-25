@@ -342,7 +342,7 @@ jobs:
             suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests LibraryToolsUITests AniListAccountUITests
           - shard: 3
             suites: >-
-              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
+              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests ReaderChaptersUITests
               LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests CoverViewerUITests
               PrivacyUITests SearchAllUITests
     steps:

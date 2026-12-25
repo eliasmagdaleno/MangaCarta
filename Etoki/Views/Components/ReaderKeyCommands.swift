@@ -41,6 +41,18 @@ struct ReaderKeyCommands: UIViewControllerRepresentable {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             becomeFirstResponder()
+            // The app lock takes the keyboard away and gives the window back, not the first responder.
+            NotificationCenter.default.addObserver(self, selector: #selector(windowBecameKey),
+                                                   name: UIWindow.didBecomeKeyNotification, object: view.window)
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            NotificationCenter.default.removeObserver(self, name: UIWindow.didBecomeKeyNotification, object: nil)
+        }
+
+        @objc private func windowBecameKey() {
+            if presentedViewController == nil { becomeFirstResponder() }
         }
 
         @objc private func left() { onPress(.left) }

@@ -748,12 +748,19 @@ struct ReaderView: View {
                             // the chapter after, and the reader skips several in a row.
                             // Cleared by `didCompleteLoad` when the advance did not happen,
                             // so a failed load can be retried by scrolling.
-                            Color.clear.frame(height: 50)
-                                .onAppear {
-                                    guard advanceRequestedFor != vm.currentChapter.id else { return }
+                            //
+                            // Measured, not `onAppear`: a lazy stack makes a row before it is
+                            // on screen, and a new chapter first lays out at the old one's offset.
+                            GeometryReader { row in
+                                let isOnScreen = row.frame(in: .named(readerScrollSpace)).minY < metrics.viewport.height
+                                Color.clear.onChange(of: isOnScreen, initial: true) { _, isOnScreen in
+                                    guard isOnScreen, metrics.positionedRequest == vm.lastCompletedRequest,
+                                          advanceRequestedFor != vm.currentChapter.id else { return }
                                     advanceRequestedFor = vm.currentChapter.id
                                     Task { await vm.loadNext() }
                                 }
+                            }
+                            .frame(height: 50)
                         } else {
                             endMark
                         }

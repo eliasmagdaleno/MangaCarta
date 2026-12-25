@@ -317,6 +317,30 @@ struct LibraryBackupTests {
         #expect(RepositoryStore(directory: new.directory).snapshot.repositories.count == 1)
     }
 
+    /// Two ids there becoming one here would list a title twice, and duplicates stop every launch.
+    @Test func twoRepositoriesWithOneAddressNeverBecomeOne() throws {
+        let old = try Device(), new = try Device()
+        let index = try #require(URL(string: "https://example.com/index.json"))
+        let first = UUID(), second = UUID(), ours = UUID()
+        try RepositoryStore(directory: new.directory).commit {
+            $0.repositories[ours] = RepositoryRecord(id: ours, indexURL: index, name: "Fixture", addedAt: Date(),
+                                                     lastRefreshedAt: nil, state: .active, format: 1)
+        }
+        func source(_ id: UUID) -> String { "\(id.uuidString.lowercased()):shelf" }
+        func restored(_ sources: [String], _ repositories: [UUID]) throws -> [String] {
+            var backup = old.service.make()
+            let items = sources.map { LibraryItem(id: "m", title: "T", coverURL: nil, sourceId: $0) }
+            backup.settings["library.items"] = .data(try JSONEncoder().encode(items))
+            backup.repositories = repositories.map { .init(id: $0, url: index, name: "Fixture") }
+            try new.service.stage(new.service.read(new.service.encoded(backup)))
+            new.service.applyStaged()
+            return LibraryStore(defaults: new.defaults).items.compactMap(\.sourceId)
+        }
+        #expect(try Set(restored([source(first), source(second)], [first, second])) == [source(ours), source(second)])
+        // The device's own id is already in the file, though its list of repositories does not say so.
+        #expect(try Set(restored([source(first), source(ours)], [first])) == [source(first), source(ours)])
+    }
+
     @Test func countsThatWouldOverflowAreRefused() throws {
         let device = try Device()
         var backup = device.service.make()
