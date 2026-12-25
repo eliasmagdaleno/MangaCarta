@@ -182,6 +182,8 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **Search all Sources:** the "All" chip runs `AllSourcesSearch`, one independent section per visible, searchable Source. It appears
+  only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An

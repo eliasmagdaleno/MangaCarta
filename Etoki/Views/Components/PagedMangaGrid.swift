@@ -13,6 +13,8 @@ import SwiftUI
 struct PagedMangaGrid: View {
     @EnvironmentObject private var registry: SourceRegistry
     @ObservedObject var loader: PagedMangaLoader
+    /// What the reader searched for, if this grid shows the results.
+    var searchedName: SearchedName?
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -29,6 +31,7 @@ struct PagedMangaGrid: View {
                         title: manga.title,
                         coverURL: manga.coverURL,
                         listing: ListingKey(manga),
+                        alsoKnownAs: searchedName?.alternate(for: manga),
                         stamp: manga.year.map { String($0) },
                         fill: true
                     )

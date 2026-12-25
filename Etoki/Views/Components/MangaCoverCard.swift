@@ -32,6 +32,7 @@ struct MangaCoverCard: View {
     let coverURL: URL?         // Remote cover URL (may be nil)
     /// The Listing shown, so its Work's chosen cover can stand in; nil for catalogue art.
     var listing: ListingKey? = nil
+    var alsoKnownAs: String? = nil // The name a search matched, when `title` is another one
     var stamp: String? = nil   // Optional metadata stamp, e.g. "CH·012" or "NEW"
     var stampTinted = false    // Draw the stamp in the seal color
     var badge: String? = nil   // Top-left unread count; the rendered label states its meaning.
@@ -91,18 +92,28 @@ struct MangaCoverCard: View {
                 .foregroundStyle(Ink.primary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2, reservesSpace: true)
 
+            if let alsoKnownAs {
+                Text(alsoKnownAs)
+                    .font(.footnote)
+                    .foregroundStyle(Ink.secondary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+            }
+
             // Metadata stamp.
             if let stamp {
                 InkStamp(text: stamp, tinted: stampTinted)
             }
         }
-        .frame(maxWidth: fill ? .infinity : Gutter.coverWidth, alignment: .leading)
+        // A set width, not a maximum: inside a sideways scroll view a maximum lets the text
+        // measure itself on one line and then wrap, so the last line was cut off.
+        .frame(width: fill ? nil : Gutter.coverWidth, alignment: .leading)
+        .frame(maxWidth: fill ? .infinity : nil, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilitySummary)
     }
 
     private var accessibilitySummary: String {
-        [title, badge.map { "\($0) unread chapters" }, stamp]
+        [title, alsoKnownAs.map { "also known as \($0)" }, badge.map { "\($0) unread chapters" }, stamp]
             .compactMap { $0 }
             .joined(separator: ", ")
     }
