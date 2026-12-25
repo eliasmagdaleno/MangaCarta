@@ -104,7 +104,10 @@ struct MangaCoverCard: View {
                 InkStamp(text: stamp, tinted: stampTinted)
             }
         }
-        .frame(maxWidth: fill ? .infinity : Gutter.coverWidth, alignment: .leading)
+        // A set width, not a maximum: inside a sideways scroll view a maximum lets the text
+        // measure itself on one line and then wrap, so the last line was cut off.
+        .frame(width: fill ? nil : Gutter.coverWidth, alignment: .leading)
+        .frame(maxWidth: fill ? .infinity : nil, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilitySummary)
     }
