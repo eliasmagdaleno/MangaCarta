@@ -193,6 +193,8 @@ The app builds and the core reading loop is implemented.
   `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
 - **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`.
   Its closures are only called when needed, because an unread count walks the whole history.
+- **Search all Sources:** the "All" chip runs `AllSourcesSearch`, one independent section per visible, searchable Source. It appears
+  only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An
