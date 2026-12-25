@@ -300,7 +300,7 @@ struct ReaderView: View {
     }
 
     private func recordChapterOpen() {
-        if vm.claimChapterOpen() { analytics.readerOpened(mode) }
+        if vm.claimChapterOpen(), !history.isPrivate { analytics.readerOpened(mode) }
     }
 
     private func errorState(_ message: String, canRetry: Bool) -> some View {

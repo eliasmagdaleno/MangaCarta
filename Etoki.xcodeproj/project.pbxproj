@@ -20,6 +20,7 @@
 		0ED583DA5DF0DFD1AFF9C35E /* LocalLibraryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54DF9AC06BC3503F0EFAA8F4 /* LocalLibraryStoreTests.swift */; };
 		0F472F8569F310221DF450B4 /* WebKitPartitioningSpikeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D07F7D8ABE9A56C85049E3 /* WebKitPartitioningSpikeTests.swift */; };
 		10A77BFCF89A0C9C475B1E7E /* archive-utility.cbz in Resources */ = {isa = PBXBuildFile; fileRef = 79D0EDF91616E5D9AE22E31C /* archive-utility.cbz */; };
+		1180A4FC487E441D0F1C07BC /* PrivacyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0460B5EE3826B65FB2B1046D /* PrivacyUITests.swift */; };
 		15F7E410FD27032D39C175CC /* LocalMatchStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6F256CEB8BFC6216323A07 /* LocalMatchStoreTests.swift */; };
 		16120C8C8E8B95CA75E37B05 /* ExtensionSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88AEBBAAB25C6B09F0FE797B /* ExtensionSourceTests.swift */; };
 		17108277EB6973F9B4B661D3 /* ChapterRowPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D36FDBC6AC0513465888FAB /* ChapterRowPresentationTests.swift */; };
@@ -38,6 +39,7 @@
 		2AFE1557161E1C7E4337B479 /* CarouselLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DBF484A3BD7F110740FC4E /* CarouselLayoutTests.swift */; };
 		2BA492D33260D592C996A828 /* AnalyticsAppAttestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F2AB87108F51E56C6BA710 /* AnalyticsAppAttestTests.swift */; };
 		2CAEE3EE80BF790DA4278D1E /* unrar-encrypted.rar in Resources */ = {isa = PBXBuildFile; fileRef = 00F14F841DF2F80368DC418D /* unrar-encrypted.rar */; };
+		2F771E4CF048B7BC8BAB1E5F /* PrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4352BEA4E42905F0DF8DF830 /* PrivacyTests.swift */; };
 		30D6F4C67D89644943CBD2D0 /* unrar-blake2.rar in Resources */ = {isa = PBXBuildFile; fileRef = 93F565DD2CF5D833244FD6BB /* unrar-blake2.rar */; };
 		30E22290A990640FAE2B95BB /* LibraryMigrateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFDE309EF92C6A6F468F15D6 /* LibraryMigrateSheet.swift */; };
 		32C6BD99EB3B4B2F8A87F7F8 /* ChapterListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F1E11DDAC54DA6929F8EB2 /* ChapterListView.swift */; };
@@ -273,6 +275,7 @@
 /* Begin PBXFileReference section */
 		00281DC163B5C45288F860C1 /* AnalyticsEventBufferTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = AnalyticsEventBufferTests.swift; path = AnalyticsEventBufferTests.swift; sourceTree = "<group>"; };
 		00F14F841DF2F80368DC418D /* unrar-encrypted.rar */ = {isa = PBXFileReference; name = "unrar-encrypted.rar"; path = "unrar-encrypted.rar"; sourceTree = "<group>"; };
+		0460B5EE3826B65FB2B1046D /* PrivacyUITests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = PrivacyUITests.swift; path = PrivacyUITests.swift; sourceTree = "<group>"; };
 		059A06C836FA253905E57939 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; name = PrivacyInfo.xcprivacy; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		059E6633DA76E0362830673C /* ReaderPagePipelineTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = ReaderPagePipelineTests.swift; path = ReaderPagePipelineTests.swift; sourceTree = "<group>"; };
 		068959B907558602A3432410 /* MALHubUITests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALHubUITests.swift; path = MALHubUITests.swift; sourceTree = "<group>"; };
@@ -324,6 +327,7 @@
 		40EE9C870ACFE67902D8ADB6 /* MALOAuthTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALOAuthTests.swift; path = MALOAuthTests.swift; sourceTree = "<group>"; };
 		41E078C22B955A31BAEF56F0 /* MALDetailStoreTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALDetailStoreTests.swift; path = MALDetailStoreTests.swift; sourceTree = "<group>"; };
 		425A9211A2A05AB2A037004A /* SectionHeaderPresentationTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = SectionHeaderPresentationTests.swift; path = SectionHeaderPresentationTests.swift; sourceTree = "<group>"; };
+		4352BEA4E42905F0DF8DF830 /* PrivacyTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = PrivacyTests.swift; path = PrivacyTests.swift; sourceTree = "<group>"; };
 		459F04738CE6D81433F2F504 /* LocalFolderUITests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = LocalFolderUITests.swift; path = LocalFolderUITests.swift; sourceTree = "<group>"; };
 		48D07F7D8ABE9A56C85049E3 /* WebKitPartitioningSpikeTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = WebKitPartitioningSpikeTests.swift; path = WebKitPartitioningSpikeTests.swift; sourceTree = "<group>"; };
 		4CCD748B5E02FB523BD29FB6 /* MALHubProjectionTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = MALHubProjectionTests.swift; path = MALHubProjectionTests.swift; sourceTree = "<group>"; };
@@ -826,6 +830,7 @@
 				6EF6E6E9BF90F327622E548E /* CoverTurnTests.swift */,
 				B4DBF484A3BD7F110740FC4E /* CarouselLayoutTests.swift */,
 				707B14A1D2DA6E808DF4B128 /* CoverChoiceTests.swift */,
+				4352BEA4E42905F0DF8DF830 /* PrivacyTests.swift */,
 			);
 			path = EtokiTests;
 			sourceTree = "<group>";
@@ -855,6 +860,7 @@
 				B4FFAAFCDC9696DC55813699 /* WidgetDeepLinkUITests.swift */,
 				6D74F27C87A2D9ADBB1C2E60 /* SettingsUITestSupport.swift */,
 				8FD884FF6551EF8B74BDFBD4 /* CoverViewerUITests.swift */,
+				0460B5EE3826B65FB2B1046D /* PrivacyUITests.swift */,
 			);
 			path = EtokiUITests;
 			sourceTree = "<group>";
@@ -1258,6 +1264,7 @@
 				40AF4AE8115B8D5966FF6F1C /* CoverTurnTests.swift in Sources */,
 				2AFE1557161E1C7E4337B479 /* CarouselLayoutTests.swift in Sources */,
 				F639EB2F3710EBEBE8E5C21E /* CoverChoiceTests.swift in Sources */,
+				2F771E4CF048B7BC8BAB1E5F /* PrivacyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1287,6 +1294,7 @@
 				CEFB1CDE2EA3F891BC532112 /* WidgetDeepLinkUITests.swift in Sources */,
 				E02E26E5A6DBC983398F1DD6 /* SettingsUITestSupport.swift in Sources */,
 				AE9BA66951ADB4CEC502F499 /* CoverViewerUITests.swift in Sources */,
+				1180A4FC487E441D0F1C07BC /* PrivacyUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

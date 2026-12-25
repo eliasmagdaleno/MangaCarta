@@ -19,6 +19,7 @@ struct EtokiApp: App {
     // App-wide stores + the recommendation engine, all owned here so the engine shares
     // the exact same store instances the rest of the app writes to.
     @StateObject private var library: LibraryStore
+    @StateObject private var appLock = EtokiApp.makeAppLock()
     @StateObject private var history: HistoryStore
     @StateObject private var taste: TasteProfileStore
     @StateObject private var works: WorkStore
@@ -357,6 +358,23 @@ struct EtokiApp: App {
     }
 #endif
 
+    private static func makeAppLock() -> AppLock {
+#if DEBUG
+        // `-uitest-app-lock`: on, and answered without a real Face ID prompt. Every other
+        // question is refused: the app's own, so a test sees the locked screen and then taps Unlock.
+        if ProcessInfo.processInfo.arguments.contains("-uitest-app-lock"),
+           let defaults = UserDefaults(suiteName: "app-lock-ui-test") {
+            defaults.set(true, forKey: AppLock.enabledKey)
+            var questions = 0
+            return AppLock(defaults: defaults) { _ in
+                questions += 1
+                return questions.isMultiple(of: 2) ? .unlocked : .refused
+            }
+        }
+#endif
+        return AppLock()
+    }
+
     private var appearance: AppearanceMode {
         AppearanceMode(rawValue: appearanceRaw) ?? .system
     }
@@ -378,6 +396,7 @@ struct EtokiApp: App {
             rootContent
                 .tint(Ink.seal)
                 .environmentObject(library)
+                .environmentObject(appLock)
                 .environmentObject(history)
                 .environmentObject(taste)
                 .environmentObject(works)
@@ -414,6 +433,7 @@ struct EtokiApp: App {
                         onContinue: notificationPrompt.continueToAuthorization,
                         onNotNow: notificationPrompt.notNow)
                 }
+                .modifier(AppLockCover(lock: appLock, colorScheme: appearance.colorScheme))
                 .preferredColorScheme(appearance.colorScheme)
                 // `onChange` does not fire for the initial value, so launch needs its
                 // own start. `start()` is idempotent, so the `.active` case below
