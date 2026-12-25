@@ -146,6 +146,7 @@ struct ReaderView: View {
     /// Pages found to be wider than tall once drawn, by chapter: a late report for the chapter just
     /// left must not split a pair in this one.
     @State private var widePages: [String: Set<Int>] = [:]
+    @AppStorage(ReaderSettingsKey.rotation) private var rotation = ReaderRotation.automatic
 
     /// The page under the reader's finger while they drag the slider. The pager moves only when
     /// they let go, so a drag does not load, or record, every page it passes.
@@ -290,6 +291,9 @@ struct ReaderView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = keepScreenOn }
         .onChange(of: keepScreenOn) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { ReaderRotationLock.hold(rotation) }
+        .onChange(of: rotation) { _, new in ReaderRotationLock.hold(new) }
+        .onDisappear { ReaderRotationLock.hold(.automatic) }
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .background(TabSidebarHider())
@@ -840,6 +844,14 @@ struct ReaderView: View {
                     ForEach(ReadingMode.allCases) { m in
                         Label(m.label, systemImage: m.symbol).tag(Optional(m))
                     }
+                }
+                if ReaderRotation.isOffered {
+                    Picker(selection: $rotation) {
+                        ForEach(ReaderRotation.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                    } label: {
+                        Label("Screen rotation", systemImage: rotation.symbol)
+                    }
+                    .pickerStyle(.menu)
                 }
             } label: {
                 chromeIcon("book.pages", tint: Ink.seal)

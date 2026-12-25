@@ -18,6 +18,7 @@ enum ReaderSettingsKey {
     static let twoPages = "reader.twoPages"
     static let firstPageAlone = "reader.firstPageAlone"
     static let cropBorders = "reader.cropBorders"
+    static let rotation = "reader.rotation"
 }
 
 /// What shows around a page that does not fill the screen.

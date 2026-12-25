@@ -11,6 +11,8 @@ import os
 
 @main
 struct EtokiApp: App {
+    @UIApplicationDelegateAdaptor(ReaderRotationLock.self) private var rotationLock
+
     // Persisted appearance choice; drives the whole app's color scheme.
     @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
 

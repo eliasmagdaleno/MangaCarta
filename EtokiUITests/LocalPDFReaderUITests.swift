@@ -41,6 +41,34 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-paged-page-two")
     }
 
+    func testScreenRotationHoldsOnlyWhileReading() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPad windows are not locked")
+        let app = launchReader(extraArguments: ["-reader.rotation", "sideways"])
+        XCTAssertTrue(pageElement(1, in: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(waitForShape(of: app) { $0.width > $0.height }, "an upright phone still shows the reader sideways")
+        attach(app, name: "reader-sideways")
+
+        app.buttons["readerModeMenu"].tap()
+        XCTAssertTrue(app.buttons["Screen rotation"].firstMatch.waitForExistence(timeout: 5)
+                      || app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Screen rotation'"))
+                          .firstMatch.exists)
+        attach(app, name: "reader-rotation-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)).tap()
+
+        app.buttons["Close reader"].firstMatch.tap()
+        XCTAssertTrue(waitForShape(of: app) { $0.height > $0.width }, "leaving the reader turns the app back")
+        attach(app, name: "after-reader-sideways")
+    }
+
+    private func waitForShape(of app: XCUIApplication, _ matches: (CGSize) -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(10)
+        while Date() < end {
+            if matches(app.windows.firstMatch.frame.size) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        return false
+    }
+
     func testSideTapsAndTheSliderTurnPages() throws {
         let app = launchReader(extraArguments: ["-reader.tapSidesToTurn", "YES", "-reader.background", "black"])
         selectMode("Right to Left", in: app)
