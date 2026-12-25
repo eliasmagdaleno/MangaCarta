@@ -80,6 +80,7 @@ final class LocalPDFReaderUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 15))
         XCTAssertTrue(turn(app, .landscapeLeft))
         XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10), "the first page is a cover")
+        XCTAssertFalse(app.buttons["Library"].firstMatch.isHittable, "the iPad sidebar stays away from the page")
         attach(app, name: "two-pages-cover")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
         XCTAssertTrue(waitForLabel(indicator, "Pages 2 and 3 of 6", timeout: 10), indicator.label)
