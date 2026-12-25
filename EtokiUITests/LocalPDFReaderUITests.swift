@@ -106,14 +106,33 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-rtl-page-two")
     }
 
+    /// The system opens the sidebar by itself when an iPad is turned to landscape.
+    func testTheIPadSidebarStaysOffThePageInLandscape() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only an iPad has a sidebar")
+        let app = launchReader()
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(app.buttons["readerCloseButton"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let screen = app.windows.firstMatch
+        let turned = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in screen.frame.width > screen.frame.height }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["Library"].firstMatch.waitForExistence(timeout: 3), "the sidebar covers the page")
+        app.buttons["readerCloseButton"].tap()
+        XCTAssertTrue(app.buttons["Library"].firstMatch.waitForExistence(timeout: 5), "the sidebar comes back")
+        attach(app, name: "ipad-sidebar-after-reader")
+    }
+
     private func launchReader() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "local-pdf-reader"]
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Library"].tap()
+        // On iPad the tabs are not in a tab bar element.
+        let library = app.buttons["Library"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        library.tap()
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.tap()
