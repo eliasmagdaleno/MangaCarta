@@ -5,7 +5,7 @@ final class ReaderControlsTests: XCTestCase {
     private let range = -2..<12
 
     private func turn(_ fraction: Double?, _ mode: ReadingMode, enabled: Bool = true, at current: Int = 5) -> Int? {
-        ReaderControls.turn(fraction: fraction, mode: mode, enabled: enabled, current: current, range: range)
+        ReaderControls.turn(fraction: fraction, mode: mode, enabled: enabled, current: current, stops: Array(range))
     }
 
     func testTheRightSideGoesForwardLeftToRightAndBackRightToLeft() {

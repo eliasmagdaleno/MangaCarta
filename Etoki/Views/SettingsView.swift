@@ -177,6 +177,8 @@ private struct ReadingSettingsSection: View {
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
     @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
     @EnvironmentObject private var readingModes: ReadingModeStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
 
@@ -207,6 +209,11 @@ private struct ReadingSettingsSection: View {
         Section {
             SettingsToggle(title: "Tap the sides to turn pages", isOn: $tapSidesToTurn)
                 .accessibilityIdentifier("tapSidesToggle")
+            SettingsToggle(title: "Two pages in landscape", isOn: $twoPages)
+                .accessibilityIdentifier("twoPagesToggle")
+            if twoPages {
+                SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
+            }
             Picker(selection: $background) {
                 ForEach(ReaderBackground.allCases) { Text($0.label).tag($0) }
             } label: {
@@ -217,7 +224,7 @@ private struct ReadingSettingsSection: View {
             SettingsToggle(title: "Dim pages", isOn: $dimPages)
             SettingsToggle(title: "Keep the screen on while reading", isOn: $keepScreenOn)
         } footer: {
-            SettingsFooter("Side taps work in the two paged modes. The middle still shows and hides the controls.")
+            SettingsFooter("Side taps and two pages work in the paged modes. A tap in the middle still shows and hides the controls.")
         }
     }
 }

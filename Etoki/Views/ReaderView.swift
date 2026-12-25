@@ -140,6 +140,12 @@ struct ReaderView: View {
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
     @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
+    @State private var isLandscape = false
+    /// Pages found to be wider than tall once drawn, by chapter: a late report for the chapter just
+    /// left must not split a pair in this one.
+    @State private var widePages: [String: Set<Int>] = [:]
 
     /// The page under the reader's finger while they drag the slider. The pager moves only when
     /// they let go, so a drag does not load, or record, every page it passes.
@@ -269,6 +275,7 @@ struct ReaderView: View {
                 bottomBar.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
         // A chosen background brings its own light or dark ink for everything drawn on it.
         .environment(\.colorScheme, readerScheme)
         // The status bar follows the app, so over the opposite background it could not be read.
@@ -396,7 +403,7 @@ struct ReaderView: View {
     /// hides the controls.
     private func tapped(at fraction: CGFloat?) {
         if let page = ReaderControls.turn(fraction: fraction.map(Double.init), mode: mode, enabled: tapSidesToTurn,
-                                          current: currentPage, range: pageRange) {
+                                          current: currentPage, stops: pagerStops) {
             turn(to: page)
         } else {
             toggleChrome()
@@ -425,7 +432,7 @@ struct ReaderView: View {
 
     private func step(forward: Bool) {
         guard mode.isPaged, !vm.pages.isEmpty else { return }
-        if let page = ReaderControls.step(forward: forward, current: currentPage, range: pageRange) { turn(to: page) }
+        if let page = ReaderControls.step(forward: forward, current: currentPage, stops: pagerStops) { turn(to: page) }
     }
 
     private func toggleChrome() {
@@ -591,17 +598,20 @@ struct ReaderView: View {
     }
 
     private var pagedReader: some View {
-        TabView(selection: $currentPage) {
+        TabView(selection: pagerSelection) {
             ForEach(pageOrder, id: \.self) { index in
                 if index == -1, let prev = vm.previousChapter {
                     InterstitialPage(chapter: prev, isNext: false)
                         .tag(index)
                 } else if index >= 0, index < vm.pages.count {
-                    ZoomablePage(page: vm.pages[index], session: pdfSession,
-                                 index: index, currentIndex: currentPage,
-                                 pageCount: vm.pages.count, reportTarget: vm.reportTarget,
-                                 pagePolicy: vm.pageImagePolicy,
-                                 onTap: tapped)
+                    let group = spreads.group(of: index)
+                    ZoomablePages(pages: group.map { .init(index: $0, page: vm.pages[$0]) }, session: pdfSession,
+                                  isRightToLeft: mode == .rightToLeft,
+                                  isActive: group.contains(currentPage),
+                                  pageCount: vm.pages.count, reportTarget: vm.reportTarget,
+                                  pagePolicy: vm.pageImagePolicy,
+                                  onWide: { [id = vm.currentChapter.id] in widePages[id, default: []].insert($0) },
+                                  onTap: tapped)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
                     InterstitialPage(chapter: next, isNext: true)
@@ -614,10 +624,12 @@ struct ReaderView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .ignoresSafeArea()
-        .id(mode)
+        .id("\(mode.rawValue)-\(showsPairs)")
+        // Turning the device can bring a page on screen without the pager moving.
+        .onChange(of: showsPairs) { _, _ in recordShownPages() }
         .onChange(of: currentPage) { _, newValue in
             if newValue >= 0, newValue < vm.pages.count {
-                recordProgress(ReadingPosition(page: newValue))
+                recordShownPages()
             } else if newValue == vm.pages.count + 1 {
                 Task { await vm.loadNext() }
             } else if newValue == -2 {
@@ -650,8 +662,34 @@ struct ReaderView: View {
         return -prevExtra..<(vm.pages.count + nextExtra)
     }
 
+    private var showsPairs: Bool { twoPages && isLandscape && mode.isPaged }
+
+    private var spreads: ReaderSpreads {
+        ReaderSpreads(pageCount: vm.pages.count, paired: showsPairs, firstAlone: firstPageAlone,
+                      wide: widePages[vm.currentChapter.id] ?? [])
+    }
+
+    /// Every index the pager rests on, in reading order: `pageRange` with each pair as its first page.
+    private var pagerStops: [Int] {
+        Array(pageRange.lowerBound..<0) + spreads.starts + Array(vm.pages.count..<pageRange.upperBound)
+    }
+
     private var pageOrder: [Int] {
-        mode == .rightToLeft ? Array(pageRange.reversed()) : Array(pageRange)
+        mode == .rightToLeft ? pagerStops.reversed() : pagerStops
+    }
+
+    /// `currentPage` stays the reader's own page, so it survives turning the device; the pager only
+    /// knows the first page of a pair.
+    private var pagerSelection: Binding<Int> {
+        Binding(get: { spreads.group(of: currentPage).lowerBound },
+                set: { if $0 != spreads.group(of: currentPage).lowerBound { currentPage = $0 } })
+    }
+
+    /// Both pages of a pair have been seen, so the second is the position. Recording the first would
+    /// leave a chapter that ends on a pair unread for good.
+    private func recordShownPages() {
+        guard vm.pages.indices.contains(currentPage) else { return }
+        recordProgress(ReadingPosition(page: spreads.group(of: currentPage).upperBound - 1))
     }
 
     private var verticalReader: some View {
@@ -871,6 +909,9 @@ struct ReaderView: View {
         scrubbedPage ?? ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count)
     }
 
+    /// What the indicator names: the page, or both pages of a pair.
+    private var shownPages: Range<Int> { spreads.group(of: shownPage) }
+
     private var pageSlider: some View {
         Slider(value: Binding(get: { Double(shownPage) }, set: { scrubbedPage = Int($0.rounded()) }),
                in: 0...Double(vm.pages.count - 1), step: 1) { isEditing in
@@ -885,16 +926,17 @@ struct ReaderView: View {
         .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.92)))
         .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
         .accessibilityLabel("Page")
-        .accessibilityValue(ReaderAccessibility.pageIndicatorLabel(currentPage: shownPage, pageCount: vm.pages.count))
+        .accessibilityValue(ReaderAccessibility.pageIndicatorLabel(pages: shownPages, pageCount: vm.pages.count))
         .accessibilityAdjustableAction { direction in
-            let target = shownPage + (direction == .increment ? 1 : -1)
-            if vm.pages.indices.contains(target) { currentPage = target }
+            if let target = ReaderControls.step(forward: direction == .increment, current: shownPage, stops: spreads.starts) {
+                currentPage = target
+            }
         }
         .accessibilityIdentifier("readerPageSlider")
     }
 
     private var pageIndicator: some View {
-        Text("\(shownPage + 1) · \(vm.pages.count)")
+        Text("\(shownPages.map { String($0 + 1) }.joined(separator: "–")) · \(vm.pages.count)")
             .font(.inkMeta(12, weight: .semibold))
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
@@ -905,8 +947,7 @@ struct ReaderView: View {
             // reads "END · N PAGES" and a chapter row can carry a middle dot too.
             .accessibilityIdentifier("readerPageIndicator")
             // The middle dot is typography, not speech (issue #90, checklist 6.4).
-            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(currentPage: shownPage,
-                                                                      pageCount: vm.pages.count))
+            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(pages: shownPages, pageCount: vm.pages.count))
     }
 
     private var loadingState: some View {
@@ -986,64 +1027,46 @@ private struct ReaderChapterList: View {
 
 // MARK: - Zoomable page
 
-/// A single page hosted inside a `ZoomableContainer`, which supplies native
-/// UIScrollView pinch / pan / double-tap-to-point zoom. Image pages retain
-/// their loading and retry phases; PDF pages use the reader's document session.
-private struct ZoomablePage: View {
-    let page: ReaderPage
+/// One page, or a pair side by side, hosted inside a `ZoomableContainer`, which supplies native
+/// UIScrollView pinch / pan / double-tap-to-point zoom. A pair zooms as one sheet. Image pages
+/// retain their loading and retry phases; PDF pages use the reader's document session.
+private struct ZoomablePages: View {
+    struct Item: Identifiable {
+        let index: Int
+        let page: ReaderPage
+        var id: Int { index }
+    }
+
+    let pages: [Item]
     let session: PDFDocumentSession
-    let index: Int
-    let currentIndex: Int
+    let isRightToLeft: Bool
+    let isActive: Bool
     let pageCount: Int
     let reportTarget: ImageLoadReportTarget?
     let pagePolicy: PageImagePolicy?
+    let onWide: (Int) -> Void
     let onTap: (CGFloat?) -> Void
 
     @State private var reloadToken = 0
 
+    /// The hosted content is only replaced when this changes.
     private var contentID: String {
-        switch page {
-        case .image(let url):
-            return "\(ImageCache.identity(for: url, pagePolicy: pagePolicy))-\(reloadToken)"
-        case .pdf(let documentURL, let pageIndex):
-            return "\(documentURL.absoluteString)#\(pageIndex)"
-        }
+        pages.map { item in
+            switch item.page {
+            case .image(let url): return ImageCache.identity(for: url, pagePolicy: pagePolicy)
+            case .pdf(let documentURL, let pageIndex): return "\(documentURL.absoluteString)#\(pageIndex)"
+            }
+        }.joined(separator: "|") + "-\(reloadToken)"
     }
 
     var body: some View {
-        ZoomableContainer(
-            isActive: index == currentIndex,
-            contentID: contentID,
-            onSingleTap: onTap
-        ) {
-            switch page {
-            case .image(let url):
-                CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
-                    switch phase {
-                    case .success(let img):
-                        img.resizable().scaledToFit()
-                    case .empty:
-                        Screentone()
-                            .overlay(
-                                Text(String(format: "%03d", index + 1))
-                                    .font(.inkMeta(13, weight: .semibold))
-                                    .foregroundStyle(Ink.tertiary)
-                            )
-                    default:
-                        Screentone(opacity: 0.5)
-                            .overlay(PageRetry { reloadToken += 1 })
-                    }
-                }
-                .id(reloadToken)
-            case .pdf(let documentURL, let pageIndex):
-                if let pageRef = session.page(documentURL: documentURL, pageIndex: pageIndex) {
-                    let size = PDFPageGeometry.displayedSize(cropBox: pageRef.page.getBoxRect(.cropBox),
-                                                            rotation: Int(pageRef.page.rotationAngle))
-                    PDFPageCanvas(page: pageRef)
-                        .aspectRatio(size, contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    UndrawnPDFPage(index: index, pageCount: pageCount)
+        ZoomableContainer(isActive: isActive, contentID: contentID, onSingleTap: onTap) {
+            // The first page is on the right when reading right-to-left. Set by order, not by
+            // mirroring, which would also flip the art.
+            HStack(spacing: 0) {
+                ForEach(isRightToLeft ? pages.reversed() : pages) { item in
+                    drawn(item.page, index: item.index)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment(of: item.index))
                 }
             }
         }
@@ -1051,7 +1074,48 @@ private struct ZoomablePage: View {
         // VoiceOver to land on, and no way to say where in the chapter it was — which
         // right-to-left, a *reversed* page order, makes worse (issue #90, checklist 6.5).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReaderAccessibility.pageLabel(index: index, pageCount: pageCount))
+        .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(pages: (pages.first?.index ?? 0)..<((pages.last?.index ?? 0) + 1),
+                                                                   pageCount: pageCount))
+    }
+
+    /// A pair meets in the middle, as in an open book.
+    private func alignment(of index: Int) -> Alignment {
+        guard pages.count == 2 else { return .center }
+        return (index == pages[0].index) == isRightToLeft ? .leading : .trailing
+    }
+
+    @ViewBuilder private func drawn(_ page: ReaderPage, index: Int) -> some View {
+        switch page {
+        case .image(let url):
+            CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
+                switch phase {
+                case .success(let img):
+                    img.resizable().scaledToFit()
+                        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { if $0 { onWide(index) } }
+                case .empty:
+                    Screentone()
+                        .overlay(
+                            Text(String(format: "%03d", index + 1))
+                                .font(.inkMeta(13, weight: .semibold))
+                                .foregroundStyle(Ink.tertiary)
+                        )
+                default:
+                    Screentone(opacity: 0.5)
+                        .overlay(PageRetry { reloadToken += 1 })
+                }
+            }
+            .id(reloadToken)
+        case .pdf(let documentURL, let pageIndex):
+            if let pageRef = session.page(documentURL: documentURL, pageIndex: pageIndex) {
+                let size = PDFPageGeometry.displayedSize(cropBox: pageRef.page.getBoxRect(.cropBox),
+                                                        rotation: Int(pageRef.page.rotationAngle))
+                PDFPageCanvas(page: pageRef)
+                    .aspectRatio(size, contentMode: .fit)
+                    .onAppear { if size.width > size.height { onWide(index) } }
+            } else {
+                UndrawnPDFPage(index: index, pageCount: pageCount)
+            }
+        }
     }
 }
 

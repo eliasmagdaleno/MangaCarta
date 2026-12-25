@@ -72,6 +72,43 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "reader-chapter-list")
     }
 
+    func testTwoPagesStandSideBySideInLandscapeAndAlonePortrait() throws {
+        let app = launchReader(extraArguments: ["-reader.tapSidesToTurn", "YES", "-reader.twoPages", "YES"])
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        selectMode("Right to Left", in: app)
+        let indicator = app.staticTexts["readerPageIndicator"]
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 15))
+        XCTAssertTrue(turn(app, .landscapeLeft))
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10), "the first page is a cover")
+        XCTAssertFalse(app.buttons["Library"].firstMatch.isHittable, "the iPad sidebar stays away from the page")
+        attach(app, name: "two-pages-cover")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Pages 2 and 3 of 6", timeout: 10), indicator.label)
+        attach(app, name: "two-pages-rtl")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Pages 4 and 5 of 6", timeout: 10), indicator.label)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Pages 2 and 3 of 6", timeout: 10), indicator.label)
+        XCTAssertTrue(turn(app, .portrait))
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "turning the device keeps the page")
+        attach(app, name: "two-pages-portrait")
+    }
+
+    /// A turn sent while a menu is still closing is ignored, so it is sent again until it takes.
+    private func turn(_ app: XCUIApplication, _ orientation: UIDeviceOrientation) -> Bool {
+        for _ in 0..<4 {
+            XCUIDevice.shared.orientation = .faceUp
+            XCUIDevice.shared.orientation = orientation
+            let deadline = Date().addingTimeInterval(4)
+            while Date() < deadline {
+                let screen = app.windows.firstMatch.frame
+                if (screen.width > screen.height) == orientation.isLandscape { return true }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            }
+        }
+        return false
+    }
+
     func testWebtoonRowsLabelRestoreAndEnd() throws {
         let app = launchReader()
         selectMode("Webtoon (Vertical)", in: app)
