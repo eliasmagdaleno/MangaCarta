@@ -212,8 +212,7 @@ final class MALProgressCoordinator {
     /// Removes pending (never delivered) progress associated with this Work. A previously
     /// sent update is history at MAL and cannot be retracted here.
     func unmatch(workID: WorkID) {
-        guard let userID = account.syncUserID else { return }
-        try? outbox.removeUndelivered(userID: userID, workID: workID)
+        try? outbox.removeUndelivered(workID: workID)
     }
 
     /// Drains, then sleeps the backoff it just scheduled and drains again, until the queue
@@ -301,6 +300,8 @@ final class MALProgressCoordinator {
     private func deliver(_ item: MALProgressOutboxItem) async -> Outcome {
         do {
             let remote = try await client.listStatus(mangaID: item.mangaID)
+            // Someone else may have signed in meanwhile, and the next request would use their sign-in.
+            guard account.syncUserID == item.userID else { return .cancelled }
 
             if let remote {
                 // Already at or past what we want: nothing to write, and writing anyway
@@ -311,6 +312,8 @@ final class MALProgressCoordinator {
             guard account.automaticallyAddsTitles else { return .skipped }
             return try await push(item, status: "reading")
         } catch let failure as MALRequestFailure {
+            // A refusal of the last account says nothing about this one.
+            guard account.syncUserID == item.userID else { return .cancelled }
             return outcome(for: failure)
         } catch {
             return .retry(.unknown, retryAfter: nil)

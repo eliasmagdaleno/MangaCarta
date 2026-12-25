@@ -168,6 +168,7 @@ final class LocalDetailsCoordinator: ObservableObject {
         let query = LocalDetailsQuery(items: items, edits: details[mangaID])
         guard isOn == true, !query.titles.isEmpty, !isAnswered(query, for: mangaID) else { return }
         try await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
+        guard isOn == true else { return }
         searching.insert(mangaID)
         defer { searching.remove(mangaID) }
         var question = work

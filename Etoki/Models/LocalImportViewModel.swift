@@ -127,6 +127,12 @@ final class LocalImportViewModel: ObservableObject {
                     await LocalImportRegistrar(library: library, works: works, readingModes: readingModes, details: details)
                         .register(record, in: local)
                 }
+            } else if case .duplicate(let itemId) = outcome.result, let record = await local.record(itemId: itemId),
+                      let library, library.item(for: ListingKey(sourceId: LocalSource.sourceID,
+                                                                mangaId: LocalImportRegistrar.mangaID(for: record))) == nil {
+                // On the device but not in the Library, as after restoring a backup made without it.
+                await LocalImportRegistrar(library: library, works: works, readingModes: readingModes, details: details)
+                    .register(record, in: local)
             } else if case .duplicate(let itemId) = outcome.result {
                 addMessage(await duplicateMessage(fileName: url.lastPathComponent, itemId: itemId, local: local), kind: .error)
             }

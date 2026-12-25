@@ -164,14 +164,22 @@ struct ReaderView: View {
     /// The mode in force: the Work's own, else a Source's staged hint for a title not yet
     /// minted, else the default. Every existing read of `mode` (layout,
     /// `.onChange(of: mode)`, page order) keeps working against it.
-    private var mode: ReadingMode { readingModes.effectiveMode(for: workID, listing: listingKey) }
+    private var mode: ReadingMode {
+        privateMode ?? readingModes.effectiveMode(for: workID, listing: listingKey)
+    }
+
+    /// The mode picked during private reading for a title the app does not know. Nothing about the
+    /// title is saved then, and changing the default instead would change every other title.
+    @State private var privateMode: ReadingMode?
 
     /// The menu's selection: `nil` is "Default".
     private var modeSelection: Binding<ReadingMode?> {
         Binding(
-            get: { workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
+            get: { privateMode ?? workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
             set: { newValue in
-                if let id = workID {
+                if workID == nil, history.isPrivate {
+                    privateMode = newValue
+                } else if let id = workID {
                     if let newValue {
                         readingModes.set(newValue, for: id)
                     } else { readingModes.clear(for: id) }
@@ -183,7 +191,7 @@ struct ReaderView: View {
     }
 
     private var modeAccessibilityValue: String {
-        let own = workID.flatMap { readingModes.mode(for: $0) } != nil
+        let own = privateMode != nil || workID.flatMap { readingModes.mode(for: $0) } != nil
         return "\(mode.label), \(own ? "this title" : "default")"
     }
 
@@ -216,6 +224,7 @@ struct ReaderView: View {
     /// belongs to this load yet. `progressChapterID` cannot answer it: `init` seeds it with
     /// the chapter id, so on a first open it matches before anything has run.
     @State private var loadedRequest: Int?
+    @State private var hasShownPages = false
 
     /// The chapter the *scroll view* has been positioned for. A `ScrollView` keeps its
     /// content offset when the pages under it are replaced, so this is what distinguishes
@@ -322,7 +331,8 @@ struct ReaderView: View {
     /// documented guarantee, so this does not depend on it.
     private func didCompleteLoad() {
         loadedRequest = vm.lastCompletedRequest
-        if vm.currentChapter.id != progressChapterID {
+        let stayedOnChapter = vm.currentChapter.id == progressChapterID
+        if !stayedOnChapter {
             progressChapterID = vm.currentChapter.id
             // Strip indices overlap between chapters, so the old chapter's strip 3 would
             // otherwise answer for the new one's until the next layout pass replaced it.
@@ -333,11 +343,17 @@ struct ReaderView: View {
             advanceRequestedFor = nil
         }
         recordChapterOpen()
+        // The reader may have read on while another chapter failed to load. A page that exists is
+        // where they are; only a card they were waiting on has to be left.
+        if stayedOnChapter, hasShownPages, vm.pages.indices.contains(currentPage) { return }
+        hasShownPages = !vm.pages.isEmpty
         currentPage = vm.pagerTarget.page
         // The open-time record is what puts a chapter into History at all (`isRead` is "has
         // an entry") and what mints the Work. It has to stay: in the vertical reader,
         // opening a chapter and leaving before any measurement lands records nothing.
         recordProgress(vm.pagerTarget)
+        // A chapter opened on a pair shows both pages without the pager ever moving.
+        if showsPairs { recordShownPages(at: vm.pagerTarget.page) }
     }
 
     private func recordChapterOpen() {
@@ -419,6 +435,8 @@ struct ReaderView: View {
     }
 
     private func open(_ chapter: Chapter) {
+        // Going back to a chapter the strip already ran past must let it run on again.
+        advanceRequestedFor = nil
         let position = mode.isPaged
             ? ReadingPosition(page: ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count))
             : metrics.live ?? vm.pagerTarget
@@ -605,7 +623,7 @@ struct ReaderView: View {
         TabView(selection: pagerSelection) {
             ForEach(pageOrder, id: \.self) { index in
                 if index == -1, let prev = vm.previousChapter {
-                    InterstitialPage(chapter: prev, isNext: false)
+                    InterstitialPage(chapter: prev, isNext: false, onTap: tapped)
                         .tag(index)
                 } else if index >= 0, index < vm.pages.count {
                     let group = spreads.group(of: index)
@@ -618,7 +636,7 @@ struct ReaderView: View {
                                   onTap: tapped)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
-                    InterstitialPage(chapter: next, isNext: true)
+                    InterstitialPage(chapter: next, isNext: true, onTap: tapped)
                         .tag(index)
                 } else {
                     advanceTriggerPage(at: index)
@@ -630,10 +648,10 @@ struct ReaderView: View {
         .ignoresSafeArea()
         .id("\(mode.rawValue)-\(showsPairs)")
         // Turning the device can bring a page on screen without the pager moving.
-        .onChange(of: showsPairs) { _, _ in recordShownPages() }
+        .onChange(of: showsPairs) { _, _ in recordShownPages(at: currentPage) }
         .onChange(of: currentPage) { _, newValue in
             if newValue >= 0, newValue < vm.pages.count {
-                recordShownPages()
+                recordShownPages(at: newValue)
             } else if newValue == vm.pages.count + 1 {
                 Task { await vm.loadNext() }
             } else if newValue == -2 {
@@ -652,7 +670,7 @@ struct ReaderView: View {
     /// up, so without this the user swipes onto a blank screen for the whole fetch (ADR-0013).
     @ViewBuilder private func advanceTriggerPage(at index: Int) -> some View {
         if let chapter = index < 0 ? vm.previousChapter : vm.nextChapter {
-            InterstitialPage(chapter: chapter, isNext: index > 0, isLoading: vm.isLoading)
+            InterstitialPage(chapter: chapter, isNext: index > 0, isLoading: vm.isLoading, onTap: tapped)
         } else {
             Color.clear
         }
@@ -691,9 +709,9 @@ struct ReaderView: View {
 
     /// Both pages of a pair have been seen, so the second is the position. Recording the first would
     /// leave a chapter that ends on a pair unread for good.
-    private func recordShownPages() {
-        guard vm.pages.indices.contains(currentPage) else { return }
-        recordProgress(ReadingPosition(page: spreads.group(of: currentPage).upperBound - 1))
+    private func recordShownPages(at page: Int) {
+        guard vm.pages.indices.contains(page) else { return }
+        recordProgress(ReadingPosition(page: spreads.group(of: page).upperBound - 1))
     }
 
     private var verticalReader: some View {
@@ -1306,6 +1324,8 @@ private struct InterstitialPage: View {
     let chapter: Chapter
     let isNext: Bool
     var isLoading: Bool = false
+    /// In the pager a card is one more page, so a tap on it turns or shows the controls.
+    var onTap: ((CGFloat?) -> Void)?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -1345,5 +1365,14 @@ private struct InterstitialPage: View {
         .accessibilityLabel(ReaderAccessibility.interstitialLabel(chapter: chapter, isNext: isNext,
                                                                   isLoading: isLoading))
         .background(Ink.background)
+        .overlay {
+            if let onTap {
+                GeometryReader { card in
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { (point: CGPoint) in onTap(point.x / max(card.size.width, 1)) }
+                }
+                .accessibilityHidden(true)
+            }
+        }
     }
 }

@@ -8,6 +8,8 @@ struct SynopsisSection: View {
 
     var body: some View {
         let text = SynopsisText.readable(raw)
+        // Short text is shown whole: at large text sizes it would be cut with no way to open it.
+        let isLong = text.characters.count > 220
         VStack(alignment: .leading, spacing: 10) {
             InkSectionHeader("Synopsis")
             VStack(alignment: .leading, spacing: 8) {
@@ -15,10 +17,9 @@ struct SynopsisSection: View {
                     .font(.body)
                     .foregroundStyle(Ink.secondary)
                     .lineSpacing(3)
-                    .lineLimit(isExpanded ? nil : 4)
+                    .lineLimit(isExpanded || !isLong ? nil : 4)
 
-                // Only offer the toggle when the text is long enough to clip.
-                if text.characters.count > 220 {
+                if isLong {
                     Button {
                         withAnimation(.snappy(duration: 0.22)) { isExpanded.toggle() }
                     } label: {

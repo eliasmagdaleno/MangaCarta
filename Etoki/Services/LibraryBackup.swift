@@ -105,6 +105,9 @@ struct LibraryBackupService {
     private var stagedURL: URL { directory.appendingPathComponent("restore-staged.json") }
     private var previousURL: URL { directory.appendingPathComponent("restore-previous.json") }
     private var repositoriesURL: URL { directory.appendingPathComponent("repositories.json") }
+    private var serversDirectory: URL { ServerStore.directory(in: directory) }
+    /// Present from the first change a restore makes until its last.
+    private var startedURL: URL { directory.appendingPathComponent("restore-started") }
 
     static func isIncluded(_ key: String) -> Bool { settingKeys.contains(key) || key.hasPrefix(settingPrefix) }
 
@@ -122,7 +125,7 @@ struct LibraryBackupService {
         return LibraryBackup(format: LibraryBackup.currentFormat, createdAt: now, appVersion: appVersion,
                              titleCount: Self.items(in: settings)?.count ?? 0,
                              files: files, settings: settings, repositories: knownRepositories(),
-                             servers: ServerStore.identities(in: directory))
+                             servers: ServerStore.identities(in: serversDirectory))
     }
 
     func encoded(_ backup: LibraryBackup) throws -> Data {
@@ -181,7 +184,15 @@ struct LibraryBackupService {
         } catch { throw LibraryBackupError.couldNotSave }
     }
 
-    func cancelStaged() { try? FileManager.default.removeItem(at: stagedURL) }
+    /// A restore that already changed something cannot just be dropped: that would leave half of each
+    /// library. The library from before it is put back instead, at the next launch.
+    func cancelStaged() {
+        if FileManager.default.fileExists(atPath: startedURL.path), let before = try? Data(contentsOf: previousURL) {
+            try? before.write(to: stagedURL, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: stagedURL)
+        }
+    }
 
     /// Replaces the library with the staged backup. Runs before any store is made.
     ///
@@ -189,14 +200,18 @@ struct LibraryBackupService {
     /// whole restore again, and `restore-previous.json` is only written the first time round.
     @MainActor
     func applyStaged(now: Date = Date()) {
-        guard let data = try? Data(contentsOf: stagedURL) else { return }
-        guard let backup = try? read(data) else { return cancelStaged() }
+        guard let data = try? Data(contentsOf: stagedURL) else {
+            // Left by a launch that ended between the last two lines below.
+            try? FileManager.default.removeItem(at: startedURL)
+            return
+        }
+        guard let staged = try? read(data) else { return cancelStaged() }
+        let backup = withThisDevicesIDs(staged)
 
-        let marker = directory.appendingPathComponent("restore-started")
-        if !FileManager.default.fileExists(atPath: marker.path) {
+        if !FileManager.default.fileExists(atPath: startedURL.path) {
             // Without a way back there is no restore: keep it staged and try at the next launch.
             guard (try? encoded(make(now: now)).write(to: previousURL, options: .atomic)) != nil,
-                  (try? Data().write(to: marker)) != nil else { return }
+                  (try? Data().write(to: startedURL)) != nil else { return }
         }
         for name in Self.fileNames {
             let url = directory.appendingPathComponent(name)
@@ -209,9 +224,43 @@ struct LibraryBackupService {
         for key in defaults.dictionaryRepresentation().keys where Self.isIncluded(key) { defaults.removeObject(forKey: key) }
         for (key, value) in backup.settings { defaults.set(value.object, forKey: key) }
         rememberRepositories(backup.repositories, at: now)
-        ServerStore.remember(backup.servers ?? [:], in: directory)
-        cancelStaged()
-        try? FileManager.default.removeItem(at: marker)
+        ServerStore.remember(backup.servers ?? [:], in: serversDirectory)
+        try? FileManager.default.removeItem(at: stagedURL)
+        try? FileManager.default.removeItem(at: startedURL)
+    }
+
+    /// Every device makes up its own id for a repository and a server, and a title is found through
+    /// it. One added here before the restore keeps its id, so the backup's titles are moved to that.
+    private func withThisDevicesIDs(_ backup: LibraryBackup) -> LibraryBackup {
+        let here = knownRepositories()
+        let servers = ServerStore.identities(in: serversDirectory)
+        var ids: [UUID: UUID] = [:]
+        for theirs in backup.repositories where !here.contains(where: { $0.id == theirs.id }) {
+            ids[theirs.id] = here.first { $0.url == theirs.url }?.id
+        }
+        for (address, id) in backup.servers ?? [:] {
+            if let own = servers[address], own != id { ids[id] = own }
+        }
+        guard !ids.isEmpty else { return backup }
+
+        // The ids are random, so finding one in the text means it is that id.
+        func moved(_ text: String) -> String {
+            ids.reduce(text) {
+                $0.replacingOccurrences(of: $1.key.uuidString.lowercased(), with: $1.value.uuidString.lowercased())
+            }
+        }
+        func moved(_ data: Data) -> Data { String(data: data, encoding: .utf8).map { Data(moved($0).utf8) } ?? data }
+        var backup = backup
+        backup.files = backup.files.mapValues { moved($0) }
+        backup.settings = Dictionary(backup.settings.map { key, value in
+            switch value {
+            case .data(let data): (moved(key), .data(moved(data)))
+            case .string(let text): (moved(key), .string(moved(text)))
+            case .strings(let texts): (moved(key), .strings(texts.map { moved($0) }))
+            case .bool: (moved(key), value)
+            }
+        }, uniquingKeysWith: { first, _ in first })
+        return backup
     }
 
     // MARK: - Repositories
@@ -267,7 +316,10 @@ struct LibraryBackupService {
             return (try? JSONDecoder().decode(type, from: data)).map(isSound) ?? false
         }
         return reads("library.items", as: [LibraryItem].self, where: Self.areSound)
-            && reads("library.collections", as: [LibraryCollection].self) { Set($0.map(\.id)).count == $0.count }
+            && reads("library.collections", as: [LibraryCollection].self) {
+                // A new collection is numbered after the last one.
+                Set($0.map(\.id)).count == $0.count && $0.allSatisfy { (-1_000_000..<1_000_000).contains($0.sortOrder) }
+            }
             && reads("history.entries", as: [ReadingEntry].self) {
                 // Page numbers are added to on screen, so an absurd one could overflow.
                 $0.allSatisfy { (0..<1_000_000).contains($0.page) && (0..<1_000_000).contains($0.pageCount) }

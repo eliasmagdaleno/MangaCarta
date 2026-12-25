@@ -60,7 +60,7 @@ protocol MALProgressOutboxProtocol: AnyObject {
                     nextAttemptAt: Date) throws
     func summary(userID: Int) -> MALProgressOutboxSummary
     func clear(userID: Int) throws
-    func removeUndelivered(userID: Int, workID: WorkID) throws
+    func removeUndelivered(workID: WorkID) throws
     func flush() throws
 }
 
@@ -210,15 +210,10 @@ final class MALProgressOutbox: MALProgressOutboxProtocol {
         try save()
     }
 
-    func removeUndelivered(userID: Int, workID: WorkID) throws {
-        ready = ready.filter { key, item in
-            guard key.userID == userID, let itemWorkID = item.workID else { return true }
-            return itemWorkID != workID
-        }
-        deferred = deferred.filter { key, _ in
-            guard key.userID == userID else { return true }
-            return key.workID != workID
-        }
+    /// For every account: the match was wrong whoever is signed in, and even if nobody is.
+    func removeUndelivered(workID: WorkID) throws {
+        ready = ready.filter { _, item in item.workID != workID }
+        deferred = deferred.filter { key, _ in key.workID != workID }
         try save()
     }
 

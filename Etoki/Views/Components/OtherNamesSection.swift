@@ -16,7 +16,8 @@ struct OtherNamesSection: View {
                 .font(.subheadline)
                 .foregroundStyle(Ink.secondary)
                 .lineSpacing(isExpanded ? 4 : 2)
-                .lineLimit(isExpanded ? nil : 2)
+                // One or two names have no button to open them, so they are never cut.
+                .lineLimit(isExpanded || names.count <= 2 ? nil : 2)
                 .textSelection(.enabled)
                 .accessibilityIdentifier("otherNames")
             if names.count > 2 {

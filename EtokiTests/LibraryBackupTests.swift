@@ -141,15 +141,15 @@ struct LibraryBackupTests {
         let old = try Device(), new = try Device()
         let saved = ServerRecord(name: "Attic shelf", catalogURL: try #require(URL(string: "https://attic.example/opds")),
                                  username: "reader-name")
-        try await ServerStore(directory: old.directory).upsert(saved)
+        try await ServerStore(directory: ServerStore.directory(in: old.directory)).upsert(saved)
         let own = ServerRecord(name: "Here", catalogURL: try #require(URL(string: "https://here.example/opds")))
-        try await ServerStore(directory: new.directory).upsert(own)
+        try await ServerStore(directory: ServerStore.directory(in: new.directory)).upsert(own)
 
         let file = try #require(String(bytes: old.service.encoded(old.service.make()), encoding: .utf8))
         for secret in ["attic.example", "Attic shelf", "reader-name"] { #expect(!file.contains(secret)) }
 
         try transfer(from: old, to: new)
-        let store = ServerStore(directory: new.directory)
+        let store = ServerStore(directory: ServerStore.directory(in: new.directory))
         #expect(try await store.records() == [own], "a restore never adds a server")
         #expect(try await store.reusableID(for: saved.catalogURL) == saved.id)
         #expect(try await store.reusableID(for: own.catalogURL) == nil)
@@ -161,13 +161,13 @@ struct LibraryBackupTests {
         let old = try Device(), new = try Device()
         let url = try #require(URL(string: "https://attic.example/opds"))
         let known = ServerRecord(name: "Attic", catalogURL: url)
-        try await ServerStore(directory: old.directory).upsert(ServerRecord(name: "Attic", catalogURL: url))
-        try await ServerStore(directory: new.directory).upsert(known)
-        try await ServerStore(directory: new.directory).remove(id: known.id)
+        try await ServerStore(directory: ServerStore.directory(in: old.directory)).upsert(ServerRecord(name: "Attic", catalogURL: url))
+        try await ServerStore(directory: ServerStore.directory(in: new.directory)).upsert(known)
+        try await ServerStore(directory: ServerStore.directory(in: new.directory)).remove(id: known.id)
         try transfer(from: old, to: new)
-        #expect(try await ServerStore(directory: new.directory).reusableID(for: url) == known.id)
+        #expect(try await ServerStore(directory: ServerStore.directory(in: new.directory)).reusableID(for: url) == known.id)
 
-        let list = new.directory.appendingPathComponent("servers.json")
+        let list = ServerStore.directory(in: new.directory).appendingPathComponent("servers.json")
         try Data("broken".utf8).write(to: list)
         try transfer(from: old, to: new)
         #expect(try Data(contentsOf: list) == Data("broken".utf8))
@@ -255,5 +255,85 @@ struct LibraryBackupTests {
         try new.service.stage(#require(new.service.previous))
         new.service.applyStaged()
         #expect(new.titles == ["Mine"])
+    }
+
+    /// Undoing only the staged file would leave half of each library.
+    @Test func cancellingAHalfDoneRestorePutsTheOldLibraryBack() throws {
+        let old = try Device(), new = try Device()
+        old.save("Theirs", id: "a")
+        new.save("Mine", id: "b")
+        try new.service.encoded(new.service.make()).write(to: new.directory.appendingPathComponent("restore-previous.json"))
+        try new.service.stage(new.service.read(old.service.encoded(old.service.make())))
+        try Data().write(to: new.directory.appendingPathComponent("restore-started"))
+        // As far as a full disk let it get.
+        try Data(contentsOf: old.directory.appendingPathComponent("works.json"))
+            .write(to: new.directory.appendingPathComponent("works.json"))
+
+        new.service.cancelStaged()
+        new.service.applyStaged()
+        #expect(new.titles == ["Mine"])
+        #expect(WorkStore(directory: new.directory).workId(for: ListingKey(sourceId: "fixture", mangaId: "b")) != nil)
+        #expect(!new.service.hasStagedRestore)
+
+        // A marker with nothing staged must not make the next restore skip saving what is here.
+        try Data().write(to: new.directory.appendingPathComponent("restore-started"))
+        new.service.applyStaged()
+        new.save("Newer", id: "c")
+        try transfer(from: old, to: new)
+        #expect(try #require(new.service.previous).titleCount == 2)
+    }
+
+    /// On a new phone, people add their repository and server first and restore second.
+    @Test func titlesFollowARepositoryAndServerAddedBeforeTheRestore() async throws {
+        let old = try Device(), new = try Device()
+        let index = try #require(URL(string: "https://example.com/index.json"))
+        let theirs = UUID(), ours = UUID()
+        for (device, id) in [(old, theirs), (new, ours)] {
+            try RepositoryStore(directory: device.directory).commit {
+                $0.repositories[id] = RepositoryRecord(id: id, indexURL: index, name: "Fixture", addedAt: Date(),
+                                                       lastRefreshedAt: nil, state: .active, format: 1)
+            }
+        }
+        let address = try #require(URL(string: "https://attic.example/opds"))
+        let theirServer = ServerRecord(name: "Attic", catalogURL: address), ourServer = ServerRecord(name: "Attic", catalogURL: address)
+        try await ServerStore(directory: ServerStore.directory(in: old.directory)).upsert(theirServer)
+        try await ServerStore(directory: ServerStore.directory(in: new.directory)).upsert(ourServer)
+        func source(_ id: UUID) -> String { "\(id.uuidString.lowercased()):shelf" }
+        let works = WorkStore(directory: old.directory)
+        let library = LibraryStore(defaults: old.defaults, works: works)
+        for sourceID in [source(theirs), theirServer.sourceID] {
+            library.toggle(Manga(id: "m", sourceId: sourceID, title: sourceID, description: "", status: "", year: nil,
+                                 coverURL: nil, malId: nil))
+        }
+        works.flush()
+        old.defaults.set("fr", forKey: "sourceLanguage.\(source(theirs))")
+        try transfer(from: old, to: new)
+
+        #expect(Set(LibraryStore(defaults: new.defaults).items.map(\.sourceId)) == [source(ours), ourServer.sourceID])
+        for sourceID in [source(ours), ourServer.sourceID] {
+            #expect(WorkStore(directory: new.directory).workId(for: ListingKey(sourceId: sourceID, mangaId: "m")) != nil)
+        }
+        #expect(new.defaults.string(forKey: "sourceLanguage.\(source(ours))") == "fr")
+        #expect(RepositoryStore(directory: new.directory).snapshot.repositories.count == 1)
+    }
+
+    @Test func countsThatWouldOverflowAreRefused() throws {
+        let device = try Device()
+        var backup = device.service.make()
+        let collection = LibraryCollection(id: "c", name: "C", isSystem: false, isEnabled: true, sortOrder: .max)
+        backup.settings["library.collections"] = .data(try JSONEncoder().encode([collection]))
+        #expect(throws: LibraryBackupError.damaged) { try device.service.read(device.service.encoded(backup)) }
+
+        let works = WorkStore(directory: device.directory)
+        let id = works.mint(from: Self.manga("T", id: "m"))
+        let updates = UpdateStateStore(directory: device.directory, works: works)
+        updates.recordFailure(workId: id, listing: ListingKey(sourceId: "fixture", mangaId: "m"))
+        updates.flush()
+        let saved = try Data(contentsOf: device.directory.appendingPathComponent("updates.json"))
+        #expect(UpdateStateStore.canRead(saved))
+        let text = try #require(String(data: saved, encoding: .utf8))
+        #expect(text.contains(#""consecutiveFailures":1"#))
+        let absurd = text.replacingOccurrences(of: #""consecutiveFailures":1"#, with: #""consecutiveFailures":\#(Int.max)"#)
+        #expect(!UpdateStateStore.canRead(Data(absurd.utf8)))
     }
 }

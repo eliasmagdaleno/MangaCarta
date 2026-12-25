@@ -796,7 +796,7 @@ struct AppComposition {
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
-        let serverStore = ServerStore(directory: directory.appendingPathComponent("Servers", isDirectory: true))
+        let serverStore = ServerStore(directory: ServerStore.directory(in: directory))
         let serverCredentials = serverCredentials ?? ServerCredentialStore(dataStore: ServerKeychainDataStore(),
             markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker"))
         let serverState = ServerConnectionState()

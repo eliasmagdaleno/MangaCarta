@@ -27,7 +27,7 @@ final class AllSourcesSearch: ObservableObject {
     var isFinished: Bool { !sections.contains { $0.state == .loading } }
 
     var foundNothing: Bool {
-        isFinished && sections.allSatisfy { if case .found(let items, _) = $0.state { items.isEmpty } else { false } }
+        isFinished && sections.allSatisfy { if case .found(let items, let withheld) = $0.state { items.isEmpty && !withheld } else { false } }
     }
 
     func search(_ query: String, in sources: [any MangaSource]) {

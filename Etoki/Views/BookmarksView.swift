@@ -26,6 +26,9 @@ struct BookmarksView: View {
     @AppStorage(LibrarySort.storageKey) private var sort = LibrarySort.added
     @AppStorage(LibraryCoverSize.storageKey) private var coverSize = LibraryCoverSize.standard
     @State private var unreadOnly = false
+    /// Not a link in the grid: finishing a title takes it out of "Unread only", and a link that
+    /// disappears can take the open page, and the reader on it, along.
+    @State private var openedItem: LibraryItem?
     @State private var query = ""
     @State private var showingManagementSheet = false
     @State private var showingMigrateSheet = false
@@ -98,7 +101,7 @@ struct BookmarksView: View {
                             LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
                                 ForEach(displayedItems) { item in
                                     let unread = history.unreadCount(for: item)
-                                    NavigationLink(destination: MangaDetailView(manga: item.asManga, registry: registry)) {
+                                    Button { openedItem = item } label: {
                                         MangaCoverCard(
                                             title: item.title,
                                             coverURL: item.coverURL,
@@ -226,6 +229,7 @@ struct BookmarksView: View {
             }
             // A tapped new-chapter notification opens Updates focused on its Work, never a
             // chapter and no longer the detail page (Updates spec, owner decision 2).
+            .navigationDestination(item: $openedItem) { MangaDetailView(manga: $0.asManga, registry: registry) }
             .navigationDestination(item: notifiedWork) { request in
                 if request.destination == .detail, let manga = notifiedManga(request.work) {
                     MangaDetailView(manga: manga, registry: registry)

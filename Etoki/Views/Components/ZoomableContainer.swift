@@ -84,6 +84,7 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
         if coordinator.lastContentID != contentID {
             coordinator.hostingController?.rootView = hostedRoot(coordinator)
             coordinator.lastContentID = contentID
+            coordinator.resetZoom()
         }
 
         if coordinator.lastIsActive != isActive {

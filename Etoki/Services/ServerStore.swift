@@ -37,6 +37,10 @@ actor ServerStore {
 
     init(directory: URL) { file = Self.file(in: directory) }
 
+    /// Where the app keeps its servers, inside its data folder. The one place that says so: a backup
+    /// that looked in the folder above found no servers, and restored none.
+    static func directory(in root: URL) -> URL { root.appendingPathComponent("Servers", isDirectory: true) }
+
     private static func file(in directory: URL) -> URL { directory.appendingPathComponent("servers.json") }
 
     /// Every address's fingerprint and identity, for a backup. No address, name or sign-in.

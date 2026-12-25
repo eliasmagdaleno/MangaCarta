@@ -132,8 +132,12 @@ final class LocalMatchingCoordinator {
            works.work(live)?.listings.contains(remote) == true {
             _ = works.removeListing(remote, from: live, keepingReadState: true)
         }
-        works.removeExternalIds(ExternalIDs(mal: record.introducedMalID,
-                                            anilist: record.introducedAniListID), from: live)
+        // The AniList number is looked up later, from the MyAnimeList one, so the record does not know
+        // it. Left behind, it would keep sending progress to the title the reader just rejected.
+        let current = works.work(live)?.externalIds
+        let isStillThisMatch = record.introducedMalID != nil && current?.mal == record.introducedMalID
+        let aniListID = isStillThisMatch ? current?.anilist : record.introducedAniListID
+        works.removeExternalIds(ExternalIDs(mal: record.introducedMalID, anilist: aniListID), from: live)
         progress.unmatch(workID: record.originalLocalWorkID)
         aniListProgress?.unmatch(workID: record.originalLocalWorkID)
     }
