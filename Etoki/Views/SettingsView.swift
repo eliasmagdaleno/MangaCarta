@@ -179,6 +179,7 @@ private struct ReadingSettingsSection: View {
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
     @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
     @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
+    @AppStorage(ReaderSettingsKey.cropBorders) private var cropBorders = false
     @EnvironmentObject private var readingModes: ReadingModeStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
 
@@ -214,6 +215,8 @@ private struct ReadingSettingsSection: View {
             if twoPages {
                 SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
             }
+            SettingsToggle(title: "Crop empty borders", isOn: $cropBorders)
+                .accessibilityIdentifier("cropBordersToggle")
             Picker(selection: $background) {
                 ForEach(ReaderBackground.allCases) { Text($0.label).tag($0) }
             } label: {
@@ -224,7 +227,10 @@ private struct ReadingSettingsSection: View {
             SettingsToggle(title: "Dim pages", isOn: $dimPages)
             SettingsToggle(title: "Keep the screen on while reading", isOn: $keepScreenOn)
         } footer: {
-            SettingsFooter("Side taps and two pages work in the paged modes. A tap in the middle still shows and hides the controls.")
+            SettingsFooter("""
+                Side taps, two pages and cropping work in the paged modes. A tap in the middle still shows and hides the controls. \
+                Cropping leaves out blank margins around a single page. It does not apply to PDFs.
+                """)
         }
     }
 }

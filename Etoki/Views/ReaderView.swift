@@ -1048,6 +1048,10 @@ private struct ZoomablePages: View {
     let onTap: (CGFloat?) -> Void
 
     @State private var reloadToken = 0
+    @AppStorage(ReaderSettingsKey.cropBorders) private var cropBorders = false
+
+    /// A pair keeps its borders: cut by different amounts, its two pages would not match in size.
+    private var crops: Bool { cropBorders && pages.count == 1 }
 
     /// The hosted content is only replaced when this changes.
     private var contentID: String {
@@ -1056,7 +1060,7 @@ private struct ZoomablePages: View {
             case .image(let url): return ImageCache.identity(for: url, pagePolicy: pagePolicy)
             case .pdf(let documentURL, let pageIndex): return "\(documentURL.absoluteString)#\(pageIndex)"
             }
-        }.joined(separator: "|") + "-\(reloadToken)"
+        }.joined(separator: "|") + "-\(reloadToken)-\(crops)"
     }
 
     var body: some View {
@@ -1087,7 +1091,7 @@ private struct ZoomablePages: View {
     @ViewBuilder private func drawn(_ page: ReaderPage, index: Int) -> some View {
         switch page {
         case .image(let url):
-            CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
+            CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy, cropsBorders: crops) { phase in
                 switch phase {
                 case .success(let img):
                     img.resizable().scaledToFit()
