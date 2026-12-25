@@ -143,8 +143,10 @@ final class LocalPDFReaderUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Library"].tap()
+        // On iPad the tabs are not in a tab bar element.
+        let library = app.buttons["Library"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        library.tap()
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.tap()
@@ -182,6 +184,7 @@ final class LocalPDFReaderUITests: XCTestCase {
         menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let choice = app.buttons[title]
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "listening for a hardware keyboard shows no keyboard")
         choice.tap()
     }
 
