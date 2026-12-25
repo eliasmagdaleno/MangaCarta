@@ -115,8 +115,17 @@ struct ReadMark: Codable, Hashable {
 final class HistoryStore: ObservableObject {
     typealias ChapterCompleted = (ChapterCompletion) -> Void
 
-    @Published private(set) var entries: [ReadingEntry] = []
-    @Published private(set) var readMarks: [ReadMark] = []
+    @Published private(set) var entries: [ReadingEntry] = [] {
+        didSet { entriesByTitle = nil }
+    }
+    @Published private(set) var readMarks: [ReadMark] = [] {
+        didSet { marksByTitle = nil }
+    }
+    /// The same records by `mangaId`, built when first asked for after a change. Every chapter row
+    /// and unread badge asks about one title, and marking a long title read adds hundreds of
+    /// records, so scanning them all each time froze a large library.
+    private var entriesByTitle: [String: [ReadingEntry]]?
+    private var marksByTitle: [String: [ReadMark]]?
 
     private let key = "history.entries"
     private let marksKey = "history.readMarks"
@@ -252,29 +261,43 @@ final class HistoryStore: ObservableObject {
     /// marked. The per-Listing building block: Work-wide answers (ADR-0027) go through
     /// `readOrdinals(forListings:)`, `isRead(_:in:)` and `unreadCount(for:)`.
     func readChapterNumbers(forManga id: String) -> Set<String> {
-        var numbers = Set(entries.filter { $0.mangaId == id && $0.isComplete }.map(\.chapterNumber))
-        numbers.formUnion(readMarks.filter { $0.mangaId == id }.map(\.chapterNumber))
+        var numbers = Set(entries(ofTitle: id).filter(\.isComplete).map(\.chapterNumber))
+        numbers.formUnion(marks(ofTitle: id).map(\.chapterNumber))
         return numbers
     }
 
     func readChapterNumbers(for listing: ListingKey) -> Set<String> {
-        var numbers = Set(entries.filter {
-            $0.mangaId == listing.mangaId && ($0.sourceId == nil || $0.sourceId == listing.sourceId) && $0.isComplete
+        var numbers = Set(entries(ofTitle: listing.mangaId).filter {
+            ($0.sourceId == nil || $0.sourceId == listing.sourceId) && $0.isComplete
         }.map(\.chapterNumber))
-        numbers.formUnion(readMarks.filter {
-            $0.mangaId == listing.mangaId && ($0.sourceId == nil || $0.sourceId == listing.sourceId)
+        numbers.formUnion(marks(ofTitle: listing.mangaId).filter {
+            $0.sourceId == nil || $0.sourceId == listing.sourceId
         }.map(\.chapterNumber))
         return numbers
+    }
+
+    private func entries(ofTitle id: String) -> [ReadingEntry] {
+        let grouped = entriesByTitle ?? Dictionary(grouping: entries, by: \.mangaId)
+        entriesByTitle = grouped
+        return grouped[id] ?? []
+    }
+
+    private func marks(ofTitle id: String) -> [ReadMark] {
+        let grouped = marksByTitle ?? Dictionary(grouping: readMarks, by: \.mangaId)
+        marksByTitle = grouped
+        return grouped[id] ?? []
     }
 
     /// Parsed chapter ordinals read on the supplied Listings. This is the shared
     /// derivation used by Work-wide read state and update badges (ADR-0027).
     func readOrdinals(forListings listings: [ListingKey]) -> Set<ChapterOrdinal> {
         listings.reduce(into: Set<ChapterOrdinal>()) { result, listing in
-            let numbers = readChapterNumbers(for: listing).filter { number in
-                let ids = entries.filter { $0.mangaId == listing.mangaId && $0.chapterNumber == number }.map(\.chapterId) +
-                    readMarks.filter { $0.mangaId == listing.mangaId && $0.chapterNumber == number }.map(\.chapterId)
-                return ids.contains { isAuthoritativeLocal($0, sourceId: listing.sourceId) }
+            var numbers = readChapterNumbers(for: listing)
+            // Only an imported file's number can be a guess, so only those are checked.
+            if listing.sourceId == LocalSource.sourceID {
+                let chapters = entries(ofTitle: listing.mangaId).map { ($0.chapterNumber, $0.chapterId) }
+                    + marks(ofTitle: listing.mangaId).map { ($0.chapterNumber, $0.chapterId) }
+                numbers.formIntersection(chapters.filter { authoritativeLocalChapter($0.1) }.map(\.0))
             }
             result.formUnion(numbers.compactMap(ChapterOrdinal.parse))
         }
@@ -317,8 +340,8 @@ final class HistoryStore: ObservableObject {
     /// ordinal on another Listing of the same Work. Without a Work, id matching is
     /// intentionally unchanged.
     func isRead(_ chapter: Chapter, in manga: Manga) -> Bool {
-        if entries.contains(where: { matches($0, chapter: chapter, in: manga) && $0.isComplete }) ||
-            readMarks.contains(where: { matches($0, chapter: chapter, in: manga) }) { return true }
+        if entries(ofTitle: manga.id).contains(where: { matches($0, chapter: chapter, in: manga) && $0.isComplete }) ||
+            marks(ofTitle: manga.id).contains(where: { matches($0, chapter: chapter, in: manga) }) { return true }
         guard isAuthoritativeLocal(chapter.id, sourceId: manga.sourceId),
               let target = ChapterOrdinal.parse(chapter.number),
               let workListings = workListings(for: manga) else { return false }
