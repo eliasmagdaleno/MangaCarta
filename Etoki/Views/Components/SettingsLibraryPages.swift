@@ -24,6 +24,7 @@ struct LibrarySettingsSection: View {
                 .task(id: library.items) { usage = await LocalFilesUsage.current(in: registry) }
             SettingsLink(title: "Watched folder", value: folderStatus,
                          destination: .watchedFolder, identifier: "settings.watchedFolder")
+            SettingsLink(title: "Backup", destination: .backup, identifier: "settings.backup")
         } header: {
             if let header { SettingsHeader(header) }
         }

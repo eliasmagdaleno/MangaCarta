@@ -604,6 +604,11 @@ final class WorkStore: ObservableObject {
         }
     }
 
+    /// Whether `data` is a file this store would load. Checked before a backup is restored.
+    nonisolated static func canRead(_ data: Data) -> Bool {
+        (try? JSONDecoder().decode(Persisted.self, from: data)) != nil
+    }
+
     /// Loaded on first use rather than in `init`, so constructing the store (which
     /// happens at launch) never touches the disk.
     private func loadIfNeeded() {

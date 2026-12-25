@@ -293,6 +293,9 @@ The app builds and the core reading loop is implemented.
   Source's policy and the fallback; widgets read the same `candidates(for:ownURL:)`. Only a list that
   compares Sources passes a Listing's own cover to `CachedAsyncImage(pagePolicy:)`.
   The MangaDex fixture (bundle v5) has `covers`; it is not published yet.
+- **Backup and restore** ([ADR-0032](docs/adr/0032-backup-and-restore.md)): `LibraryBackupService` writes one JSON file and stages a restore, which
+  `AppComposition.init` applies before any store exists. A new store or setting the reader would miss belongs in its
+  allow lists; anything granted or secret never does. A store it restores needs a `canRead` that refuses what loading would trap on.
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

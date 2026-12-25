@@ -557,7 +557,14 @@ actor LocalLibraryStore {
         try data.write(to: destination, options: .atomic)
     }
 
+    /// Whether `itemId` names a folder directly inside this library. Ids also arrive from saved
+    /// and restored data, and `..` or an empty id would name the app's whole data folder.
+    nonisolated static func isItemID(_ itemId: String) -> Bool {
+        !itemId.isEmpty && !itemId.hasPrefix(".") && !itemId.contains("/") && !itemId.contains("\0")
+    }
+
     func record(itemId: String) -> LocalItemRecord? {
+        guard Self.isItemID(itemId) else { return nil }
         let url = root.appendingPathComponent(itemId).appendingPathComponent("item.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(LocalItemRecord.self, from: data)
@@ -679,11 +686,13 @@ actor LocalLibraryStore {
     }
 
     func coverURL(itemId: String) -> URL? {
+        guard Self.isItemID(itemId) else { return nil }
         let url = root.appendingPathComponent(itemId).appendingPathComponent("cover.jpg")
         return fm.fileExists(atPath: url.path) ? url : nil
     }
 
     func itemSize(itemId: String) -> Int {
+        guard Self.isItemID(itemId) else { return 0 }
         let item = root.appendingPathComponent(itemId)
         return (fm.enumerator(at: item, includingPropertiesForKeys: [.fileSizeKey])?.compactMap { value in
             guard let url = value as? URL else { return nil }
@@ -697,6 +706,7 @@ actor LocalLibraryStore {
     }
 
     func delete(itemId: String) throws {
+        guard Self.isItemID(itemId) else { throw CocoaError(.fileNoSuchFile) }
         if itemId.hasPrefix("series-") {
             for record in records(forMangaID: itemId) {
                 try fm.removeItem(at: root.appendingPathComponent(record.itemId))
