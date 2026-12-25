@@ -6,6 +6,8 @@
 	<string>Etoki</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Etoki asks for Face ID when you turn on its lock.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Etoki connects to comic servers you add, such as Komga or Kavita, on your home network.</string>
 	<key>AnalyticsHost</key>

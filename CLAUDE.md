@@ -195,6 +195,8 @@ The app builds and the core reading loop is implemented.
   Its closures are only called when needed, because an unread count walks the whole history.
 - **Search all Sources:** the "All" chip runs `AllSourcesSearch`, one independent section per visible, searchable Source. It appears
   only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
+- **Private reading and the lock:** `HistoryStore.isPrivate` is checked in `record`, the one door all reading goes through, so it also
+  stops Work minting and MyAnimeList. `AppLock` draws in its own window (`AppLockCover`), above sheets; inactive covers, only background locks.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An

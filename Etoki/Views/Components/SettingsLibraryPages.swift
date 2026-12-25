@@ -15,6 +15,7 @@ struct LibrarySettingsSection: View {
     @State private var usage = LocalFilesUsage()
 
     var body: some View {
+        PrivacySettingsSection()
         Section {
             SettingsLink(title: "Collections", value: "\(library.collections.count)",
                          destination: .collections, identifier: "settings.collections")

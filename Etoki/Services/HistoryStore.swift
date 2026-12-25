@@ -121,6 +121,12 @@ final class HistoryStore: ObservableObject {
     private let key = "history.entries"
     private let marksKey = "history.readMarks"
     private let defaults: UserDefaults
+    static let privateKey = "history.isPrivate"
+    /// Private reading: while on, opening and reading chapters leaves no trace here. Kept across
+    /// launches, because forgetting it would record the very thing the reader asked to keep out.
+    @Published var isPrivate: Bool {
+        didSet { defaults.set(isPrivate, forKey: Self.privateKey) }
+    }
     private let cap = 500
     /// Reading is a commitment, so it mints a Work (ADR-0007). Optional because
     /// history predates the Work store and most tests have no interest in it; the
@@ -139,6 +145,7 @@ final class HistoryStore: ObservableObject {
          authoritativeLocalChapter: @escaping (String) -> Bool = { _ in true },
          chapterCompleted: @escaping ChapterCompleted = { _ in }) {
         self.defaults = defaults
+        isPrivate = defaults.bool(forKey: Self.privateKey)
         self.works = works
         self.saveInterval = saveInterval
         self.chapterCompleted = chapterCompleted
@@ -152,6 +159,9 @@ final class HistoryStore: ObservableObject {
     /// full chronological history of reading sessions.
     func record(manga: Manga, chapter: Chapter, position: ReadingPosition, pageCount: Int,
                 at recordedAt: Date = Date()) {
+        // Before minting: a Work is a trace of reading too. Nothing below runs, so no history,
+        // read state or MyAnimeList update either.
+        guard !isPrivate else { return }
         // Reading is the strongest commitment signal there is. Minting is local and
         // network-free, so it is safe on this path — it runs on every page turn.
         let workID = works?.mint(from: manga)
