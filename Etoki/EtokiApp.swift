@@ -61,6 +61,8 @@ struct EtokiApp: App {
     private let localMatching: LocalMatchingCoordinator
     private let malEntityResolver: MALEntityResolver
     private let localMatchStore: LocalMatchStore
+    @StateObject private var localDetailsStore: LocalDetailsStore
+    @StateObject private var localDetails: LocalDetailsCoordinator
     private let analyticsUploader: AnalyticsUploader?
     private let refresh: LibraryRefreshCoordinator
     private let notifier: UpdateNotifier
@@ -146,6 +148,7 @@ struct EtokiApp: App {
             fixtureMALResolver = storage.resolver
             fixtureLocalStore = storage.localStore
             fixtureAniList = storage.anilist
+            fixtureDetailFetch = LocalMatchingUITestFixture.fetchDetail
             updateRegistry = LocalMatchingUITestFixture.registry(defaults: defaults, localStore: storage.localStore)
         } else if LibraryMigrateUITestFixture.isRequested {
             let storage = LibraryMigrateUITestFixture.storage()
@@ -243,6 +246,14 @@ struct EtokiApp: App {
             repositoryTransport = RepositoryTrustUITestTransport()
             defaults.set(false, forKey: RepositoryUpdateCoordinator.settingsKey)
         }
+        // Library's question about finding details fills a phone at the largest text size. Only the
+        // tests about it want it there.
+        let arguments = ProcessInfo.processInfo.arguments
+        if !arguments.contains("-uitest-ask-find-details"),
+           arguments.contains("-uitest-local-import") || LocalFolderUITestFixture.isRequested
+            || LocalMatchingUITestFixture.isRequested {
+            defaults.set(false, forKey: LocalDetailsCoordinator.settingKey)
+        }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {
             $0.hasPrefix("-uitest-")
@@ -299,6 +310,8 @@ struct EtokiApp: App {
         self.localMatching = composed.localMatching
         self.malEntityResolver = composed.malEntityResolver
         self.localMatchStore = composed.localMatchStore
+        _localDetailsStore = StateObject(wrappedValue: composed.localDetailsStore)
+        _localDetails = StateObject(wrappedValue: composed.localDetails)
         self.analyticsUploader = composed.analyticsUploader
         self.widgetSnapshots = composed.widgetSnapshots
         self.refresh = composed.refresh
@@ -337,7 +350,7 @@ struct EtokiApp: App {
         _serverSettings = StateObject(wrappedValue: composed.serverSettings)
         let localImporter = LocalImportViewModel()
         localImporter.configure(registry: composed.registry, library: composed.library, works: composed.works,
-                                readingModes: composed.readingModes)
+                                readingModes: composed.readingModes, details: composed.localDetailsStore)
         localImporter.importFinished = composed.analytics.localImportFinished
         _localImporter = StateObject(wrappedValue: localImporter)
         _localFolders = StateObject(wrappedValue: composed.makeLocalFolderCoordinator(importer: localImporter,
@@ -394,6 +407,8 @@ struct EtokiApp: App {
                 .environmentObject(registry)
                 .environment(\.serverSettings, serverSettings)
                 .environmentObject(localMatchStore)
+                .environmentObject(localDetailsStore)
+                .environmentObject(localDetails)
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
@@ -445,6 +460,7 @@ struct EtokiApp: App {
                     await Self.importUITestFixtureIfRequested(importer: localImporter, registry: registry)
                     if UpdatesUITestFixture.state == nil {
                         queue.start()
+                        localDetails.start()
                         refresh.startForeground { [notifier] events in
                             await notifier.schedule(events)
                         }
@@ -454,6 +470,7 @@ struct EtokiApp: App {
                     analyticsConsent.updateRegion(storefrontCountryCode: region.storefrontCountryCode,
                                                   localeRegionCode: region.localeRegionCode)
                     queue.start()
+                    localDetails.start()
                     refresh.startForeground { [notifier] events in
                         await notifier.schedule(events)
                     }
@@ -516,6 +533,7 @@ struct EtokiApp: App {
                 guard UpdatesUITestFixture.state == nil else { break }
 #endif
                 queue.start()
+                localDetails.start()
                 malProgress.start()
                 refresh.startForeground { [notifier] events in
                     await notifier.schedule(events)
@@ -526,6 +544,7 @@ struct EtokiApp: App {
                 // Stop before flushing: cancellation is what guarantees no attempt
                 // record is written after `queue.flush()` has already run.
                 queue.stop()
+                localDetails.stop()
                 // Stop before flushing for the same reason as the metadata queue: no
                 // completed request may dirty update state after its final persistence.
                 refresh.stopForeground()

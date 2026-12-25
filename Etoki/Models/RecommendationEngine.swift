@@ -87,6 +87,7 @@ final class RecommendationEngine: ObservableObject {
     private let pushPriority: PriorityPush
     private let tagBlocked: TagBlocked
     private let admits: (Manga) -> Bool
+    private let suggestedMALID: (WorkID) -> Int?
 
     private let minTaggedManga = 3
     private let poolLimit = 40
@@ -115,7 +116,10 @@ final class RecommendationEngine: ObservableObject {
          // Same defaulting rule as `pushPriority`: no existing construction site changes,
          // and an engine without the queue simply never reports `noTaggableSignal`.
          tagBlocked: @escaping TagBlocked = { _ in false },
-         admits: @escaping (Manga) -> Bool = { _ in true }) {
+         admits: @escaping (Manga) -> Bool = { _ in true },
+         // For a title nobody confirmed, such as an imported file whose details were looked up.
+         suggestedMALID: @escaping (WorkID) -> Int? = { _ in nil }) {
+        self.suggestedMALID = suggestedMALID
         self.history = history
         self.library = library
         self.profileStore = profileStore
@@ -358,7 +362,7 @@ final class RecommendationEngine: ObservableObject {
 
         return order.map { id in
             TasteProfile.WorkSignal(workId: id,
-                                    malId: workStore.work(id)?.externalIds.mal,
+                                    malId: workStore.work(id)?.externalIds.mal ?? suggestedMALID(id),
                                     entries: entriesByWork[id] ?? [],
                                     tags: workStore.work(id)?.snapshot?.genres ?? [])
         }

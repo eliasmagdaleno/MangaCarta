@@ -168,6 +168,10 @@ resort; if you must, mirror an existing entry across all four sections.
 - `LocalSource` and `LocalLibraryStore` provide the on-device CBZ/ZIP, CBR/RAR, image-based EPUB and PDF library; Local is always
   registered but excluded from browse and update surfaces.
 
+- **Details for imported titles** (ADR-0025 Amendment 3): `LocalDetailsCoordinator` looks titles up on MyAnimeList once
+  the reader agrees, and keeps the result in `LocalDetailsStore`. It is a guess: never write its MAL id to the Work.
+  Screens show it through `CoverChoiceStore` and `MangaDetailView`; `LocalMatchingCoordinator` owns confirming it.
+
 - **Watched folder:** `LocalFolderCoordinator` imports from one Files folder at launch, on a true
   foreground return, and on request; Settings manages consent, scans, and individual copies.
   See [ADR-0025 Amendment 1](docs/adr/0025-local-files-as-a-source.md) and the

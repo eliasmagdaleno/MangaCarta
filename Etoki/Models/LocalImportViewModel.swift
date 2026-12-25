@@ -44,6 +44,7 @@ final class LocalImportViewModel: ObservableObject {
     private weak var library: LibraryStore?
     private weak var works: WorkStore?
     private weak var readingModes: ReadingModeStore?
+    private weak var details: LocalDetailsStore?
     var importFinished: ((Int) -> Void)?
 
     private let containerRoot: URL
@@ -56,13 +57,14 @@ final class LocalImportViewModel: ObservableObject {
     }
 
     func configure(registry: SourceRegistry, library: LibraryStore, works: WorkStore,
-                   readingModes: ReadingModeStore) {
+                   readingModes: ReadingModeStore, details: LocalDetailsStore? = nil) {
         if let source = registry.source(id: LocalSource.sourceID) as? LocalSource {
             local = source.store
         }
         self.library = library
         self.works = works
         self.readingModes = readingModes
+        self.details = details
     }
 
     func importFiles(_ urls: [URL]) {
@@ -122,7 +124,7 @@ final class LocalImportViewModel: ObservableObject {
                     addMessage("\(url.lastPathComponent): imported without \(pages) no picture.", kind: .notice)
                 }
                 if let library {
-                    await LocalImportRegistrar(library: library, works: works, readingModes: readingModes)
+                    await LocalImportRegistrar(library: library, works: works, readingModes: readingModes, details: details)
                         .register(record, in: local)
                 }
             } else if case .duplicate(let itemId) = outcome.result {

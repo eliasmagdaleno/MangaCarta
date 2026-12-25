@@ -124,6 +124,8 @@ struct AppComposition {
     let localMatching: LocalMatchingCoordinator
     let malEntityResolver: MALEntityResolver
     let localMatchStore: LocalMatchStore
+    let localDetailsStore: LocalDetailsStore
+    let localDetails: LocalDetailsCoordinator
     let updates: UpdateStateStore
     let widgetSnapshots: WidgetSnapshotPublisher
     let refresh: LibraryRefreshCoordinator
@@ -470,13 +472,14 @@ struct AppComposition {
     func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool,
                                     access injectedAccess: (any LocalFolderAccessing)? = nil) -> LocalFolderCoordinator {
         let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
-        let deletion = LocalLibraryDeletion(local: local, library: library, works: works)
+        let deletion = LocalLibraryDeletion(local: local, library: library, works: works, details: localDetailsStore)
         var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()
 #if DEBUG
         if LocalFolderUITestFixture.isRequested { access = LocalFolderUITestFixture.access }
 #endif
         return LocalFolderCoordinator(bookmarks: localFolderBookmarks, initiallyInBackground: initiallyInBackground, access: access,
-            local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes),
+            local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes,
+                                                                    details: localDetailsStore),
             manualImportIsRunning: { importer.isImporting }, deletion: { try await deletion.deleteImportedFile(itemId: $0) })
     }
 
@@ -667,6 +670,15 @@ struct AppComposition {
             metadataChanged: { _ in },
             requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })
 
+        let localDetailsStore = LocalDetailsStore(directory: directory)
+        // Its own resolver: this one may ask MyAnimeList only, never an installed Source, because
+        // that is all the reader is told when they turn it on.
+        let nameSearch = malResolver ?? MALEntityResolver(store: entityResolutionStore ?? .shared,
+                                                          bridgeSearch: MALEntityResolver.noBridge, source: { nil })
+        let localDetails = LocalDetailsCoordinator(
+            defaults: defaults, details: localDetailsStore, library: lib, works: wk, matches: localMatches,
+            local: localLibraryStore, search: { try await nameSearch.candidates(for: $0) }, fetch: malDetailFetch)
+
         let vocab = TagVocabularyStore(fetch: { try await limiter.run { try await anilist.tagVocabulary() } })
         let pool = AniListPoolStore()
         let coFetching = analyticsTransport as? any CoOccurrenceFetching
@@ -695,6 +707,7 @@ struct AppComposition {
                         store: entityResolutionStore ?? .shared,
                         reverse: reverse, detailStore: malDetailStore,
                         fetchDetail: malDetailFetch,
+                        permitsTitleSearch: { resolvedRegistry.permitsExternalMatching(sourceID: $0) },
                         source: { resolvedRegistry.externalIdSource })),
                     ani: AniListCandidateProvider(
                         // Hops to the `@MainActor` `WorkStore`; the provider deliberately
@@ -730,7 +743,8 @@ struct AppComposition {
             // rather than an id so the `.unmatched(knownTitlesCount:)` comparison stays
             // paired with the Work it was recorded for.
             tagBlocked: { memory.suppresses($0) },
-            admits: { resolvedRegistry.admitsForDiscovery($0) })
+            admits: { resolvedRegistry.admitsForDiscovery($0) },
+            suggestedMALID: { [weak localDetails] in localDetails?.suggestedMALID(for: $0) })
         rec.feedbackRecorded = { [weak analytics] kind, manga in
             analytics?.recommendationFeedback(kind, manga: manga)
         }
@@ -750,6 +764,8 @@ struct AppComposition {
         self.localMatching = localMatching
         self.malEntityResolver = resolvedMALResolver
         self.localMatchStore = localMatches
+        self.localDetailsStore = localDetailsStore
+        self.localDetails = localDetails
         self.updates = updateState
         self.refresh = refreshCoordinator
         self.notifier = updateNotifier
@@ -789,7 +805,8 @@ struct AppComposition {
                         FileManager.default.temporaryDirectory),
             arguments: ProcessInfo.processInfo.arguments, unitTestHost: isUnitTestHost,
             injected: widgetDirectory)
-        self.coverChoices = CoverChoiceStore(defaults: defaults, works: wk, registry: resolvedRegistry)
+        self.coverChoices = CoverChoiceStore(defaults: defaults, works: wk, registry: resolvedRegistry,
+                                             details: localDetailsStore)
         let publisher = WidgetSnapshotPublisher(
             builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
                                            registry: resolvedRegistry, coverChoices: self.coverChoices,
