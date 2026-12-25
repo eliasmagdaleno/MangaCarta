@@ -535,7 +535,7 @@ struct ReaderView: View {
     /// it has, `pagerTarget` is the only value that belongs to the new chapter.
     private var restoreTarget: ReadingPosition {
         guard loadedRequest == vm.lastCompletedRequest else { return vm.pagerTarget }
-        return metrics.live ?? ReadingPosition(page: currentPage)
+        return resumeTarget(live: metrics.live, currentPage: currentPage, landing: vm.pagerTarget)
     }
 
     /// Scroll to the saved position, then keep correcting until the measurement agrees.
@@ -579,19 +579,26 @@ struct ReaderView: View {
         }
 
         var aim: StripAnchor?
+        var restingTop: CGFloat?
         var attempt = 0
         while attempt < settleAttemptBudget {
-            switch settleStep(target: target, strip: measuredStrip(target.page),
-                              viewport: metrics.viewport, currentAim: aim, attempt: attempt) {
+            let strip = measuredStrip(target.page)
+            switch settleStep(target: target, strip: strip, viewport: metrics.viewport,
+                              currentAim: aim, attempt: attempt, restingTop: restingTop) {
             case .stop:
                 return
             case .realize(let page):
                 aim = nil
+                restingTop = nil
                 proxy.scrollTo(page, anchor: .top)
                 // A lost scroll is waited out in time, not attempts: while the reader is still
                 // being presented, ten attempts are gone in half a second.
                 if Date() >= realizeBy { attempt += 1 }
+            case .repeatScroll(let anchor):
+                proxy.scrollTo(anchor, anchor: .top)
+                if Date() >= realizeBy { attempt += 1 }
             case .scroll(let anchor):
+                if aim == nil { restingTop = strip?.rect.minY }
                 aim = anchor
                 proxy.scrollTo(anchor, anchor: .top)
                 attempt += 1
