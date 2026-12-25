@@ -339,7 +339,7 @@ jobs:
           - shard: 1
             suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests LocalFolderUITests
           - shard: 2
-            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests
+            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests AniListAccountUITests
           - shard: 3
             suites: >-
               MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
