@@ -38,7 +38,6 @@ struct MangaDetailView: View {
     @ScaledMetric(relativeTo: .title) private var coverWidth: CGFloat = 132
     @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 188
     @StateObject private var malHubRails: MALHubRailsViewModel
-    @State private var synopsisExpanded = false
     @State private var showingWebPage = false
     @State private var showingLocalDeleteConfirmation = false
     @State private var localSizeText = "calculating size…"
@@ -226,6 +225,8 @@ struct MangaDetailView: View {
         return mangaSource
     }
 
+    private var otherNames: [String] { OtherNames.list(manga.altTitles, title: manga.title) }
+
     var body: some View {
         // #519: "detail body" means the push started; appear then disappear means it was popped.
         // A view body takes `let _ =`, not `_ =`.
@@ -237,7 +238,8 @@ struct MangaDetailView: View {
                 if isLocalManga { localMetadataSection }
                 actionRow
                 if !vm.tags.isEmpty { tags }
-                if !vm.description.isEmpty || vm.isLoading { description }
+                if !vm.description.isEmpty || vm.isLoading { SynopsisSection(raw: vm.description) }
+                if !otherNames.isEmpty { OtherNamesSection(names: otherNames) }
                 if detailSectionAvailability.showsPicker {
                     // Bound to the resolved value, so the control never holds a segment
                     // it no longer offers (design §3).
@@ -717,37 +719,6 @@ struct MangaDetailView: View {
             .padding(.vertical, 6)
             .background(Capsule().fill(Ink.surface))
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
-    }
-
-    // MARK: Description
-
-    private var description: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Synopsis")
-            VStack(alignment: .leading, spacing: 8) {
-                Text(vm.description.isEmpty ? "No synopsis available." : vm.description)
-                    .font(.body)
-                    .foregroundStyle(Ink.secondary)
-                    .lineSpacing(3)
-                    .lineLimit(synopsisExpanded ? nil : 4)
-
-                // Only offer the toggle when the text is long enough to clip.
-                if vm.description.count > 220 {
-                    Button {
-                        withAnimation(.snappy(duration: 0.22)) { synopsisExpanded.toggle() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(synopsisExpanded ? "Show less" : "Show more")
-                            Image(systemName: synopsisExpanded ? "chevron.up" : "chevron.down")
-                        }
-                        .font(.inkMeta(11, weight: .semibold))
-                        .foregroundStyle(Ink.seal)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, Gutter.page)
-        }
     }
 
     private var relatedPane: some View {
