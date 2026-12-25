@@ -24,6 +24,10 @@ struct ReaderKeyCommands: UIViewControllerRepresentable {
 
         override var canBecomeFirstResponder: Bool { true }
 
+        /// Nothing is typed here. Without this an iPad shows its on-screen keyboard under an open menu.
+        private let noKeyboard = UIView()
+        override var inputView: UIView? { noKeyboard }
+
         override var keyCommands: [UIKeyCommand]? {
             [(UIKeyCommand.inputLeftArrow, #selector(left)), (UIKeyCommand.inputRightArrow, #selector(right)),
              (" ", #selector(space)), (UIKeyCommand.inputEscape, #selector(escape))].map { input, action in
