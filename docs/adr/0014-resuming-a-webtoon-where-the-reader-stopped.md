@@ -449,6 +449,14 @@ which is an honest limit of a page index rather than something this decision dro
 > landing short beats landing nowhere. The one case where stale is genuinely wrong is a chapter change,
 > and that is the case that clears it explicitly.
 
+> **Third amendment, 2026-12-24: the viewport is measured with `onGeometryChange`.** Logged on
+> iOS 26, the viewport's preference only ever arrived as its default, `.zero`. The settle loop waits
+> for a viewport with a height, so it gave up after its time limit and never made its fine
+> correction. `onGeometryChange` works back to iOS 16, so this half did not have to wait for the
+> iOS 18 trigger below. The strips' own frames stay a preference: many rows, one dictionary.
+> The row that loads the next chapter is measured in the same space, and counts only once the strip
+> has been placed for the current load.
+
 ### 9. Restore is an anchor grid plus a settle loop — one path on both OS versions
 
 **Capture:** one `GeometryReader` per *realized* row, reporting the strip's frame in a named

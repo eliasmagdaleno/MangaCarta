@@ -38,6 +38,7 @@ final class ReaderChaptersUITests: XCTestCase {
         showControls(app)
         app.buttons["readerPreviousChapter"].tap()
         XCTAssertTrue(waitForChapter(1, in: app))
+        XCTAssertFalse(app.buttons["readerPreviousChapter"].waitForExistence(timeout: 3), "it stays until scrolled")
         XCTAssertTrue(scrollIntoChapterTwo(app), "it runs on again after going back")
     }
 
@@ -63,11 +64,15 @@ final class ReaderChaptersUITests: XCTestCase {
         expect("Page 1 of 2", chapter: 1, in: app, orPair: true)
         attach(app, name: "one-pair")
         app.buttons["readerCloseButton"].tap()
-        let row = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label BEGINSWITH 'Chapter ' AND label ENDSWITH ', Read'")).firstMatch
-        for _ in 0..<4 where !row.waitForExistence(timeout: 3) { app.swipeUp() }
+        func row(_ chapter: Int, _ state: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(
+                format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Chapter \(chapter), ", ", \(state)")).firstMatch
+        }
+        let first = row(1, "Read"), second = row(2, "Unread")
+        for _ in 0..<4 where !(first.waitForExistence(timeout: 3) && second.exists) { app.swipeUp() }
         attach(app, name: "pair-is-read")
-        XCTAssertTrue(row.exists, "the chapter counts as read")
+        XCTAssertTrue(first.exists, "the chapter counts as read")
+        XCTAssertTrue(second.exists, "the next one does not")
     }
 
     /// The lock hides the reader, so a keyboard must not reach it either.

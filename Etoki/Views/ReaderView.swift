@@ -89,9 +89,10 @@ private struct StripFramesKey: PreferenceKey {
     }
 }
 
-private struct StripViewportKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+/// The top of the row that asks for the next chapter, `nil` while the lazy stack has not made it.
+private struct StripEndKey: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
 }
 
 /// The reader's scroll coordinate space. Frames measured in it are **viewport-relative** —
@@ -231,9 +232,8 @@ struct ReaderView: View {
     /// "already at the top of this chapter" from "still at the bottom of the last one".
     @State private var scrolledChapterID: String?
 
-    /// The chapter whose next-chapter load has already been requested. Without it the loader
-    /// at the bottom of the strip re-fires as soon as it is on screen again, and the reader
-    /// skips through several chapters in a row.
+    /// The chapter whose next-chapter load has been requested and has not finished, so that
+    /// scrolling at the bottom of the strip asks only once.
     @State private var advanceRequestedFor: String?
 
     /// Which failure the user has already seen. Compared against the view model's completion
@@ -331,16 +331,15 @@ struct ReaderView: View {
     /// documented guarantee, so this does not depend on it.
     private func didCompleteLoad() {
         loadedRequest = vm.lastCompletedRequest
+        // Whatever was asked for is over. A failed advance can be asked for again by scrolling,
+        // and a chapter the strip already ran past may run on again after going back to it.
+        advanceRequestedFor = nil
         let stayedOnChapter = vm.currentChapter.id == progressChapterID
         if !stayedOnChapter {
             progressChapterID = vm.currentChapter.id
             // Strip indices overlap between chapters, so the old chapter's strip 3 would
             // otherwise answer for the new one's until the next layout pass replaced it.
             metrics.resetForNewChapter()
-        } else {
-            // A load that completed without moving chapter is a failed advance (or a retry),
-            // so let the reader ask again by scrolling back to the bottom.
-            advanceRequestedFor = nil
         }
         recordChapterOpen()
         // The reader may have read on while another chapter failed to load. A page that exists is
@@ -435,8 +434,6 @@ struct ReaderView: View {
     }
 
     private func open(_ chapter: Chapter) {
-        // Going back to a chapter the strip already ran past must let it run on again.
-        advanceRequestedFor = nil
         let position = mode.isPaged
             ? ReadingPosition(page: ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count))
             : metrics.live ?? vm.pagerTarget
@@ -502,6 +499,20 @@ struct ReaderView: View {
         case .ignore:
             break
         }
+    }
+
+    /// Loads the next chapter once the row below its card is on screen.
+    ///
+    /// The new chapter replaces the pages under a scroll view that keeps its offset, so its own
+    /// last row can be on screen before the strip is back at the top. Only a measurement taken
+    /// after the strip was placed for the current load counts; without that the reader skips
+    /// several chapters in a row.
+    private func runOnIfAtEnd(rowTop: CGFloat?) {
+        guard let rowTop, rowTop < metrics.viewport.maxY,
+              metrics.positionedRequest == vm.lastCompletedRequest,
+              advanceRequestedFor != vm.currentChapter.id else { return }
+        advanceRequestedFor = vm.currentChapter.id
+        Task { await vm.loadNext() }
     }
 
     /// The trailing fire deliberately outlives the view — `metrics` is a reference and
@@ -741,24 +752,12 @@ struct ReaderView: View {
                             InterstitialPage(chapter: next, isNext: true)
                                 .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
 
-                            // Latched per chapter. This trigger sits below an interstitial at
-                            // the bottom of the strip, and the chapter it loads replaces the
-                            // pages underneath a scroll view that keeps its offset — so
-                            // without the latch it comes straight back on screen and requests
-                            // the chapter after, and the reader skips several in a row.
-                            // Cleared by `didCompleteLoad` when the advance did not happen,
-                            // so a failed load can be retried by scrolling.
-                            //
                             // Measured, not `onAppear`: a lazy stack makes a row before it is
-                            // on screen, and a new chapter first lays out at the old one's offset.
+                            // on screen, and a new chapter first lays out at the old one's
+                            // offset. See `runOnIfAtEnd`.
                             GeometryReader { row in
-                                let isOnScreen = row.frame(in: .named(readerScrollSpace)).minY < metrics.viewport.height
-                                Color.clear.onChange(of: isOnScreen, initial: true) { _, isOnScreen in
-                                    guard isOnScreen, metrics.positionedRequest == vm.lastCompletedRequest,
-                                          advanceRequestedFor != vm.currentChapter.id else { return }
-                                    advanceRequestedFor = vm.currentChapter.id
-                                    Task { await vm.loadNext() }
-                                }
+                                Color.clear.preference(key: StripEndKey.self,
+                                                       value: row.frame(in: .named(readerScrollSpace)).minY)
                             }
                             .frame(height: 50)
                         } else {
@@ -773,20 +772,16 @@ struct ReaderView: View {
             .coordinateSpace(.named(readerScrollSpace))
             // The viewport, in the same space the strips report in — so its top is 0 and the
             // pure function stays general enough to test against any rectangle.
-            .background(
-                GeometryReader { geo in
-                    Color.clear.preference(key: StripViewportKey.self,
-                                           value: CGRect(origin: .zero, size: geo.size))
-                }
-            )
+            // Not a preference: the one this replaced only ever arrived as its zero default.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                metrics.viewport = CGRect(origin: .zero, size: size)
+                measurementChanged()
+            }
             .onPreferenceChange(StripFramesKey.self) { frames in
                 metrics.frames = frames          // replaced, never merged
                 measurementChanged()
             }
-            .onPreferenceChange(StripViewportKey.self) { rect in
-                metrics.viewport = rect
-                measurementChanged()
-            }
+            .onPreferenceChange(StripEndKey.self) { top in runOnIfAtEnd(rowTop: top) }
             // Covers "stop scrolling, immediately tap ✕", which the trailing fire alone
             // leaves up to a window short — a `Task`-scheduled trailing tick can outlive the
             // view, but nothing guarantees it lands before the pop. Also fires on a
