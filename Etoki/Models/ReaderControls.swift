@@ -17,6 +17,7 @@ enum ReaderSettingsKey {
     static let dimPages = "reader.dimPages"
     static let twoPages = "reader.twoPages"
     static let firstPageAlone = "reader.firstPageAlone"
+    static let cropBorders = "reader.cropBorders"
 }
 
 /// What shows around a page that does not fill the screen.

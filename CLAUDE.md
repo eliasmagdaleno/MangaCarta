@@ -197,6 +197,8 @@ The app builds and the core reading loop is implemented.
   only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
 - **Private reading and the lock:** `HistoryStore.isPrivate` is checked in `record`, the one door all reading goes through, so it also
   stops Work minting and MyAnimeList. `AppLock` draws in its own window (`AppLockCover`), above sheets; inactive covers, only background locks.
+  "Crop empty borders" (off) trims a single paged image at display time through `PageBorders`; cached files,
+  pairs, webtoon strips and PDFs are never cropped.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An
