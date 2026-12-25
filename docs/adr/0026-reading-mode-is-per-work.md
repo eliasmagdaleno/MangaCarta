@@ -68,3 +68,16 @@ indistinguishable afterwards from one the reader chose. When the EPUB also conta
 with a usable `Manga` value, ComicInfo wins. An existing Work mode is never overwritten.
 
 An EPUB never seeds webtoon mode. The format has no settled way to say it.
+
+## Amendment 3 — a "Long Strip" tag stands in for a missing hint (2026-12-24)
+
+Of the seven engines published on 2026-12-24, one sends `detail.readingMode`. MangaDex does not,
+though it tags such titles "Long Strip", so its webtoons opened as pages turning right to left.
+
+When a Source's Detail carries no `readingMode` and one of its tags is "Long Strip", "Webtoon" or
+"Webtoons" (any case), the app treats that as a `vertical` hint. Everything in Amendment 1 then
+applies unchanged: only a Work with no mode of its own, once, and staged until the first read. A
+hint the Source does send always wins.
+
+Tags never hint a paged direction. "Manhwa", "Manhua" and "Web Comic" are not used: they say where
+a comic comes from, and many of those have pages.
