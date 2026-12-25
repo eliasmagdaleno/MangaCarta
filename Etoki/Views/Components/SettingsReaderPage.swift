@@ -1,0 +1,39 @@
+//
+//  SettingsReaderPage.swift
+//  Etoki
+//
+//  Settings > Reader: how pages are turned and shown, for every title.
+//
+
+import SwiftUI
+
+struct ReaderSettingsPage: View {
+    @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
+    @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
+    @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
+    @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+
+    var body: some View {
+        SettingsList {
+            Section {
+                SettingsToggle(title: "Tap the sides to turn pages", isOn: $tapSidesToTurn)
+                    .accessibilityIdentifier("tapSidesToggle")
+            } footer: {
+                SettingsFooter("Works in the two paged modes. The middle still shows and hides the controls.")
+            }
+            Section {
+                Picker(selection: $background) {
+                    ForEach(ReaderBackground.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Page background").foregroundStyle(Ink.primary)
+                }
+                .tint(Ink.secondary)
+                .accessibilityIdentifier("readerBackgroundPicker")
+                SettingsToggle(title: "Dim pages", isOn: $dimPages)
+                SettingsToggle(title: "Keep the screen on while reading", isOn: $keepScreenOn)
+            }
+        }
+        .navigationTitle("Reader")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
