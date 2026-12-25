@@ -14,6 +14,13 @@ final class LocalMatchStore: ObservableObject {
         records = Dictionary(uniqueKeysWithValues: payload.records.map { ($0.localWorkID, $0) })
     }
 
+    /// Whether `data` is a file this store would load. Duplicates are refused for the reason
+    /// `UpdateStateStore.canRead` gives.
+    nonisolated static func canRead(_ data: Data) -> Bool {
+        guard let payload = try? JSONDecoder().decode(Persisted.self, from: data), payload.version == 1 else { return false }
+        return Set(payload.records.map(\.localWorkID)).count == payload.records.count
+    }
+
     func record(for workID: WorkID) -> LocalMatchRecord? { records[workID] }
 
     func save(_ record: LocalMatchRecord) {

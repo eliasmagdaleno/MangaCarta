@@ -360,7 +360,8 @@ final class RepositoryStore: ObservableObject {
     }
 }
 
-private struct RepositoryStorePersisted: Codable {
+/// Not private: `LibraryBackupService` adds removed records to it before this store exists.
+struct RepositoryStorePersisted: Codable {
     let repositories: [RepositoryRecord]
     let bundles: [InstalledBundleRecord]
     let sources: [InstalledSourceRecord]
