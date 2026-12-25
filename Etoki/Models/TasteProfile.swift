@@ -155,21 +155,6 @@ struct TasteProfile {
     /// Top `limit` Works by engagement weight, each materialized to one representative
     /// `Manga`: prefer a saved library entry among its Listings (that one carries
     /// `malId`), else the most recently read entry.
-    /// The library listing with a MAL id attached when it has none of its own.
-    ///
-    /// A copy rather than a mutation because `Manga.malId` is a `let` — it is the source's
-    /// answer about its own listing, and nothing downstream should be able to edit it in
-    /// place. An id the listing already publishes always wins: it came from the source.
-    private static func stamping(_ manga: Manga, with malId: Int?) -> Manga {
-        guard manga.malId == nil, let malId else { return manga }
-        var stamped = Manga(id: manga.id, sourceId: manga.sourceId, title: manga.title,
-                            description: manga.description, status: manga.status,
-                            year: manga.year, coverURL: manga.coverURL, malId: malId)
-        stamped.altTitles = manga.altTitles
-        stamped.contentRating = manga.contentRating
-        return stamped
-    }
-
     private static func makeSeeds(weighted: [(signal: WorkSignal, weight: Double)],
                                   libraryItems: [Manga],
                                   limit: Int) -> [SeedManga] {
@@ -190,7 +175,7 @@ struct TasteProfile {
                 let malId = item.signal.malId ?? entries.compactMap(\.malId).first
 
                 if let saved = entries.compactMap({ libraryById[$0.mangaId] }).first {
-                    return SeedManga(manga: stamping(saved, with: malId),
+                    return SeedManga(manga: saved.identified(malId: malId),
                                      weight: item.weight)
                 }
                 guard let e = entries.max(by: { $0.updatedAt < $1.updatedAt })
