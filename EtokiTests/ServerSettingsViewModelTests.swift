@@ -197,6 +197,26 @@ import Testing
         #expect(try await harness.store.knownServerIDs().contains(record.id))
     }
 
+    @Test func addingARemovedServerAgainReconnectsItsTitles() async throws {
+        let harness = Harness(); defer { harness.clean() }
+        let model = harness.model(Probe(replies: ["": root]))
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        let first = try #require(model.records.first)
+        #expect(await model.remove(first))
+        #expect(harness.registry.source(id: first.sourceID) == nil)
+
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        #expect(model.records.map(\.id) == [first.id])
+        #expect(harness.registry.source(id: first.sourceID) != nil)
+
+        // The same address while the first is still there is a second server.
+        model.beginAdd(); model.address = "https://nas.local"; model.authMode = .none
+        #expect(await model.testAndSave())
+        #expect(Set(model.records.map(\.id)).count == 2)
+    }
+
     @Test func restoreDoesNotProbeAndCorruptStoreIsIsolated() async throws {
         let harness = Harness(); defer { harness.clean() }
         let record = ServerRecord(name: "Offline", catalogURL: URL(string: "https://nas.local")!)

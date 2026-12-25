@@ -134,7 +134,7 @@ enum ServerSettingsCopy {
             var lastError: Error = ServerError.unreachable
             for candidate in ServerAddress.candidates(separated.url) {
                 try Task.checkCancellation()
-                var record = makeRecord(url: candidate)
+                var record = try await makeRecord(url: candidate)
                 let transport = makeTransport(record, credential)
                 do {
                     let bytes = try await transport.get(candidate)
@@ -166,7 +166,9 @@ enum ServerSettingsCopy {
         isBusy = true
         defer { isBusy = false }
         let separated = ServerAddress.separatingKey(typed)
-        let record = makeRecord(url: separated.url)
+        let record: ServerRecord
+        do { record = try await makeRecord(url: separated.url) }
+        catch { errorMessage = ServerSettingsCopy.message(error, name: name); return false }
         return await persist(record, credential: ServerCredential(password: authMode == .basic ? password : nil,
                                                                    pathKey: separated.key ?? storedKey(for: separated.url)))
     }
@@ -202,8 +204,10 @@ enum ServerSettingsCopy {
         }
     }
 
-    private func makeRecord(url: URL) -> ServerRecord {
+    private func makeRecord(url: URL) async throws -> ServerRecord {
         var record = original ?? ServerRecord(id: draftID, name: name, catalogURL: url)
+        // Adding a removed server again reconnects its titles, as removing it promised.
+        if original == nil, let id = try await store.reusableID(for: url) { record.id = id }
         record.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if record.name.isEmpty { record.name = url.host ?? "" }
         record.catalogURL = url; record.authMode = authMode
