@@ -8,6 +8,13 @@ final class ReaderControlsTests: XCTestCase {
         ReaderControls.turn(fraction: fraction, mode: mode, enabled: enabled, current: current, range: range)
     }
 
+    func testLettingGoOfSidewaysTurnsBackOnlyWhenThePhoneIsNotSideways() {
+        XCTAssertEqual(ReaderRotation.returning(from: .sideways, device: .portrait), .portrait)
+        XCTAssertEqual(ReaderRotation.returning(from: .sideways, device: .faceUp), .portrait)
+        XCTAssertNil(ReaderRotation.returning(from: .sideways, device: .landscapeLeft))
+        XCTAssertNil(ReaderRotation.returning(from: .upright, device: .portrait))
+    }
+
     func testTheRightSideGoesForwardLeftToRightAndBackRightToLeft() {
         XCTAssertEqual(turn(0.9, .leftToRight), 6)
         XCTAssertEqual(turn(0.1, .leftToRight), 4)

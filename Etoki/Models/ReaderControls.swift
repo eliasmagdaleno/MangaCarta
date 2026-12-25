@@ -15,6 +15,7 @@ enum ReaderSettingsKey {
     static let tapSidesToTurn = "reader.tapSidesToTurn"
     static let background = "reader.background"
     static let dimPages = "reader.dimPages"
+    static let rotation = "reader.rotation"
 }
 
 /// What shows around a page that does not fill the screen.

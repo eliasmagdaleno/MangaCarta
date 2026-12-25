@@ -12,6 +12,7 @@ struct ReaderSettingsPage: View {
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
     @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+    @AppStorage(ReaderSettingsKey.rotation) private var rotation = ReaderRotation.automatic
 
     var body: some View {
         SettingsList {
@@ -29,6 +30,15 @@ struct ReaderSettingsPage: View {
                 }
                 .tint(Ink.secondary)
                 .accessibilityIdentifier("readerBackgroundPicker")
+                if ReaderRotation.isOffered {
+                    Picker(selection: $rotation) {
+                        ForEach(ReaderRotation.allCases) { Text($0.label).tag($0) }
+                    } label: {
+                        Text("Screen rotation").foregroundStyle(Ink.primary)
+                    }
+                    .tint(Ink.secondary)
+                    .accessibilityIdentifier("readerRotationPicker")
+                }
                 SettingsToggle(title: "Dim pages", isOn: $dimPages)
                 SettingsToggle(title: "Keep the screen on while reading", isOn: $keepScreenOn)
             }
