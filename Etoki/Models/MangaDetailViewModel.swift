@@ -120,7 +120,7 @@ final class MangaDetailViewModel: ObservableObject {
             self.detailTags = detail.tags
             self.tags = detail.tags.map(\.name)
             self.contentRating = detail.contentRating
-            self.readingModeHint = detail.readingMode
+            self.readingModeHint = detail.readingMode ?? ReadingMode.hinted(byTags: detail.tags.map(\.name))
 
             let chapters = try await source.chapters(mangaId: listing.mangaId)
             guard generation == loadGeneration, activeListing == listing else { return }
