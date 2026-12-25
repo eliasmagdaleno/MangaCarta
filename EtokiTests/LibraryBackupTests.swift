@@ -53,6 +53,21 @@ struct LibraryBackupTests {
         #expect(!new.service.hasStagedRestore)
     }
 
+    /// The titles and authors a reader corrected are their own work. The answer to being asked
+    /// about lookups is not: that is given again on each device.
+    @Test func correctionsToImportedTitlesMoveButTheAnswerDoesNot() throws {
+        let old = try Device(), new = try Device()
+        LocalDetailsStore(directory: old.directory).update("hash") { $0.title = "Corrected" }
+        old.defaults.set(true, forKey: LocalDetailsCoordinator.settingKey)
+        try transfer(from: old, to: new)
+        #expect(LocalDetailsStore(directory: new.directory)["hash"]?.title == "Corrected")
+        #expect(new.defaults.object(forKey: LocalDetailsCoordinator.settingKey) == nil)
+
+        var backup = old.service.make()
+        backup.files["local-details.json"] = Data("broken".utf8)
+        #expect(throws: LibraryBackupError.damaged) { try old.service.read(old.service.encoded(backup)) }
+    }
+
     @Test func aRestoreReplacesAndCanBeUndone() throws {
         let old = try Device(), new = try Device()
         old.save("Theirs", id: "a")

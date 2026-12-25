@@ -84,11 +84,12 @@ struct LibraryBackupService {
     /// being read into memory.
     static let maximumSize = 64 * 1024 * 1024
 
-    static let fileNames = ["works.json", "updates.json", "local-matches.json"]
+    static let fileNames = ["works.json", "updates.json", "local-matches.json", "local-details.json"]
     static let settingKeys: Set<String> = [
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "readingMode", "reader.workModes", "reader.sourceHintedWorks",
         "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
+        "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders",
         "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort"
     ]
     static let settingPrefix = "sourceLanguage."
@@ -249,6 +250,7 @@ struct LibraryBackupService {
         (files["works.json"].map(WorkStore.canRead) ?? true)
             && (files["updates.json"].map(UpdateStateStore.canRead) ?? true)
             && (files["local-matches.json"].map(LocalMatchStore.canRead) ?? true)
+            && (files["local-details.json"].map(LocalDetailsStore.canRead) ?? true)
     }
 
     private func settingsAreReadable(_ settings: [String: LibraryBackup.Value]) -> Bool {

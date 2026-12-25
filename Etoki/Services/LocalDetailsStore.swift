@@ -10,8 +10,16 @@ final class LocalDetailsStore: ObservableObject {
     init(directory: URL = WorkStore.applicationSupportDirectory()) {
         fileURL = directory.appendingPathComponent("local-details.json")
         guard let data = try? Data(contentsOf: fileURL),
-              let payload = try? JSONDecoder().decode(Persisted.self, from: data), payload.version == 1 else { return }
+              let payload = Self.payload(data) else { return }
         entries = payload.entries
+    }
+
+    /// Whether `data` is a file this store would load.
+    nonisolated static func canRead(_ data: Data) -> Bool { payload(data) != nil }
+
+    private nonisolated static func payload(_ data: Data) -> Persisted? {
+        guard let payload = try? JSONDecoder().decode(Persisted.self, from: data), payload.version == 1 else { return nil }
+        return payload
     }
 
     subscript(mangaID: String) -> LocalDetails? { entries[mangaID] }
