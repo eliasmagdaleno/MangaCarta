@@ -17,7 +17,7 @@ struct PrivacySettingsSection: View {
             .accessibilityIdentifier("settings.appLock")
         } footer: {
             SettingsFooter("""
-                Private reading keeps chapters out of your history and off MyAnimeList. \
+                Private reading keeps chapters out of your history, MyAnimeList and AniList. \
                 The lock asks for Face ID, Touch ID or your passcode. Notifications and widgets still show titles.
                 """)
         }
