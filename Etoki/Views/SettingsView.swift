@@ -200,9 +200,11 @@ private struct ReadingSettingsSection: View {
             }
         } header: {
             if let header { SettingsHeader(header) }
-            SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
         } footer: {
             SettingsFooter("Titles you've set a mode for in the reader keep it.")
+        }
+        Section {
+            SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
         }
     }
 }
