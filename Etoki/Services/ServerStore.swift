@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 enum ServerAuthMode: String, Codable, Sendable { case none, basic }
@@ -28,6 +29,9 @@ actor ServerStore {
         var version = 1
         var servers: [ServerRecord] = []
         var knownServerIDs: Set<UUID> = []
+        /// Which identity an address last had, so adding a removed server again reconnects its
+        /// titles. Optional: files written before this have none.
+        var identities: [String: UUID]?
     }
     private let file: URL
 
@@ -35,6 +39,25 @@ actor ServerStore {
 
     func records() throws -> [ServerRecord] { try read().servers }
     func knownServerIDs() throws -> Set<UUID> { try read().knownServerIDs }
+
+    /// The identity a removed server at this address had. Nil while a saved server still uses it.
+    func reusableID(for url: URL) throws -> UUID? {
+        let envelope = try read()
+        guard let id = envelope.identities?[Self.fingerprint(of: url)],
+              !envelope.servers.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
+    /// Recognizes an address without storing it: a removed server's address is not kept. The
+    /// scheme is left out, so a server that moves to HTTPS is still the same one.
+    static func fingerprint(of url: URL) -> String {
+        let parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
+        var path = parts?.path ?? ""
+        while path.hasSuffix("/") { path.removeLast() }
+        let port = parts?.port.flatMap { [80, 443].contains($0) ? nil : ":\($0)" } ?? ""
+        let address = (parts?.host?.lowercased() ?? "") + port + path + (parts?.query.map { "?\($0)" } ?? "")
+        return SHA256.hash(data: Data(address.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 
     func upsert(_ record: ServerRecord) throws {
         var envelope = try read()
@@ -44,11 +67,15 @@ actor ServerStore {
             envelope.servers.append(record)
         }
         envelope.knownServerIDs.insert(record.id)
+        envelope.identities = (envelope.identities ?? [:]).merging([Self.fingerprint(of: record.catalogURL): record.id]) { $1 }
         try write(envelope)
     }
 
     func remove(id: UUID) throws {
         var envelope = try read()
+        for record in envelope.servers where record.id == id {
+            envelope.identities = (envelope.identities ?? [:]).merging([Self.fingerprint(of: record.catalogURL): id]) { $1 }
+        }
         envelope.servers.removeAll { $0.id == id }
         envelope.knownServerIDs.insert(id)
         try write(envelope)
