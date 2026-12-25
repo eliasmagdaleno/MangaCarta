@@ -283,6 +283,14 @@ final class HistoryStore: ObservableObject {
         }
     }
 
+    /// When any chapter of each Listing was last open. One pass, for sorting a whole Library.
+    func lastReadDates() -> [ListingKey: Date] {
+        entries.reduce(into: [:]) { result, entry in
+            let key = ListingKey(sourceId: entry.sourceId ?? LegacySourceID.unattributed, mangaId: entry.mangaId)
+            result[key] = max(result[key] ?? .distantPast, entry.updatedAt)
+        }
+    }
+
     // MARK: Read / unread
 
     /// True if the chapter was read to its end, or manually marked read.

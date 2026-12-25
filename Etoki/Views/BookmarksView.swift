@@ -23,6 +23,9 @@ struct BookmarksView: View {
     @Environment(\.selectAppTab) private var selectAppTab
 
     @State private var selectedCollectionId: String
+    @AppStorage(LibrarySort.storageKey) private var sort = LibrarySort.added
+    @State private var unreadOnly = false
+    @State private var query = ""
     @State private var showingManagementSheet = false
     @State private var showingMigrateSheet = false
     @State private var refreshBannerMessage: String? = nil
@@ -74,6 +77,8 @@ struct BookmarksView: View {
                             secondaryActionTitle: "Add a repository",
                             secondaryAction: { selectAppTab(.settings) }
                         )
+                    } else if displayedItems.isEmpty, isNarrowed {
+                        noMatches
                     } else if displayedItems.isEmpty {
                         InkEmptyState(
                             symbol: "folder.badge.questionmark",
@@ -173,6 +178,8 @@ struct BookmarksView: View {
             }
             .background(Ink.background)
             .navigationTitle("Library")
+            .searchable(text: $query, prompt: "Search your library")
+            .autocorrectionDisabled()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingImporter = true } label: {
@@ -190,6 +197,12 @@ struct BookmarksView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Picker("Sort by", selection: $sort) {
+                            ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        Toggle("Unread only", isOn: $unreadOnly)
+                        Divider()
                         Button("Manage Collections") { showingManagementSheet = true }
                         Button("Migrate Sources…") { showingMigrateSheet = true }
                     } label: {
@@ -292,6 +305,8 @@ struct BookmarksView: View {
     private var collectionPickerBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                if unreadOnly { unreadOnlyChip }
+
                 // "All Manga" tab
                 collectionTabChip(
                     id: "all",
@@ -320,6 +335,45 @@ struct BookmarksView: View {
                 .fill(Ink.hairline)
                 .frame(height: 1)
         }
+    }
+
+    /// Present only while the filter is on, so a shorter Library always says why.
+    private var unreadOnlyChip: some View {
+        Button { unreadOnly = false } label: {
+            HStack(spacing: 5) {
+                Text("Unread only").font(.subheadline.weight(.semibold))
+                Image(systemName: "xmark").font(.caption.weight(.bold))
+            }
+            .foregroundStyle(Ink.background)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Ink.primary))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Unread only")
+        .accessibilityHint("Shows read titles again")
+        .accessibilityIdentifier("libraryUnreadOnlyChip")
+    }
+
+    private var isNarrowed: Bool { unreadOnly || !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Nothing matched. Offers the one step that widens the result the most.
+    private var noMatches: some View {
+        let inCollection = selectedCollectionId != "all"
+        return InkEmptyState(
+            symbol: "magnifyingglass",
+            title: "No matching titles",
+            message: unreadOnly ? "Only titles with unread chapters are shown."
+                : inCollection ? "This looked in one collection only." : "Check the spelling, or try another name for it.",
+            actionTitle: unreadOnly ? "Show read titles too" : inCollection ? "Search all collections" : "Clear search",
+            action: {
+                if unreadOnly { unreadOnly = false } else if inCollection { selectedCollectionId = "all" } else { query = "" }
+            }
+        )
     }
 
     /// Not a filter: Updates is its own destination (spec 2026-11-09, entry point 2). The chip
@@ -434,7 +488,22 @@ struct BookmarksView: View {
     }
 
     private var displayedLibraryItems: [LibraryItem] {
-        library.items(in: selectedCollectionId)
+        let dates = sort == .lastRead ? history.lastReadDates() : [:]
+        return LibraryArrangement(query: query, sort: sort, unreadOnly: unreadOnly).apply(
+            to: library.items(in: selectedCollectionId),
+            otherTitles: { savedWork(for: $0)?.knownTitles ?? [] },
+            unread: { history.unreadCount(for: $0) },
+            // Any Listing of the Work: a title saved from one Source may be read through another.
+            lastRead: { item in
+                let own = ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id)
+                return (savedWork(for: item)?.listings ?? [own]).compactMap { dates[$0] }.max()
+            }
+        )
+    }
+
+    private func savedWork(for item: LibraryItem) -> Work? {
+        works.workId(for: ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id))
+            .flatMap(works.work)
     }
 }
 
