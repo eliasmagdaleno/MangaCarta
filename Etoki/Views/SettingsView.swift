@@ -91,6 +91,7 @@ private struct SettingsRoot: View {
                     SettingsGroupContent(group: group ?? .reading, repositories: repositories, isOnlyGroup: true)
                 }
                 .navigationTitle((group ?? .reading).title)
+                .hidingTitleUnderTabBar()
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: SettingsDestination.self, destination: page)
             }
@@ -293,5 +294,14 @@ private struct AboutSettingsSection: View {
         } header: {
             if let header { SettingsHeader(header) }
         }
+    }
+}
+
+private extension View {
+    /// From iOS 18 an iPad's tabs are at the top, and in portrait they cover this page's title.
+    /// The left column already shows which group it is.
+    @ViewBuilder
+    func hidingTitleUnderTabBar() -> some View {
+        if #available(iOS 18.0, *) { toolbar(removing: .title) } else { self }
     }
 }
