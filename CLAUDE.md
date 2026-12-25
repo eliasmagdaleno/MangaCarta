@@ -182,6 +182,8 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **Private reading and the lock:** `HistoryStore.isPrivate` is checked in `record`, the one door all reading goes through, so it also
+  stops Work minting and MyAnimeList. `AppLock` draws in its own window (`AppLockCover`), above sheets; inactive covers, only background locks.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An

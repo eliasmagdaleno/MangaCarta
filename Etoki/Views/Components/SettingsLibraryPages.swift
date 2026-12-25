@@ -26,6 +26,7 @@ struct LibrarySettingsSection: View {
         } header: {
             if let header { SettingsHeader(header) }
         }
+        PrivacySettingsSection()
     }
 
     private var folderStatus: String {
