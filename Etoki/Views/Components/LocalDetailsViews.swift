@@ -13,6 +13,13 @@ struct LocalDetailsPrompt: View {
         + "a summary and genres, and to improve your recommendations. Your files are never sent."
 
     let answer: (Bool) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// One layout that changes, so the buttons stay the same buttons at every text size.
+    private var buttonLayout: AnyLayout {
+        textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 24))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -20,13 +27,10 @@ struct LocalDetailsPrompt: View {
                 .font(.headline)
                 .foregroundStyle(Ink.primary)
                 .accessibilityAddTraits(.isHeader)
-            Text(Self.explanation)
+            Text("Etoki searches MyAnimeList for each title's name. Your files are never sent.")
                 .font(.subheadline)
                 .foregroundStyle(Ink.secondary)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 24) { buttons }
-                VStack(alignment: .leading, spacing: 0) { buttons }
-            }
+            buttonLayout { buttons }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
