@@ -120,7 +120,7 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Enter App Store privacy answers and age rating from [submission copy](submission-copy.md). See: each answer matches the release build.
 - [ ] **Must** Do: Open the privacy policy link from **Settings** › **Privacy**. See: the live policy loads and names the deployed service configuration.
 - [ ] **Must** Do: Prepare review notes and a sample file. See: the file uses rights-cleared art and review steps match this build.
-- [ ] **Must** Do: Complete export compliance. See: the French encryption form is filed and the UnRAR implementation is reflected in the answers.
+- [ ] **Must** Do: Complete export compliance. See: France is not selected, and the answers match the RAR choice in [export compliance](export-compliance.md).
 - [ ] **Must** Do: Review the plug-in report-content claim. See: **not built yet**; remove or qualify this claim in review notes until the feature exists.
 - [ ] **Must** Do: Prepare screenshots with rights-cleared art. See: no real series, site UI, credentials, or private titles are visible.
 

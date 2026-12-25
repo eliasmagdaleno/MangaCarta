@@ -283,9 +283,12 @@ reasoning, and Amendment 3 records the slice-2 build.
 
 ## 6. Export compliance
 
-[`export-compliance.md`](export-compliance.md) owns this: what encryption the app contains, the answers for App Store Connect and `Info.plist`, and the draft French form.
+[`export-compliance.md`](export-compliance.md) owns this: what encryption the app contains, the answers for App Store Connect and `Info.plist`, the US report, how to leave France out and add it later, and the draft French form.
 
-**Owner decision, 2026-12-22:** file the French form. France is not left out, and the RAR package keeps its AES code. The owner files it.
+**Owner decision, 2026-12-24:** launch without France and add it when the French certificate arrives. This replaces the 2026-12-22 decision to launch with France.
+
+**Still open: RAR** (section 3 there). If RAR is dropped from version 1, delete "CBR" and "RAR" from the review notes (section 1), the promotional text and description
+(section 3) and the format list at the top of this file. With the other two choices, no text here changes.
 
 ## 7. Building the upload
 
