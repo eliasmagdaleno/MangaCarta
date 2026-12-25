@@ -56,7 +56,9 @@ final class AccessibilityAuditUITests: XCTestCase {
         // though they do grow at every size (screenshots, 2026-12-22). It may be counting rows that
         // growth pushes off screen; not proven. `testSettingsRowsGrowWithTheTextSize` measures them.
         try audit(app, screen: "settings", types: Self.audited.subtracting(.dynamicType))
-        app.openRow("settings.files")
+        app.openRow("settings.reader")
+        try audit(app, screen: "settings-reader", types: Self.audited.subtracting(.dynamicType))
+        app.openSettingsPage("settings.files")
         try audit(app, screen: "settings-files")
     }
 
@@ -71,6 +73,44 @@ final class AccessibilityAuditUITests: XCTestCase {
         for title in titles {
             let before = try XCTUnwrap(standard[title]), after = try XCTUnwrap(largest[title])
             XCTAssertGreaterThan(after, before * 1.5, "'\(title)' grows with the text size")
+        }
+    }
+
+    /// Library's question about finding details. The Dynamic Type check is left out: the question
+    /// grows until it pushes the covers off screen, and the check reports whatever left as unable
+    /// to grow. This measures the text instead.
+    func testTheFindDetailsQuestionIsAccessibleAndGrows() throws {
+        var heights: [[String: CGFloat]] = []
+        for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "deflated",
+                                    "-uitest-ask-find-details", "-UIPreferredContentSizeCategoryName", size]
+            app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
+            app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = LocalImportUITests.fixtureBase64
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+            app.tabBars.buttons["Library"].tap()
+            XCTAssertTrue(app.staticTexts["Find covers and details for your files?"].waitForExistence(timeout: 15))
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "find-details-\(size)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            if heights.isEmpty {
+                try audit(app, screen: "library-question", types: Self.audited.subtracting(.dynamicType))
+            }
+            var sizes: [String: CGFloat] = [:]
+            sizes["question"] = app.staticTexts["Find covers and details for your files?"].frame.height
+            for title in ["Find details", "Not now"] {
+                for _ in 0..<4 where !app.buttons[title].isHittable { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(app.buttons[title].isHittable, "'\(title)' can be reached")
+                sizes[title] = app.buttons[title].staticTexts.firstMatch.exists
+                    ? app.buttons[title].staticTexts.firstMatch.frame.height : app.buttons[title].frame.height
+            }
+            heights.append(sizes)
+            app.terminate()
+        }
+        for (title, before) in heights[0] {
+            XCTAssertGreaterThan(try XCTUnwrap(heights[1][title]), before * 1.15, "'\(title)' grows with the text size")
         }
     }
 

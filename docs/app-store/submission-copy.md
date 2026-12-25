@@ -189,6 +189,12 @@ modes only — the vertical reader has none — so that bullet no longer says "e
 > • Each title remembers its own reading direction *(#307; under READ THE WAY THE BOOK WAS MADE)*
 > • Reads ComicInfo metadata and groups volumes into a series *(#291, #299)*
 > • Open CBZ files straight from Files or another app *(#294)*
+> • Two pages side by side in landscape, and an option to crop empty borders
+> • Turn pages from the sides or with a slider, on a paper, black or white background
+> • Find covers, authors and similar titles for your own files, if you allow the lookup
+> • Search, sort and filter your library
+> • Back up your library to one file and restore it
+> • Private reading, and a lock with Face ID, Touch ID or passcode
 
 No remote content Source is
 built in (ADR-0003 Amendment 6), and the app carries no site logos (#551). Check the privacy

@@ -61,6 +61,21 @@ final class AppCompositionTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), first)
     }
 
+    /// Restoring only works if it happens before any store reads its file.
+    func testAStagedBackupIsInTheLibraryOfTheNextLaunch() throws {
+        let service = LibraryBackupService(directory: directory, defaults: defaults)
+        var backup = service.make()
+        let item = LibraryItem(id: "m1", title: "Restored", coverURL: nil, sourceId: "fixture")
+        backup.settings["library.items"] = .data(try JSONEncoder().encode([item]))
+        try service.stage(backup)
+        XCTAssertTrue(service.hasStagedRestore)
+
+        let composition = makeComposition()
+        XCTAssertEqual(composition.library.items.map(\.title), ["Restored"])
+        XCTAssertFalse(composition.backup.isRestoreWaiting)
+        XCTAssertNotNil(composition.backup.previous)
+    }
+
     func testWatchedFolderGraphKeepsCopiesAndRecordsNoAnalytics() async throws {
         let local = LocalLibraryStore(root: directory.appendingPathComponent("LocalLibrary"))
         let registry = SourceRegistry(sources: [LocalSource(store: local)], defaults: defaults)

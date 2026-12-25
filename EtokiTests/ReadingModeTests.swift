@@ -365,4 +365,42 @@ struct ReadingModeSourceHintTests {
             #expect(h.modes.mode(for: work) == (index == 0 ? .leftToRight : .rightToLeft))
         }
     }
+
+    /// ADR-0026 Amendment 3.
+    @Test(arguments: [
+        (["Action", "Long Strip"], ReadingMode.vertical),
+        (["webtoons"], .vertical),
+        ([" Webtoon "], .vertical),
+        (["Manhwa", "Web Comic", "Full Color"], nil),
+        (["4-Koma"], nil),
+        ([], nil)
+    ] as [([String], ReadingMode?)])
+    func onlyALongStripTagHints(tags: [String], expected: ReadingMode?) {
+        #expect(ReadingMode.hinted(byTags: tags) == expected)
+    }
+
+    private struct TaggedSource: MangaSource {
+        let id = "src"
+        let name = "src"
+        let isNSFW = false
+        var sent: ReadingMode?
+
+        func mangaDetail(id: String) async throws -> MangaDetail {
+            MangaDetail(description: "", authors: [], tags: [Tag(id: nil, name: "Long Strip", group: nil)],
+                        contentRating: nil, readingMode: sent)
+        }
+        func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+        func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+        func chapters(mangaId: String) async throws -> [Chapter] { [] }
+        func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+    }
+
+    @Test(arguments: [(nil, .vertical), (.leftToRight, .leftToRight)] as [(ReadingMode?, ReadingMode)])
+    func whatTheSourceSendsBeatsItsTags(sent: ReadingMode?, expected: ReadingMode) async {
+        let manga = Manga(id: "a", sourceId: "src", title: "A", description: "", status: "", year: nil,
+                          coverURL: nil, malId: nil)
+        let vm = MangaDetailViewModel(manga: manga, source: TaggedSource(sent: sent))
+        await vm.loadAsync()
+        #expect(vm.readingModeHint == expected)
+    }
 }

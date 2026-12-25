@@ -449,6 +449,14 @@ which is an honest limit of a page index rather than something this decision dro
 > landing short beats landing nowhere. The one case where stale is genuinely wrong is a chapter change,
 > and that is the case that clears it explicitly.
 
+> **Third amendment, 2026-12-24: the viewport is measured with `onGeometryChange`.** Logged on
+> iOS 26, the viewport's preference only ever arrived as its default, `.zero`. The settle loop waits
+> for a viewport with a height, so it gave up after its time limit and never made its fine
+> correction. `onGeometryChange` works back to iOS 16, so this half did not have to wait for the
+> iOS 18 trigger below. The strips' own frames stay a preference: many rows, one dictionary.
+> The row that loads the next chapter is measured in the same space, and counts only once the strip
+> has been placed for the current load.
+
 ### 9. Restore is an anchor grid plus a settle loop — one path on both OS versions
 
 **Capture:** one `GeometryReader` per *realized* row, reporting the strip's frame in a named
@@ -650,6 +658,17 @@ decision, not the measurement.
 > from each later load, or remount, until that one is positioned. This also covers a chapter advance and a return
 > from a paged mode. Checked by delaying the restore task 0.8s: it failed with CI's exact page frames before the
 > change and passes after it. The lost-scroll rules above stay; the probe that justified them still holds.
+
+> **Amended 2026-12-25 — the first page can lose its place too.** CI reopened a strip left 320pt down page 1 at
+> the top of that page. Two causes give exactly that, and CI's evidence does not say which it was, so both are
+> closed. (1) Restore reads its target from `currentPage` once `didCompleteLoad` has run, and `currentPage` is a
+> page with no fraction. Which of the two runs first is not guaranteed, so a slow machine could turn "page 1, 38%"
+> into "page 1". `resumeTarget` now keeps the landing position while both name the same page. (2) The 2026-11-25
+> rule sees a lost scroll only when the target is wholly **below** the viewport. Page 1 is at the top from the
+> start, so its lost scrolls read as small misses and walked the aim to the last slice. A strip whose top has not
+> moved since before the first aim is now aimed at again (`.repeatScroll`), in time and not attempts, until step
+> zero's deadline. Checked by forcing each cause for 0.8s, one at a time: the UI test failed as on CI without its
+> change and passed with it.
 
 ### 11. Every door into the reader carries the position
 

@@ -228,6 +228,64 @@ final class URLSessionRepositoryTransportTests: XCTestCase {
         XCTAssertEqual(StubRepositoryURLProtocol.requestedURLs, [scriptURL.absoluteString])
     }
 
+    private func makeTransport(answering statuses: [Int], retryDelays: [TimeInterval] = [0, 0])
+        -> (URLSessionRepositoryTransport, SequencedFetcher) {
+        let fetcher = SequencedFetcher(statuses)
+        return (URLSessionRepositoryTransport(resolver: RepositoryFixedResolver(addresses: ["93.184.216.34"]),
+                                              fetcher: fetcher, retryDelays: retryDelays), fetcher)
+    }
+
+    func testABusyServerIsAskedAgain() async throws {
+        for busy in [502, 503, 504] {
+            let (transport, fetcher) = makeTransport(answering: [busy, busy, 200])
+            let script = try await transport.fetchScript(at: scriptURL)
+            XCTAssertEqual(script, Data("200".utf8), "\(busy)")
+            let count = await fetcher.requestCount
+            XCTAssertEqual(count, 3, "\(busy)")
+        }
+    }
+
+    func testAServerThatStaysBusyIsAskedThreeTimesAndSaysSo() async {
+        let (transport, fetcher) = makeTransport(answering: [503])
+        do {
+            _ = try await transport.fetchScript(at: scriptURL)
+            XCTFail("a busy server gave no script")
+        } catch {
+            XCTAssertEqual(error as? RepositoryTransportError, .httpStatus(503))
+            XCTAssertEqual(error.localizedDescription,
+                           "The repository's server is busy. Try again in a few minutes.")
+        }
+        let count = await fetcher.requestCount
+        XCTAssertEqual(count, 3)
+    }
+
+    /// Asking again would not change these, and 429 asks for fewer requests.
+    func testOtherFailuresAreNotRepeated() async {
+        for status in [404, 403, 429, 500] {
+            let (transport, fetcher) = makeTransport(answering: [status])
+            do {
+                _ = try await transport.fetchScript(at: scriptURL)
+                XCTFail("\(status) gave a script")
+            } catch {
+                XCTAssertEqual(error as? RepositoryTransportError, .httpStatus(status))
+            }
+            let count = await fetcher.requestCount
+            XCTAssertEqual(count, 1, "\(status)")
+        }
+    }
+
+    func testCancellingEndsTheWait() async {
+        let (transport, fetcher) = makeTransport(answering: [503], retryDelays: [60])
+        let url = scriptURL
+        let task = Task { try await transport.fetchScript(at: url) }
+        while await fetcher.requestCount == 0 { await Task.yield() }
+        task.cancel()
+        let result = await task.result
+        XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
+        let count = await fetcher.requestCount
+        XCTAssertEqual(count, 1)
+    }
+
     func testIndexIsParsedAndValidatedBeforeReturning() async throws {
         let fixtureDirectory = PortFixtures.packageDirectory
         let bytes = try Data(contentsOf: fixtureDirectory.appendingPathComponent("index.json"))
@@ -303,6 +361,23 @@ private struct FixedMetricsFetcher: URLSessionDataFetching {
     let result: URLSessionFetchResult
 
     func fetch(_ request: URLRequest) async throws -> URLSessionFetchResult { result }
+}
+
+/// Answers with each status in turn, then keeps giving the last one. The body is the status.
+private actor SequencedFetcher: URLSessionDataFetching {
+    private let statuses: [Int]
+    private(set) var requestCount = 0
+
+    init(_ statuses: [Int]) { self.statuses = statuses }
+
+    func fetch(_ request: URLRequest) async throws -> URLSessionFetchResult {
+        let status = statuses[min(requestCount, statuses.count - 1)]
+        requestCount += 1
+        return URLSessionFetchResult(
+            data: Data(String(status).utf8),
+            response: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
+            connectedPeerAddress: "93.184.216.34")
+    }
 }
 
 private struct PublicPeerFetcher: URLSessionDataFetching {

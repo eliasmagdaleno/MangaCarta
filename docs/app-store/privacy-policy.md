@@ -170,6 +170,17 @@ This information goes to MyAnimeList, not to the developer, and is handled under
 only in your device's Keychain. You can turn sync off or sign out at any time in Settings. Signing out removes the
 sign-in from your device; it does not delete anything from your MyAnimeList account.
 
+## AniList sync (optional)
+
+If you sign in to AniList in Settings, the same happens with your AniList account: finishing a chapter updates the
+number of chapters read for that title, and can add the title to your list as reading. Both switches are on when you
+first sign in, and you can turn off either one. Etoki reads your AniList username, user ID and avatar to show them in
+Settings and to keep your sync tied to the right account.
+
+This information goes to AniList, not to the developer, and is handled under
+[AniList's privacy policy](https://anilist.co/terms). Your sign-in token is stored only in your device's Keychain.
+Signing out removes it from your device; it does not delete anything from your AniList account.
+
 ## Sources you install
 
 Etoki comes with no manga content. You add sources from repositories you choose, and the app then
@@ -208,7 +219,9 @@ entry, these requests can contain:
 
 They do not contain your name, your analytics ID or your whole library or history, but MyAnimeList and AniList see your IP
 address, like any website you visit. Titles from your own servers are not looked up. A title you imported as a
-file is looked up only if you tap **Match…** on it, which searches MyAnimeList and your installed sources for that name.
+file is looked up only if you turn on **Find covers and details**, which searches MyAnimeList for the names of your imported
+titles, or if you tap **Match…** on it, which searches MyAnimeList and your installed sources for that name. The files
+themselves are never sent.
 
 ## Children
 

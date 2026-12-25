@@ -18,9 +18,24 @@ final class InstalledSourceDisplayTests: XCTestCase {
 
     // MARK: Cover grid
 
+    /// How many covers fit across, the way an adaptive grid counts them.
+    func testTheLibrarysCoverSizesFitFourThreeAndTwoAcross() {
+        func across(_ size: LibraryCoverSize, screen: CGFloat, accessibility: Bool = false) -> Int {
+            let widths = CoverGrid.coverWidths(size: size, isRegularWidth: false, isAccessibilitySize: accessibility)
+            let room = screen - 2 * Gutter.page
+            return Int((room + Gutter.rail) / (widths.lowerBound + Gutter.rail))
+        }
+        for screen: CGFloat in [375, 402, 440] {
+            XCTAssertEqual(across(.small, screen: screen), 4)
+            XCTAssertEqual(across(.standard, screen: screen), 3)
+            XCTAssertEqual(across(.large, screen: screen), 2)
+        }
+        XCTAssertEqual(across(.small, screen: 402, accessibility: true), across(.standard, screen: 402, accessibility: true))
+    }
+
     func testCoverGridWidensForIPadAndLargeText() {
         let phone = CoverGrid.coverWidths(isRegularWidth: false, isAccessibilitySize: false)
-        XCTAssertEqual(phone, 104...180)
+        XCTAssertEqual(phone, 100...180)
         for (regular, large) in [(true, false), (false, true), (true, true)] {
             let widths = CoverGrid.coverWidths(isRegularWidth: regular, isAccessibilitySize: large)
             XCTAssertGreaterThan(widths.lowerBound, phone.lowerBound)

@@ -124,6 +124,8 @@ struct AppComposition {
     let localMatching: LocalMatchingCoordinator
     let malEntityResolver: MALEntityResolver
     let localMatchStore: LocalMatchStore
+    let localDetailsStore: LocalDetailsStore
+    let localDetails: LocalDetailsCoordinator
     let updates: UpdateStateStore
     let widgetSnapshots: WidgetSnapshotPublisher
     let refresh: LibraryRefreshCoordinator
@@ -151,6 +153,7 @@ struct AppComposition {
     let sourcePreferences: SourcePreferenceStore
     /// Per-Work reading mode over a default (ADR-0026). Observable and written from the
     /// reader and Settings, so it belongs in the environment.
+    let backup: LibraryBackupController
     let readingModes: ReadingModeStore
 
     /// Which cover each Work shows (ADR-0031). Views and the widgets both read it.
@@ -258,6 +261,8 @@ struct AppComposition {
     let account: MALAccountStore
     let malProgress: MALProgressCoordinator
     let malOutbox: MALProgressOutbox
+    let aniListAccount: AniListAccountStore
+    let aniListProgress: MALProgressCoordinator
 
     /// The redirect this app registers with MyAnimeList. One spelling, used by both the
     /// authorization URL and the token exchange; MAL matches it exactly.
@@ -470,13 +475,14 @@ struct AppComposition {
     func makeLocalFolderCoordinator(importer: LocalImportViewModel, initiallyInBackground: Bool,
                                     access injectedAccess: (any LocalFolderAccessing)? = nil) -> LocalFolderCoordinator {
         let local = (registry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
-        let deletion = LocalLibraryDeletion(local: local, library: library, works: works)
+        let deletion = LocalLibraryDeletion(local: local, library: library, works: works, details: localDetailsStore)
         var access: any LocalFolderAccessing = injectedAccess ?? LocalFolderAccess()
 #if DEBUG
         if LocalFolderUITestFixture.isRequested { access = LocalFolderUITestFixture.access }
 #endif
         return LocalFolderCoordinator(bookmarks: localFolderBookmarks, initiallyInBackground: initiallyInBackground, access: access,
-            local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes),
+            local: local, registrar: LocalImportRegistrar(library: library, works: works, readingModes: readingModes,
+                                                                    details: localDetailsStore),
             manualImportIsRunning: { importer.isImporting }, deletion: { try await deletion.deleteImportedFile(itemId: $0) })
     }
 
@@ -510,6 +516,9 @@ struct AppComposition {
          coOccurrenceDirectory: URL? = nil,
          analyticsNoticeSuppressed: Bool = false,
          analyticsTransport: (any AnalyticsTransport)? = AnalyticsTransportSelection.current()) {
+        // Before the migrations, so a backup from an older version is migrated like any old data.
+        let backupService = LibraryBackupService(directory: directory, defaults: defaults)
+        backupService.applyStaged()
         let identityMigrationError = Self.runIdentityMigrations(directory: directory, defaults: defaults)
         let resolvedRegistry = registry ?? .shared
         let localLibraryStore = (resolvedRegistry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
@@ -550,11 +559,21 @@ struct AppComposition {
             Task { await analyticsUploader?.sendPendingDeletes() }
         }
 
+        // One limiter, passed explicitly rather than left to `MetadataUpgradeQueue`'s
+        // default argument. ADR-0011 amends ADR-0007's "one owner of the client" to **one
+        // owner of the rate limiter**, and that claim is only true by construction if
+        // every AniList caller is handed the same instance. The queue and the pool draw on
+        // the same 30/min budget.
+        let anilist = injectedAniList ?? AniListAPI()
+        let limiter = AniListRateLimiter()
+
         // Built before `HistoryStore` because the history store takes the completion sink
         // at construction.
         let mal = Self.makeMAL(directory: directory, defaults: defaults, works: wk,
                                credentials: malCredentials, preferences: malPreferences)
         let malProgress = mal.progress
+        let (aniListAccount, aniListProgress) = Self.makeAniList(directory: directory, defaults: defaults,
+                                                                 works: wk, limiter: limiter)
 
         // The completion sink. Synchronous and network-free by contract — it writes the
         // completed chapter to the outbox and returns.
@@ -562,8 +581,9 @@ struct AppComposition {
                                 authoritativeLocalChapter: { chapterID in
                                     localLibraryStore.authoritativeChapterSnapshot.contains(chapterID)
                                 },
-                                chapterCompleted: { [weak malProgress, weak analytics] completion in
+                                chapterCompleted: { [weak malProgress, weak aniListProgress, weak analytics] completion in
                                     malProgress?.chapterCompleted(completion)
+                                    aniListProgress?.chapterCompleted(completion)
                                     analytics?.chapterCompleted(completion)
                                 })
         let ts = TasteProfileStore(defaults: defaults)
@@ -618,13 +638,6 @@ struct AppComposition {
                 wk.flush()
             })
 
-        // One limiter, passed explicitly rather than left to `MetadataUpgradeQueue`'s
-        // default argument. ADR-0011 amends ADR-0007's "one owner of the client" to **one
-        // owner of the rate limiter**, and that claim is only true by construction if
-        // every AniList caller is handed the same instance. The queue and the pool draw on
-        // the same 30/min budget.
-        let anilist = injectedAniList ?? AniListAPI()
-        let limiter = AniListRateLimiter()
         // Hoisted for the same reason as the limiter directly above, and it is the same
         // claim: the queue would otherwise build its own via `memory ?? UpgradeAttemptMemory()`
         // and hold it privately, so "one owner of the attempt records" would be false by
@@ -642,8 +655,9 @@ struct AppComposition {
         // is worth (Task 9 of the MAL plan).
         let upgrades = MetadataUpgradeQueue(works: wk, anilist: anilist, rateLimiter: limiter,
                                             resolver: resolvedMALResolver, memory: memory,
-                                            workMetadataChanged: { [weak malProgress] id in
+                                            workMetadataChanged: { [weak malProgress, weak aniListProgress] id in
                                                 malProgress?.workMetadataChanged(id)
+                                                aniListProgress?.workMetadataChanged(id)
                                              }, listingParticipates: { [resolvedRegistry] key in
                                                  resolvedRegistry.permitsExternalMatching(sourceID: key.sourceId)
                                              }, metadataEligibility: { [resolvedRegistry, localMatches] work in
@@ -658,7 +672,7 @@ struct AppComposition {
                                                  })
                                              })
         let localMatching = LocalMatchingCoordinator(
-            works: wk, matches: localMatches, progress: malProgress,
+            works: wk, matches: localMatches, progress: malProgress, aniListProgress: aniListProgress,
             sourceAvailable: { [resolvedRegistry] sourceID in
                 resolvedRegistry.source(id: sourceID) != nil
             },
@@ -666,6 +680,15 @@ struct AppComposition {
             // No other component subscribes to this callback today.
             metadataChanged: { _ in },
             requestMetadata: { [weak upgrades] id in upgrades?.request(workID: id) })
+
+        let localDetailsStore = LocalDetailsStore(directory: directory)
+        // Its own resolver: this one may ask MyAnimeList only, never an installed Source, because
+        // that is all the reader is told when they turn it on.
+        let nameSearch = malResolver ?? MALEntityResolver(store: entityResolutionStore ?? .shared,
+                                                          bridgeSearch: MALEntityResolver.noBridge, source: { nil })
+        let localDetails = LocalDetailsCoordinator(
+            defaults: defaults, details: localDetailsStore, library: lib, works: wk, matches: localMatches,
+            local: localLibraryStore, search: { try await nameSearch.candidates(for: $0) }, fetch: malDetailFetch)
 
         let vocab = TagVocabularyStore(fetch: { try await limiter.run { try await anilist.tagVocabulary() } })
         let pool = AniListPoolStore()
@@ -695,6 +718,7 @@ struct AppComposition {
                         store: entityResolutionStore ?? .shared,
                         reverse: reverse, detailStore: malDetailStore,
                         fetchDetail: malDetailFetch,
+                        permitsTitleSearch: { resolvedRegistry.permitsExternalMatching(sourceID: $0) },
                         source: { resolvedRegistry.externalIdSource })),
                     ani: AniListCandidateProvider(
                         // Hops to the `@MainActor` `WorkStore`; the provider deliberately
@@ -730,7 +754,8 @@ struct AppComposition {
             // rather than an id so the `.unmatched(knownTitlesCount:)` comparison stays
             // paired with the Work it was recorded for.
             tagBlocked: { memory.suppresses($0) },
-            admits: { resolvedRegistry.admitsForDiscovery($0) })
+            admits: { resolvedRegistry.admitsForDiscovery($0) },
+            suggestedMALID: { [weak localDetails] in localDetails?.suggestedMALID(for: $0) })
         rec.feedbackRecorded = { [weak analytics] kind, manga in
             analytics?.recommendationFeedback(kind, manga: manga)
         }
@@ -750,6 +775,8 @@ struct AppComposition {
         self.localMatching = localMatching
         self.malEntityResolver = resolvedMALResolver
         self.localMatchStore = localMatches
+        self.localDetailsStore = localDetailsStore
+        self.localDetails = localDetails
         self.updates = updateState
         self.refresh = refreshCoordinator
         self.notifier = updateNotifier
@@ -764,10 +791,12 @@ struct AppComposition {
         self.account = mal.account
         self.malProgress = malProgress
         self.malOutbox = mal.outbox
+        self.aniListAccount = aniListAccount
+        self.aniListProgress = aniListProgress
         self.registry = resolvedRegistry
         self.hostRateLimiters = HostRateLimiterRegistry()
         self.imageLoadReporter = ImageLoadReporter(rateLimiters: self.hostRateLimiters)
-        let serverStore = ServerStore(directory: directory.appendingPathComponent("Servers", isDirectory: true))
+        let serverStore = ServerStore(directory: ServerStore.directory(in: directory))
         let serverCredentials = serverCredentials ?? ServerCredentialStore(dataStore: ServerKeychainDataStore(),
             markerStore: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "server.installation-marker"))
         let serverState = ServerConnectionState()
@@ -789,7 +818,8 @@ struct AppComposition {
                         FileManager.default.temporaryDirectory),
             arguments: ProcessInfo.processInfo.arguments, unitTestHost: isUnitTestHost,
             injected: widgetDirectory)
-        self.coverChoices = CoverChoiceStore(defaults: defaults, works: wk, registry: resolvedRegistry)
+        self.coverChoices = CoverChoiceStore(defaults: defaults, works: wk, registry: resolvedRegistry,
+                                             details: localDetailsStore)
         let publisher = WidgetSnapshotPublisher(
             builder: WidgetSnapshotBuilder(works: wk, library: lib, history: hist, updates: updateState,
                                            registry: resolvedRegistry, coverChoices: self.coverChoices,
@@ -815,6 +845,10 @@ struct AppComposition {
         repositoryUpdates.coordinator = self.extensions?.updates
         self.extensions?.installer.installed = { [weak analytics] adult in
             analytics?.sourceInstalled(adult)
+        }
+        let history = self.history, works = self.works, updates = self.updates
+        self.backup = LibraryBackupController(service: backupService) {
+            works.flush(); updates.flush(); history.flush()
         }
         self.extensionStorageError = extensionResult.error ?? identityMigrationError
     }
@@ -923,6 +957,58 @@ struct AppComposition {
         drain.coordinator = malProgress
         refreshHandle.account = accountStore
         return MALGraph(outbox: outbox, account: accountStore, progress: malProgress)
+    }
+
+    /// AniList's half of progress sync (ADR-0033): the same queue and rules as MyAnimeList's,
+    /// under its own file, account and ids.
+    private static func makeAniList(directory: URL, defaults: UserDefaults, works: WorkStore,
+                                    limiter: AniListRateLimiter) -> (AniListAccountStore, MALProgressCoordinator) {
+        let outbox = MALProgressOutbox(directory: directory, name: "anilist-progress-outbox")
+        // An ephemeral session: these answers are about one reader and stay out of the shared cache.
+        let session = URLSession(configuration: .ephemeral)
+        let transport: AniListAPI.Transport = { request in
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw AniListError.invalidResponse }
+            return (data, http)
+        }
+        let drain = MALDrainHandle()
+        var clientID = (Bundle.main.object(forInfoDictionaryKey: "AniListClientID") as? String) ?? ""
+        var credentials = AniListCredentialStore(
+            data: MALKeychainCredentialDataStore(account: "anilist.credential"),
+            marker: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "anilist.installation-marker"))
+#if DEBUG
+        // A made-up account in memory. Its token is refused by AniList, so nothing can be sent.
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uitest-anilist") {
+            clientID = "0"
+            credentials = AniListCredentialStore(data: MALInMemoryCredentialDataStore(),
+                                                 marker: MALInMemoryInstallationMarkerStore())
+            if !arguments.contains("-uitest-anilist-signed-out") {
+                let expired = arguments.contains("-uitest-anilist-expired")
+                try? credentials.save(AniListCredential(
+                    token: "fixture", expiresAt: expired ? .distantPast : .distantFuture,
+                    user: MALUserIdentity(id: 0, name: "Fixture Reader", pictureURL: nil)))
+            }
+        }
+#endif
+        let account = AniListAccountStore(
+            clientID: clientID,
+            presenter: MALWebAuthPresenter(),
+            credentials: credentials,
+            defaults: defaults, outbox: outbox,
+            fetchUser: { try await AniListProgressClient.user(token: $0, transport: transport) },
+            retryDelivery: { drain.coordinator?.retryNow() })
+        let progress = MALProgressCoordinator(
+            outbox: outbox,
+            client: AniListProgressClient(token: { [weak account] in await account?.token },
+                                          transport: transport, limiter: limiter),
+            account: account,
+            malID: { works.work($0)?.externalIds.anilist },
+            // The id a Source sends with a title is MyAnimeList's.
+            listedID: { _ in nil },
+            canonicalWorkID: { works.work($0)?.id })
+        drain.coordinator = progress
+        return (account, progress)
     }
 
     /// The installed-Source subsystem (Phase 4). Restores every installed Source from

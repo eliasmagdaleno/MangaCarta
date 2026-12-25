@@ -23,6 +23,13 @@ struct BookmarksView: View {
     @Environment(\.selectAppTab) private var selectAppTab
 
     @State private var selectedCollectionId: String
+    @AppStorage(LibrarySort.storageKey) private var sort = LibrarySort.added
+    @AppStorage(LibraryCoverSize.storageKey) private var coverSize = LibraryCoverSize.standard
+    @State private var unreadOnly = false
+    /// Not a link in the grid: finishing a title takes it out of "Unread only", and a link that
+    /// disappears can take the open page, and the reader on it, along.
+    @State private var openedItem: LibraryItem?
+    @State private var query = ""
     @State private var showingManagementSheet = false
     @State private var showingMigrateSheet = false
     @State private var refreshBannerMessage: String? = nil
@@ -31,6 +38,8 @@ struct BookmarksView: View {
     @State private var localItemToDelete: LibraryItem?
     @State private var deletionError: String?
     @EnvironmentObject private var importer: LocalImportViewModel
+    @EnvironmentObject private var localDetails: LocalDetailsCoordinator
+    @EnvironmentObject private var localDetailsStore: LocalDetailsStore
     @EnvironmentObject private var workNavigator: WorkNavigator
     /// True only for the Library tab's own instance, so a copy pushed from Home never
     /// answers a notification as well.
@@ -39,7 +48,7 @@ struct BookmarksView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var columns: [GridItem] {
-        CoverGrid.columns(isRegularWidth: horizontalSizeClass == .regular,
+        CoverGrid.columns(size: coverSize, isRegularWidth: horizontalSizeClass == .regular,
                           isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
@@ -72,6 +81,8 @@ struct BookmarksView: View {
                             secondaryActionTitle: "Add a repository",
                             secondaryAction: { selectAppTab(.settings) }
                         )
+                    } else if displayedItems.isEmpty, isNarrowed {
+                        noMatches
                     } else if displayedItems.isEmpty {
                         InkEmptyState(
                             symbol: "folder.badge.questionmark",
@@ -82,20 +93,35 @@ struct BookmarksView: View {
                         )
                     } else {
                         ScrollView {
+                            if localDetails.needsAnswer {
+                                LocalDetailsPrompt(answer: localDetails.setOn)
+                                    .padding(.horizontal, Gutter.page)
+                                    .padding(.top, 12)
+                            }
                             LazyVGrid(columns: columns, alignment: .leading, spacing: Gutter.section) {
                                 ForEach(displayedItems) { item in
                                     let unread = history.unreadCount(for: item)
-                                    NavigationLink(destination: MangaDetailView(manga: item.asManga, registry: registry)) {
+                                    Button { openedItem = item } label: {
                                         MangaCoverCard(
                                             title: item.title,
                                             coverURL: item.coverURL,
                                             listing: ListingKey(item.asManga),
                                             badge: unread > 0 ? "\(unread)" : nil,
+                                            isPinned: item.isPinned,
                                             fill: true
                                         )
                                     }
                                     .buttonStyle(.plain)
                                     .contextMenu {
+                                        Button {
+                                            withAnimation(reduceMotion ? nil : .default) {
+                                                library.setPinned(!item.isPinned, for: item)
+                                            }
+                                        } label: {
+                                            Label(item.isPinned ? "Unpin" : "Pin to top",
+                                                  systemImage: item.isPinned ? "pin.slash" : "pin")
+                                        }
+                                        .accessibilityIdentifier("libraryPinToggle")
                                         if item.sourceId == LocalSource.sourceID {
                                             Button(role: .destructive) {
                                                 localItemToDelete = item
@@ -166,6 +192,8 @@ struct BookmarksView: View {
             }
             .background(Ink.background)
             .navigationTitle("Library")
+            .searchable(text: $query, prompt: "Search your library")
+            .autocorrectionDisabled()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingImporter = true } label: {
@@ -183,6 +211,16 @@ struct BookmarksView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Picker("Sort by", selection: $sort) {
+                            ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        Picker("Cover size", selection: $coverSize) {
+                            ForEach(LibraryCoverSize.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        Toggle("Unread only", isOn: $unreadOnly)
+                        Divider()
                         Button("Manage Collections") { showingManagementSheet = true }
                         Button("Migrate Sources…") { showingMigrateSheet = true }
                     } label: {
@@ -201,6 +239,7 @@ struct BookmarksView: View {
             }
             // A tapped new-chapter notification opens Updates focused on its Work, never a
             // chapter and no longer the detail page (Updates spec, owner decision 2).
+            .navigationDestination(item: $openedItem) { MangaDetailView(manga: $0.asManga, registry: registry) }
             .navigationDestination(item: notifiedWork) { request in
                 if request.destination == .detail, let manga = notifiedManga(request.work) {
                     MangaDetailView(manga: manga, registry: registry)
@@ -249,7 +288,7 @@ struct BookmarksView: View {
         guard let local = registry.source(id: LocalSource.sourceID) as? LocalSource else { return }
         Task {
             do {
-                try await LocalLibraryDeletion(local: local.store, library: library, works: works)
+                try await LocalLibraryDeletion(local: local.store, library: library, works: works, details: localDetailsStore)
                     .delete(itemId: item.id)
             } catch {
                 deletionError = error.localizedDescription
@@ -285,6 +324,8 @@ struct BookmarksView: View {
     private var collectionPickerBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                if unreadOnly { unreadOnlyChip }
+
                 // "All Manga" tab
                 collectionTabChip(
                     id: "all",
@@ -313,6 +354,45 @@ struct BookmarksView: View {
                 .fill(Ink.hairline)
                 .frame(height: 1)
         }
+    }
+
+    /// Present only while the filter is on, so a shorter Library always says why.
+    private var unreadOnlyChip: some View {
+        Button { unreadOnly = false } label: {
+            HStack(spacing: 5) {
+                Text("Unread only").font(.subheadline.weight(.semibold))
+                Image(systemName: "xmark").font(.caption.weight(.bold))
+            }
+            .foregroundStyle(Ink.background)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Ink.primary))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Unread only")
+        .accessibilityHint("Shows read titles again")
+        .accessibilityIdentifier("libraryUnreadOnlyChip")
+    }
+
+    private var isNarrowed: Bool { unreadOnly || !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Nothing matched. Offers the one step that widens the result the most.
+    private var noMatches: some View {
+        let inCollection = selectedCollectionId != "all"
+        return InkEmptyState(
+            symbol: "magnifyingglass",
+            title: "No matching titles",
+            message: unreadOnly ? "Only titles with unread chapters are shown."
+                : inCollection ? "This looked in one collection only." : "Check the spelling, or try another name for it.",
+            actionTitle: unreadOnly ? "Show read titles too" : inCollection ? "Search all collections" : "Clear search",
+            action: {
+                if unreadOnly { unreadOnly = false } else if inCollection { selectedCollectionId = "all" } else { query = "" }
+            }
+        )
     }
 
     /// Not a filter: Updates is its own destination (spec 2026-11-09, entry point 2). The chip
@@ -427,7 +507,22 @@ struct BookmarksView: View {
     }
 
     private var displayedLibraryItems: [LibraryItem] {
-        library.items(in: selectedCollectionId)
+        let dates = sort == .lastRead ? history.lastReadDates() : [:]
+        return LibraryArrangement(query: query, sort: sort, unreadOnly: unreadOnly).apply(
+            to: library.items(in: selectedCollectionId),
+            otherTitles: { savedWork(for: $0)?.knownTitles ?? [] },
+            unread: { history.unreadCount(for: $0) },
+            // Any Listing of the Work: a title saved from one Source may be read through another.
+            lastRead: { item in
+                let own = ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id)
+                return (savedWork(for: item)?.listings ?? [own]).compactMap { dates[$0] }.max()
+            }
+        )
+    }
+
+    private func savedWork(for item: LibraryItem) -> Work? {
+        works.workId(for: ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id))
+            .flatMap(works.work)
     }
 }
 

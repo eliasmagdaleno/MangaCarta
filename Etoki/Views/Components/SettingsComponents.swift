@@ -29,22 +29,24 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 /// Every page below the Settings root. One typed path serves both layouts, so all links into
 /// it must be value links: a view-based link would not be in the path.
 enum SettingsDestination: Hashable {
-    case collections, files, watchedFolder, watchedFolderFiles
+    case reader
+    case collections, files, watchedFolder, watchedFolderFiles, backup
     case sources, addRepository, servers, preferredSource
     /// The id the source is registered under, so an installed Source and any other share a page.
     case source(String)
     case repository(UUID)
     case repositoryAddress(UUID)
     case server(UUID)
-    case myAnimeList
+    case myAnimeList, aniList
     case privacy, analyticsSent, acknowledgements
 
     var group: SettingsGroup {
         switch self {
-        case .collections, .files, .watchedFolder, .watchedFolderFiles: return .library
+        case .reader: return .reading
+        case .collections, .files, .watchedFolder, .watchedFolderFiles, .backup: return .library
         case .sources, .addRepository, .servers, .preferredSource, .source, .repository,
              .repositoryAddress, .server: return .sources
-        case .myAnimeList: return .updates
+        case .myAnimeList, .aniList: return .updates
         case .privacy, .analyticsSent, .acknowledgements: return .about
         }
     }

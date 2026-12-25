@@ -47,18 +47,23 @@ private struct SearchScreen: View {
                         SourceChipBar(
                             sources: registry.visibleSources(includeAdult: showAdultSources),
                             activeID: vm.selectedSourceID ?? registry.activeSourceID,
-                            accessibilityVerb: "Search"
+                            accessibilityVerb: "Search",
+                            isAllSelected: vm.searchesAll,
+                            onSelectAll: vm.searchableSources.count > 1 ? { choose { vm.selectAll() } } : nil
                         ) { id in
-                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                                vm.selectSource(id: id)
-                            }
+                            choose { vm.selectSource(id: id) }
                         }
                     }
 
-                    if source.supportsSearch { SearchResults(
+                    if vm.searchesAll {
+                        AllSourcesResults(search: vm.all, hasSearched: vm.hasSearched,
+                                          searchedName: SearchedName(query), onRetry: { vm.retry() },
+                                          open: { id in choose { vm.selectSource(id: id) } })
+                    } else if source.supportsSearch { SearchResults(
                         loader: vm.loader,
                         hasSearched: vm.hasSearched,
                         sourceName: source.name,
+                        searchedName: SearchedName(query),
                         onRetry: { vm.retry() }
                     ) }
                 }
@@ -67,7 +72,7 @@ private struct SearchScreen: View {
             }
             .background(Ink.background)
             .navigationTitle("Search")
-            .modifier(SearchAvailability(enabled: source.supportsSearch, query: $query))
+            .modifier(SearchAvailability(enabled: vm.searchesAll || source.supportsSearch, query: $query))
             .onChange(of: query) { _, newValue in
                 vm.queryChanged(newValue)
             }
@@ -92,6 +97,10 @@ private struct SearchScreen: View {
             .onAppear { vm.searchStarted = analytics.searchUsed }
         }
     }
+
+    private func choose(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2), change)
+    }
 }
 
 private struct SearchAvailability: ViewModifier {
@@ -110,6 +119,7 @@ private struct SearchResults: View {
     @ObservedObject var loader: PagedMangaLoader
     let hasSearched: Bool
     let sourceName: String
+    let searchedName: SearchedName
     let onRetry: () -> Void
 
     var body: some View {
@@ -141,7 +151,7 @@ private struct SearchResults: View {
                 message: "No titles matched your search on \(sourceName)."
             )
         } else {
-            PagedMangaGrid(loader: loader)
+            PagedMangaGrid(loader: loader, searchedName: searchedName)
         }
     }
 

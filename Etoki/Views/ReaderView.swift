@@ -89,9 +89,10 @@ private struct StripFramesKey: PreferenceKey {
     }
 }
 
-private struct StripViewportKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+/// The top of the row that asks for the next chapter, `nil` while the lazy stack has not made it.
+private struct StripEndKey: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
 }
 
 /// The reader's scroll coordinate space. Frames measured in it are **viewport-relative** —
@@ -134,6 +135,24 @@ struct ReaderView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
+    @Environment(\.colorScheme) private var systemScheme
+
+    @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
+    @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
+    @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
+    @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
+    @State private var isLandscape = false
+    /// Pages found to be wider than tall once drawn, by chapter: a late report for the chapter just
+    /// left must not split a pair in this one.
+    @State private var widePages: [String: Set<Int>] = [:]
+    @AppStorage(ReaderSettingsKey.rotation) private var rotation = ReaderRotation.automatic
+
+    /// The page under the reader's finger while they drag the slider. The pager moves only when
+    /// they let go, so a drag does not load, or record, every page it passes.
+    @State private var scrubbedPage: Int?
+    @State private var showsChapterList = false
 
     /// The open title's Work. Opening a chapter mints it, so `nil` is not expected; when it
     /// happens the menu edits the default instead (ADR-0026).
@@ -146,14 +165,22 @@ struct ReaderView: View {
     /// The mode in force: the Work's own, else a Source's staged hint for a title not yet
     /// minted, else the default. Every existing read of `mode` (layout,
     /// `.onChange(of: mode)`, page order) keeps working against it.
-    private var mode: ReadingMode { readingModes.effectiveMode(for: workID, listing: listingKey) }
+    private var mode: ReadingMode {
+        privateMode ?? readingModes.effectiveMode(for: workID, listing: listingKey)
+    }
+
+    /// The mode picked during private reading for a title the app does not know. Nothing about the
+    /// title is saved then, and changing the default instead would change every other title.
+    @State private var privateMode: ReadingMode?
 
     /// The menu's selection: `nil` is "Default".
     private var modeSelection: Binding<ReadingMode?> {
         Binding(
-            get: { workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
+            get: { privateMode ?? workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
             set: { newValue in
-                if let id = workID {
+                if workID == nil, history.isPrivate {
+                    privateMode = newValue
+                } else if let id = workID {
                     if let newValue {
                         readingModes.set(newValue, for: id)
                     } else { readingModes.clear(for: id) }
@@ -165,7 +192,7 @@ struct ReaderView: View {
     }
 
     private var modeAccessibilityValue: String {
-        let own = workID.flatMap { readingModes.mode(for: $0) } != nil
+        let own = privateMode != nil || workID.flatMap { readingModes.mode(for: $0) } != nil
         return "\(mode.label), \(own ? "this title" : "default")"
     }
 
@@ -198,15 +225,15 @@ struct ReaderView: View {
     /// belongs to this load yet. `progressChapterID` cannot answer it: `init` seeds it with
     /// the chapter id, so on a first open it matches before anything has run.
     @State private var loadedRequest: Int?
+    @State private var hasShownPages = false
 
     /// The chapter the *scroll view* has been positioned for. A `ScrollView` keeps its
     /// content offset when the pages under it are replaced, so this is what distinguishes
     /// "already at the top of this chapter" from "still at the bottom of the last one".
     @State private var scrolledChapterID: String?
 
-    /// The chapter whose next-chapter load has already been requested. Without it the loader
-    /// at the bottom of the strip re-fires as soon as it is on screen again, and the reader
-    /// skips through several chapters in a row.
+    /// The chapter whose next-chapter load has been requested and has not finished, so that
+    /// scrolling at the bottom of the strip asks only once.
     @State private var advanceRequestedFor: String?
 
     /// Which failure the user has already seen. Compared against the view model's completion
@@ -226,7 +253,7 @@ struct ReaderView: View {
 
     var body: some View {
         ZStack {
-            Ink.background.ignoresSafeArea()
+            pageBackground.ignoresSafeArea()
 
             switch vm.presentation.body {
             case .error(let message, let canRetry):
@@ -235,6 +262,12 @@ struct ReaderView: View {
                 loadingState
             case .content:
                 content
+                if dimPages {
+                    Color.black.opacity(ReaderControls.dimOpacity)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -248,11 +281,28 @@ struct ReaderView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if chromeVisible && mode.isPaged && !vm.pages.isEmpty {
-                pageIndicator.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            if chromeVisible && !vm.pages.isEmpty {
+                bottomBar.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .statusBarHidden(!chromeVisible)
+        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
+        // A chosen background brings its own light or dark ink for everything drawn on it.
+        .environment(\.colorScheme, readerScheme)
+        // The status bar follows the app, so over the opposite background it could not be read.
+        .statusBarHidden(!chromeVisible || readerScheme != systemScheme)
+        .background(ReaderKeyCommands(onPress: pressed))
+        .sheet(isPresented: $showsChapterList) {
+            ReaderChapterList(chapters: vm.chapters, currentID: vm.currentChapter.id) { chapter in
+                showsChapterList = false
+                open(chapter)
+            }
+        }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepScreenOn }
+        .onChange(of: keepScreenOn) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { ReaderRotationLock.hold(rotation) }
+        .onChange(of: rotation) { _, new in ReaderRotationLock.hold(new) }
+        .onDisappear { ReaderRotationLock.hold(.automatic) }
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .background(TabSidebarHider())
@@ -281,26 +331,32 @@ struct ReaderView: View {
     /// documented guarantee, so this does not depend on it.
     private func didCompleteLoad() {
         loadedRequest = vm.lastCompletedRequest
-        if vm.currentChapter.id != progressChapterID {
+        // Whatever was asked for is over. A failed advance can be asked for again by scrolling,
+        // and a chapter the strip already ran past may run on again after going back to it.
+        advanceRequestedFor = nil
+        let stayedOnChapter = vm.currentChapter.id == progressChapterID
+        if !stayedOnChapter {
             progressChapterID = vm.currentChapter.id
             // Strip indices overlap between chapters, so the old chapter's strip 3 would
             // otherwise answer for the new one's until the next layout pass replaced it.
             metrics.resetForNewChapter()
-        } else {
-            // A load that completed without moving chapter is a failed advance (or a retry),
-            // so let the reader ask again by scrolling back to the bottom.
-            advanceRequestedFor = nil
         }
         recordChapterOpen()
+        // The reader may have read on while another chapter failed to load. A page that exists is
+        // where they are; only a card they were waiting on has to be left.
+        if stayedOnChapter, hasShownPages, vm.pages.indices.contains(currentPage) { return }
+        hasShownPages = !vm.pages.isEmpty
         currentPage = vm.pagerTarget.page
         // The open-time record is what puts a chapter into History at all (`isRead` is "has
         // an entry") and what mints the Work. It has to stay: in the vertical reader,
         // opening a chapter and leaving before any measurement lands records nothing.
         recordProgress(vm.pagerTarget)
+        // A chapter opened on a pair shows both pages without the pager ever moving.
+        if showsPairs { recordShownPages(at: vm.pagerTarget.page) }
     }
 
     private func recordChapterOpen() {
-        if vm.claimChapterOpen() { analytics.readerOpened(mode) }
+        if vm.claimChapterOpen(), !history.isPrivate { analytics.readerOpened(mode) }
     }
 
     private func errorState(_ message: String, canRetry: Bool) -> some View {
@@ -344,6 +400,58 @@ struct ReaderView: View {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             acknowledgedRequest = vm.lastCompletedRequest
         }
+    }
+
+    private var pageBackground: Color {
+        switch background {
+        case .paper: return Ink.background
+        case .black: return .black
+        case .white: return .white
+        }
+    }
+
+    private var readerScheme: ColorScheme {
+        switch background {
+        case .paper: return systemScheme
+        case .black: return .dark
+        case .white: return .light
+        }
+    }
+
+    /// A tap on a page: the sides turn it when the reader asked for that, anywhere else shows or
+    /// hides the controls.
+    private func tapped(at fraction: CGFloat?) {
+        if let page = ReaderControls.turn(fraction: fraction.map(Double.init), mode: mode, enabled: tapSidesToTurn,
+                                          current: currentPage, stops: pagerStops) {
+            turn(to: page)
+        } else {
+            toggleChrome()
+        }
+    }
+
+    private func turn(to page: Int) {
+        withAnimation(reduceMotion ? nil : .default) { currentPage = page }
+    }
+
+    private func open(_ chapter: Chapter) {
+        let position = mode.isPaged
+            ? ReadingPosition(page: ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count))
+            : metrics.live ?? vm.pagerTarget
+        Task { await vm.open(chapter, leaving: position) }
+    }
+
+    private func pressed(_ key: ReaderKeyCommands.Key) {
+        switch key {
+        case .left: step(forward: mode == .rightToLeft)
+        case .right: step(forward: mode != .rightToLeft)
+        case .space: step(forward: true)
+        case .escape: dismiss()
+        }
+    }
+
+    private func step(forward: Bool) {
+        guard mode.isPaged, !vm.pages.isEmpty else { return }
+        if let page = ReaderControls.step(forward: forward, current: currentPage, stops: pagerStops) { turn(to: page) }
     }
 
     private func toggleChrome() {
@@ -393,6 +501,20 @@ struct ReaderView: View {
         }
     }
 
+    /// Loads the next chapter once the row below its card is on screen.
+    ///
+    /// The new chapter replaces the pages under a scroll view that keeps its offset, so its own
+    /// last row can be on screen before the strip is back at the top. Only a measurement taken
+    /// after the strip was placed for the current load counts; without that the reader skips
+    /// several chapters in a row.
+    private func runOnIfAtEnd(rowTop: CGFloat?) {
+        guard let rowTop, rowTop < metrics.viewport.maxY,
+              metrics.positionedRequest == vm.lastCompletedRequest,
+              advanceRequestedFor != vm.currentChapter.id else { return }
+        advanceRequestedFor = vm.currentChapter.id
+        Task { await vm.loadNext() }
+    }
+
     /// The trailing fire deliberately outlives the view — `metrics` is a reference and
     /// `progressChapterID` reads through `@State` storage, so a tick that lands after a
     /// chapter advance is dropped by `recordProgress`'s guard rather than written against
@@ -413,7 +535,7 @@ struct ReaderView: View {
     /// it has, `pagerTarget` is the only value that belongs to the new chapter.
     private var restoreTarget: ReadingPosition {
         guard loadedRequest == vm.lastCompletedRequest else { return vm.pagerTarget }
-        return metrics.live ?? ReadingPosition(page: currentPage)
+        return resumeTarget(live: metrics.live, currentPage: currentPage, landing: vm.pagerTarget)
     }
 
     /// Scroll to the saved position, then keep correcting until the measurement agrees.
@@ -457,19 +579,26 @@ struct ReaderView: View {
         }
 
         var aim: StripAnchor?
+        var restingTop: CGFloat?
         var attempt = 0
         while attempt < settleAttemptBudget {
-            switch settleStep(target: target, strip: measuredStrip(target.page),
-                              viewport: metrics.viewport, currentAim: aim, attempt: attempt) {
+            let strip = measuredStrip(target.page)
+            switch settleStep(target: target, strip: strip, viewport: metrics.viewport,
+                              currentAim: aim, attempt: attempt, restingTop: restingTop) {
             case .stop:
                 return
             case .realize(let page):
                 aim = nil
+                restingTop = nil
                 proxy.scrollTo(page, anchor: .top)
                 // A lost scroll is waited out in time, not attempts: while the reader is still
                 // being presented, ten attempts are gone in half a second.
                 if Date() >= realizeBy { attempt += 1 }
+            case .repeatScroll(let anchor):
+                proxy.scrollTo(anchor, anchor: .top)
+                if Date() >= realizeBy { attempt += 1 }
             case .scroll(let anchor):
+                if aim == nil { restingTop = strip?.rect.minY }
                 aim = anchor
                 proxy.scrollTo(anchor, anchor: .top)
                 attempt += 1
@@ -509,20 +638,23 @@ struct ReaderView: View {
     }
 
     private var pagedReader: some View {
-        TabView(selection: $currentPage) {
+        TabView(selection: pagerSelection) {
             ForEach(pageOrder, id: \.self) { index in
                 if index == -1, let prev = vm.previousChapter {
-                    InterstitialPage(chapter: prev, isNext: false)
+                    InterstitialPage(chapter: prev, isNext: false, onTap: tapped)
                         .tag(index)
                 } else if index >= 0, index < vm.pages.count {
-                    ZoomablePage(page: vm.pages[index], session: pdfSession,
-                                 index: index, currentIndex: currentPage,
-                                 pageCount: vm.pages.count, reportTarget: vm.reportTarget,
-                                 pagePolicy: vm.pageImagePolicy,
-                                 onTap: toggleChrome)
+                    let group = spreads.group(of: index)
+                    ZoomablePages(pages: group.map { .init(index: $0, page: vm.pages[$0]) }, session: pdfSession,
+                                  isRightToLeft: mode == .rightToLeft,
+                                  isActive: group.contains(currentPage),
+                                  pageCount: vm.pages.count, reportTarget: vm.reportTarget,
+                                  pagePolicy: vm.pageImagePolicy,
+                                  onWide: { [id = vm.currentChapter.id] in widePages[id, default: []].insert($0) },
+                                  onTap: tapped)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
-                    InterstitialPage(chapter: next, isNext: true)
+                    InterstitialPage(chapter: next, isNext: true, onTap: tapped)
                         .tag(index)
                 } else {
                     advanceTriggerPage(at: index)
@@ -532,10 +664,12 @@ struct ReaderView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .ignoresSafeArea()
-        .id(mode)
+        .id("\(mode.rawValue)-\(showsPairs)")
+        // Turning the device can bring a page on screen without the pager moving.
+        .onChange(of: showsPairs) { _, _ in recordShownPages(at: currentPage) }
         .onChange(of: currentPage) { _, newValue in
             if newValue >= 0, newValue < vm.pages.count {
-                recordProgress(ReadingPosition(page: newValue))
+                recordShownPages(at: newValue)
             } else if newValue == vm.pages.count + 1 {
                 Task { await vm.loadNext() }
             } else if newValue == -2 {
@@ -554,18 +688,48 @@ struct ReaderView: View {
     /// up, so without this the user swipes onto a blank screen for the whole fetch (ADR-0013).
     @ViewBuilder private func advanceTriggerPage(at index: Int) -> some View {
         if let chapter = index < 0 ? vm.previousChapter : vm.nextChapter {
-            InterstitialPage(chapter: chapter, isNext: index > 0, isLoading: vm.isLoading)
+            InterstitialPage(chapter: chapter, isNext: index > 0, isLoading: vm.isLoading, onTap: tapped)
         } else {
             Color.clear
         }
     }
 
-    private var pageOrder: [Int] {
+    /// Every pager index in reading order: the pages, plus the chapter card and the trigger page
+    /// on each side that has a neighbour.
+    private var pageRange: Range<Int> {
         let prevExtra = vm.previousChapter != nil ? 2 : 0
         let nextExtra = vm.nextChapter != nil ? 2 : 0
-        let count = vm.pages.count + nextExtra
-        let range = -prevExtra..<count
-        return mode == .rightToLeft ? Array(range.reversed()) : Array(range)
+        return -prevExtra..<(vm.pages.count + nextExtra)
+    }
+
+    private var showsPairs: Bool { twoPages && isLandscape && mode.isPaged }
+
+    private var spreads: ReaderSpreads {
+        ReaderSpreads(pageCount: vm.pages.count, paired: showsPairs, firstAlone: firstPageAlone,
+                      wide: widePages[vm.currentChapter.id] ?? [])
+    }
+
+    /// Every index the pager rests on, in reading order: `pageRange` with each pair as its first page.
+    private var pagerStops: [Int] {
+        Array(pageRange.lowerBound..<0) + spreads.starts + Array(vm.pages.count..<pageRange.upperBound)
+    }
+
+    private var pageOrder: [Int] {
+        mode == .rightToLeft ? pagerStops.reversed() : pagerStops
+    }
+
+    /// `currentPage` stays the reader's own page, so it survives turning the device; the pager only
+    /// knows the first page of a pair.
+    private var pagerSelection: Binding<Int> {
+        Binding(get: { spreads.group(of: currentPage).lowerBound },
+                set: { if $0 != spreads.group(of: currentPage).lowerBound { currentPage = $0 } })
+    }
+
+    /// Both pages of a pair have been seen, so the second is the position. Recording the first would
+    /// leave a chapter that ends on a pair unread for good.
+    private func recordShownPages(at page: Int) {
+        guard vm.pages.indices.contains(page) else { return }
+        recordProgress(ReadingPosition(page: spreads.group(of: page).upperBound - 1))
     }
 
     private var verticalReader: some View {
@@ -595,19 +759,14 @@ struct ReaderView: View {
                             InterstitialPage(chapter: next, isNext: true)
                                 .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
 
-                            // Latched per chapter. This trigger sits below an interstitial at
-                            // the bottom of the strip, and the chapter it loads replaces the
-                            // pages underneath a scroll view that keeps its offset — so
-                            // without the latch it comes straight back on screen and requests
-                            // the chapter after, and the reader skips several in a row.
-                            // Cleared by `didCompleteLoad` when the advance did not happen,
-                            // so a failed load can be retried by scrolling.
-                            Color.clear.frame(height: 50)
-                                .onAppear {
-                                    guard advanceRequestedFor != vm.currentChapter.id else { return }
-                                    advanceRequestedFor = vm.currentChapter.id
-                                    Task { await vm.loadNext() }
-                                }
+                            // Measured, not `onAppear`: a lazy stack makes a row before it is
+                            // on screen, and a new chapter first lays out at the old one's
+                            // offset. See `runOnIfAtEnd`.
+                            GeometryReader { row in
+                                Color.clear.preference(key: StripEndKey.self,
+                                                       value: row.frame(in: .named(readerScrollSpace)).minY)
+                            }
+                            .frame(height: 50)
                         } else {
                             endMark
                         }
@@ -620,20 +779,16 @@ struct ReaderView: View {
             .coordinateSpace(.named(readerScrollSpace))
             // The viewport, in the same space the strips report in — so its top is 0 and the
             // pure function stays general enough to test against any rectangle.
-            .background(
-                GeometryReader { geo in
-                    Color.clear.preference(key: StripViewportKey.self,
-                                           value: CGRect(origin: .zero, size: geo.size))
-                }
-            )
+            // Not a preference: the one this replaced only ever arrived as its zero default.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                metrics.viewport = CGRect(origin: .zero, size: size)
+                measurementChanged()
+            }
             .onPreferenceChange(StripFramesKey.self) { frames in
                 metrics.frames = frames          // replaced, never merged
                 measurementChanged()
             }
-            .onPreferenceChange(StripViewportKey.self) { rect in
-                metrics.viewport = rect
-                measurementChanged()
-            }
+            .onPreferenceChange(StripEndKey.self) { top in runOnIfAtEnd(rowTop: top) }
             // Covers "stop scrolling, immediately tap ✕", which the trailing fire alone
             // leaves up to a window short — a `Task`-scheduled trailing tick can outlive the
             // view, but nothing guarantees it lands before the pop. Also fires on a
@@ -680,17 +835,31 @@ struct ReaderView: View {
             .accessibilityIdentifier("readerCloseButton")
             Spacer()
 
-            VStack(spacing: 2) {
-                Text("Chapter \(vm.currentChapter.number)")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Ink.primary)
-                if let title = vm.currentChapter.title, !title.isEmpty {
-                    Text(title)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Ink.secondary)
-                        .lineLimit(1)
+            Button { showsChapterList = true } label: {
+                VStack(spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text("Chapter \(vm.currentChapter.number)")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Ink.primary)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Ink.secondary)
+                    }
+                    if let title = vm.currentChapter.title, !title.isEmpty {
+                        Text(title)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Ink.secondary)
+                            .lineLimit(1)
+                    }
                 }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.92)))
+                .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows the chapter list")
+            .accessibilityIdentifier("readerChapterListButton")
 
             Spacer()
             Menu {
@@ -702,6 +871,14 @@ struct ReaderView: View {
                     ForEach(ReadingMode.allCases) { m in
                         Label(m.label, systemImage: m.symbol).tag(Optional(m))
                     }
+                }
+                if ReaderRotation.isOffered {
+                    Picker(selection: $rotation) {
+                        ForEach(ReaderRotation.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                    } label: {
+                        Label("Screen rotation", systemImage: rotation.symbol)
+                    }
+                    .pickerStyle(.menu)
                 }
             } label: {
                 chromeIcon("book.pages", tint: Ink.seal)
@@ -725,21 +902,91 @@ struct ReaderView: View {
             .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
     }
 
+    // MARK: Bottom bar
+
+    /// Chapter buttons either side of the page slider. In right-to-left the whole row is
+    /// mirrored, so "forward" is always the way the pages go.
+    private var bottomBar: some View {
+        VStack(spacing: 8) {
+            if mode.isPaged { pageIndicator }
+            HStack(spacing: 12) {
+                if mode == .rightToLeft { nextButton } else { previousButton }
+                if mode.isPaged, vm.pages.count > 1 { pageSlider } else { Spacer(minLength: 0) }
+                if mode == .rightToLeft { previousButton } else { nextButton }
+            }
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, Gutter.page)
+        .padding(.bottom, 12)
+    }
+
+    private var previousButton: some View {
+        chapterButton(to: vm.previousChapter, label: "Previous chapter", identifier: "readerPreviousChapter",
+                      symbol: mode == .rightToLeft ? "chevron.right.to.line" : "chevron.left.to.line")
+    }
+
+    private var nextButton: some View {
+        chapterButton(to: vm.nextChapter, label: "Next chapter", identifier: "readerNextChapter",
+                      symbol: mode == .rightToLeft ? "chevron.left.to.line" : "chevron.right.to.line")
+    }
+
+    @ViewBuilder private func chapterButton(to chapter: Chapter?, label: String, identifier: String,
+                                            symbol: String) -> some View {
+        if let chapter {
+            Button { open(chapter) } label: { chromeIcon(symbol, tint: Ink.primary) }
+                .disabled(vm.isLoading)
+                .accessibilityLabel(label)
+                .accessibilityValue("Chapter \(chapter.number)")
+                .accessibilityIdentifier(identifier)
+        } else {
+            // Keeps the slider centred at either end of the title.
+            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+        }
+    }
+
+    private var shownPage: Int {
+        scrubbedPage ?? ReaderControls.sliderPage(current: currentPage, pageCount: vm.pages.count)
+    }
+
+    /// What the indicator names: the page, or both pages of a pair.
+    private var shownPages: Range<Int> { spreads.group(of: shownPage) }
+
+    private var pageSlider: some View {
+        Slider(value: Binding(get: { Double(shownPage) }, set: { scrubbedPage = Int($0.rounded()) }),
+               in: 0...Double(vm.pages.count - 1), step: 1) { isEditing in
+            guard !isEditing else { return }
+            if let page = scrubbedPage { currentPage = page }
+            scrubbedPage = nil
+        }
+        .tint(Ink.seal)
+        .environment(\.layoutDirection, mode == .rightToLeft ? .rightToLeft : .leftToRight)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.92)))
+        .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
+        .accessibilityLabel("Page")
+        .accessibilityValue(ReaderAccessibility.pageIndicatorLabel(pages: shownPages, pageCount: vm.pages.count))
+        .accessibilityAdjustableAction { direction in
+            if let target = ReaderControls.step(forward: direction == .increment, current: shownPage, stops: spreads.starts) {
+                currentPage = target
+            }
+        }
+        .accessibilityIdentifier("readerPageSlider")
+    }
+
     private var pageIndicator: some View {
-        Text("\(min(max(currentPage + 1, 1), vm.pages.count)) · \(vm.pages.count)")
+        Text("\(shownPages.map { String($0 + 1) }.joined(separator: "–")) · \(vm.pages.count)")
             .font(.inkMeta(12, weight: .semibold))
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.9)))
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
-            .padding(.bottom, 12)
             // Matching this by its " · " text alone is ambiguous — the end-of-chapter marker
             // reads "END · N PAGES" and a chapter row can carry a middle dot too.
             .accessibilityIdentifier("readerPageIndicator")
             // The middle dot is typography, not speech (issue #90, checklist 6.4).
-            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(currentPage: currentPage,
-                                                                      pageCount: vm.pages.count))
+            .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(pages: shownPages, pageCount: vm.pages.count))
     }
 
     private var loadingState: some View {
@@ -765,66 +1012,104 @@ struct ReaderView: View {
     }
 }
 
+// MARK: - Chapter list
+
+/// Every chapter of the open title, scrolled to the one being read.
+private struct ReaderChapterList: View {
+    let chapters: [Chapter]
+    let currentID: String
+    let onPick: (Chapter) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List(chapters) { chapter in
+                    let isCurrent = chapter.id == currentID
+                    Button { isCurrent ? dismiss() : onPick(chapter) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Chapter \(chapter.number)")
+                                    .font(.body.weight(isCurrent ? .bold : .regular))
+                                    .foregroundStyle(isCurrent ? Ink.seal : Ink.primary)
+                                if let title = chapter.title, !title.isEmpty {
+                                    Text(title).font(.caption).foregroundStyle(Ink.secondary)
+                                }
+                            }
+                            Spacer()
+                            if isCurrent {
+                                Image(systemName: "book.fill").foregroundStyle(Ink.seal).accessibilityHidden(true)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                    .listRowBackground(Ink.surface)
+                    .id(chapter.id)
+                }
+                .scrollContentBackground(.hidden)
+                .background(Ink.background)
+                .onAppear { proxy.scrollTo(currentID, anchor: .center) }
+            }
+            .navigationTitle("Chapters")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.tint(Ink.seal) }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 // MARK: - Zoomable page
 
-/// A single page hosted inside a `ZoomableContainer`, which supplies native
-/// UIScrollView pinch / pan / double-tap-to-point zoom. Image pages retain
-/// their loading and retry phases; PDF pages use the reader's document session.
-private struct ZoomablePage: View {
-    let page: ReaderPage
+/// One page, or a pair side by side, hosted inside a `ZoomableContainer`, which supplies native
+/// UIScrollView pinch / pan / double-tap-to-point zoom. A pair zooms as one sheet. Image pages
+/// retain their loading and retry phases; PDF pages use the reader's document session.
+private struct ZoomablePages: View {
+    struct Item: Identifiable {
+        let index: Int
+        let page: ReaderPage
+        var id: Int { index }
+    }
+
+    let pages: [Item]
     let session: PDFDocumentSession
-    let index: Int
-    let currentIndex: Int
+    let isRightToLeft: Bool
+    let isActive: Bool
     let pageCount: Int
     let reportTarget: ImageLoadReportTarget?
     let pagePolicy: PageImagePolicy?
-    let onTap: () -> Void
+    let onWide: (Int) -> Void
+    let onTap: (CGFloat?) -> Void
 
     @State private var reloadToken = 0
+    @AppStorage(ReaderSettingsKey.cropBorders) private var cropBorders = false
 
+    /// A pair keeps its borders: cut by different amounts, its two pages would not match in size.
+    private var crops: Bool { cropBorders && pages.count == 1 }
+
+    /// The hosted content is only replaced when this changes.
     private var contentID: String {
-        switch page {
-        case .image(let url):
-            return "\(ImageCache.identity(for: url, pagePolicy: pagePolicy))-\(reloadToken)"
-        case .pdf(let documentURL, let pageIndex):
-            return "\(documentURL.absoluteString)#\(pageIndex)"
-        }
+        pages.map { item in
+            switch item.page {
+            case .image(let url): return ImageCache.identity(for: url, pagePolicy: pagePolicy)
+            case .pdf(let documentURL, let pageIndex): return "\(documentURL.absoluteString)#\(pageIndex)"
+            }
+        }.joined(separator: "|") + "-\(reloadToken)-\(crops)"
     }
 
     var body: some View {
-        ZoomableContainer(
-            isActive: index == currentIndex,
-            contentID: contentID,
-            onSingleTap: onTap
-        ) {
-            switch page {
-            case .image(let url):
-                CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy) { phase in
-                    switch phase {
-                    case .success(let img):
-                        img.resizable().scaledToFit()
-                    case .empty:
-                        Screentone()
-                            .overlay(
-                                Text(String(format: "%03d", index + 1))
-                                    .font(.inkMeta(13, weight: .semibold))
-                                    .foregroundStyle(Ink.tertiary)
-                            )
-                    default:
-                        Screentone(opacity: 0.5)
-                            .overlay(PageRetry { reloadToken += 1 })
-                    }
-                }
-                .id(reloadToken)
-            case .pdf(let documentURL, let pageIndex):
-                if let pageRef = session.page(documentURL: documentURL, pageIndex: pageIndex) {
-                    let size = PDFPageGeometry.displayedSize(cropBox: pageRef.page.getBoxRect(.cropBox),
-                                                            rotation: Int(pageRef.page.rotationAngle))
-                    PDFPageCanvas(page: pageRef)
-                        .aspectRatio(size, contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    UndrawnPDFPage(index: index, pageCount: pageCount)
+        ZoomableContainer(isActive: isActive, contentID: contentID, onSingleTap: onTap) {
+            // The first page is on the right when reading right-to-left. Set by order, not by
+            // mirroring, which would also flip the art.
+            HStack(spacing: 0) {
+                ForEach(isRightToLeft ? pages.reversed() : pages) { item in
+                    drawn(item.page, index: item.index)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment(of: item.index))
                 }
             }
         }
@@ -832,7 +1117,51 @@ private struct ZoomablePage: View {
         // VoiceOver to land on, and no way to say where in the chapter it was — which
         // right-to-left, a *reversed* page order, makes worse (issue #90, checklist 6.5).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReaderAccessibility.pageLabel(index: index, pageCount: pageCount))
+        .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(pages: (pages.first?.index ?? 0)..<((pages.last?.index ?? 0) + 1),
+                                                                   pageCount: pageCount))
+    }
+
+    /// A pair meets in the middle, as in an open book.
+    private func alignment(of index: Int) -> Alignment {
+        guard pages.count == 2 else { return .center }
+        return (index == pages[0].index) == isRightToLeft ? .leading : .trailing
+    }
+
+    @ViewBuilder private func drawn(_ page: ReaderPage, index: Int) -> some View {
+        switch page {
+        case .image(let url):
+            CachedAsyncImage(url: url, reportTarget: reportTarget, pagePolicy: pagePolicy, cropsBorders: crops) { phase in
+                switch phase {
+                case .success(let img):
+                    img.resizable().scaledToFit()
+                        // Cropped, a tall page can end up wider than tall. That does not make it a spread.
+                        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide in
+                            if isWide, !crops { onWide(index) }
+                        }
+                case .empty:
+                    Screentone()
+                        .overlay(
+                            Text(String(format: "%03d", index + 1))
+                                .font(.inkMeta(13, weight: .semibold))
+                                .foregroundStyle(Ink.tertiary)
+                        )
+                default:
+                    Screentone(opacity: 0.5)
+                        .overlay(PageRetry { reloadToken += 1 })
+                }
+            }
+            .id(reloadToken)
+        case .pdf(let documentURL, let pageIndex):
+            if let pageRef = session.page(documentURL: documentURL, pageIndex: pageIndex) {
+                let size = PDFPageGeometry.displayedSize(cropBox: pageRef.page.getBoxRect(.cropBox),
+                                                        rotation: Int(pageRef.page.rotationAngle))
+                PDFPageCanvas(page: pageRef)
+                    .aspectRatio(size, contentMode: .fit)
+                    .onAppear { if size.width > size.height { onWide(index) } }
+            } else {
+                UndrawnPDFPage(index: index, pageCount: pageCount)
+            }
+        }
     }
 }
 
@@ -1004,6 +1333,8 @@ private struct InterstitialPage: View {
     let chapter: Chapter
     let isNext: Bool
     var isLoading: Bool = false
+    /// In the pager a card is one more page, so a tap on it turns or shows the controls.
+    var onTap: ((CGFloat?) -> Void)?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -1043,5 +1374,14 @@ private struct InterstitialPage: View {
         .accessibilityLabel(ReaderAccessibility.interstitialLabel(chapter: chapter, isNext: isNext,
                                                                   isLoading: isLoading))
         .background(Ink.background)
+        .overlay {
+            if let onTap {
+                GeometryReader { card in
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { (point: CGPoint) in onTap(point.x / max(card.size.width, 1)) }
+                }
+                .accessibilityHidden(true)
+            }
+        }
     }
 }

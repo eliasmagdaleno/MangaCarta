@@ -91,6 +91,7 @@ private struct SettingsRoot: View {
                     SettingsGroupContent(group: group ?? .reading, repositories: repositories, isOnlyGroup: true)
                 }
                 .navigationTitle((group ?? .reading).title)
+                .hidingTitleUnderTabBar()
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: SettingsDestination.self, destination: page)
             }
@@ -105,12 +106,16 @@ private struct SettingsRoot: View {
     @ViewBuilder
     private func page(_ destination: SettingsDestination) -> some View {
         switch destination {
+        case .backup:
+            BackupSettingsPage()
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
+        case .reader: ReaderSettingsPage()
         case .files: LocalFilesSettingsPage()
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
         case .myAnimeList: MALAccountSettingsView()
+        case .aniList: AniListAccountPage()
         case .privacy: AnalyticsSettingsPage()
         case .analyticsSent: AnalyticsSentView()
         case .acknowledgements: AcknowledgementsView()
@@ -200,6 +205,9 @@ private struct ReadingSettingsSection: View {
         } footer: {
             SettingsFooter("Titles you've set a mode for in the reader keep it.")
         }
+        Section {
+            SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
+        }
     }
 }
 
@@ -208,6 +216,7 @@ private struct UpdatesSettingsSection: View {
     @AppStorage(UpdateNotifier.notificationsEnabledKey) private var notificationsEnabled = true
     @State private var areNotificationsBlocked = false
     @EnvironmentObject private var account: MALAccountStore
+    @EnvironmentObject private var aniList: AniListAccountStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -231,12 +240,24 @@ private struct UpdatesSettingsSection: View {
             }
             SettingsLink(title: "MyAnimeList", value: accountStatus,
                          destination: .myAnimeList, identifier: "settings.myAnimeList")
+            if aniList.isAvailable {
+                SettingsLink(title: "AniList", value: aniListStatus, destination: .aniList, identifier: "settings.aniList")
+            }
         } header: {
             if let header { SettingsHeader(header) }
         } footer: {
             if areNotificationsBlocked {
                 SettingsFooter("Notifications are turned off for Etoki in iOS Settings.")
             }
+        }
+    }
+
+    private var aniListStatus: String {
+        switch aniList.state {
+        case .signedOut: return "Not signed in"
+        case .signingIn: return "Signing in"
+        case .signedIn: return "Signed in"
+        case .signInAgain: return "Sign in again"
         }
     }
 
@@ -287,5 +308,14 @@ private struct AboutSettingsSection: View {
         } header: {
             if let header { SettingsHeader(header) }
         }
+    }
+}
+
+private extension View {
+    /// From iOS 18 an iPad's tabs are at the top, and in portrait they cover this page's title.
+    /// The left column already shows which group it is.
+    @ViewBuilder
+    func hidingTitleUnderTabBar() -> some View {
+        if #available(iOS 18.0, *) { toolbar(removing: .title) } else { self }
     }
 }

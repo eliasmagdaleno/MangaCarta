@@ -16,6 +16,8 @@ struct MangaDetailView: View {
     @EnvironmentObject private var works: WorkStore
     @EnvironmentObject private var readingModes: ReadingModeStore
     @EnvironmentObject private var localMatchStore: LocalMatchStore
+    @EnvironmentObject private var localDetailsStore: LocalDetailsStore
+    @EnvironmentObject private var localDetails: LocalDetailsCoordinator
     @EnvironmentObject private var updates: UpdateStateStore
     @EnvironmentObject private var engine: RecommendationEngine
     @EnvironmentObject private var analytics: AnalyticsRecorder
@@ -38,12 +40,12 @@ struct MangaDetailView: View {
     @ScaledMetric(relativeTo: .title) private var coverWidth: CGFloat = 132
     @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 188
     @StateObject private var malHubRails: MALHubRailsViewModel
-    @State private var synopsisExpanded = false
     @State private var showingWebPage = false
     @State private var showingLocalDeleteConfirmation = false
     @State private var localSizeText = "calculating size…"
     @State private var deletionError: String?
     @State private var showingAddSource = false
+    @State private var showingDetailsEditor = false
     @State private var didAddSource = false
     @State private var removalTarget: SourceOptionPresentation?
     @State private var showingRemoveConfirmation = false
@@ -92,6 +94,23 @@ struct MangaDetailView: View {
         LocalMatchReadingRoute(localManga: manga, work: workID.flatMap { works.work($0) },
                                record: confirmedLocalMatch, registry: registry)
     }
+
+    private var knownMALID: Int? { workID.flatMap { works.work($0)?.externalIds.mal } ?? foundDetails?.malID }
+
+    // MARK: - An imported title's own details (ADR-0025 Amendment 3)
+
+    /// The file says it first; what was looked up fills the gaps, and the reader's words win.
+    private var ownDetails: LocalDetails? { isLocalManga ? localDetailsStore[manga.id] : nil }
+    private var foundDetails: FoundDetails? { ownDetails?.found }
+    private var shownTitle: String {
+        isLocalManga ? library.item(for: ListingKey(manga))?.title ?? manga.title : manga.title
+    }
+    private var shownAuthors: [String] {
+        if let author = ownDetails?.author { return [author] }
+        return vm.authors.isEmpty ? foundDetails?.authors ?? [] : vm.authors
+    }
+    private var shownTags: [String] { vm.tags.isEmpty ? foundDetails?.genres ?? [] : vm.tags }
+    private var shownDescription: String { vm.description.isEmpty ? foundDetails?.synopsis ?? "" : vm.description }
 
     private var sourcePicker: SourcePickerPresentation? {
         let candidates: [ListingCandidate]
@@ -226,6 +245,8 @@ struct MangaDetailView: View {
         return mangaSource
     }
 
+    private var otherNames: [String] { OtherNames.list(manga.altTitles, title: manga.title) }
+
     var body: some View {
         // #519: "detail body" means the push started; appear then disappear means it was popped.
         // A view body takes `let _ =`, not `_ =`.
@@ -236,8 +257,9 @@ struct MangaDetailView: View {
                 hero
                 if isLocalManga { localMetadataSection }
                 actionRow
-                if !vm.tags.isEmpty { tags }
-                if !vm.description.isEmpty || vm.isLoading { description }
+                if !shownTags.isEmpty { tags }
+                if !shownDescription.isEmpty || vm.isLoading { SynopsisSection(raw: shownDescription) }
+                if !otherNames.isEmpty { OtherNamesSection(names: otherNames) }
                 if detailSectionAvailability.showsPicker {
                     // Bound to the resolved value, so the control never holds a segment
                     // it no longer offers (design §3).
@@ -272,8 +294,10 @@ struct MangaDetailView: View {
         .task { await reconcileListingCounts() }
         .task { await loadLocalSize() }
         .task { mangaWebURL = try? await mangaSource?.webURL(forManga: manga.id) }
-        .task {
-            await malHubRails.load(for: manga, detailStore: malDetailStore,
+        // The Work's own id, so a matched file or server title keeps its rails: neither may be
+        // looked up by name.
+        .task(id: knownMALID) {
+            await malHubRails.load(for: manga.identified(malId: knownMALID), detailStore: malDetailStore,
                                    fetchDetail: malDetailFetch, entityStore: entityResolutionStore)
         }
         .task { clearNewlyDiscovered() }
@@ -285,6 +309,10 @@ struct MangaDetailView: View {
                            listingCountCache: listingCountCache,
                            onAdded: { didAddSource = true })
         }
+        .sheet(isPresented: $showingDetailsEditor) {
+            LocalDetailsEditor(mangaID: manga.id, title: shownTitle,
+                               author: ownDetails?.author ?? vm.authors.joined(separator: ", "))
+        }
         .sheet(isPresented: $showingMatchSheet) {
             if let workID, let work = works.work(workID) {
                 LocalMatchSheet(workID: workID, work: work,
@@ -294,7 +322,10 @@ struct MangaDetailView: View {
         .confirmationDialog("Unmatch this title?", isPresented: $showingUnmatchConfirmation,
                             titleVisibility: .visible) {
             Button("Unmatch", role: .destructive) {
-                if let workID, let error = localMatching?.unmatch(workID: workID) { unmatchError = error }
+                guard let workID else { return }
+                let wrong = confirmedLocalMatch?.malID
+                if let error = localMatching?.unmatch(workID: workID) { unmatchError = error; return }
+                if let wrong { Task { await localDetails.reject(wrong, for: manga.id) } }
             }
             .accessibilityIdentifier("unmatchLocalTitleConfirm")
             Button("Cancel", role: .cancel) {}
@@ -330,6 +361,8 @@ struct MangaDetailView: View {
         .onChange(of: vm.detailTags) { _, tags in
             // Ungated: every source has tags, and this is what makes non-MangaDex
             // reading count (ADR-0007 slice 3). Never mints — see `noteListingTags`.
+            // `LocalDetailsCoordinator` does this for imported titles, without a page visit.
+            guard !isLocalManga else { return }
             works.noteListingTags(tags, for: manga)
         }
         .toolbar {
@@ -353,7 +386,7 @@ struct MangaDetailView: View {
                 guard let local = mangaSource as? LocalSource else { return }
                 Task {
                     do {
-                        try await LocalLibraryDeletion(local: local.store, library: library, works: works)
+                        try await LocalLibraryDeletion(local: local.store, library: library, works: works, details: localDetailsStore)
                             .delete(itemId: manga.id)
                         dismiss()
                     } catch {
@@ -411,15 +444,27 @@ struct MangaDetailView: View {
                     Text("Unmatch").frame(minHeight: 44, alignment: .leading)
                 }
                 .accessibilityIdentifier("unmatchLocalTitle")
+            } else if let foundDetails, let workID {
+                LocalFoundDetailsView(found: foundDetails, mangaID: manga.id, workID: workID)
             } else {
                 Text("Not matched")
-                Text("Find this title in your services to add metadata and sync reading progress. Etoki will ask before linking it.")
-                    .foregroundStyle(Ink.primary)
+                if localDetails.searching.contains(manga.id) {
+                    ProgressView("Looking for details…")
+                } else {
+                    Text(ownDetails?.searchedFor == nil
+                         ? "Find this title in your services to add metadata and sync reading progress. Etoki will ask before linking it."
+                         : "No clear match was found. Check the title and author, or choose the match yourself.")
+                        .foregroundStyle(Ink.primary)
+                }
                 Button { showingMatchSheet = true } label: {
                     Text("Match…").frame(minHeight: 44, alignment: .leading)
                 }
                 .accessibilityIdentifier("matchLocalTitle")
             }
+            Button { showingDetailsEditor = true } label: {
+                Text("Edit title and author…").frame(minHeight: 44, alignment: .leading)
+            }
+            .accessibilityIdentifier("editLocalDetails")
         }
         .padding(.horizontal, Gutter.page)
         .accessibilityElement(children: .contain)
@@ -445,13 +490,13 @@ struct MangaDetailView: View {
                               == .rightToLeft)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(manga.title)
+                Text(shownTitle)
                     .font(.inkDisplay(26))
                     .foregroundStyle(Ink.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if !vm.authors.isEmpty {
-                    Text(vm.authors.joined(separator: " · "))
+                if !shownAuthors.isEmpty {
+                    Text(shownAuthors.joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(Ink.secondary)
                         .lineLimit(2)
@@ -684,7 +729,7 @@ struct MangaDetailView: View {
     private var tags: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(vm.tags, id: \.self) { tag in
+                ForEach(shownTags, id: \.self) { tag in
                     if let source = tagBrowseSource {
                         NavigationLink {
                             CategoryGridView(title: tag, pagedFetch: { limit, offset in
@@ -717,37 +762,6 @@ struct MangaDetailView: View {
             .padding(.vertical, 6)
             .background(Capsule().fill(Ink.surface))
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
-    }
-
-    // MARK: Description
-
-    private var description: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            InkSectionHeader("Synopsis")
-            VStack(alignment: .leading, spacing: 8) {
-                Text(vm.description.isEmpty ? "No synopsis available." : vm.description)
-                    .font(.body)
-                    .foregroundStyle(Ink.secondary)
-                    .lineSpacing(3)
-                    .lineLimit(synopsisExpanded ? nil : 4)
-
-                // Only offer the toggle when the text is long enough to clip.
-                if vm.description.count > 220 {
-                    Button {
-                        withAnimation(.snappy(duration: 0.22)) { synopsisExpanded.toggle() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(synopsisExpanded ? "Show less" : "Show more")
-                            Image(systemName: synopsisExpanded ? "chevron.up" : "chevron.down")
-                        }
-                        .font(.inkMeta(11, weight: .semibold))
-                        .foregroundStyle(Ink.seal)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, Gutter.page)
-        }
     }
 
     private var relatedPane: some View {

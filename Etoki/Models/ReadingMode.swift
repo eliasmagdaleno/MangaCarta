@@ -24,3 +24,13 @@ enum ReadingMode: String, CaseIterable, Identifiable {
 
     var isPaged: Bool { self != .vertical }
 }
+
+extension ReadingMode {
+    /// Vertical when a Source tags the title as one long strip, else nil: no tag says which way
+    /// pages turn. "Manhwa" and "Web Comic" are left out because many of those have pages.
+    static func hinted(byTags names: [String]) -> ReadingMode? {
+        let strip: Set<String> = ["long strip", "webtoon", "webtoons"]
+        let isStrip = names.contains { strip.contains($0.trimmingCharacters(in: .whitespaces).lowercased()) }
+        return isStrip ? .vertical : nil
+    }
+}

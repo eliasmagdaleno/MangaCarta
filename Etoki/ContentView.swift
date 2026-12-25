@@ -154,8 +154,9 @@ struct ContentView: View {
             }
             _ = routeWidgetURL(link.url)
             // A second title's link while the first one's page is still open.
+            // Late enough for a slow CI machine to look at the first page before it goes.
             guard kind == "two-works", let second = savedWork("failing-fixture") else { return }
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(12))
             _ = routeWidgetURL(WidgetDeepLink.work(second).url)
             #endif
         }

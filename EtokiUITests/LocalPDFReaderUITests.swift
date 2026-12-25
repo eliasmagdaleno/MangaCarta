@@ -41,6 +41,102 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-paged-page-two")
     }
 
+    func testScreenRotationHoldsOnlyWhileReading() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPad windows are not locked")
+        let app = launchReader(extraArguments: ["-reader.rotation", "sideways"])
+        XCTAssertTrue(pageElement(1, in: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(waitForShape(of: app) { $0.width > $0.height }, "an upright phone still shows the reader sideways")
+        attach(app, name: "reader-sideways")
+
+        app.buttons["readerModeMenu"].tap()
+        XCTAssertTrue(app.buttons["Screen rotation"].firstMatch.waitForExistence(timeout: 5)
+                      || app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Screen rotation'"))
+                          .firstMatch.exists)
+        attach(app, name: "reader-rotation-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)).tap()
+
+        app.buttons["Close reader"].firstMatch.tap()
+        XCTAssertTrue(waitForShape(of: app) { $0.height > $0.width }, "leaving the reader turns the app back")
+        attach(app, name: "after-reader-sideways")
+    }
+
+    private func waitForShape(of app: XCUIApplication, _ matches: (CGSize) -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(10)
+        while Date() < end {
+            if matches(app.windows.firstMatch.frame.size) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        return false
+    }
+
+    func testSideTapsAndTheSliderTurnPages() throws {
+        let app = launchReader(extraArguments: ["-reader.tapSidesToTurn", "YES", "-reader.background", "black"])
+        selectMode("Right to Left", in: app)
+        let indicator = app.staticTexts["readerPageIndicator"]
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 15))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "the left side goes forward right-to-left")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10))
+        attach(app, name: "reader-controls-black")
+
+        // A hardware keyboard drives the same page turns, through buttons that must stay invisible.
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "left arrow goes forward right-to-left")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10))
+        let unnamed = app.buttons.matching(NSPredicate(format: "label == ''")).allElementsBoundByIndex
+        XCTAssertTrue(unnamed.allSatisfy { $0.frame.width > 0 }, "the keyboard buttons are exposed")
+
+        // Right-to-left mirrors the slider, so its left end is the last page.
+        let slider = app.sliders["readerPageSlider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
+            .press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)))
+        XCTAssertTrue(waitForLabel(indicator, "Page 6 of 6", timeout: 10), indicator.label)
+
+        app.buttons["readerChapterListButton"].tap()
+        XCTAssertTrue(app.navigationBars["Chapters"].waitForExistence(timeout: 5))
+        attach(app, name: "reader-chapter-list")
+    }
+
+    func testTwoPagesStandSideBySideInLandscapeAndAlonePortrait() throws {
+        let app = launchReader(extraArguments: ["-reader.tapSidesToTurn", "YES", "-reader.twoPages", "YES"])
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        selectMode("Right to Left", in: app)
+        let indicator = app.staticTexts["readerPageIndicator"]
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 15))
+        XCTAssertTrue(turn(app, .landscapeLeft))
+        XCTAssertTrue(waitForLabel(indicator, "Page 1 of 6", timeout: 10), "the first page is a cover")
+        XCTAssertFalse(app.buttons["Library"].firstMatch.isHittable, "the iPad sidebar stays away from the page")
+        attach(app, name: "two-pages-cover")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Pages 2 and 3 of 6", timeout: 10), indicator.label)
+        attach(app, name: "two-pages-rtl")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(indicator, "Pages 4 and 5 of 6", timeout: 10), indicator.label)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForLabel(indicator, "Pages 2 and 3 of 6", timeout: 10), indicator.label)
+        XCTAssertTrue(turn(app, .portrait))
+        XCTAssertTrue(waitForLabel(indicator, "Page 2 of 6", timeout: 10), "turning the device keeps the page")
+        attach(app, name: "two-pages-portrait")
+    }
+
+    /// A turn sent while a menu is still closing is ignored, so it is sent again until it takes.
+    private func turn(_ app: XCUIApplication, _ orientation: UIDeviceOrientation) -> Bool {
+        for _ in 0..<4 {
+            XCUIDevice.shared.orientation = .faceUp
+            XCUIDevice.shared.orientation = orientation
+            let deadline = Date().addingTimeInterval(4)
+            while Date() < deadline {
+                let screen = app.windows.firstMatch.frame
+                if (screen.width > screen.height) == orientation.isLandscape { return true }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            }
+        }
+        return false
+    }
+
     func testWebtoonRowsLabelRestoreAndEnd() throws {
         let app = launchReader()
         selectMode("Webtoon (Vertical)", in: app)
@@ -106,14 +202,33 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-rtl-page-two")
     }
 
-    private func launchReader() -> XCUIApplication {
+    /// The system opens the sidebar by itself when an iPad is turned to landscape.
+    func testTheIPadSidebarStaysOffThePageInLandscape() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only an iPad has a sidebar")
+        let app = launchReader()
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(app.buttons["readerCloseButton"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let screen = app.windows.firstMatch
+        let turned = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in screen.frame.width > screen.frame.height }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["Library"].firstMatch.waitForExistence(timeout: 3), "the sidebar covers the page")
+        app.buttons["readerCloseButton"].tap()
+        XCTAssertTrue(app.buttons["Library"].firstMatch.waitForExistence(timeout: 5), "the sidebar comes back")
+        attach(app, name: "ipad-sidebar-after-reader")
+    }
+
+    private func launchReader(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "local-pdf-reader"]
+        app.launchArguments += ["-uitest-local-import", "-uitest-import-fixture", "local-pdf-reader"] + extraArguments
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Library"].tap()
+        // On iPad the tabs are not in a tab bar element.
+        let library = app.buttons["Library"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        library.tap()
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.tap()
@@ -151,6 +266,7 @@ final class LocalPDFReaderUITests: XCTestCase {
         menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let choice = app.buttons[title]
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "listening for a hardware keyboard shows no keyboard")
         choice.tap()
     }
 

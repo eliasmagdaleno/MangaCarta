@@ -145,6 +145,7 @@ struct MALHubPreviewView: View {
                         Button("Read on…") { resolve() }
                             .buttonStyle(.borderedProminent)
                             .tint(Ink.sealFill)
+                            .tint(Ink.sealFill)
                             .frame(minHeight: 44)
                     }
                 }

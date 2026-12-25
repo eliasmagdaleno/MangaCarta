@@ -18,17 +18,19 @@ final class LocalMatchingCoordinator {
     private let works: WorkStore
     private let matches: LocalMatchStore
     private let progress: MALProgressCoordinator
+    private let aniListProgress: MALProgressCoordinator?
     private let sourceAvailable: (String) -> Bool
     private let metadataChanged: (WorkID) -> Void
     private let requestMetadata: (WorkID) -> Void
 
-    init(works: WorkStore, matches: LocalMatchStore, progress: MALProgressCoordinator,
+    init(works: WorkStore, matches: LocalMatchStore, progress: MALProgressCoordinator, aniListProgress: MALProgressCoordinator? = nil,
          sourceAvailable: @escaping (String) -> Bool = { _ in true },
          metadataChanged: @escaping (WorkID) -> Void,
          requestMetadata: @escaping (WorkID) -> Void = { _ in }) {
         self.works = works
         self.matches = matches
         self.progress = progress
+        self.aniListProgress = aniListProgress
         self.sourceAvailable = sourceAvailable
         self.metadataChanged = metadataChanged
         self.requestMetadata = requestMetadata
@@ -87,6 +89,7 @@ final class LocalMatchingCoordinator {
         metadataChanged(live)
         requestMetadata(live)
         progress.workMetadataChanged(live)
+        aniListProgress?.workMetadataChanged(live)
         return .confirmed(live)
     }
 
@@ -129,9 +132,14 @@ final class LocalMatchingCoordinator {
            works.work(live)?.listings.contains(remote) == true {
             _ = works.removeListing(remote, from: live, keepingReadState: true)
         }
-        works.removeExternalIds(ExternalIDs(mal: record.introducedMalID,
-                                            anilist: record.introducedAniListID), from: live)
+        // The AniList number is looked up later, from the MyAnimeList one, so the record does not know
+        // it. Left behind, it would keep sending progress to the title the reader just rejected.
+        let current = works.work(live)?.externalIds
+        let isStillThisMatch = record.introducedMalID != nil && current?.mal == record.introducedMalID
+        let aniListID = isStillThisMatch ? current?.anilist : record.introducedAniListID
+        works.removeExternalIds(ExternalIDs(mal: record.introducedMalID, anilist: aniListID), from: live)
         progress.unmatch(workID: record.originalLocalWorkID)
+        aniListProgress?.unmatch(workID: record.originalLocalWorkID)
     }
 
     private func confirmedRecord(for workID: WorkID, canonicalID: WorkID) -> LocalMatchRecord? {

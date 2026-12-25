@@ -216,6 +216,21 @@ final class LocalMatchingCoordinatorTests: XCTestCase {
         XCTAssertEqual(works.work(incumbent)?.externalIds, ExternalIDs(mal: 603, anilist: 703))
     }
 
+    /// AniList's number is learned later, from the match. It is as wrong as the match was.
+    @MainActor func testUnmatchingAlsoForgetsTheAniListEntryLearnedFromTheMatch() {
+        let dir = makeTestDirectory("LocalMatchLearnedAniList")
+        let works = WorkStore(directory: dir)
+        let local = works.mint(from: manga("local", source: LocalSource.sourceID))
+        let coordinator = LocalMatchingCoordinator(works: works, matches: LocalMatchStore(directory: dir),
+            progress: progressCoordinator(outbox: MALProgressOutbox(directory: dir), works: works), metadataChanged: { _ in })
+        XCTAssertEqual(coordinator.confirm(localWorkID: local, ids: ExternalIDs(mal: 602, anilist: nil)), .confirmed(local))
+        works.apply(AniListWork(anilistId: 702, malId: 602, knownTitles: [], genres: ["Drama"], tags: [],
+                                publicationStatus: .unknown, chapterTotal: nil), to: local)
+        XCTAssertEqual(works.work(local)?.externalIds, ExternalIDs(mal: 602, anilist: 702))
+        XCTAssertNil(coordinator.unmatch(workID: local))
+        XCTAssertEqual(works.work(local)?.externalIds, ExternalIDs())
+    }
+
     @MainActor func testChangeMatchPreflightProjectsRemovalOfPreviousListing() {
         let dir = makeTestDirectory("LocalMatchProjectedListingRemoval")
         let works = WorkStore(directory: dir)
