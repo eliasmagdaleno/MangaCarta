@@ -695,6 +695,7 @@ struct AppComposition {
                         store: entityResolutionStore ?? .shared,
                         reverse: reverse, detailStore: malDetailStore,
                         fetchDetail: malDetailFetch,
+                        permitsTitleSearch: { resolvedRegistry.permitsExternalMatching(sourceID: $0) },
                         source: { resolvedRegistry.externalIdSource })),
                     ani: AniListCandidateProvider(
                         // Hops to the `@MainActor` `WorkStore`; the provider deliberately

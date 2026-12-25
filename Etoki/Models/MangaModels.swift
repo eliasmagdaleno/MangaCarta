@@ -51,6 +51,13 @@ struct Manga: Identifiable, Codable, Hashable {     // Conform to Identifiable s
               description: description, status: status, year: year, coverURL: coverURL,
               malId: malId, altTitles: altTitles, contentRating: contentRating)
     }
+
+    /// This manga with a MyAnimeList id learned elsewhere. An id the Source published wins.
+    func identified(malId learned: Int?) -> Manga {
+        guard malId == nil, let learned else { return self }
+        return Manga(id: id, sourceId: sourceId, title: title, description: description, status: status,
+                     year: year, coverURL: coverURL, malId: learned, altTitles: altTitles, contentRating: contentRating)
+    }
 }
 
 /// A small item representing “latest updates” (which chapter just arrived for a manga).
