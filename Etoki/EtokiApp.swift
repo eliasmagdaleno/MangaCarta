@@ -515,6 +515,7 @@ struct EtokiApp: App {
                     await analyticsUploader?.drainIfDue()
                 }
         }
+        .onChange(of: scenePhase) { _, phase in appLock.phaseChanged(phase) }
         .onChange(of: scenePhase) { _, phase in
 #if DEBUG
             if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }

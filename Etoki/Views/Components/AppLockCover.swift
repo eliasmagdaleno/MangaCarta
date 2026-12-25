@@ -3,45 +3,87 @@ import UIKit
 
 /// Draws the lock in a window of its own. An overlay in the app's own window would sit below any
 /// sheet or full-screen cover, and leave a title page or an open chapter readable.
+///
+/// Each app window gets its own cover: an iPad can show several, and covering only one would leave
+/// the Library readable in the others.
 struct AppLockCover: ViewModifier {
     @ObservedObject var lock: AppLock
     let colorScheme: ColorScheme?
-    @State private var window: UIWindow?
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
             // The window appears a moment after the first frame, which must not show the Library.
             .overlay { if lock.isCovered { Ink.background.ignoresSafeArea() } }
-            .onAppear { changed(to: scenePhase) }
-            .onChange(of: lock.isCovered) { _, isCovered in update(isCovered) }
-            .onChange(of: scenePhase) { _, phase in changed(to: phase) }
+            .background(LockWindowAnchor(lock: lock, isCovered: lock.isCovered, colorScheme: colorScheme))
+            .onAppear { becameActive(scenePhase) }
+            .onChange(of: scenePhase) { _, phase in becameActive(phase) }
     }
 
-    private func changed(to phase: ScenePhase) {
-        lock.phaseChanged(phase)
-        // A scene is not always connected yet at `onAppear`, so each phase tries again.
-        update(lock.isCovered)
+    /// One active window makes the app active. The other phases come from the app as a whole.
+    private func becameActive(_ phase: ScenePhase) {
+        guard phase == .active else { return }
+        lock.phaseChanged(.active)
         Task { await lock.askOnce() }
     }
+}
 
-    private func update(_ isCovered: Bool) {
-        guard isCovered else {
-            window?.isHidden = true
-            window = nil
-            return
+/// Knows which scene it is in, which SwiftUI does not say, and keeps the cover window there.
+private struct LockWindowAnchor: UIViewRepresentable {
+    let lock: AppLock
+    let isCovered: Bool
+    let colorScheme: ColorScheme?
+
+    func makeUIView(context: Context) -> Anchor { Anchor(lock: lock) }
+
+    func updateUIView(_ view: Anchor, context: Context) {
+        view.style = colorScheme.map { $0 == .dark ? .dark : .light } ?? .unspecified
+        view.isCovered = isCovered
+        view.update()
+    }
+
+    static func dismantleUIView(_ view: Anchor, coordinator: ()) {
+        view.isCovered = false
+        view.update()
+    }
+
+    final class Anchor: UIView {
+        var isCovered = false
+        var style = UIUserInterfaceStyle.unspecified
+        private let lock: AppLock
+        private var cover: UIWindow?
+
+        init(lock: AppLock) {
+            self.lock = lock
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
         }
-        guard window == nil,
-              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        scene.windows.forEach { $0.endEditing(true) }
-        let host = UIHostingController(rootView: AppLockView(lock: lock).tint(Ink.seal))
-        host.view.accessibilityViewIsModal = true
-        let window = UIWindow(windowScene: scene)
-        window.windowLevel = .alert + 1
-        window.rootViewController = host
-        window.overrideUserInterfaceStyle = colorScheme.map { $0 == .dark ? .dark : .light } ?? .unspecified
-        window.isHidden = false
-        self.window = window
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("not used from a storyboard") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            update()
+        }
+
+        func update() {
+            guard isCovered else {
+                cover?.isHidden = true
+                cover = nil
+                return
+            }
+            guard cover == nil, let scene = window?.windowScene else { return }
+            scene.windows.forEach { $0.endEditing(true) }
+            let host = UIHostingController(rootView: AppLockView(lock: lock).tint(Ink.seal))
+            host.view.accessibilityViewIsModal = true
+            let window = UIWindow(windowScene: scene)
+            window.windowLevel = .alert + 1
+            window.rootViewController = host
+            window.overrideUserInterfaceStyle = style
+            window.isHidden = false
+            cover = window
+        }
     }
 }
 

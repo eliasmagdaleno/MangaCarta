@@ -34,6 +34,8 @@ final class AppLock: ObservableObject {
         isCovered = enabled
     }
 
+    /// The whole app's phase, not one window's: an iPad can show two, and closing one of them must
+    /// not leave the other covered.
     func phaseChanged(_ phase: ScenePhase) {
         self.phase = phase
         if isEnabled, phase == .background {
