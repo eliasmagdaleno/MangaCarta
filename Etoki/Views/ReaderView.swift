@@ -1095,7 +1095,10 @@ private struct ZoomablePages: View {
                 switch phase {
                 case .success(let img):
                     img.resizable().scaledToFit()
-                        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { if $0 { onWide(index) } }
+                        // Cropped, a tall page can end up wider than tall. That does not make it a spread.
+                        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide in
+                            if isWide, !crops { onWide(index) }
+                        }
                 case .empty:
                     Screentone()
                         .overlay(
