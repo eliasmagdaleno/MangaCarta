@@ -65,6 +65,7 @@ struct MangaCoverCard: View {
     var stamp: String? = nil   // Optional metadata stamp, e.g. "CH·012" or "NEW"
     var stampTinted = false    // Draw the stamp in the seal color
     var badge: String? = nil   // Top-left unread count; the rendered label states its meaning.
+    var isPinned = false       // Kept at the front of the Library
     var fill = false           // Fill the grid cell's width (3-up grid) vs. fixed 128pt rail card
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -112,6 +113,17 @@ struct MangaCoverCard: View {
                             .padding(6)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(Ink.sealFill))
+                            .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
+                            .padding(6)
+                    }
+                }
                 .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 3)
 
             // Title — always reserves two lines so the stamp below aligns
@@ -142,7 +154,7 @@ struct MangaCoverCard: View {
     }
 
     private var accessibilitySummary: String {
-        [title, alsoKnownAs.map { "also known as \($0)" }, badge.map { "\($0) unread chapters" }, stamp]
+        [title, isPinned ? "pinned" : nil, alsoKnownAs.map { "also known as \($0)" }, badge.map { "\($0) unread chapters" }, stamp]
             .compactMap { $0 }
             .joined(separator: ", ")
     }

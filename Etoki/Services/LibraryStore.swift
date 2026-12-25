@@ -16,9 +16,11 @@ struct LibraryItem: Codable, Identifiable, Hashable {
     var chapterNumbers: [String]? = nil   // deduped chapter numbers from last refresh; nil = never refreshed
     var sourceId: String? = nil   // nil = saved before multi-source; treat as MangaDex
     var collectionIds: Set<String> = [LibraryCollection.readingID]
+    /// Kept at the front of the Library, whatever the sort.
+    var isPinned = false
 
     enum CodingKeys: String, CodingKey {
-        case id, title, coverURL, chapterNumbers, sourceId, collectionIds
+        case id, title, coverURL, chapterNumbers, sourceId, collectionIds, isPinned
     }
 
     init(
@@ -27,7 +29,8 @@ struct LibraryItem: Codable, Identifiable, Hashable {
         coverURL: URL?,
         chapterNumbers: [String]? = nil,
         sourceId: String? = nil,
-        collectionIds: Set<String> = [LibraryCollection.readingID]
+        collectionIds: Set<String> = [LibraryCollection.readingID],
+        isPinned: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -35,6 +38,7 @@ struct LibraryItem: Codable, Identifiable, Hashable {
         self.chapterNumbers = chapterNumbers
         self.sourceId = sourceId
         self.collectionIds = collectionIds.isEmpty ? [LibraryCollection.readingID] : collectionIds
+        self.isPinned = isPinned
     }
 
     init(from decoder: Decoder) throws {
@@ -44,6 +48,7 @@ struct LibraryItem: Codable, Identifiable, Hashable {
         coverURL = LocalLibraryPaths.relocated(try container.decodeIfPresent(URL.self, forKey: .coverURL))
         chapterNumbers = try container.decodeIfPresent([String].self, forKey: .chapterNumbers)
         sourceId = try container.decodeIfPresent(String.self, forKey: .sourceId)
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
 
         if let decodedCollectionIds = try container.decodeIfPresent(Set<String>.self, forKey: .collectionIds),
            !decodedCollectionIds.isEmpty {
@@ -62,6 +67,7 @@ struct LibraryItem: Codable, Identifiable, Hashable {
         try container.encodeIfPresent(chapterNumbers, forKey: .chapterNumbers)
         try container.encodeIfPresent(sourceId, forKey: .sourceId)
         try container.encode(collectionIds, forKey: .collectionIds)
+        if isPinned { try container.encode(true, forKey: .isPinned) }
     }
 }
 
@@ -129,14 +135,16 @@ final class LibraryStore: ObservableObject {
         var replacement = items[oldIndex]
         replacement = LibraryItem(id: new.mangaId, title: replacement.title, coverURL: coverURL ?? replacement.coverURL,
                                   chapterNumbers: nil, sourceId: new.sourceId,
-                                  collectionIds: replacement.collectionIds)
+                                  collectionIds: replacement.collectionIds, isPinned: replacement.isPinned)
         items.remove(at: oldIndex)
         if let newIndex = items.firstIndex(where: { listingKey(for: $0) == new }) {
             items[newIndex].collectionIds.formUnion(replacement.collectionIds)
+            if replacement.isPinned { items[newIndex].isPinned = true }
             items[newIndex].chapterNumbers = nil
             if let coverURL { items[newIndex] = LibraryItem(id: items[newIndex].id, title: items[newIndex].title,
                 coverURL: coverURL, chapterNumbers: items[newIndex].chapterNumbers,
-                sourceId: items[newIndex].sourceId, collectionIds: items[newIndex].collectionIds) }
+                sourceId: items[newIndex].sourceId, collectionIds: items[newIndex].collectionIds,
+                isPinned: items[newIndex].isPinned) }
         } else { items.insert(replacement, at: min(oldIndex, items.count)) }
         saveItems()
     }
@@ -145,6 +153,7 @@ final class LibraryStore: ObservableObject {
         guard let oldItem = item(for: old) else { return }
         if let newIndex = items.firstIndex(where: { listingKey(for: $0) == new }) {
             items[newIndex].collectionIds.formUnion(oldItem.collectionIds)
+            if oldItem.isPinned { items[newIndex].isPinned = true }
             items.removeAll { listingKey(for: $0) == old }
         } else {
             repointItem(from: old, to: new)
@@ -216,6 +225,13 @@ final class LibraryStore: ObservableObject {
         saveItems()
     }
 
+    func setPinned(_ isPinned: Bool, for item: LibraryItem) {
+        let key = listingKey(for: item)
+        guard let index = items.firstIndex(where: { listingKey(for: $0) == key }) else { return }
+        items[index].isPinned = isPinned
+        saveItems()
+    }
+
     /// Local imports know their chapter count without a network refresh.
     func setChapterNumbers(_ numbers: [String], for mangaID: String) {
         guard let index = items.firstIndex(where: { $0.id == mangaID }) else { return }
@@ -227,17 +243,18 @@ final class LibraryStore: ObservableObject {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         items[index] = LibraryItem(id: id, title: title, coverURL: coverURL,
                                    chapterNumbers: chapterNumbers, sourceId: items[index].sourceId,
-                                   collectionIds: items[index].collectionIds)
+                                   collectionIds: items[index].collectionIds, isPinned: items[index].isPinned)
         saveItems()
     }
 
     func moveItem(from oldID: String, to newID: String, title: String, coverURL: URL?, chapterNumbers: [String]) {
         guard let old = item(for: oldID) else { return }
         let mergedCollections = Set((item(for: newID)?.collectionIds ?? []).union(old.collectionIds))
+        let isPinned = old.isPinned || item(for: newID)?.isPinned == true
         items.removeAll { $0.id == oldID || $0.id == newID }
         items.insert(LibraryItem(id: newID, title: title, coverURL: coverURL,
                                  chapterNumbers: chapterNumbers, sourceId: old.sourceId,
-                                 collectionIds: mergedCollections), at: 0)
+                                 collectionIds: mergedCollections, isPinned: isPinned), at: 0)
         saveItems()
     }
 

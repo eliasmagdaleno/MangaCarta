@@ -107,11 +107,21 @@ struct BookmarksView: View {
                                             coverURL: item.coverURL,
                                             listing: ListingKey(item.asManga),
                                             badge: unread > 0 ? "\(unread)" : nil,
+                                            isPinned: item.isPinned,
                                             fill: true
                                         )
                                     }
                                     .buttonStyle(.plain)
                                     .contextMenu {
+                                        Button {
+                                            withAnimation(reduceMotion ? nil : .default) {
+                                                library.setPinned(!item.isPinned, for: item)
+                                            }
+                                        } label: {
+                                            Label(item.isPinned ? "Unpin" : "Pin to top",
+                                                  systemImage: item.isPinned ? "pin.slash" : "pin")
+                                        }
+                                        .accessibilityIdentifier("libraryPinToggle")
                                         if item.sourceId == LocalSource.sourceID {
                                             Button(role: .destructive) {
                                                 localItemToDelete = item

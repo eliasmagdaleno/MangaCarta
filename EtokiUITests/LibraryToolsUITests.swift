@@ -32,6 +32,32 @@ final class LibraryToolsUITests: XCTestCase {
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 5))
     }
 
+    func testPinningMovesATitleToTheFront() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title"]
+        app.launch()
+        app.buttons["Library"].firstMatch.tap()
+        let cards = app.buttons.matching(identifier: "libraryCoverCard")
+        XCTAssertTrue(cards.element(boundBy: 1).waitForExistence(timeout: 15))
+        let title = cards.element(boundBy: 1).label.components(separatedBy: ", ")[0]
+        XCTAssertFalse(cards.element(boundBy: 0).label.hasPrefix(title))
+        toggle(cards.element(boundBy: 1), "Pin to top", in: app)
+        let pinned = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title + ", pinned")).firstMatch
+        XCTAssertTrue(pinned.waitForExistence(timeout: 5))
+        XCTAssertTrue(cards.element(boundBy: 0).label.hasPrefix(title))
+        attach(app, "library-pinned")
+        toggle(pinned, "Unpin", in: app)
+        XCTAssertTrue(pinned.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(cards.element(boundBy: 0).label.hasPrefix(title))
+    }
+
+    private func toggle(_ card: XCUIElement, _ action: String, in app: XCUIApplication) {
+        card.press(forDuration: 1)
+        let button = app.buttons[action]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+    }
+
     func testCoverSizeChangesHowManyFitAcross() {
         var widths: [CGFloat] = []
         for size in ["small", "standard", "large"] {

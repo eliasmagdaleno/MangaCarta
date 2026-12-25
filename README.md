@@ -17,7 +17,7 @@ A native iOS manga reader. Import your own files, connect to your own OPDS serve
 - **Browse** popular titles, recently updated chapters, and newly added manga, with a personalized **"For You"** recommendation rail built on-device from your reading history
 - **Search** — debounced, title search with infinite scroll, in one source or all of them at once
 - **Read** chapters in three modes — left-to-right, right-to-left (manga order), and webtoon-style continuous vertical scroll — with pinch-to-zoom and double-tap-to-zoom on paged pages. Two pages side by side in landscape, border cropping, side taps, a page slider and a choice of background
-- **Library** — save manga on-device and see unread chapter counts, with search, sorting and an unread filter. "NEW" badges flag newly discovered chapters. Background refresh can notify you when a saved title gets a new chapter
+- **Library** — save manga on-device and see unread chapter counts, with search, sorting, pinned titles and an unread filter. "NEW" badges flag newly discovered chapters. Background refresh can notify you when a saved title gets a new chapter
 - **History** — a full chronological reading log; reopen any entry at the exact page you left off, with Netflix-style advance to the next chapter
 - **MyAnimeList** — public metadata and "More Like This" recommendations are available without signing in. Sign in to sync completed chapters to your list. AniList works the same way in a build with an AniList client ID
 - **Backup** — save the library, history and settings to one file, and restore it on another device

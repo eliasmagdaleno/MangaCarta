@@ -40,11 +40,12 @@ struct LibraryArrangement {
         }
         if unreadOnly { shown = shown.filter { unread($0) > 0 } }
         switch sort {
-        case .added: return shown
-        case .title: return shown.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        case .unread: return Self.descending(shown, by: unread)
-        case .lastRead: return Self.descending(shown) { lastRead($0) ?? .distantPast }
+        case .added: break
+        case .title: shown.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .unread: shown = Self.descending(shown, by: unread)
+        case .lastRead: shown = Self.descending(shown) { lastRead($0) ?? .distantPast }
         }
+        return shown.filter(\.isPinned) + shown.filter { !$0.isPinned }
     }
 
     /// Computes each value once, and keeps the incoming order between equals.

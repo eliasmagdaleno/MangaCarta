@@ -42,6 +42,31 @@ final class ReaderChaptersUITests: XCTestCase {
         XCTAssertTrue(scrollIntoChapterTwo(app), "it runs on again after going back")
     }
 
+    /// Not just the right page: the same place on it.
+    func testTheStripReopensPartWayDownAPage() throws {
+        let app = launchReader()
+        selectMode("Webtoon (Vertical)", in: app)
+        let page = app.descendants(matching: .any)["Page 1 of 2"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -330)),
+                    withVelocity: .slow, thenHoldForDuration: 0.5)
+        let left = page.frame.minY
+        XCTAssertLessThan(left, -100, "part of page 1 is above the screen")
+        attach(app, name: "strip-before-closing")
+        app.buttons["readerCloseButton"].tap()
+        let read = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Continue'")).firstMatch
+        XCTAssertTrue(read.waitForExistence(timeout: 15))
+        read.tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            page.exists && abs(page.frame.minY - left) < 40
+        }, object: nil)
+        let result = XCTWaiter.wait(for: [settled], timeout: 8)
+        attach(app, name: "strip-reopened")
+        XCTAssertEqual(result, .completed, "left at \(left), came back at \(page.frame.minY)")
+    }
+
     func testZoomEndsWithTheChapter() throws {
         let app = launchReader()
         selectMode("Left to Right", in: app)

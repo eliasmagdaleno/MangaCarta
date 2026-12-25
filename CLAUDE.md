@@ -191,7 +191,7 @@ The app builds and the core reading loop is implemented.
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
   Two pages side by side in landscape are off by default; `ReaderSpreads` groups the pages and
   `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
-- **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`.
+- **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`. A pin is `LibraryItem.isPinned`, so it travels with the saved title through backup, moves and merges.
   Its closures are only called when needed, because an unread count walks the whole history.
 - **Search all Sources:** the "All" chip runs `AllSourcesSearch`, one independent section per visible, searchable Source. It appears
   only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
