@@ -9,12 +9,13 @@ struct LibraryBackupTests {
     }
 
     private struct Device {
+        let name: String
         let directory: URL
         let defaults: UserDefaults
         var service: LibraryBackupService { LibraryBackupService(directory: directory, defaults: defaults) }
 
         init() throws {
-            let name = "LibraryBackupTests-\(UUID().uuidString)"
+            name = "LibraryBackupTests-\(UUID().uuidString)"
             directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defaults = try #require(UserDefaults(suiteName: name))
@@ -65,6 +66,18 @@ struct LibraryBackupTests {
         new.service.applyStaged()
         #expect(new.titles == ["Mine"])
         #expect(new.defaults.string(forKey: "readingMode") == "vertical")
+    }
+
+    /// Uses the real stores, so a renamed key or a new choice that is not backed up fails here.
+    @Test func everyChoiceTheStoresSaveIsIncluded() throws {
+        let device = try Device()
+        device.save("Saved", id: "m")
+        let taste = TasteProfileStore(defaults: device.defaults)
+        taste.markMoreLikeThis(mangaId: "liked")
+        taste.markNotInterested(mangaId: "hidden")
+        let saved = Set((device.defaults.persistentDomain(forName: device.name) ?? [:]).keys)
+        #expect(saved.contains("taste.moreLikeThis"))
+        #expect(saved.subtracting(device.service.make().settings.keys).isEmpty)
     }
 
     @Test func nothingPrivateOrGrantedLeavesTheDevice() throws {
@@ -136,6 +149,44 @@ struct LibraryBackupTests {
         #expect(UpdateStateStore.canRead(try Data(contentsOf: url)))
         object["records"] = records + records
         #expect(!UpdateStateStore.canRead(try JSONSerialization.data(withJSONObject: object)))
+    }
+
+    private func refuses(_ items: [LibraryItem]) throws -> Bool {
+        let service = try Device().service
+        var backup = service.make()
+        backup.settings["library.items"] = .data(try JSONEncoder().encode(items))
+        let data = try service.encoded(backup)
+        do { _ = try service.read(data); return false } catch { return error as? LibraryBackupError == .damaged }
+    }
+
+    @Test func aTitleListedTwiceIsRefused() throws {
+        let item = LibraryItem(id: "m", title: "T", coverURL: nil, sourceId: "fixture")
+        #expect(try refuses([item, item]))
+        #expect(try !refuses([item]))
+    }
+
+    /// "Delete from Device" on such a title would otherwise delete the app's data folder.
+    @Test(arguments: ["..", ".", "", "../x", ".staging"])
+    func anImportedComicCannotNameAnotherFolder(id: String) async throws {
+        #expect(try refuses([LibraryItem(id: id, title: "T", coverURL: nil, sourceId: LocalSource.sourceID)]))
+
+        let device = try Device()
+        let outside = device.directory.appendingPathComponent("works.json")
+        try Data("keep".utf8).write(to: outside)
+        let store = LocalLibraryStore(root: device.directory.appendingPathComponent("LocalLibrary"))
+        await #expect(throws: CocoaError.self) { try await store.delete(itemId: id) }
+        #expect(FileManager.default.fileExists(atPath: outside.path))
+    }
+
+    @Test func anAbsurdPageNumberIsRefused() throws {
+        let service = try Device().service
+        for page in [-1, Int.max] {
+            let entry = ReadingEntry(id: UUID(), mangaId: "m", mangaTitle: "T", coverURL: nil, chapterId: "c",
+                                     chapterNumber: "1", page: page, pageCount: 3, updatedAt: Date())
+            var backup = service.make()
+            backup.settings["history.entries"] = .data(try JSONEncoder().encode([entry]))
+            #expect(throws: LibraryBackupError.damaged) { try service.read(service.encoded(backup)) }
+        }
     }
 
     @Test func anInterruptedRestoreKeepsTheOriginalLibraryForUndo() throws {

@@ -89,7 +89,7 @@ struct LibraryBackupService {
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "readingMode", "reader.workModes", "reader.sourceHintedWorks",
         "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
-        "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested"
+        "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort"
     ]
     static let settingPrefix = "sourceLanguage."
 
@@ -252,14 +252,24 @@ struct LibraryBackupService {
     }
 
     private func settingsAreReadable(_ settings: [String: LibraryBackup.Value]) -> Bool {
-        func reads<T: Decodable>(_ key: String, as type: T.Type) -> Bool {
+        func reads<T: Decodable>(_ key: String, as type: T.Type, where isSound: (T) -> Bool = { _ in true }) -> Bool {
             guard let value = settings[key] else { return true }
             guard case .data(let data) = value else { return false }
-            return (try? JSONDecoder().decode(type, from: data)) != nil
+            return (try? JSONDecoder().decode(type, from: data)).map(isSound) ?? false
         }
-        return reads("library.items", as: [LibraryItem].self)
-            && reads("library.collections", as: [LibraryCollection].self)
-            && reads("history.entries", as: [ReadingEntry].self)
+        return reads("library.items", as: [LibraryItem].self, where: Self.areSound)
+            && reads("library.collections", as: [LibraryCollection].self) { Set($0.map(\.id)).count == $0.count }
+            && reads("history.entries", as: [ReadingEntry].self) {
+                // Page numbers are added to on screen, so an absurd one could overflow.
+                $0.allSatisfy { (0..<1_000_000).contains($0.page) && (0..<1_000_000).contains($0.pageCount) }
+            }
             && reads("history.readMarks", as: [ReadMark].self)
+    }
+
+    /// Each title once, and imported comics named by an id that stays inside the library folder.
+    private static func areSound(_ items: [LibraryItem]) -> Bool {
+        let keys = items.map { ListingKey(sourceId: $0.sourceId ?? LegacySourceID.unattributed, mangaId: $0.id) }
+        return Set(keys).count == keys.count
+            && keys.allSatisfy { $0.sourceId != LocalSource.sourceID || LocalLibraryStore.isItemID($0.mangaId) }
     }
 }
