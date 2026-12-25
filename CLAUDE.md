@@ -185,6 +185,8 @@ The app builds and the core reading loop is implemented.
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
   are pure in `ReaderControls`. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
+  Two pages side by side in landscape are off by default; `ReaderSpreads` groups the pages and
+  `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An

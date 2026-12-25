@@ -15,6 +15,8 @@ enum ReaderSettingsKey {
     static let tapSidesToTurn = "reader.tapSidesToTurn"
     static let background = "reader.background"
     static let dimPages = "reader.dimPages"
+    static let twoPages = "reader.twoPages"
+    static let firstPageAlone = "reader.firstPageAlone"
 }
 
 /// What shows around a page that does not fill the screen.
@@ -50,17 +52,19 @@ enum ReaderControls {
     /// `current` counts in reading order in both paged modes (right-to-left reverses the
     /// pager, not the numbers), so only the side changes meaning.
     static func turn(fraction: Double?, mode: ReadingMode, enabled: Bool,
-                     current: Int, range: Range<Int>) -> Int? {
+                     current: Int, stops: [Int]) -> Int? {
         guard enabled, mode.isPaged, let fraction else { return nil }
         let isLeft = fraction < sideWidth
         guard isLeft || fraction > 1 - sideWidth else { return nil }
-        return step(forward: isLeft == (mode == .rightToLeft), current: current, range: range)
+        return step(forward: isLeft == (mode == .rightToLeft), current: current, stops: stops)
     }
 
-    /// The next or previous pager index, or `nil` at either end.
-    static func step(forward: Bool, current: Int, range: Range<Int>) -> Int? {
-        let target = forward ? current + 1 : current - 1
-        return range.contains(target) ? target : nil
+    /// The next or previous pager index, or `nil` at either end. `stops` are the indices the pager
+    /// rests on, in reading order; with two pages side by side it skips every second one.
+    static func step(forward: Bool, current: Int, stops: [Int]) -> Int? {
+        guard let here = stops.lastIndex(where: { $0 <= current }) else { return nil }
+        let target = forward ? here + 1 : here - 1
+        return stops.indices.contains(target) ? stops[target] : nil
     }
 
     /// The page the slider shows for the pager's position, which can sit on a card before the
