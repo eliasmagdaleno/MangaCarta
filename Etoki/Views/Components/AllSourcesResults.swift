@@ -4,6 +4,7 @@ import SwiftUI
 struct AllSourcesResults: View {
     @ObservedObject var search: AllSourcesSearch
     let hasSearched: Bool
+    let searchedName: SearchedName
     let onRetry: () -> Void
     let open: (String) -> Void
 
@@ -71,7 +72,7 @@ struct AllSourcesResults: View {
                     .foregroundStyle(Ink.secondary)
                     .padding(.horizontal, Gutter.page)
             } else {
-                MangaRail(items: items)
+                MangaRail(items: items, searchedName: searchedName)
             }
         }
     }

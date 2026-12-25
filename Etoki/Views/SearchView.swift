@@ -56,12 +56,14 @@ private struct SearchScreen: View {
                     }
 
                     if vm.searchesAll {
-                        AllSourcesResults(search: vm.all, hasSearched: vm.hasSearched, onRetry: { vm.retry() },
+                        AllSourcesResults(search: vm.all, hasSearched: vm.hasSearched,
+                                          searchedName: SearchedName(query), onRetry: { vm.retry() },
                                           open: { id in choose { vm.selectSource(id: id) } })
                     } else if source.supportsSearch { SearchResults(
                         loader: vm.loader,
                         hasSearched: vm.hasSearched,
                         sourceName: source.name,
+                        searchedName: SearchedName(query),
                         onRetry: { vm.retry() }
                     ) }
                 }
@@ -117,6 +119,7 @@ private struct SearchResults: View {
     @ObservedObject var loader: PagedMangaLoader
     let hasSearched: Bool
     let sourceName: String
+    let searchedName: SearchedName
     let onRetry: () -> Void
 
     var body: some View {
@@ -148,7 +151,7 @@ private struct SearchResults: View {
                 message: "No titles matched your search on \(sourceName)."
             )
         } else {
-            PagedMangaGrid(loader: loader)
+            PagedMangaGrid(loader: loader, searchedName: searchedName)
         }
     }
 

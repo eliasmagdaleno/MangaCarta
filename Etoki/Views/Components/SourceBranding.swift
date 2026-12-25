@@ -54,6 +54,7 @@ struct SourceLogoView: View {
 /// active source seal-tinted. Replaces the old toolbar menu so the sources are
 /// always visible and one tap away.
 struct SourceChipBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let sources: [any MangaSource]
     let activeID: String
     var accessibilityVerb = "Browse"
@@ -62,15 +63,30 @@ struct SourceChipBar: View {
     var onSelectAll: (() -> Void)?
     let onSelect: (String) -> Void
 
+    private static let allID = "all"
+    private var selectedID: String { isAllSelected ? Self.allID : activeID }
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if let onSelectAll { chip("All", spoken: "all sources", active: isAllSelected, showsLogo: false, select: onSelectAll) }
-                ForEach(sources, id: \.id) { source in
-                    chip(source.name, spoken: source.name, active: !isAllSelected && source.id == activeID) { onSelect(source.id) }
+        ScrollViewReader { row in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if let onSelectAll {
+                        chip("All", spoken: "all sources", active: isAllSelected, showsLogo: false, select: onSelectAll)
+                            .id(Self.allID)
+                    }
+                    ForEach(sources, id: \.id) { source in
+                        chip(source.name, spoken: source.name, active: !isAllSelected && source.id == activeID) { onSelect(source.id) }
+                            .id(source.id)
+                    }
                 }
+                .padding(.horizontal, Gutter.page)
             }
-            .padding(.horizontal, Gutter.page)
+            // With the chosen chip past the edge, no Source looks chosen.
+            .onAppear { row.scrollTo(selectedID, anchor: .center) }
+            .onChange(of: sources.map(\.id)) { row.scrollTo(selectedID, anchor: .center) }
+            .onChange(of: selectedID) { _, id in
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { row.scrollTo(id, anchor: .center) }
+            }
         }
     }
 
