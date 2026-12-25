@@ -31,6 +31,7 @@ struct EtokiApp: App {
     @StateObject private var updates: UpdateStateStore
     /// Observable, and injected into the environment for the Settings account section.
     @StateObject private var account: MALAccountStore
+    @StateObject private var aniListAccount: AniListAccountStore
     /// Fulfillment (ADR-0004). Both are observable and both are written from the UI —
     /// Settings sets the primary source, the detail page pins a Listing — so both belong
     /// in the environment rather than staying inside the composition.
@@ -59,6 +60,7 @@ struct EtokiApp: App {
     /// app's lifetime because the drain is its own serial task, and a rebuilt coordinator
     /// would be a second one.
     private let malProgress: MALProgressCoordinator
+    private let aniListProgress: MALProgressCoordinator
     private let localMatching: LocalMatchingCoordinator
     private let malEntityResolver: MALEntityResolver
     private let localMatchStore: LocalMatchStore
@@ -309,6 +311,7 @@ struct EtokiApp: App {
         self.vocabularyStore = composed.vocabularyStore
         self.poolStore = composed.poolStore
         self.malProgress = composed.malProgress
+        self.aniListProgress = composed.aniListProgress
         self.localMatching = composed.localMatching
         self.malEntityResolver = composed.malEntityResolver
         self.localMatchStore = composed.localMatchStore
@@ -342,6 +345,7 @@ struct EtokiApp: App {
         _updates = StateObject(wrappedValue: composed.updates)
         _engine = StateObject(wrappedValue: composed.engine)
         _account = StateObject(wrappedValue: composed.account)
+        _aniListAccount = StateObject(wrappedValue: composed.aniListAccount)
         _sourcePreferences = StateObject(wrappedValue: composed.sourcePreferences)
         _readingModes = StateObject(wrappedValue: composed.readingModes)
         _coverChoices = StateObject(wrappedValue: composed.coverChoices)
@@ -418,6 +422,7 @@ struct EtokiApp: App {
                 .environmentObject(updates)
                 .environmentObject(engine)
                 .environmentObject(account)
+                .environmentObject(aniListAccount)
                 .environmentObject(sourcePreferences)
                 .environmentObject(readingModes)
                 .environmentObject(backup)
@@ -501,6 +506,7 @@ struct EtokiApp: App {
                     // Rebuilds the account from disk before anything asks whether the user
                     // is signed in, then drains whatever a previous session left queued.
                     account.restore()
+                    aniListAccount.restore()
 #if DEBUG
                     // After `restore()`, so these sit on top of a real signed-in account
                     // rather than replacing one.
@@ -515,6 +521,7 @@ struct EtokiApp: App {
                     }
 #endif
                     malProgress.start()
+                    aniListProgress.start()
                     // Collapses the AniList pool's cold start from three rail builds to
                     // two. Without it: build 1 finds no vocabulary and returns `[]` before
                     // seeding at all, build 2 seeds but misses the pool, build 3 finally
@@ -559,6 +566,7 @@ struct EtokiApp: App {
                 queue.start()
                 localDetails.start()
                 malProgress.start()
+                aniListProgress.start()
                 refresh.startForeground { [notifier] events in
                     await notifier.schedule(events)
                 }
@@ -575,6 +583,7 @@ struct EtokiApp: App {
                 // Same order, same reason: the drain is stopped before the outbox is
                 // flushed, so no attempt can be written after the flush has run.
                 malProgress.stop()
+                aniListProgress.stop()
                 // `WorkStore` debounces its saves, and `mint` runs on every page turn —
                 // so a reading session that ends by backgrounding the app would otherwise
                 // lose whatever the pending timer hadn't written yet (ADR-0007).
@@ -587,6 +596,7 @@ struct EtokiApp: App {
                 history.flush()
                 widgetSnapshots.publish(budget: .foreground)
                 malProgress.flush()
+                aniListProgress.flush()
                 scheduler.scheduleNext(from: Date())
             default:
                 // `.inactive` is NOT a stop signal (ADR-0010). It arrives for a

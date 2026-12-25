@@ -29,14 +29,16 @@ struct MALSyncSummary: Equatable, Sendable {
 
     /// One line per non-zero count, in the order the design lists them. Empty when there is
     /// nothing queued, so the section says nothing rather than saying "0 pending".
-    var lines: [String] {
+    var lines: [String] { lines(service: "MyAnimeList") }
+
+    func lines(service: String) -> [String] {
         var lines: [String] = []
         if pending > 0 {
             lines.append(pending == 1 ? "1 update waiting to send"
                                       : "\(pending) updates waiting to send")
         }
         if failed > 0 { lines.append("\(failed) failed") }
-        if waiting > 0 { lines.append("\(waiting) waiting for a MyAnimeList match") }
+        if waiting > 0 { lines.append("\(waiting) waiting for \(service == "AniList" ? "an" : "a") \(service) match") }
         if skipped > 0 { lines.append("\(skipped) skipped") }
         return lines
     }

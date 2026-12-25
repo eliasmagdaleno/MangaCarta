@@ -51,6 +51,7 @@ Placeholders are in `[[double brackets]]`.
 >
 > **Optional: MyAnimeList.** Settings offers sign-in to an existing MyAnimeList account through the system sign-in sheet.
 > It sends finished chapters to that account and is not needed for anything else. Etoki creates no accounts.
+> [[Only in a build with an AniList client ID: "AniList works the same way."]]
 > [[Demo account, or a line saying why none is given]].
 >
 > **Optional: repositories.** In Settings › Repositories, a user can add a repository by entering a
@@ -247,7 +248,7 @@ servers, with repositories switched off and brought back later. That would remov
 
 ## 5. Privacy label
 
-`Etoki/PrivacyInfo.xcprivacy` declares optional MyAnimeList sync (#149), image-load
+`Etoki/PrivacyInfo.xcprivacy` declares optional MyAnimeList sync (#149; AniList sync sends the same kinds of data), image-load
 reports, and usage analytics (below). Reports (ADR-0003 Amendment 9) are the second way data leaves the device, and the
 amendment requires the label to describe them.
 

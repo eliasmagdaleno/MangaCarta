@@ -115,6 +115,7 @@ private struct SettingsRoot: View {
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
         case .myAnimeList: MALAccountSettingsView()
+        case .aniList: AniListAccountPage()
         case .privacy: AnalyticsSettingsPage()
         case .analyticsSent: AnalyticsSentView()
         case .acknowledgements: AcknowledgementsView()
@@ -215,6 +216,7 @@ private struct UpdatesSettingsSection: View {
     @AppStorage(UpdateNotifier.notificationsEnabledKey) private var notificationsEnabled = true
     @State private var areNotificationsBlocked = false
     @EnvironmentObject private var account: MALAccountStore
+    @EnvironmentObject private var aniList: AniListAccountStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -238,12 +240,24 @@ private struct UpdatesSettingsSection: View {
             }
             SettingsLink(title: "MyAnimeList", value: accountStatus,
                          destination: .myAnimeList, identifier: "settings.myAnimeList")
+            if aniList.isAvailable {
+                SettingsLink(title: "AniList", value: aniListStatus, destination: .aniList, identifier: "settings.aniList")
+            }
         } header: {
             if let header { SettingsHeader(header) }
         } footer: {
             if areNotificationsBlocked {
                 SettingsFooter("Notifications are turned off for Etoki in iOS Settings.")
             }
+        }
+    }
+
+    private var aniListStatus: String {
+        switch aniList.state {
+        case .signedOut: return "Not signed in"
+        case .signingIn: return "Signing in"
+        case .signedIn: return "Signed in"
+        case .signInAgain: return "Sign in again"
         }
     }
 

@@ -76,7 +76,9 @@ final class MALProgressCoordinator {
     private let outbox: any MALProgressOutboxProtocol
     private let client: any MALProgressDelivering
     private let account: any MALSyncAccount
+    /// The service's id for a Work, and the one a Source may have sent with the title itself.
     private let malID: (WorkID) -> Int?
+    private let listedID: (Manga) -> Int?
     /// The live id a Work id resolves to, following merge aliases; `nil` when it resolves
     /// to nothing. Deferred progress is keyed by the id at completion time, and a merge
     /// can retire that id afterwards.
@@ -107,6 +109,7 @@ final class MALProgressCoordinator {
         client: any MALProgressDelivering,
         account: any MALSyncAccount,
         malID: @escaping (WorkID) -> Int?,
+        listedID: @escaping (Manga) -> Int? = { $0.malId },
         canonicalWorkID: @escaping (WorkID) -> WorkID? = { $0 },
         now: @escaping () -> Date = { Date() },
         sleep: @escaping (TimeInterval) async throws -> Void = {
@@ -119,6 +122,7 @@ final class MALProgressCoordinator {
         self.client = client
         self.account = account
         self.malID = malID
+        self.listedID = listedID
         self.canonicalWorkID = canonicalWorkID
         self.now = now
         self.sleep = sleep
@@ -136,7 +140,7 @@ final class MALProgressCoordinator {
         guard account.syncEnabled, let userID = account.syncUserID else { return }
 
         do {
-            if let mangaID = completion.manga.malId ?? malID(completion.workID) {
+            if let mangaID = listedID(completion.manga) ?? malID(completion.workID) {
                 try outbox.enqueue(userID: userID, mangaID: mangaID,
                                    desiredProgress: completion.progress,
                                    completedAt: completion.completedAt, workID: completion.workID)

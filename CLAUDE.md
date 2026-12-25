@@ -209,6 +209,9 @@ The app builds and the core reading loop is implemented.
   `UpdateNotifier` posts authorization-gated new-chapter notifications. Update state persists
   in `updates.json` (`UpdateStateStore`); "newly discovered" is tracked separately from
   `isRead` and clearing it never marks anything read.
+- **AniList sync** (ADR-0033): sends finished chapters to AniList through the same coordinator and
+  outbox types as MyAnimeList, with its own file, account and ids. The Settings row appears only when
+  `Secrets.xcconfig` has `ANILIST_CLIENT_ID`; `-uitest-anilist` shows the signed-in page without one.
 - **Fulfillment:** ADR-0004 shipped 2026-08-31 (PRs #116, #118). A Work with more than one
   Listing is served by a ranked choice, not by whichever source was seen first —
   `FulfillmentRouter` ranks, `ListingCountCache` supplies the chapter counts ranking needs (24h

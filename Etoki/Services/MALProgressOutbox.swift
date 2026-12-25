@@ -86,13 +86,14 @@ final class MALProgressOutbox: MALProgressOutboxProtocol {
     private var ready: [Key: MALProgressOutboxItem] = [:]
     private var deferred: [DeferredKey: MALDeferredProgressItem] = [:]
 
-    private var fileURL: URL { directory.appendingPathComponent("mal-progress-outbox.json") }
-    private var quarantineURL: URL {
-        directory.appendingPathComponent("mal-progress-outbox.quarantined.json")
-    }
+    /// One file per service: AniList's queue has the same shape, but its numbers are its own.
+    private let name: String
+    private var fileURL: URL { directory.appendingPathComponent("\(name).json") }
+    private var quarantineURL: URL { directory.appendingPathComponent("\(name).quarantined.json") }
 
-    init(directory: URL = WorkStore.applicationSupportDirectory()) {
+    init(directory: URL = WorkStore.applicationSupportDirectory(), name: String = "mal-progress-outbox") {
         self.directory = directory
+        self.name = name
         load()
     }
 
