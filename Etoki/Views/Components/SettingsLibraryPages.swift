@@ -57,6 +57,7 @@ struct LocalFilesSettingsPage: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var importer: LocalImportViewModel
+    @EnvironmentObject private var localDetails: LocalDetailsCoordinator
     @State private var usage = LocalFilesUsage()
     @State private var choosingFiles = false
 
@@ -69,6 +70,13 @@ struct LocalFilesSettingsPage: View {
                     .accessibilityIdentifier("settings.importFiles")
             } footer: {
                 SettingsFooter("Imported files are deleted with the app.")
+            }
+            Section {
+                SettingsToggle(title: "Find covers and details",
+                               isOn: Binding(get: { localDetails.isOn == true }, set: localDetails.setOn))
+                    .accessibilityIdentifier("settings.findDetails")
+            } footer: {
+                SettingsFooter(LocalDetailsPrompt.explanation)
             }
         }
         .navigationTitle("Files on this device")

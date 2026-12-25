@@ -5,9 +5,10 @@ import Foundation
 struct LocalTitleEvidence: Equatable {
     let titles: [String]
 
-    init(items: [LocalItemRecord]) {
-        var seen = Set<String>()
-        var result: [String] = []
+    /// The reader's own title goes first when they corrected it.
+    init(items: [LocalItemRecord], edited: String? = nil) {
+        var seen = Set([edited].compactMap { $0 })
+        var result = [edited].compactMap { $0 }
         for item in items {
             let filenameStem = LocalLibraryStore.filenameTitle(for: URL(fileURLWithPath: item.sourceFilename))
             for candidate in [item.comicInfo?.series, item.comicInfo?.title, filenameStem].compactMap({ $0 }) {

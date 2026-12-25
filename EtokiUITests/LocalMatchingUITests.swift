@@ -46,6 +46,40 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Matched to Provider title"].waitForExistence(timeout: 10))
     }
 
+    /// Two entries share the file's name, so nothing is guessed until the reader names the author.
+    func testTheReadersAuthorFindsTheDetails() throws {
+        let app = launch()
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["Find details"].waitForExistence(timeout: 10))
+        attach(app, name: "local-details-1-prompt")
+        app.buttons["Find details"].tap()
+        XCTAssertTrue(app.buttons["Find details"].waitForNonExistence(timeout: 5), "it is asked once")
+        openLocalWork(app)
+        XCTAssertTrue(app.staticTexts["No clear match was found. Check the title and author, or choose the match yourself."]
+            .waitForExistence(timeout: 15))
+
+        tapWhenHittable(app, app.buttons["editLocalDetails"])
+        let author = app.descendants(matching: .any)["localDetailsAuthor"].firstMatch
+        XCTAssertTrue(author.waitForExistence(timeout: 5))
+        // Before the keyboard opens: its own text is not ours to audit.
+        // The toolbar's own buttons do not grow; the system shows them large on a long press.
+        try audit(app, screen: "local-details-editor", ignoringTextSizeOf: ["Save", "Cancel"])
+        author.tap()
+        author.typeText("Kato Ren")
+        attach(app, name: "local-details-2-editor")
+        app.navigationBars.buttons["Save"].tap()
+
+        let found = app.staticTexts["localFoundDetails"]
+        XCTAssertTrue(found.waitForExistence(timeout: 15))
+        XCTAssertEqual(found.label, "Showing details for Alternate provider by Ren Kato, found on MyAnimeList.")
+        XCTAssertTrue(app.staticTexts["The second fixture story."].exists)
+        attach(app, name: "local-details-3-found")
+
+        tapWhenHittable(app, app.buttons["confirmFoundDetails"])
+        XCTAssertTrue(app.staticTexts["Matched to Alternate provider"].waitForExistence(timeout: 10))
+        attach(app, name: "local-details-4-confirmed")
+    }
+
     func testRetainedMALRefusalScrollsIntoViewAutomatically() {
         let app = launch(accessibilitySize: true)
         openLocalWork(app)
@@ -368,8 +402,11 @@ final class LocalMatchingUITests: XCTestCase {
         app.tabBars.buttons["Library"].tap()
         let localCard = app.buttons.matching(identifier: "libraryCoverCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "Series")).firstMatch
-        XCTAssertTrue(localCard.waitForExistence(timeout: 10))
-        localCard.tap()
+        // At the largest text sizes the question about finding details fills the screen first.
+        XCTAssertTrue(app.buttons.matching(identifier: "libraryCoverCard").firstMatch.waitForExistence(timeout: 5)
+                      || app.buttons["Find details"].exists)
+        for _ in 0..<4 where !localCard.exists { app.swipeUp() }
+        tapWhenHittable(app, localCard)
     }
 
     private func selectCandidate(_ app: XCUIApplication, id: Int) {

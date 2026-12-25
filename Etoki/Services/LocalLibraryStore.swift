@@ -585,6 +585,11 @@ actor LocalLibraryStore {
         }
     }
 
+    /// Every import, grouped by the title it belongs to, from one read of the disk.
+    func recordsByMangaID() -> [String: [LocalItemRecord]] {
+        Dictionary(grouping: allRecords(), by: LocalImportRegistrar.mangaID)
+    }
+
     // The returned provenance travels beside the label to avoid a second derivation.
     // swiftlint:disable:next large_tuple
     func chapters(forMangaID id: String) -> [(record: LocalItemRecord, chapter: LocalChapter, number: String, authoritative: Bool)] {

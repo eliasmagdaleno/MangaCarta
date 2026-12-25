@@ -20,6 +20,7 @@ identity, external-id trust, search widening and read-state semantics.
 ## Non-goals
 
 - Matching local files silently, or loosening `MALTitleMatcher`'s threshold or ambiguity guard.
+  (Details can be looked up and shown before a match: ADR-0025 Amendment 3.)
 - Making Local browsable, refreshable, or part of update notifications. `LocalSource` remains
   `isBrowsable == false` and `participatesInUpdates == false` (`MangaCarta/Models/LocalSource.swift:8-11`).
 - Uploading local files or page images to any provider.
