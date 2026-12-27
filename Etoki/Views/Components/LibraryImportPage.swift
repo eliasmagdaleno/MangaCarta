@@ -41,7 +41,6 @@ private struct LibraryImportContent: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @StateObject private var model: LibraryImportModel
-    @State private var isConfirmingUndo = false
     @State private var undone: LibraryImportUndo?
 
     init(importer: LibraryImporter, registry: SourceRegistry, readList: @escaping () async throws -> MALList) {
@@ -71,14 +70,6 @@ private struct LibraryImportContent: View {
                 if model.isSearching, count > 0, count.isMultiple(of: 25) { announce(progressText) }
             }
             .onChange(of: model.isSearching) { was, isSearching in if was, !isSearching { announce(progressText) } }
-            .confirmationDialog("Undo the last import?", isPresented: $isConfirmingUndo, titleVisibility: .visible) {
-                Button("Undo Import", role: .destructive) { undone = importer.undo(); model.reset() }
-                    .accessibilityIdentifier("import.undo.confirm")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes the titles it added and the chapters it marked as read. "
-                     + "Titles you have read or changed since are kept.")
-            }
     }
 
     @ViewBuilder private var page: some View {
@@ -89,10 +80,12 @@ private struct LibraryImportContent: View {
             case .choose: chooseList
             case .check: LibraryImportReview(model: model, progressText: progressText)
             case .done: LibraryImportResults(model: model, canUndo: importer.receipt != nil,
-                                             undo: { isConfirmingUndo = true }, done: { dismiss() })
+                                             undo: undoImport, done: { dismiss() })
             }
         }
     }
+
+    private func undoImport() { undone = importer.undo(); model.reset() }
 
     private var progressText: String { "\(model.checkedCount) of \(model.rows.count) checked" }
 
@@ -108,6 +101,22 @@ private struct LibraryImportContent: View {
                 accountSections
             }
             undoSection
+        }
+        .safeAreaInset(edge: .bottom) { if canChoose { findBar } }
+    }
+
+    private var canChoose: Bool {
+        guard model.sourceProblem == nil, signedInID != nil, case .loaded(let list) = model.list else { return false }
+        return !list.titles.isEmpty
+    }
+
+    private var findBar: some View {
+        LibraryImportBar {
+            Button(LibraryImportWording.find(model.chosenTitles.count)) { model.startSearch() }
+                .buttonStyle(SealFillButtonStyle())
+                .disabled(model.chosenTitles.isEmpty)
+                .opacity(model.chosenTitles.isEmpty ? 0.5 : 1)
+                .accessibilityIdentifier("import.find")
         }
     }
 
@@ -195,15 +204,6 @@ private struct LibraryImportContent: View {
         } footer: {
             SettingsFooter("Sends chapters you finish in Etoki to MyAnimeList. Importing never sends anything.")
         }
-        Section {
-            Button(LibraryImportWording.find(model.chosenTitles.count)) { model.startSearch() }
-                .buttonStyle(SealFillButtonStyle())
-                .disabled(model.chosenTitles.isEmpty)
-                .opacity(model.chosenTitles.isEmpty ? 0.5 : 1)
-                .accessibilityIdentifier("import.find")
-                .listRowInsets(EdgeInsets())
-        }
-        .listRowBackground(Color.clear)
     }
 
     private func statusRow(_ status: LibraryImportStatus, count: Int) -> some View {
@@ -211,6 +211,7 @@ private struct LibraryImportContent: View {
         return Button { model.toggle(status) } label: {
             HStack {
                 SettingsRow(title: status.title, value: count.formatted())
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Ink.seal : Ink.secondary)
             }
@@ -236,8 +237,7 @@ private struct LibraryImportContent: View {
     @ViewBuilder private var undoSection: some View {
         if let receipt = importer.receipt {
             Section {
-                SettingsActionRow(title: "Undo last import", role: .destructive) { isConfirmingUndo = true }
-                    .accessibilityIdentifier("import.undo")
+                LibraryImportUndoRow(title: "Undo last import", undo: undoImport)
             } footer: {
                 SettingsFooter("Your last import added \(LibraryImportWording.titles(receipt.titles.count)).")
             }
@@ -258,6 +258,38 @@ private struct LibraryImportContent: View {
             }
             Section { SettingsActionRow(title: "Done") { dismiss() } }
         }
+    }
+}
+
+/// Asks before undoing. The question belongs to the row, so it opens next to what was tapped.
+struct LibraryImportUndoRow: View {
+    let title: String
+    let undo: () -> Void
+    @State private var isConfirming = false
+
+    var body: some View {
+        SettingsActionRow(title: title, role: .destructive) { isConfirming = true }
+            .accessibilityIdentifier("import.undo")
+            .confirmationDialog("Undo the last import?", isPresented: $isConfirming, titleVisibility: .visible) {
+                Button("Undo Import", role: .destructive, action: undo)
+                    .accessibilityIdentifier("import.undo.confirm")
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This removes the titles it added and the chapters it marked as read. "
+                     + "Titles you have read or changed since are kept.")
+            }
+    }
+}
+
+/// The main button, held at the bottom of the page.
+struct LibraryImportBar<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 8) { content }
+            .padding(.horizontal, Gutter.page)
+            .padding(.vertical, 10)
+            .background(Ink.background)
     }
 }
 

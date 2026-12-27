@@ -68,7 +68,7 @@ struct LibraryImportReview: View {
     }
 
     private var addBar: some View {
-        VStack(spacing: 8) {
+        LibraryImportBar {
             if let problem = model.problem { Text(problem).font(.footnote).foregroundStyle(Ink.primary) }
             if model.addableCount > 0 || model.isSearching || model.isAdding {
                 Button(LibraryImportWording.add(model.addableCount)) { Task { await model.addTicked() } }
@@ -82,9 +82,6 @@ struct LibraryImportReview: View {
                     .accessibilityIdentifier("import.finish")
             }
         }
-        .padding(.horizontal, Gutter.page)
-        .padding(.vertical, 10)
-        .background(Ink.background)
     }
 
     @ViewBuilder
@@ -97,9 +94,15 @@ struct LibraryImportReview: View {
                 }
             } header: {
                 HStack {
-                    SettingsHeader("\(title) (\(rows.count.formatted()))")
+                    SettingsHeader("\(title) (\(rows.count.formatted()))").accessibilityAddTraits(.isHeader)
                     Spacer()
-                    if let action { Button(action.title, action: action.run).font(.subheadline).textCase(nil) }
+                    if let action {
+                        Button(action: action.run) {
+                            Text(action.title).frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                        }
+                        .font(.subheadline)
+                        .textCase(nil)
+                    }
                 }
             }
         }
@@ -110,33 +113,58 @@ private struct LibraryImportRowView: View {
     let row: LibraryImportRow
     let model: LibraryImportModel
     let pick: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                if row.isOpen { cover }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(row.title.entry.title).foregroundStyle(Ink.primary)
-                    detail
+        VStack(alignment: .leading, spacing: 4) {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Large text gets the whole width, under the covers and the tick.
+                if row.isOpen {
+                    HStack(alignment: .top, spacing: 12) {
+                        cover
+                        Spacer()
+                        if row.chosen != nil { tick }
+                    }
                 }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: 4)
-                if row.isOpen, row.chosen != nil { tick }
+                words
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    if row.isOpen { cover }
+                    words
+                    if row.isOpen, row.chosen != nil { tick }
+                }
             }
             if row.isOpen, case .endsEarly(_, let numbered)? = row.marks, !numbered.isEmpty {
                 SettingsToggle(title: "Mark all \(numbered.count) as read", isOn: Binding(
                     get: { row.marksAnyway }, set: { model.setMarksAnyway($0, for: row.id) }))
                     .font(.subheadline)
+                    .accessibilityLabel("Mark all \(numbered.count) chapters of \(row.title.entry.title) as read")
             }
             if row.state == .notFound || row.isOpen {
-                Button(row.state == .notFound ? "Search by hand" : row.chosen == nil ? "Choose a match" : "Choose another", action: pick)
-                    .font(.subheadline)
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("\(row.state == .notFound ? "Search by hand for" : "Choose a match for") \(row.title.entry.title)")
+                Button(action: pick) {
+                    Text(pickTitle).font(.subheadline).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("\(pickTitle) for \(row.title.entry.title)")
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("import.row.\(row.id)")
+    }
+
+    private var pickTitle: String {
+        row.state == .notFound ? "Search by hand" : row.chosen == nil ? "Choose a match" : "Choose another"
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(row.title.entry.title).foregroundStyle(Ink.primary)
+            detail
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        // Read before the tick, which large text puts above it.
+        .accessibilitySortPriority(1)
     }
 
     @ViewBuilder private var detail: some View {
@@ -286,8 +314,7 @@ struct LibraryImportResults: View {
                     SettingsActionRow(title: "Back to the list") { model.backToChecking() }
                 }
                 if canUndo {
-                    SettingsActionRow(title: "Undo import", role: .destructive, action: undo)
-                        .accessibilityIdentifier("import.undo")
+                    LibraryImportUndoRow(title: "Undo import", undo: undo)
                 }
                 SettingsActionRow(title: "Done", action: done).accessibilityIdentifier("import.done")
             }

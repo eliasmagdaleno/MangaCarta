@@ -166,6 +166,17 @@ struct InkEmptyState: View {
     var linkAction: (() -> Void)?
 
     var body: some View {
+        // Scrolls only when it does not fit: large text, or a phone on its side.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Ink.background)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var content: some View {
         VStack(spacing: 14) {
             ZStack {
                 Circle()
@@ -181,6 +192,7 @@ struct InkEmptyState: View {
             Text(title)
                 .font(.inkDisplay(20))
                 .foregroundStyle(Ink.primary)
+                .multilineTextAlignment(.center)
             Text(message)
                 .font(.system(.subheadline))
                 .foregroundStyle(Ink.secondary)
@@ -224,8 +236,6 @@ struct InkEmptyState: View {
                 .buttonStyle(.plain)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Ink.background)
-        .accessibilityElement(children: .contain)
+        .frame(maxWidth: .infinity)
     }
 }
