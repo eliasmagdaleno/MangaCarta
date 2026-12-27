@@ -108,6 +108,7 @@ private struct SettingsRoot: View {
         switch destination {
         case .backup:
             BackupSettingsPage()
+        case .downloads: DownloadsPage()
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
         case .reader: ReaderSettingsPage()

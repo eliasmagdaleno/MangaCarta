@@ -128,6 +128,18 @@ extension ExtensionHostCapabilityFactory: ExtensionSourceHosting {
                       invocationID: UUID) -> [ExtensionHostCapability] {
         let context: HostInvocationContext =
             UIApplication.shared.applicationState == .background ? .background : .foreground
+        return adapters(for: declaration, operation: operation, invocationID: invocationID, context: context)
+    }
+
+    func unattendedCapabilities(for declaration: SourceDeclaration,
+                                operation: SourceOperation,
+                                invocationID: UUID) -> [ExtensionHostCapability] {
+        adapters(for: declaration, operation: operation, invocationID: invocationID, context: .background)
+    }
+
+    @MainActor
+    private func adapters(for declaration: SourceDeclaration, operation: SourceOperation,
+                          invocationID: UUID, context: HostInvocationContext) -> [ExtensionHostCapability] {
         let typed = capabilities(for: declaration,
                                  operation: operation,
                                  invocationID: invocationID,

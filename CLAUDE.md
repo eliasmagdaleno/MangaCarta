@@ -302,6 +302,10 @@ The app builds and the core reading loop is implemented.
   Source's policy and the fallback; widgets read the same `candidates(for:ownURL:)`. Only a list that
   compares Sources passes a Listing's own cover to `CachedAsyncImage(pagePolicy:)`.
   The MangaDex fixture (bundle v5) has `covers`; it is not published yet.
+- **Chapter downloads** ([ADR-0034](docs/adr/0034-a-download-belongs-to-its-listing.md)): `DownloadCenter` runs the queue and `DownloadFiles` owns the
+  folder. A chapter folder with a valid `chapter.json` and every page is a download; nothing else is, and loading never deletes. Pages come only through
+  `ImageCache.pageData`. **Open the reader with `downloads.readerSource(for:)`, not `registry.source(for:)`**, or saved pages are missed.
+  A saved chapter serves its own Listing only. `DownloadPolicy.current` is the one switch for which Sources may be downloaded.
 - **Backup and restore** ([ADR-0032](docs/adr/0032-backup-and-restore.md)): `LibraryBackupService` writes one JSON file and stages a restore, which
   `AppComposition.init` applies before any store exists. A new store or setting the reader would miss belongs in its
   allow lists; anything granted or secret never does. A store it restores needs a `canRead` that refuses what loading would trap on.

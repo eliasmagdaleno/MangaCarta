@@ -39,6 +39,20 @@ protocol ExtensionSourceHosting: AnyObject {
     func capabilities(for declaration: SourceDeclaration,
                       operation: SourceOperation,
                       invocationID: UUID) -> [ExtensionHostCapability]
+    /// The same, for work the reader is not watching: a site check is refused, never shown.
+    @MainActor
+    func unattendedCapabilities(for declaration: SourceDeclaration,
+                                operation: SourceOperation,
+                                invocationID: UUID) -> [ExtensionHostCapability]
+}
+
+extension ExtensionSourceHosting {
+    @MainActor
+    func unattendedCapabilities(for declaration: SourceDeclaration,
+                                operation: SourceOperation,
+                                invocationID: UUID) -> [ExtensionHostCapability] {
+        capabilities(for: declaration, operation: operation, invocationID: invocationID)
+    }
 }
 
 /// Why an `ExtensionSource` call failed, in the reader's words. The engine's own
@@ -163,6 +177,7 @@ final class ExtensionSource: MangaSource {
 
     private let lifecycle: SourceLifecycleRegistry
     private let host: any ExtensionSourceHosting
+    private let isUnattended: Bool
     private let validator: ExtensionDomainValidator
     private let cursors = CursorLedger()
 
@@ -173,7 +188,9 @@ final class ExtensionSource: MangaSource {
          host: any ExtensionSourceHosting,
          declaresAdultTitles: Bool = false,
          showAdultContent: @escaping @Sendable () -> Bool = AdultContentSetting.current,
-         storedLanguage: (@Sendable () -> String?)? = nil) {
+         storedLanguage: (@Sendable () -> String?)? = nil,
+         isUnattended: Bool = false) {
+        self.isUnattended = isUnattended
         self.declaration = declaration
         self.script = script
         self.isNSFW = isNSFW
@@ -325,6 +342,15 @@ final class ExtensionSource: MangaSource {
                         storedLanguage: storedLanguage)
     }
 
+    /// The same Source for the download queue, which works while the reader does something else and
+    /// so must never open a site check over it (ADR-0003 Amendment 3, ADR-0034).
+    func withoutSiteChecks() -> ExtensionSource {
+        ExtensionSource(declaration: declaration, script: script, isNSFW: isNSFW,
+                        lifecycle: lifecycle, host: host,
+                        declaresAdultTitles: declaresAdultTitles, showAdultContent: showAdultContent,
+                        storedLanguage: storedLanguage, isUnattended: true)
+    }
+
     // MARK: - Detail, chapters, pages
 
     func mangaDetail(id: String) async throws -> MangaDetail {
@@ -373,7 +399,9 @@ final class ExtensionSource: MangaSource {
         let invocationID = UUID()
         let admitted: [ExtensionHostCapability]? = await MainActor.run {
             guard lifecycle.isActive(declaration.qualifiedId) else { return nil }
-            return host.capabilities(for: declaration, operation: operation, invocationID: invocationID)
+            return isUnattended
+                ? host.unattendedCapabilities(for: declaration, operation: operation, invocationID: invocationID)
+                : host.capabilities(for: declaration, operation: operation, invocationID: invocationID)
         }
         guard let capabilities = admitted else {
             throw ExtensionSourceError.unavailable(name: declaration.name)

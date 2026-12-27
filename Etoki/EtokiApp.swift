@@ -80,6 +80,7 @@ struct EtokiApp: App {
     private let extensionStorageError: String?
     private let widgetSnapshots: WidgetSnapshotPublisher
     private let imageCache: ImageCache
+    @StateObject private var downloads: DownloadCenter
 #if DEBUG
     private let refererReaderFixture: ImageRefererUITestFixture.Storage?
 #endif
@@ -117,6 +118,7 @@ struct EtokiApp: App {
         var fixtureLocalStore: LocalLibraryStore?
         var fixtureAniList: AniListAPI?
         var fixtureCountDirectory: URL?
+        var fixtureDownloadMonitor: (any DownloadNetworkMonitoring)?
         var analyticsRegion: String?
         var fixtureDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
             try await MyAnimeListAPI.mangaDetail(id: $0)
@@ -147,6 +149,14 @@ struct EtokiApp: App {
             directory = refererFixture.directory
             updateRegistry = refererFixture.registry
             fixtureImageCache = refererFixture.cache
+        } else if DownloadsUITestFixture.isRequested {
+            let storage = DownloadsUITestFixture.storage()
+            defaults = storage.defaults
+            directory = storage.directory
+            updateRegistry = storage.registry
+            fixtureImageCache = storage.cache
+            fixtureDownloadMonitor = storage.monitor
+            (ephemeralCredentials, ephemeralPreferences) = AppComposition.ephemeralMALAccount()
         } else if LocalMatchingUITestFixture.isRequested {
             let storage = LocalMatchingUITestFixture.storage()
             defaults = storage.defaults
@@ -281,6 +291,7 @@ struct EtokiApp: App {
                                       repositoryTransport: repositoryTransport,
                                       malSourceChoiceStore: fixtureChoiceStore,
                                       listingCountDirectory: fixtureCountDirectory,
+                                      downloadMonitor: fixtureDownloadMonitor,
                                       analyticsNoticeSuppressed: analyticsNoticeSuppressed)
 #if DEBUG
         if let transport = repositoryTransport as? RepositoryTrustUITestTransport,
@@ -296,6 +307,7 @@ struct EtokiApp: App {
         if MALHubUITestFixture.state != nil {
             MALHubUITestFixture.seed(composed)
         }
+        if DownloadsUITestFixture.isRequested { DownloadsUITestFixture.seed(composed) }
         if LibraryMigrateUITestFixture.isRequested {
             LibraryMigrateUITestFixture.seed(composed)
         }
@@ -333,6 +345,7 @@ struct EtokiApp: App {
         self.extensions = composed.extensions
         self.extensionStorageError = composed.extensionStorageError
         self.imageCache = composed.imageCache
+        _downloads = StateObject(wrappedValue: composed.downloads)
         self.backup = composed.backup
         self.malDetailStore = composed.malDetailStore
         self.malSourceChoiceStore = composed.malSourceChoiceStore
@@ -429,6 +442,7 @@ struct EtokiApp: App {
                 .environmentObject(readingModes)
                 .environmentObject(backup)
                 .environmentObject(coverChoices)
+                .environmentObject(downloads)
                 .environmentObject(fulfillment)
                 .environmentObject(workSources)
                 .environmentObject(analyticsConsent)
@@ -558,12 +572,14 @@ struct EtokiApp: App {
 #endif
             switch phase {
             case .active:
+                downloads.start()
+                downloads.appBecameActive()
                 localFolders.returnToForeground()
                 extensions?.updates?.startForeground()
                 analytics.appActive()
                 Task { await analyticsUploader?.drainIfDue() }
 #if DEBUG
-                guard UpdatesUITestFixture.state == nil else { break }
+                guard UpdatesUITestFixture.state == nil, !DownloadsUITestFixture.isRequested else { break }
 #endif
                 queue.start()
                 localDetails.start()
@@ -573,6 +589,7 @@ struct EtokiApp: App {
                     await notifier.schedule(events)
                 }
             case .background:
+                downloads.appEnteredBackground()
                 localFolders.suspendForBackground()
                 extensions?.updates?.stopForeground()
                 // Stop before flushing: cancellation is what guarantees no attempt
