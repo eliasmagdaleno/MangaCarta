@@ -641,7 +641,7 @@ struct ReaderView: View {
         TabView(selection: pagerSelection) {
             ForEach(pageOrder, id: \.self) { index in
                 if index == -1, let prev = vm.previousChapter {
-                    InterstitialPage(chapter: prev, isNext: false, onTap: tapped)
+                    InterstitialPage(chapter: prev, isNext: false, gap: vm.gap(to: prev), onTap: tapped)
                         .tag(index)
                 } else if index >= 0, index < vm.pages.count {
                     let group = spreads.group(of: index)
@@ -654,7 +654,7 @@ struct ReaderView: View {
                                   onTap: tapped)
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
-                    InterstitialPage(chapter: next, isNext: true, onTap: tapped)
+                    InterstitialPage(chapter: next, isNext: true, gap: vm.gap(to: next), onTap: tapped)
                         .tag(index)
                 } else {
                     advanceTriggerPage(at: index)
@@ -688,7 +688,8 @@ struct ReaderView: View {
     /// up, so without this the user swipes onto a blank screen for the whole fetch (ADR-0013).
     @ViewBuilder private func advanceTriggerPage(at index: Int) -> some View {
         if let chapter = index < 0 ? vm.previousChapter : vm.nextChapter {
-            InterstitialPage(chapter: chapter, isNext: index > 0, isLoading: vm.isLoading, onTap: tapped)
+            InterstitialPage(chapter: chapter, isNext: index > 0, gap: vm.gap(to: chapter),
+                             isLoading: vm.isLoading, onTap: tapped)
         } else {
             Color.clear
         }
@@ -756,7 +757,7 @@ struct ReaderView: View {
                     }
                     if !vm.pages.isEmpty && !vm.isLoading {
                         if let next = vm.nextChapter {
-                            InterstitialPage(chapter: next, isNext: true)
+                            InterstitialPage(chapter: next, isNext: true, gap: vm.gap(to: next))
                                 .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
 
                             // Measured, not `onAppear`: a lazy stack makes a row before it is
@@ -1332,6 +1333,7 @@ private struct PageRetry: View {
 private struct InterstitialPage: View {
     let chapter: Chapter
     let isNext: Bool
+    let gap: ChapterGap?
     var isLoading: Bool = false
     /// In the pager a card is one more page, so a tap on it turns or shows the controls.
     var onTap: ((CGFloat?) -> Void)?
@@ -1360,6 +1362,14 @@ private struct InterstitialPage: View {
                 }
             }
 
+            if let gap {
+                Label(gap.message, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(Ink.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
             if isLoading {
                 VStack(spacing: 8) {
                     ProgressView().tint(Ink.seal)
@@ -1371,7 +1381,7 @@ private struct InterstitialPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReaderAccessibility.interstitialLabel(chapter: chapter, isNext: isNext,
+        .accessibilityLabel(ReaderAccessibility.interstitialLabel(chapter: chapter, isNext: isNext, gap: gap,
                                                                   isLoading: isLoading))
         .background(Ink.background)
         .overlay {

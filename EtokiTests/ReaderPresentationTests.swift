@@ -269,3 +269,87 @@ final class ReaderPresentationTests: XCTestCase {
                        "Next chapter, Chapter 13, Fetching pages")
     }
 }
+
+/// The rule behind the missing-chapter warning. Most cases here are ones that must stay silent.
+final class ChapterGapTests: XCTestCase {
+
+    private func chapter(_ number: String, _ title: String? = nil) -> Chapter {
+        Chapter(id: "\(number)-\(title ?? "")", number: number, title: title)
+    }
+
+    /// The gap between the first chapters numbered `from` and `to` in a list of `numbers`.
+    private func gap(_ from: String, _ to: String, in numbers: [String], sourceID: String = "stub") -> ClosedRange<Int>? {
+        ChapterGap(between: chapter(from), and: chapter(to), in: numbers.map { chapter($0) }, sourceID: sourceID)?.missing
+    }
+
+    func testNamesTheChaptersBetweenTwoNeighboursInEitherDirection() {
+        XCTAssertEqual(gap("10", "12", in: ["8", "9", "10", "12"]), 11...11)
+        XCTAssertEqual(gap("12", "10", in: ["8", "9", "10", "12"]), 11...11)
+        XCTAssertEqual(gap("3", "90", in: ["1", "2", "3", "90", "91"]), 4...89)
+    }
+
+    func testConsecutiveChaptersHaveNoGap() {
+        XCTAssertNil(gap("2", "3", in: ["1", "2", "3", "5"]))
+    }
+
+    func testDecimalsBelongToTheirWholeChapter() {
+        XCTAssertNil(gap("10", "10.5", in: ["9", "10", "10.5", "11"]))
+        XCTAssertNil(gap("10.5", "11", in: ["9", "10", "10.5", "11"]))
+        XCTAssertNil(gap("10", "11.1", in: ["9", "10", "11.1", "11.2"]), "11 is there, in parts")
+        XCTAssertEqual(gap("10.5", "12", in: ["8", "9", "10", "10.5", "12"]), 11...11)
+    }
+
+    func testAnUnnumberedChapterMayBeTheMissingOne() {
+        XCTAssertNil(gap("10", "12", in: ["8", "9", "10", "?", "12"]))
+        XCTAssertNil(gap("10", "?", in: ["8", "9", "10", "?"]))
+        XCTAssertNil(gap("10", "13", in: ["8", "9", "10", "11-12", "13"]))
+    }
+
+    func testSeveralUploadsOfAChapterAreOneChapter() {
+        XCTAssertNil(gap("10", "10", in: ["9", "10", "10", "11"]))
+        XCTAssertEqual(gap("10", "12", in: ["8", "8", "9", "9", "10", "10", "12", "12"]), 11...11)
+    }
+
+    func testVolumesThatRestartTheirNumbering() {
+        XCTAssertNil(gap("3", "4", in: ["1", "2", "3", "4", "1", "2", "3"]))
+        XCTAssertNil(gap("3", "5", in: ["1", "2", "3", "5", "1", "2", "3", "4"]), "another volume has a 4")
+    }
+
+    func testAListThatMostlySkipsIsCountingSomethingElse() {
+        XCTAssertNil(gap("9", "17", in: ["1", "9", "17", "25"]), "each volume's first chapter")
+        XCTAssertNil(gap("10", "12", in: ["10", "12"]), "too little to judge by")
+    }
+
+    func testAVeryLongJumpIsAnotherNumbering() {
+        XCTAssertEqual(gap("3", "104", in: ["1", "2", "3", "104"]), 4...103)
+        XCTAssertNil(gap("3", "105", in: ["1", "2", "3", "105"]))
+    }
+
+    func testATitleThatNamesTheMissingChapterCoversIt() {
+        let list = [chapter("8"), chapter("9"), chapter("10"), chapter("10", "Chapters 10-11"), chapter("12")]
+        XCTAssertNil(ChapterGap(between: list[2], and: list[4], in: list, sourceID: "stub"))
+        let unrelated = [chapter("8"), chapter("9", "11 Samurai"), chapter("10", "Part 2"), chapter("12")]
+        XCTAssertNotNil(ChapterGap(between: unrelated[2], and: unrelated[3], in: unrelated, sourceID: "stub"))
+    }
+
+    func testFilesAndServersNeverWarn() {
+        XCTAssertNil(gap("10", "12", in: ["8", "9", "10", "12"], sourceID: LocalSource.sourceID))
+        XCTAssertNil(gap("10", "12", in: ["8", "9", "10", "12"], sourceID: "server:abc"))
+    }
+
+    func testNumbersTooLargeOrStrangeAreRefusedWithoutTrapping() {
+        for odd in ["nan", "inf", "-5", "", "99999999999999999999999"] {
+            XCTAssertNil(gap("10", odd, in: ["8", "9", "10", odd]), odd)
+        }
+    }
+
+    func testWording() {
+        let list = ["1", "2", "3", "5", "6", "9"].map { chapter($0) }
+        let one = ChapterGap(between: list[2], and: list[3], in: list, sourceID: "stub")
+        XCTAssertEqual(one?.message, "Chapter 4 is missing from this source's list.")
+        XCTAssertEqual(ChapterGap(between: list[4], and: list[5], in: list, sourceID: "stub")?.message,
+                       "Chapters 7 to 8 are missing from this source's list.")
+        XCTAssertEqual(ReaderAccessibility.interstitialLabel(chapter: list[3], isNext: true, gap: one, isLoading: false),
+                       "Next chapter, Chapter 5, Chapter 4 is missing from this source's list.")
+    }
+}

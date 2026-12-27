@@ -121,6 +121,11 @@ final class ReaderViewModel: ObservableObject {
     var nextChapter: Chapter? { neighbour(offset: 1) }
     var previousChapter: Chapter? { neighbour(offset: -1) }
 
+    /// What this Source's list skips between the current chapter and a neighbour.
+    func gap(to neighbour: Chapter) -> ChapterGap? {
+        ChapterGap(between: currentChapter, and: neighbour, in: chapters, sourceID: source.id)
+    }
+
     private func neighbour(offset: Int) -> Chapter? {
         let sorted = sortedChapters
         guard let idx = sorted.firstIndex(where: { $0.id == currentChapter.id }) else { return nil }
