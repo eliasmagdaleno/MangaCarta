@@ -60,7 +60,7 @@ protocol MALProgressOutboxProtocol: AnyObject {
                     nextAttemptAt: Date) throws
     func summary(userID: Int) -> MALProgressOutboxSummary
     func clear(userID: Int) throws
-    func removeUndelivered(userID: Int, workID: WorkID) throws
+    func removeUndelivered(workID: WorkID) throws
     func flush() throws
 }
 
@@ -86,13 +86,14 @@ final class MALProgressOutbox: MALProgressOutboxProtocol {
     private var ready: [Key: MALProgressOutboxItem] = [:]
     private var deferred: [DeferredKey: MALDeferredProgressItem] = [:]
 
-    private var fileURL: URL { directory.appendingPathComponent("mal-progress-outbox.json") }
-    private var quarantineURL: URL {
-        directory.appendingPathComponent("mal-progress-outbox.quarantined.json")
-    }
+    /// One file per service: AniList's queue has the same shape, but its numbers are its own.
+    private let name: String
+    private var fileURL: URL { directory.appendingPathComponent("\(name).json") }
+    private var quarantineURL: URL { directory.appendingPathComponent("\(name).quarantined.json") }
 
-    init(directory: URL = WorkStore.applicationSupportDirectory()) {
+    init(directory: URL = WorkStore.applicationSupportDirectory(), name: String = "mal-progress-outbox") {
         self.directory = directory
+        self.name = name
         load()
     }
 
@@ -209,15 +210,10 @@ final class MALProgressOutbox: MALProgressOutboxProtocol {
         try save()
     }
 
-    func removeUndelivered(userID: Int, workID: WorkID) throws {
-        ready = ready.filter { key, item in
-            guard key.userID == userID, let itemWorkID = item.workID else { return true }
-            return itemWorkID != workID
-        }
-        deferred = deferred.filter { key, _ in
-            guard key.userID == userID else { return true }
-            return key.workID != workID
-        }
+    /// For every account: the match was wrong whoever is signed in, and even if nobody is.
+    func removeUndelivered(workID: WorkID) throws {
+        ready = ready.filter { _, item in item.workID != workID }
+        deferred = deferred.filter { key, _ in key.workID != workID }
         try save()
     }
 

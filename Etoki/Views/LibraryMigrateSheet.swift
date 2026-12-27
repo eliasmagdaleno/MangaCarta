@@ -57,7 +57,7 @@ struct LibraryMigrateSheet: View {
                     Button("Migrate \(model.rows.filter(\.isTicked).count) titles") {
                         showingApply = true
                     }
-                        .buttonStyle(.borderedProminent).frame(maxWidth: .infinity).padding()
+                        .buttonStyle(.borderedProminent).tint(Ink.sealFill).frame(maxWidth: .infinity).padding()
                         .accessibilityIdentifier("migrateApplyButton")
                         .disabled(model.rows.filter(\.isTicked).isEmpty || isApplying)
                 }

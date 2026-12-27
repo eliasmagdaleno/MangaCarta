@@ -337,13 +337,14 @@ jobs:
       matrix:
         include:
           - shard: 1
-            suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests LocalFolderUITests
+            suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests LocalFolderUITests BackupUITests
           - shard: 2
-            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests
+            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests LibraryToolsUITests AniListAccountUITests
           - shard: 3
             suites: >-
-              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
+              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests ReaderChaptersUITests
               LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests CoverViewerUITests
+              PrivacyUITests SearchAllUITests
     steps:
       - name: Check out the code
         uses: actions/checkout@v5

@@ -97,6 +97,7 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Open the MyAnimeList area in **Settings**. See: the account avatar is visible.
 - [ ] **Must** Do: Finish a chapter with MyAnimeList connected. See: its progress reaches the test account.
 - [ ] **Must** Do: Sign out of MyAnimeList. See: local reading remains available.
+- [ ] **Only with an AniList client ID:** sign in to AniList, finish a chapter, sign out. See: the avatar, the progress on the test account, and reading still available.
 - [ ] **Only if a demo server is supplied:** sign in using the review credentials. See: the rights-cleared sample catalog opens.
 
 ## Analytics, access, and reliability

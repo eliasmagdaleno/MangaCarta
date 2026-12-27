@@ -168,6 +168,10 @@ resort; if you must, mirror an existing entry across all four sections.
 - `LocalSource` and `LocalLibraryStore` provide the on-device CBZ/ZIP, CBR/RAR, image-based EPUB and PDF library; Local is always
   registered but excluded from browse and update surfaces.
 
+- **Details for imported titles** (ADR-0025 Amendment 3): `LocalDetailsCoordinator` looks titles up on MyAnimeList once
+  the reader agrees, and keeps the result in `LocalDetailsStore`. It is a guess: never write its MAL id to the Work.
+  Screens show it through `CoverChoiceStore` and `MangaDetailView`; `LocalMatchingCoordinator` owns confirming it.
+
 - **Watched folder:** `LocalFolderCoordinator` imports from one Files folder at launch, on a true
   foreground return, and on request; Settings manages consent, scans, and individual copies.
   See [ADR-0025 Amendment 1](docs/adr/0025-local-files-as-a-source.md) and the
@@ -182,6 +186,19 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
+  are pure in `ReaderControls`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
+  `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
+  Two pages side by side in landscape are off by default; `ReaderSpreads` groups the pages and
+  `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
+- **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`. A pin is `LibraryItem.isPinned`, so it travels with the saved title through backup, moves and merges.
+  Its closures are only called when needed, because an unread count walks the whole history.
+- **Search all Sources:** the "All" chip runs `AllSourcesSearch`, one independent section per visible, searchable Source. It appears
+  only with two or more. Adult visibility is read at each search, so a hidden Source is never asked.
+- **Private reading and the lock:** `HistoryStore.isPrivate` is checked in `record`, the one door all reading goes through, so it also
+  stops Work minting and MyAnimeList. `AppLock` draws in its own window (`AppLockCover`), above sheets; inactive covers, only background locks.
+  "Crop empty borders" (off) trims a single paged image at display time through `PageBorders`; cached files,
+  pairs, webtoon strips and PDFs are never cropped.
 - **Read state:** read/unread is per Work, matched by chapter ordinal across its Listings;
   storage remains Listing-keyed (ADR-0027). `isRead` means **read to the end, or manually
   marked** — `ReadingEntry.isComplete` is `pageCount > 0 && page >= pageCount - 1`. An
@@ -192,6 +209,9 @@ The app builds and the core reading loop is implemented.
   `UpdateNotifier` posts authorization-gated new-chapter notifications. Update state persists
   in `updates.json` (`UpdateStateStore`); "newly discovered" is tracked separately from
   `isRead` and clearing it never marks anything read.
+- **AniList sync** (ADR-0033): sends finished chapters to AniList through the same coordinator and
+  outbox types as MyAnimeList, with its own file, account and ids. The Settings row appears only when
+  `Secrets.xcconfig` has `ANILIST_CLIENT_ID`; `-uitest-anilist` shows the signed-in page without one.
 - **Fulfillment:** ADR-0004 shipped 2026-08-31 (PRs #116, #118). A Work with more than one
   Listing is served by a ranked choice, not by whichever source was seen first —
   `FulfillmentRouter` ranks, `ListingCountCache` supplies the chapter counts ranking needs (24h
@@ -278,6 +298,9 @@ The app builds and the core reading loop is implemented.
   Source's policy and the fallback; widgets read the same `candidates(for:ownURL:)`. Only a list that
   compares Sources passes a Listing's own cover to `CachedAsyncImage(pagePolicy:)`.
   The MangaDex fixture (bundle v5) has `covers`; it is not published yet.
+- **Backup and restore** ([ADR-0032](docs/adr/0032-backup-and-restore.md)): `LibraryBackupService` writes one JSON file and stages a restore, which
+  `AppComposition.init` applies before any store exists. A new store or setting the reader would miss belongs in its
+  allow lists; anything granted or secret never does. A store it restores needs a `canRead` that refuses what loading would trap on.
 - Design/spec/plan for shipped work live in `docs/superpowers/{specs,plans}/`.
 
 Still minimal: no cross-device sync. Content refresh is no longer manual-only (see above);

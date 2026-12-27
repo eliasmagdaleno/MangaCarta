@@ -345,7 +345,8 @@ final class UpdatesUITests: XCTestCase {
         XCTAssertEqual(entry.label, "Updates, 2 titles", "the chip counts Works with new chapters")
         XCTAssertTrue(app.buttons.matching(identifier: "libraryCoverCard").firstMatch.exists,
                       "positive control: Library's grid is showing before the tap")
-        XCTAssertGreaterThanOrEqual(entry.frame.height, 44, "the chip is a 44-point target")
+        // Rounded: subtracting screen positions can leave 43.99999999999997.
+        XCTAssertGreaterThanOrEqual(entry.frame.height.rounded(), 44, "the chip is a 44-point target")
 
         // Near the top edge, outside the drawn capsule: the 44 points must be tappable, not
         // only laid out.

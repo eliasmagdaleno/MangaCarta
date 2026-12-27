@@ -54,32 +54,52 @@ struct SourceLogoView: View {
 /// active source seal-tinted. Replaces the old toolbar menu so the sources are
 /// always visible and one tap away.
 struct SourceChipBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let sources: [any MangaSource]
     let activeID: String
     var accessibilityVerb = "Browse"
+    /// Adds a leading "All" chip; `isAllSelected` then stands in for `activeID`.
+    var isAllSelected = false
+    var onSelectAll: (() -> Void)?
     let onSelect: (String) -> Void
 
+    private static let allID = "all"
+    private var selectedID: String { isAllSelected ? Self.allID : activeID }
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(sources, id: \.id) { source in
-                    chip(for: source)
+        ScrollViewReader { row in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if let onSelectAll {
+                        chip("All", spoken: "all sources", active: isAllSelected, showsLogo: false, select: onSelectAll)
+                            .id(Self.allID)
+                    }
+                    ForEach(sources, id: \.id) { source in
+                        chip(source.name, spoken: source.name, active: !isAllSelected && source.id == activeID) { onSelect(source.id) }
+                            .id(source.id)
+                    }
                 }
+                .padding(.horizontal, Gutter.page)
             }
-            .padding(.horizontal, Gutter.page)
+            // With the chosen chip past the edge, no Source looks chosen.
+            .onAppear { row.scrollTo(selectedID, anchor: .center) }
+            .onChange(of: sources.map(\.id)) { row.scrollTo(selectedID, anchor: .center) }
+            .onChange(of: selectedID) { _, id in
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { row.scrollTo(id, anchor: .center) }
+            }
         }
     }
 
-    private func chip(for source: any MangaSource) -> some View {
-        let active = source.id == activeID
-        return Button {
-            onSelect(source.id)
-        } label: {
+    private func chip(_ name: String, spoken: String, active: Bool, showsLogo: Bool = true,
+                      select: @escaping () -> Void) -> some View {
+        Button(action: select) {
             HStack(spacing: 6) {
-                SourceLogoView(name: source.name, size: 16)
-                    .grayscale(active ? 0 : 1)
-                    .opacity(active ? 1 : 0.7)
-                Text(source.name)
+                if showsLogo {
+                    SourceLogoView(name: name, size: 16)
+                        .grayscale(active ? 0 : 1)
+                        .opacity(active ? 1 : 0.7)
+                }
+                Text(name)
                     .font(.subheadline.weight(active ? .semibold : .medium))
                     .lineLimit(1)
                     .fixedSize()
@@ -98,8 +118,8 @@ struct SourceChipBar: View {
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)
-        .accessibilityLabel("\(accessibilityVerb) \(source.name)")
-        .accessibilityInputLabels([source.name, "\(accessibilityVerb) \(source.name)"])
+        .accessibilityLabel("\(accessibilityVerb) \(spoken)")
+        .accessibilityInputLabels([name, "\(accessibilityVerb) \(spoken)"])
         .accessibilityValue(active ? "Selected" : "Not selected")
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }

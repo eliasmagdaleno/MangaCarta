@@ -59,3 +59,24 @@ Owner's decision, 2026-12-16, shipped in #526. A watched folder's first copy wai
 confirms the number and size of its files. **Import again** on one row copies that file without
 confirming the folder: the reader named the file, so there is nothing left to ask. The folder's other
 files still wait.
+
+## Amendment 3 — Details can be looked up before a match is confirmed (proposed 2026-12-24)
+
+**Status: proposed. The owner asked for this on 2026-12-24 ("similarly to how … plex … is able to find a
+cover art"); merging it accepts it.** It changes the
+[matching design](../superpowers/specs/2026-11-09-local-library-matching-design.md), which rules out
+"matching local files silently". That rule protects identity and progress, and it still holds.
+
+1. **A lookup is a guess, kept apart from a match.** What is found (`local-details.json`) fills in an
+   imported title's cover, summary, authors and genres, and informs recommendations. It never writes an
+   external id on the Work, merges Works, links a Listing or reaches progress sync. Only the reader's
+   confirmation does, through the existing match path.
+2. **The reader is asked once, and it is off until they agree.** A lookup sends the title's name, and
+   the author only decides between answers on the device. It goes to MyAnimeList alone, not to installed
+   Sources. Files are never sent.
+3. **One clear entry, or nothing.** The matcher's threshold and ambiguity guard are unchanged. Entries
+   that share a name are told apart by author; a lone entry by somebody else is refused.
+4. **The reader's words win.** They can correct the title and author, keep the file's own cover, or say
+   "Not this one", which is remembered. The file is never changed.
+5. **A file's own genres inform recommendations without any lookup.** This is what helps Western comics,
+   which MyAnimeList mostly does not list.

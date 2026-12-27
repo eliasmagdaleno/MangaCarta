@@ -25,6 +25,8 @@ enum RepositoryTransportError: LocalizedError, Equatable {
         switch self {
         case .invalidResponse:
             return "The repository returned an invalid response."
+        case .httpStatus(let status) where URLSessionRepositoryTransport.busyStatuses.contains(status):
+            return "The repository's server is busy. Try again in a few minutes."
         case .httpStatus(let status):
             return "The repository answered with HTTP status \(status)."
         case .scriptTooLarge(let actual, let maximum):
@@ -68,11 +70,18 @@ final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Senda
     /// has a way to trust a key.
     private let supportedFormats: Set<Int>
     let sessionConfiguration: URLSessionConfiguration
+    /// Answers that say "not now". Free file hosts give them now and then: on 2026-12-24 GitHub's
+    /// refused some requests for an evening, and asking again seconds later usually worked.
+    static let busyStatuses: Set<Int> = [502, 503, 504]
+    /// Seconds to wait before each further try.
+    private let retryDelays: [TimeInterval]
 
     init(configuration: URLSessionConfiguration? = nil,
          resolver: any HostNameResolving = SystemHostResolver(),
          fetcher: (any URLSessionDataFetching)? = nil,
-         supportedFormats: Set<Int> = [1]) {
+         supportedFormats: Set<Int> = [1],
+         retryDelays: [TimeInterval] = [1, 3]) {
+        self.retryDelays = retryDelays
         self.supportedFormats = supportedFormats
         self.destinations = HostDestinationPolicy(resolver: resolver)
         let base = configuration ?? Self.sessionConfiguration()
@@ -161,6 +170,15 @@ final class URLSessionRepositoryTransport: RepositoryTransport, @unchecked Senda
     /// transport, so the URL checked here is the only one requested; a
     /// permanent redirect's target is checked when the confirmed URL is fetched in turn.
     private func fetch(_ url: URL) async throws -> (Data, HTTPURLResponse) {
+        for delay in retryDelays {
+            let answer = try await fetchOnce(url)
+            guard Self.busyStatuses.contains(answer.1.statusCode) else { return answer }
+            try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+        }
+        return try await fetchOnce(url)
+    }
+
+    private func fetchOnce(_ url: URL) async throws -> (Data, HTTPURLResponse) {
         do {
             try await destinations.validate(url)
         } catch let error as HostCapabilityError where error.code == .policyDenied {

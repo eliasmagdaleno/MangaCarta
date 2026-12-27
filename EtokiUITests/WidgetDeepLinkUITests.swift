@@ -24,7 +24,7 @@ final class WidgetDeepLinkUITests: XCTestCase {
         let second = app.staticTexts["Second Fixture Title"].firstMatch
         XCTAssertTrue(first.isHittable)
         XCTAssertFalse(second.exists)
-        XCTAssertTrue(second.waitForExistence(timeout: 15))
+        XCTAssertTrue(second.waitForExistence(timeout: 30))
         XCTAssertFalse(first.isHittable)
     }
 

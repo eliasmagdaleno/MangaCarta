@@ -37,7 +37,9 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
     /// moment this turns false, so a page is always back at 1× on return.
     let isActive: Bool
     let contentID: String
-    let onSingleTap: () -> Void
+    /// Called with how far across the page the tap landed (0 is the left edge, 1 the right), or
+    /// `nil` while zoomed in, when the edge of the content is not the edge of the screen.
+    let onSingleTap: (CGFloat?) -> Void
     @ViewBuilder let content: () -> Content
 
     private static var maximumZoom: CGFloat { 4 }
@@ -82,6 +84,7 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
         if coordinator.lastContentID != contentID {
             coordinator.hostingController?.rootView = hostedRoot(coordinator)
             coordinator.lastContentID = contentID
+            coordinator.resetZoom()
         }
 
         if coordinator.lastIsActive != isActive {
@@ -92,7 +95,7 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
 
     private func hostedRoot(_ coordinator: Coordinator) -> ZoomableContent<Content> {
         ZoomableContent(
-            onSingleTap: { [weak coordinator] in coordinator?.onSingleTap() },
+            onSingleTap: { [weak coordinator] point in coordinator?.singleTap(at: point) },
             onDoubleTap: { [weak coordinator] point in coordinator?.toggleZoom(at: point) },
             content: content
         )
@@ -103,7 +106,7 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
     final class Coordinator: NSObject, UIScrollViewDelegate {
         fileprivate var hostingController: UIHostingController<ZoomableContent<Content>>?
         weak var scrollView: UIScrollView?
-        var onSingleTap: () -> Void = {}
+        var onSingleTap: (CGFloat?) -> Void = { _ in }
         var lastContentID: String = ""
         var lastIsActive: Bool = false
 
@@ -114,6 +117,12 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             // Disable bounces when at 1x zoom so it doesn't conflict with TabView pan.
             scrollView.bounces = scrollView.zoomScale > scrollView.minimumZoomScale + 0.01
+        }
+
+        func singleTap(at point: CGPoint) {
+            guard let scrollView, scrollView.bounds.width > 0,
+                  scrollView.zoomScale <= scrollView.minimumZoomScale + 0.01 else { return onSingleTap(nil) }
+            onSingleTap(point.x / scrollView.bounds.width)
         }
 
         /// Double-tap: zoom into the tapped point (Photos-style) or, if
@@ -149,7 +158,7 @@ struct ZoomableContainer<Content: View>: UIViewRepresentable {
 /// The SwiftUI tree hosted inside the scroll view: fills the page, catches
 /// taps, and renders the caller's content (image / placeholder / retry).
 private struct ZoomableContent<Content: View>: View {
-    let onSingleTap: () -> Void
+    let onSingleTap: (CGPoint) -> Void
     let onDoubleTap: (CGPoint) -> Void
     @ViewBuilder let content: () -> Content
 
@@ -162,7 +171,7 @@ private struct ZoomableContent<Content: View>: View {
             // SwiftUI gesture stack relied on), and buttons inside `content`
             // still win over both.
             .onTapGesture(count: 2) { (point: CGPoint) in onDoubleTap(point) }
-            .onTapGesture(perform: onSingleTap)
+            .onTapGesture { (point: CGPoint) in onSingleTap(point) }
     }
 }
 

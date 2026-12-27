@@ -82,6 +82,21 @@ struct MyAnimeListMangaDetail: Codable, Equatable {
     /// Optional, with a default, so records cached before the field existed still decode.
     var nsfw: MALNSFW? = nil
     var alternativeTitles: MyAnimeListManga.AlternativeTitles? = nil
+    var authors: [Author]? = nil
+
+    /// "First Last", in MyAnimeList's order.
+    var authorNames: [String] {
+        (authors ?? []).map { [$0.node.firstName, $0.node.lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
+            .filter { !$0.isEmpty }
+    }
+
+    struct Author: Codable, Equatable {
+        let node: Person
+        struct Person: Codable, Equatable {
+            let firstName: String?
+            let lastName: String?
+        }
+    }
 
     var allTitles: [String] {
         var seen = Set<String>()
@@ -215,7 +230,8 @@ struct MyAnimeListAPI {                              // Namespace-style struct f
             path: "/manga/\(id)",
             queryItems: [
                 URLQueryItem(name: "fields",
-                             value: "alternative_titles,synopsis,main_picture,genres,related_manga,recommendations,nsfw"),
+                             value: "alternative_titles,synopsis,main_picture,genres,related_manga,recommendations,nsfw,"
+                                + "authors{first_name,last_name}"),
             ]
         )
     }

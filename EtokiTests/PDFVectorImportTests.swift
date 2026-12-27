@@ -245,6 +245,7 @@ final class PDFVectorImportTests {
         defer { context.defaults.remove() }
 
         await context.importer.importFilesAndWait([source])
+        await context.importer.importFilesAndWait([source])
 
         let expected = "x.pdf: Already in your library as an older import. Delete it and import again for sharp pages."
         #expect(context.importer.errors == [expected])
@@ -261,6 +262,11 @@ final class PDFVectorImportTests {
         let context = makeImporter(store: store)
         defer { context.defaults.remove() }
 
+        // On the device but not in the Library, as after a restore: choosing the file puts it back.
+        await context.importer.importFilesAndWait([source])
+        #expect(context.importer.errors.isEmpty)
+        #expect(context.library.items.count == 1)
+
         await context.importer.importFilesAndWait([source])
 
         #expect(context.importer.errors == ["archive.cbz: Already in your library"])
@@ -273,6 +279,7 @@ final class PDFVectorImportTests {
         let context = makeImporter(store: store)
         defer { context.defaults.remove() }
 
+        await context.importer.importFilesAndWait([source])
         await context.importer.importFilesAndWait([source])
 
         #expect(context.importer.errors == ["vector.pdf: Already in your library"])

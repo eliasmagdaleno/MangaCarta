@@ -103,6 +103,16 @@ struct StripAnchor: Hashable {
 /// where it is. A loop that cannot stop is how you get a scroll-fight with the user.
 let settleAttemptBudget = 10
 
+/// Where the vertical reader is when nothing has been measured since it was mounted.
+///
+/// `currentPage` is a page and nothing more, and it is assigned from `landing` as a load
+/// completes. While the two still name the same page, `landing` says the same thing with the
+/// place inside the page; dropping that reopens a strip at the top of the page.
+func resumeTarget(live: ReadingPosition?, currentPage: Int, landing: ReadingPosition) -> ReadingPosition {
+    if let live { return live }
+    return landing.page == currentPage ? landing : ReadingPosition(page: currentPage)
+}
+
 /// What the settle loop should do next.
 enum SettleStep: Equatable {
     /// The target row is not realized or not measured — aim at the row itself, which is
@@ -111,6 +121,9 @@ enum SettleStep: Equatable {
     case realize(page: Int)
     /// Aim at this slice.
     case scroll(StripAnchor)
+    /// The scroll view has not obeyed yet: aim at the same slice again. Not a correction, so
+    /// it is waited out in time and not in attempts, as `realize` is.
+    case repeatScroll(StripAnchor)
     /// Close enough, out of budget, or as close as the grid can get.
     case stop
 }
@@ -156,8 +169,12 @@ func restorePlan(target: ReadingPosition, isNewChapter: Bool) -> RestorePlan {
 /// **Overshoot is never accepted.** A residual below zero means content was skipped, so it
 /// always earns another attempt aiming earlier. That is what makes the leftover error land
 /// *behind* the reader — re-reading a little — by construction rather than by luck.
+///
+/// `restingTop` is where the strip's top was before the first aim. A strip still there has not
+/// been scrolled at all, however near the target it looks: the first page of a chapter is at the
+/// top of the screen from the start, so a lost scroll reads as falling a little short.
 func settleStep(target: ReadingPosition, strip: StripFrame?, viewport: CGRect,
-                currentAim: StripAnchor?, attempt: Int,
+                currentAim: StripAnchor?, attempt: Int, restingTop: CGFloat? = nil,
                 slots: Int = stripAnchorSlots,
                 budget: Int = settleAttemptBudget) -> SettleStep {
     guard attempt < budget else { return .stop }
@@ -182,6 +199,10 @@ func settleStep(target: ReadingPosition, strip: StripFrame?, viewport: CGRect,
     let residual = desired - viewport.minY
 
     if residual >= 0 && residual < slotHeight { return .stop }
+
+    // Correcting by slices would walk the aim to the strip's last one and end the loop with the
+    // reader where they started (ADR-0014 decision 10, amended 2026-12-25).
+    if residual > 0, let restingTop, strip.rect.minY == restingTop { return .repeatScroll(aim) }
 
     let corrected: Int
     if residual < 0 {

@@ -153,6 +153,16 @@ final class ReaderViewModel: ObservableObject {
         await advance(to: previous, landing: .last)
     }
 
+    /// Opens `chapter` at its first page because the reader picked it, rather than by paging
+    /// off the end of this one.
+    ///
+    /// On failure the reader stays at `position`. The paging path's retreat is wrong here: it
+    /// goes to the last page, and landing there would record an unfinished chapter as read.
+    func open(_ chapter: Chapter, leaving position: ReadingPosition) async {
+        guard chapter.id != currentChapter.id else { return }
+        await advance(to: chapter, landing: .first, fallback: position)
+    }
+
     /// One load, start to finish. Two rules run through it (ADR-0013):
     ///
     /// **Load then commit.** Nothing is assigned until the pages are in hand, so a failure
@@ -162,7 +172,7 @@ final class ReaderViewModel: ObservableObject {
     /// user can swipe again mid-load and start a second `advance`. Whichever was issued last
     /// is the one the user wants; an older one that returns afterwards must commit nothing,
     /// report nothing, and touch neither the loading flag nor the completion marker.
-    private func advance(to chapter: Chapter, landing: Landing) async {
+    private func advance(to chapter: Chapter, landing: Landing, fallback: ReadingPosition? = nil) async {
         requestGeneration += 1
         let mine = requestGeneration
         let isCurrent = { [weak self] in mine == self?.requestGeneration }
@@ -199,7 +209,9 @@ final class ReaderViewModel: ObservableObject {
             // A page, not a position: a retreat is "back into the chapter that survived",
             // which is a page-level statement, and the fraction it lands with is
             // unobservable in all three modes (ADR-0014 decision 7's amendment).
-            if let retreat = Self.retreatIndex(landing, pageCount: pages.count) {
+            if let fallback {
+                pagerTarget = fallback
+            } else if let retreat = Self.retreatIndex(landing, pageCount: pages.count) {
                 pagerTarget = ReadingPosition(page: retreat)
             }
         }

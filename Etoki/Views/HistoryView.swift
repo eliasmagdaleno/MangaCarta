@@ -44,6 +44,7 @@ struct HistoryView: View {
                 }
             }
             .background(Ink.background)
+            .safeAreaInset(edge: .top, spacing: 0) { if history.isPrivate { privateNotice } }
             .navigationTitle("History")
             .toolbar {
                 if !history.entries.isEmpty {
@@ -66,6 +67,25 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    /// The one place a reader looks when something is missing from their history.
+    private var privateNotice: some View {
+        HStack(spacing: 12) {
+            Label("Private reading is on", systemImage: "eye.slash")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Ink.primary)
+            Spacer()
+            Button("Turn off") { history.isPrivate = false }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Ink.seal)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+                .accessibilityLabel("Turn off private reading")
+                .accessibilityIdentifier("history.private.off")
+        }
+        .padding(.horizontal, Gutter.page)
+        .background(Ink.surfaceAlt)
     }
 
     private func row(_ entry: ReadingEntry) -> some View {

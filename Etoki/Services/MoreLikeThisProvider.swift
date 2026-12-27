@@ -19,6 +19,9 @@ final class MoreLikeThisProvider {
     private let reverse: MALReverseResolver
     private let detailStore: MALDetailStore
     private let fetchDetail: @Sendable (Int) async throws -> MyAnimeListMangaDetail
+    /// Whether a title from this Source may be searched for by name. Imported files and the
+    /// reader's own server may not: their names stay on the device (ADR-0029).
+    private let permitsTitleSearch: (String) -> Bool
 
     init(store: EntityResolutionStore = .shared,
          resolver: MALEntityResolver? = nil,
@@ -27,7 +30,9 @@ final class MoreLikeThisProvider {
          fetchDetail: @escaping @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
              try await MyAnimeListAPI.mangaDetail(id: $0)
          },
+         permitsTitleSearch: @escaping (String) -> Bool = { _ in true },
          source: @escaping () -> MangaSource?) {
+        self.permitsTitleSearch = permitsTitleSearch
         self.resolver = resolver ?? MALEntityResolver(store: store, source: source)
         self.reverse = reverse ?? MALReverseResolver(store: store, source: source)
         self.detailStore = detailStore
@@ -46,6 +51,11 @@ final class MoreLikeThisProvider {
         }.map(\.element).prefix(limit))
     }
 
+    private func malId(for manga: Manga) async -> Int? {
+        guard manga.malId != nil || permitsTitleSearch(manga.sourceId) else { return nil }
+        return await resolver.malId(for: manga)
+    }
+
     /// How many recommendations the detail page's More Like This rail draws from.
     static let detailRecommendationLimit = 8
 
@@ -55,7 +65,7 @@ final class MoreLikeThisProvider {
     /// or no detail — the caller hides both rails.
     func detailDiscovery(for manga: Manga, showAdultContent: Bool,
                          admits: (Manga) -> Bool) async -> MALDetailDiscovery? {
-        guard let malId = await resolver.malId(for: manga) else { return nil }
+        guard let malId = await malId(for: manga) else { return nil }
         guard let detail = await detailStore.detail(for: malId, fetch: fetchDetail) else { return nil }
         var targets: [MALReverseResolver.ReverseTarget] = []
         var seen = Set<Int>()
@@ -78,7 +88,7 @@ final class MoreLikeThisProvider {
     /// order. Empty when `manga` has no MAL match, MAL returns no recommendations, or none
     /// reverse-resolve. Never throws — network failures degrade to fewer/zero cards.
     func recommendations(for manga: Manga, limit: Int = 8) async -> [Manga] {
-        guard let malId = await resolver.malId(for: manga) else { return [] }
+        guard let malId = await malId(for: manga) else { return [] }
         guard let detail = await detailStore.detail(for: malId, fetch: fetchDetail) else { return [] }
         let recs = Self.topRecommendations(detail.recommendations ?? [], limit: limit)
         guard !recs.isEmpty else { return [] }

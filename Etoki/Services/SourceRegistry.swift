@@ -181,8 +181,8 @@ final class SourceRegistry: ObservableObject {
     /// tombstones retain their privacy exclusion even while the Source is unavailable.
     func permitsExternalMatching(sourceID: String) -> Bool {
         if let source = source(id: sourceID) { return source.participatesInExternalMatching }
-        if knownServerSourceIDs.contains(sourceID) { return false }
-        return true
+        // By the shape of the id, not only the known list, which is empty until the servers load.
+        return !(knownServerSourceIDs.contains(sourceID) || sourceID.hasPrefix("server:") || sourceID == LocalSource.sourceID)
     }
 
     /// The cover policy of the Source a Listing belongs to, by its exact id. Never the

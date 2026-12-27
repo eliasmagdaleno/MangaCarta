@@ -30,15 +30,19 @@ struct CachedAsyncImage<Content: View>: View {
     /// Tried in order; the first that loads is shown.
     let candidates: [CoverCandidate]
     let reportTarget: ImageLoadReportTarget?
+    /// Leaves out the empty margin around a scanned page. The cached image is untouched.
+    private let cropsBorders: Bool
     @ViewBuilder let content: (AsyncImagePhase) -> Content
 
     @Environment(\.imageCache) private var imageCache
     @State private var phase: AsyncImagePhase = .empty
 
     init(url: URL?, reportTarget: ImageLoadReportTarget? = nil, pagePolicy: PageImagePolicy? = nil,
+         cropsBorders: Bool = false,
          @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
         candidates = url.map { [CoverCandidate(url: $0, pagePolicy: pagePolicy)] } ?? []
         self.reportTarget = reportTarget
+        self.cropsBorders = cropsBorders
         self.content = content
     }
 
@@ -46,12 +50,15 @@ struct CachedAsyncImage<Content: View>: View {
     init(candidates: [CoverCandidate], @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
         self.candidates = candidates
         reportTarget = nil
+        cropsBorders = false
         self.content = content
     }
 
     var body: some View {
         content(phase)
-            .task(id: candidates.map { ImageCache.identity(for: $0.url, pagePolicy: $0.pagePolicy) }) { await load() }
+            .task(id: candidates.map { ImageCache.identity(for: $0.url, pagePolicy: $0.pagePolicy) } + ["\(cropsBorders)"]) {
+                await load()
+            }
     }
 
     private func load() async {
@@ -62,10 +69,22 @@ struct CachedAsyncImage<Content: View>: View {
                                                    pagePolicy: candidate.pagePolicy)
             guard !Task.isCancelled else { return }
             if let image {
-                phase = .success(Image(uiImage: image))
+                let shown = cropsBorders ? await Self.cropped(image) : image
+                guard !Task.isCancelled else { return }
+                phase = .success(Image(uiImage: shown))
                 return
             }
         }
         phase = .failure(URLError(.cannotDecodeContentData))
+    }
+
+    /// Off the main thread: finding the margin draws the whole page once.
+    private static func cropped(_ image: UIImage) async -> UIImage {
+        await Task.detached(priority: .userInitiated) {
+            // A rotated photo's pixels are not laid out as it is shown.
+            guard image.imageOrientation == .up, let whole = image.cgImage,
+                  let trimmed = PageBorders.trimmed(whole) else { return image }
+            return UIImage(cgImage: trimmed, scale: image.scale, orientation: .up)
+        }.value
     }
 }

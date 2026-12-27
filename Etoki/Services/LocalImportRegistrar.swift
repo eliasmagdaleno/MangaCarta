@@ -40,6 +40,7 @@ struct LocalImportRegistrar {
     let library: LibraryStore
     let works: WorkStore?
     let readingModes: ReadingModeStore?
+    var details: LocalDetailsStore?
 
     func register(_ record: LocalItemRecord, in store: LocalLibraryStore) async {
         let mangaID = Self.mangaID(for: record)
@@ -57,7 +58,9 @@ struct LocalImportRegistrar {
         }
     }
 
-    func refreshAfterDeletion(mangaID: String, in store: LocalLibraryStore) async {
+    /// Shows the title as the file and the reader's corrections now say it, or drops it when its
+    /// last file is gone.
+    func refresh(mangaID: String, in store: LocalLibraryStore) async {
         while true {
             let snapshot = await store.registrationSnapshot(mangaID: mangaID)
             guard snapshot.revision == store.catalogRevision.value else { continue }
@@ -70,19 +73,20 @@ struct LocalImportRegistrar {
                                          description: "", status: "completed", year: nil, coverURL: item.coverURL, malId: nil))
                 }
                 works?.removeListing(ListingKey(sourceId: LocalSource.sourceID, mangaId: mangaID))
+                details?.remove(mangaID)
             }
             return
         }
     }
 
-    static func mangaID(for record: LocalItemRecord) -> String {
+    nonisolated static func mangaID(for record: LocalItemRecord) -> String {
         LocalSeriesIdentity.normalizedSeries(record.comicInfo?.series).map(LocalSeriesIdentity.seriesID) ?? record.itemId
     }
 
     private func update(mangaID: String, snapshot: LocalRegistrationSnapshot, allowInsert: Bool) {
         guard let metadata = snapshot.metadata else { return }
         let manga = Manga(id: mangaID, sourceId: LocalSource.sourceID,
-                          title: metadata.comicInfo?.series ?? metadata.title,
+                          title: details?[mangaID]?.title ?? metadata.comicInfo?.series ?? metadata.title,
                           description: metadata.comicInfo?.summary ?? "", status: "completed",
                           year: nil, coverURL: snapshot.cover, malId: nil)
         if library.contains(manga) {

@@ -29,4 +29,14 @@ struct SourceCapabilityTests {
         #expect(source.isBrowsable == false)
         #expect(source.participatesInUpdates == false)
     }
+
+    /// Before the servers are loaded the registry knows none of them, and must still refuse.
+    @MainActor @Test func aServerOrImportedTitleIsRefusedEvenWhenItsSourceIsNotRegistered() {
+        let defaults = TestDefaults("ExternalMatchingUnregistered")
+        defer { defaults.remove() }
+        let registry = SourceRegistry(sources: [], defaults: defaults.defaults)
+        #expect(!registry.permitsExternalMatching(sourceID: "server:0b0e6c1e-0000-4000-8000-000000000001"))
+        #expect(!registry.permitsExternalMatching(sourceID: LocalSource.sourceID))
+        #expect(registry.permitsExternalMatching(sourceID: "mangadex"))
+    }
 }

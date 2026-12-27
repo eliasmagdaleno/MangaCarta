@@ -15,12 +15,19 @@ final class SearchViewModel: ObservableObject {
     /// Owns results / pagination / loading state; the view observes it directly.
     let loader: PagedMangaLoader
 
+    /// Results when every Source is searched at once.
+    let all = AllSourcesSearch()
+    /// Search every visible Source instead of the one in `source`.
+    @Published private(set) var searchesAll = false
+
     /// The source to search; nil follows the registry's active source.
     @Published var selectedSourceID: String? = nil
     /// True once a non-empty query has been submitted — distinguishes the idle
     /// prompt from a genuine "no results".
     @Published private(set) var hasSearched = false
     var searchStarted: (() -> Void)?
+    /// Whether adult Sources may be searched, read each time so the switch applies at once.
+    var includesAdult: () -> Bool = { UserDefaults.standard.bool(forKey: RepositorySettingsViewModel.showAdultSourcesKey) }
 
     /// Where `source` comes from. Mirrors `HomeViewModel.SourceBinding`, and for the same
     /// reason: a singleton fallback is silently wrong whenever the graph was built with an
@@ -78,6 +85,7 @@ final class SearchViewModel: ObservableObject {
         guard !trimmed.isEmpty else {
             hasSearched = false
             loader.reset()
+            all.reset()
             return
         }
 
@@ -90,8 +98,20 @@ final class SearchViewModel: ObservableObject {
 
     /// Switch the searched source and immediately re-run the current query.
     func selectSource(id: String) {
-        guard id != selectedSourceID else { return }
+        guard id != selectedSourceID || searchesAll else { return }
+        searchesAll = false
+        all.reset()
         selectedSourceID = id
+        rerun()
+    }
+
+    func selectAll() {
+        guard !searchesAll else { return }
+        searchesAll = true
+        rerun()
+    }
+
+    private func rerun() {
         debounceTask?.cancel()
         if lastQuery.isEmpty {
             loader.reset()
@@ -106,7 +126,7 @@ final class SearchViewModel: ObservableObject {
     /// searched Source was just hidden. `selectSource` already re-runs, so it is never
     /// followed by `retry`; it is skipped when it would be a no-op.
     func adultContentChanged(searchedSourceIsVisible: Bool, fallbackID: String) {
-        if !searchedSourceIsVisible, fallbackID != selectedSourceID {
+        if !searchesAll, !searchedSourceIsVisible, fallbackID != selectedSourceID {
             selectSource(id: fallbackID)
         } else {
             retry()
@@ -119,15 +139,27 @@ final class SearchViewModel: ObservableObject {
         runSearch(lastQuery)
     }
 
+    /// The Sources "All" searches, and so whether offering it makes sense.
+    var searchableSources: [any MangaSource] {
+        switch binding {
+        case .fixed(let source): return [source]
+        case .registry(let registry): return registry.visibleSources(includeAdult: includesAdult()).filter(\.supportsSearch)
+        }
+    }
+
     private func runSearch(_ query: String) {
+        if searchesAll {
+            loader.reset()
+            markSearched()
+            all.search(query, in: searchableSources)
+            return
+        }
         guard source?.supportsSearch == true else {
             hasSearched = false
             loader.reset()
             return
         }
-        let wasSearched = hasSearched
-        hasSearched = true
-        if !wasSearched { searchStarted?() }
+        markSearched()
         // Capture the source as a value so the escaping fetch closure doesn't
         // reach back into main-actor state, and so a later source switch can't
         // change which source this in-flight page belongs to.
@@ -135,5 +167,11 @@ final class SearchViewModel: ObservableObject {
         loader.loadPages { limit, offset in
             try await source.listingPage(operation: "search", query: query, limit: limit, offset: offset)
         }
+    }
+
+    private func markSearched() {
+        let wasSearched = hasSearched
+        hasSearched = true
+        if !wasSearched { searchStarted?() }
     }
 }

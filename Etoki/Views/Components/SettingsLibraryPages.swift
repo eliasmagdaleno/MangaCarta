@@ -23,9 +23,11 @@ struct LibrarySettingsSection: View {
                 .task(id: library.items) { usage = await LocalFilesUsage.current(in: registry) }
             SettingsLink(title: "Watched folder", value: folderStatus,
                          destination: .watchedFolder, identifier: "settings.watchedFolder")
+            SettingsLink(title: "Backup", destination: .backup, identifier: "settings.backup")
         } header: {
             if let header { SettingsHeader(header) }
         }
+        PrivacySettingsSection()
     }
 
     private var folderStatus: String {
@@ -57,6 +59,7 @@ struct LocalFilesSettingsPage: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var importer: LocalImportViewModel
+    @EnvironmentObject private var localDetails: LocalDetailsCoordinator
     @State private var usage = LocalFilesUsage()
     @State private var choosingFiles = false
 
@@ -69,6 +72,13 @@ struct LocalFilesSettingsPage: View {
                     .accessibilityIdentifier("settings.importFiles")
             } footer: {
                 SettingsFooter("Imported files are deleted with the app.")
+            }
+            Section {
+                SettingsToggle(title: "Find covers and details",
+                               isOn: Binding(get: { localDetails.isOn == true }, set: localDetails.setOn))
+                    .accessibilityIdentifier("settings.findDetails")
+            } footer: {
+                SettingsFooter(LocalDetailsPrompt.explanation)
             }
         }
         .navigationTitle("Files on this device")

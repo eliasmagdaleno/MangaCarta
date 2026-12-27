@@ -368,6 +368,31 @@ final class ReaderViewModelTests: XCTestCase {
         XCTAssertEqual(vm.pagerTarget, ReadingPosition(page: 0))
     }
 
+    func testAChapterPickedFromTheControlsOpensAtItsFirstPage() async {
+        let (vm, _) = makeVM(chapter: Self.chapter("2")) {
+            $0.pages["ch2"] = .success(Self.urls(20))
+            $0.pages["ch1"] = .success(Self.urls(12))
+        }
+        await vm.begin()
+        await vm.open(Self.chapter("1"), leaving: ReadingPosition(page: 7))
+
+        XCTAssertEqual(vm.currentChapter.id, "ch1")
+        XCTAssertEqual(vm.pagerTarget, ReadingPosition(page: 0))
+    }
+
+    /// Landing on the last page would record the chapter as finished, and tell MyAnimeList.
+    func testAFailedPickKeepsThePageBeingRead() async {
+        let (vm, _) = makeVM(chapter: Self.chapter("2")) {
+            $0.pages["ch2"] = .success(Self.urls(20))
+            $0.pages["ch3"] = .failure(PermanentFailure())
+        }
+        await vm.begin()
+        await vm.open(Self.chapter("3"), leaving: ReadingPosition(page: 7))
+
+        XCTAssertEqual(vm.currentChapter.id, "ch2")
+        XCTAssertEqual(vm.pagerTarget, ReadingPosition(page: 7))
+    }
+
     /// A failed initial load has nothing to retreat into, so the target is left alone.
     func testAFailedInitialLoadLeavesTheTargetAlone() async {
         let (vm, _) = makeVM(chapter: Self.chapter("1"), initialPosition: ReadingPosition(page: 4)) {

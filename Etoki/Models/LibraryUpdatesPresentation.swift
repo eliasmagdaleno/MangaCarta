@@ -60,9 +60,10 @@ enum LibraryUpdatesPresentation {
                           isRefreshing: Bool? = nil,
                           now: Date = .now) -> [WorkUpdateSummary] {
         let sourceRegistry = registry ?? .shared
-        let saved = Dictionary(uniqueKeysWithValues: library.items.map { item in
+        // This runs at launch, so a saved title that is somehow listed twice must not trap here.
+        let saved = Dictionary(library.items.map { item in
             (ListingKey(sourceId: item.sourceId ?? LegacySourceID.unattributed, mangaId: item.id), item)
-        })
+        }, uniquingKeysWith: { first, _ in first })
 
         return works.allWorkIds().compactMap { workId -> WorkUpdateSummary? in
             guard let work = works.work(workId),

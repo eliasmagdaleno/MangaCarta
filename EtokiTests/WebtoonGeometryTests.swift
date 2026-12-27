@@ -236,6 +236,39 @@ final class WebtoonGeometryTests: XCTestCase {
                                   currentAim: StripAnchor(page: 2, slot: stripAnchorSlots - 1), attempt: 1), .stop)
     }
 
+    /// The first page is at the top of the screen before anything is scrolled, so the rule above
+    /// never sees its lost scrolls. They used to look like small misses, and the loop walked to
+    /// the last slice and stopped with the reader back at the top of the page.
+    func testAScrollThatMovedNothingIsAskedForAgain() {
+        let target = ReadingPosition(page: 0, fraction: 0.38)
+        let aim = StripAnchor(page: 0, slot: 19)
+        for attempt in 1..<settleAttemptBudget {
+            XCTAssertEqual(settleStep(target: target, strip: strip(0, 840), viewport: viewport,
+                                      currentAim: aim, attempt: attempt, restingTop: 0), .repeatScroll(aim))
+        }
+        XCTAssertEqual(settleStep(target: target, strip: strip(0, 840), viewport: viewport, currentAim: aim,
+                                  attempt: settleAttemptBudget, restingTop: 0), .stop)
+        // Once it has moved, a miss is a miss and is corrected by slices.
+        XCTAssertEqual(settleStep(target: target, strip: strip(-200, 840), viewport: viewport,
+                                  currentAim: aim, attempt: 1, restingTop: 0),
+                       .scroll(StripAnchor(page: 0, slot: 26)))
+        // Already where it should be: there was nothing to scroll.
+        XCTAssertEqual(settleStep(target: ReadingPosition(page: 0, fraction: 0.01), strip: strip(0, 840),
+                                  viewport: viewport, currentAim: StripAnchor(page: 0, slot: 0),
+                                  attempt: 1, restingTop: 0), .stop)
+    }
+
+    // MARK: - Where a mounted reader resumes
+
+    func testReopeningKeepsThePlaceInsideThePage() {
+        let landing = ReadingPosition(page: 0, fraction: 0.38)
+        XCTAssertEqual(resumeTarget(live: nil, currentPage: 0, landing: landing), landing)
+        XCTAssertEqual(resumeTarget(live: nil, currentPage: 3, landing: landing), ReadingPosition(page: 3),
+                       "the pager has moved on since the load")
+        let live = ReadingPosition(page: 0, fraction: 0.6)
+        XCTAssertEqual(resumeTarget(live: live, currentPage: 0, landing: landing), live)
+    }
+
     /// A measurement that never stabilises: the budget is the only thing that ends it, and it
     /// has to end it even while the residual is still enormous.
     func testTheBudgetStopsALoopThatIsStillNowhereNearIt() {

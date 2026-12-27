@@ -26,8 +26,10 @@ final class MALHubRailsViewModel: ObservableObject {
     func load(for manga: Manga, detailStore: MALDetailStore,
               fetchDetail: (@Sendable (Int) async throws -> MyAnimeListMangaDetail)? = nil,
               entityStore: EntityResolutionStore? = nil) async {
-        guard loadedFor != manga.id else { return }
-        loadedFor = manga.id
+        // The id too: a title matched while its page is open has something new to load.
+        let key = "\(manga.id)#\(manga.malId.map(String.init) ?? "")"
+        guard loadedFor != key else { return }
+        loadedFor = key
         isLoading = true
         defer { isLoading = false }
         let registry = registry
@@ -35,6 +37,7 @@ final class MALHubRailsViewModel: ObservableObject {
             store: entityStore ?? .shared,
             detailStore: detailStore,
             fetchDetail: fetchDetail ?? self.fetchDetail,
+            permitsTitleSearch: { registry.permitsExternalMatching(sourceID: $0) },
             source: { registry.externalIdSource })
         guard let discovery = await provider.detailDiscovery(
             for: manga,

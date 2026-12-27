@@ -154,3 +154,14 @@ The earlier Keychain open point was answered in the
 The owner approved disabling Suwayomi PSE `updateProgress=true`: the adapter changes it to
 `false` on every expanded page URL, including URLs consumed by prefetch. Fetching an image is
 not evidence that the reader read it. Explicit progress synchronization remains slice 6.
+
+## Amendment 3 — Adding a removed server again reconnects its titles (proposed 2026-12-24)
+
+**Status: proposed; merging it accepts it.** Removing a server says its titles can't be read "until you add
+the server again", but a server added again received a new id, so they never came back.
+
+`ServerStore` now keeps a SHA-256 fingerprint of each server's address beside its id, and a server added at
+a removed one's address takes the old id. The address itself is still not kept after removal. The scheme and
+a trailing slash do not count, so moving to HTTPS keeps the identity; another port or path is another server.
+While a saved server uses the identity, a second one at the same address gets its own. Servers removed before
+this change cannot be recognized.

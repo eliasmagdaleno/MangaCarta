@@ -14,6 +14,8 @@ struct MangaRail: View {
     /// Optional per-item stamp text, e.g. chapter labels keyed by manga id.
     var stampFor: ((Manga) -> String?)? = nil
     var stampTinted = false
+    /// What the reader searched for, if this rail shows the results.
+    var searchedName: SearchedName?
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -24,6 +26,7 @@ struct MangaRail: View {
                             title: manga.title,
                             coverURL: manga.coverURL,
                             listing: ListingKey(manga),
+                            alsoKnownAs: searchedName?.alternate(for: manga),
                             stamp: stampFor?(manga),
                             stampTinted: stampTinted
                         )

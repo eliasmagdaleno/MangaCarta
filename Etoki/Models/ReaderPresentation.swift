@@ -182,6 +182,12 @@ enum ReaderAccessibility {
         return "Page \(clamped) of \(pageCount)"
     }
 
+    /// The same for what is on screen together: one page, or the two of a pair.
+    static func pageIndicatorLabel(pages: Range<Int>, pageCount: Int) -> String {
+        guard pages.count == 2 else { return pageIndicatorLabel(currentPage: pages.lowerBound, pageCount: pageCount) }
+        return "Pages \(pages.lowerBound + 1) and \(pages.upperBound) of \(pageCount)"
+    }
+
     /// The end-of-chapter mark. "END · 20 PAGES" spoken as a sentence.
     static func endMarkLabel(pageCount: Int) -> String {
         "End of chapter. \(pageCount) \(pageCount == 1 ? "page" : "pages")"

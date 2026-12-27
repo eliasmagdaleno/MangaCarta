@@ -99,7 +99,8 @@ struct LocalLibraryStoreTests {
             Issue.record("expected cover")
             return
         }
-        #expect(coverImage.size == CGSize(width: 15, height: 18))
+        // By shape: the fixture's pixels depend on the device's screen scale.
+        #expect(coverImage.size.width * 6 == coverImage.size.height * 5)
     }
 
     @Test func nestedComicInfoIsIgnoredAndFilenameTitleRemains() async throws {

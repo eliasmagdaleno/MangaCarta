@@ -22,6 +22,7 @@ private final class ScriptedDeliveryClient: MALProgressDelivering, @unchecked Se
     /// Consumed front-to-back per manga id, so a test can script "fails, then succeeds".
     var updates: [Int: [Result<MALListStatus, MALRequestFailure>]] = [:]
     private(set) var calls: [Call] = []
+    var onRead: () -> Void = {}
     /// Set while a request is in flight, so a test can prove only one runs at a time.
     private(set) var maxConcurrentRequests = 0
     private var inFlight = 0
@@ -29,6 +30,7 @@ private final class ScriptedDeliveryClient: MALProgressDelivering, @unchecked Se
     func listStatus(mangaID: Int) async throws -> MALListStatus? {
         try await track {
             calls.append(.read(mangaID: mangaID))
+            onRead()
             switch statuses[mangaID] ?? .success(nil) {
             case let .success(status): return status
             case let .failure(error): throw error
@@ -555,6 +557,29 @@ final class MALProgressCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(client.calls, [])
         XCTAssertNotNil(outbox.nextEligible(userID: 7, at: now))
+    }
+
+    /// The next request would carry the new account's sign-in, and write to its list.
+    func testAnAccountSwitchedDuringTheReadNeverReceivesTheUpdate() async {
+        client.statuses[42] = .success(MALListStatus(status: "reading", numChaptersRead: 1))
+        let coordinator = makeCoordinator()
+        coordinator.chapterCompleted(completion(malID: 42, progress: 12))
+        client.onRead = { [account] in account?.syncUserID = 8 }
+
+        await coordinator.drain()
+
+        XCTAssertEqual(client.calls, [.read(mangaID: 42)])
+        XCTAssertEqual(account.reauthorizationCount, 0)
+        XCTAssertNotNil(outbox.nextEligible(userID: 7, at: now), "it still waits for its own account")
+    }
+
+    func testUnmatchingWhileSignedOutStillDropsTheWrongUpdate() {
+        let coordinator = makeCoordinator()
+        let finished = completion(malID: 42, progress: 12)
+        coordinator.chapterCompleted(finished)
+        account.syncUserID = nil
+        coordinator.unmatch(workID: finished.workID)
+        XCTAssertNil(outbox.nextEligible(userID: 7, at: now))
     }
 
     func testConcurrentDrainsRunAsOneSerialPass() async {

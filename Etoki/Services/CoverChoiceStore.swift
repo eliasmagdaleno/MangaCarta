@@ -10,6 +10,7 @@
 //  own entry wins. Reads are pure, because views call them from `body`.
 //
 
+import Combine
 import Foundation
 
 /// A cover the reader picked, and the Listing whose Source it came from: the image must be
@@ -32,11 +33,16 @@ final class CoverChoiceStore: ObservableObject {
     private let defaults: UserDefaults
     private let works: WorkStore
     private let registry: SourceRegistry
+    /// A cover looked up for an imported title, which its own file does not know about.
+    private let details: LocalDetailsStore?
+    private var detailsChanged: AnyCancellable?
 
     /// Work id → the chosen cover. Keys may be merged-away ids until the next write.
     @Published private var choices: [String: ChosenCover] = [:]
 
-    init(defaults: UserDefaults = .standard, works: WorkStore, registry: SourceRegistry) {
+    init(defaults: UserDefaults = .standard, works: WorkStore, registry: SourceRegistry,
+         details: LocalDetailsStore? = nil) {
+        self.details = details
         self.defaults = defaults
         self.works = works
         self.registry = registry
@@ -44,6 +50,7 @@ final class CoverChoiceStore: ObservableObject {
            let decoded = try? JSONDecoder().decode([String: ChosenCover].self, from: data) {
             choices = decoded
         }
+        detailsChanged = details?.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
     // MARK: - Reads (pure)
@@ -57,6 +64,7 @@ final class CoverChoiceStore: ObservableObject {
            let chosen = activeChoice(for: workID) {
             result.append(candidate(chosen.url, sourceId: chosen.listing.sourceId))
         }
+        if let found = details?.coverURL(for: listing) { result.append(candidate(found, sourceId: nil)) }
         if let ownURL {
             let own = candidate(ownURL, sourceId: listing?.sourceId)
             if result.first != own { result.append(own) }

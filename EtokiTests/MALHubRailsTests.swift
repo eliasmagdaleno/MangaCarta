@@ -37,6 +37,44 @@ struct MALHubRailsTests {
         #expect(await fetches.count == 1)
     }
 
+    /// Imported files and the reader's own server are never looked up by name; one that already
+    /// has a MyAnimeList id still gets its rails.
+    @Test func testAnImportedTitleIsNotLookedUpByName() async {
+        let directory = TestDirectory("MALHubPrivate")
+        let defaults = TestDefaults("MALHubPrivate")
+        defer { directory.remove() }
+        defer { defaults.remove() }
+        let fetches = FetchCounter()
+        let registry = SourceRegistry(sources: [LocalSource(store: LocalLibraryStore(root: directory.url))],
+                                      defaults: defaults.defaults)
+        let imported = Manga(id: "file", sourceId: LocalSource.sourceID, title: "Parent", description: "",
+                             status: "completed", year: nil, coverURL: nil, malId: nil)
+        let entities = EntityResolutionStore(defaults: defaults.defaults)
+        // Answers any lookup without the network, so a lookup shows up as a fetched detail.
+        entities.record(sourceId: imported.sourceId, mangaId: imported.id, .resolved(malId: 1))
+        let model = MALHubRailsViewModel(registry: registry, showAdultContent: { true })
+        let store = MALDetailStore(directory: directory.url)
+        let fetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail = { id in
+            await fetches.increment()
+            return MyAnimeListMangaDetail(id: id, title: "Parent", synopsis: nil, mainPicture: nil, genres: nil,
+                                          relatedManga: [], recommendations: [], nsfw: .white)
+        }
+        await model.load(for: imported, detailStore: store, fetchDetail: fetch, entityStore: entities)
+        #expect(await fetches.count == 0)
+
+        var searched: [String] = []
+        let provider = MoreLikeThisProvider(
+            resolver: MALEntityResolver(store: EntityResolutionStore(defaults: defaults.defaults),
+                                        search: { searched.append($0); return [] }, bridgeSearch: { _ in [] }),
+            detailStore: store, fetchDetail: fetch,
+            permitsTitleSearch: { registry.permitsExternalMatching(sourceID: $0) }, source: { nil })
+        #expect(await provider.recommendations(for: imported).isEmpty)
+        #expect(searched.isEmpty)
+
+        await model.load(for: imported.identified(malId: 1), detailStore: store, fetchDetail: fetch, entityStore: entities)
+        #expect(await fetches.count == 1)
+    }
+
     @Test func testSwitchOffRendersOnlyResolvedAdmittedCards() {
         let resolved = Manga(id: "resolved", sourceId: "source", title: "Resolved",
                              description: "", status: "ongoing", year: nil, coverURL: nil, malId: 2)

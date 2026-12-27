@@ -11,6 +11,8 @@ import os
 
 @main
 struct EtokiApp: App {
+    @UIApplicationDelegateAdaptor(ReaderRotationLock.self) private var rotationLock
+
     // Persisted appearance choice; drives the whole app's color scheme.
     @AppStorage(appearanceStorageKey) private var appearanceRaw = AppearanceMode.system.rawValue
 
@@ -19,6 +21,7 @@ struct EtokiApp: App {
     // App-wide stores + the recommendation engine, all owned here so the engine shares
     // the exact same store instances the rest of the app writes to.
     @StateObject private var library: LibraryStore
+    @StateObject private var appLock = EtokiApp.makeAppLock()
     @StateObject private var history: HistoryStore
     @StateObject private var taste: TasteProfileStore
     @StateObject private var works: WorkStore
@@ -30,6 +33,7 @@ struct EtokiApp: App {
     @StateObject private var updates: UpdateStateStore
     /// Observable, and injected into the environment for the Settings account section.
     @StateObject private var account: MALAccountStore
+    @StateObject private var aniListAccount: AniListAccountStore
     /// Fulfillment (ADR-0004). Both are observable and both are written from the UI —
     /// Settings sets the primary source, the detail page pins a Listing — so both belong
     /// in the environment rather than staying inside the composition.
@@ -58,9 +62,12 @@ struct EtokiApp: App {
     /// app's lifetime because the drain is its own serial task, and a rebuilt coordinator
     /// would be a second one.
     private let malProgress: MALProgressCoordinator
+    private let aniListProgress: MALProgressCoordinator
     private let localMatching: LocalMatchingCoordinator
     private let malEntityResolver: MALEntityResolver
     private let localMatchStore: LocalMatchStore
+    @StateObject private var localDetailsStore: LocalDetailsStore
+    @StateObject private var localDetails: LocalDetailsCoordinator
     private let analyticsUploader: AnalyticsUploader?
     private let refresh: LibraryRefreshCoordinator
     private let notifier: UpdateNotifier
@@ -77,6 +84,7 @@ struct EtokiApp: App {
     private let refererReaderFixture: ImageRefererUITestFixture.Storage?
 #endif
     private let malDetailStore: MALDetailStore
+    private let backup: LibraryBackupController
     private let malSourceChoiceStore: MALSourceChoiceStore
     private let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
     private let entityResolutionStore: EntityResolutionStore
@@ -146,6 +154,7 @@ struct EtokiApp: App {
             fixtureMALResolver = storage.resolver
             fixtureLocalStore = storage.localStore
             fixtureAniList = storage.anilist
+            fixtureDetailFetch = LocalMatchingUITestFixture.fetchDetail
             updateRegistry = LocalMatchingUITestFixture.registry(defaults: defaults, localStore: storage.localStore)
         } else if LibraryMigrateUITestFixture.isRequested {
             let storage = LibraryMigrateUITestFixture.storage()
@@ -243,6 +252,14 @@ struct EtokiApp: App {
             repositoryTransport = RepositoryTrustUITestTransport()
             defaults.set(false, forKey: RepositoryUpdateCoordinator.settingsKey)
         }
+        // Library's question about finding details fills a phone at the largest text size. Only the
+        // tests about it want it there.
+        let arguments = ProcessInfo.processInfo.arguments
+        if !arguments.contains("-uitest-ask-find-details"),
+           arguments.contains("-uitest-local-import") || LocalFolderUITestFixture.isRequested
+            || LocalMatchingUITestFixture.isRequested {
+            defaults.set(false, forKey: LocalDetailsCoordinator.settingKey)
+        }
 #endif
         let analyticsNoticeSuppressed = ProcessInfo.processInfo.arguments.contains {
             $0.hasPrefix("-uitest-")
@@ -296,9 +313,12 @@ struct EtokiApp: App {
         self.vocabularyStore = composed.vocabularyStore
         self.poolStore = composed.poolStore
         self.malProgress = composed.malProgress
+        self.aniListProgress = composed.aniListProgress
         self.localMatching = composed.localMatching
         self.malEntityResolver = composed.malEntityResolver
         self.localMatchStore = composed.localMatchStore
+        _localDetailsStore = StateObject(wrappedValue: composed.localDetailsStore)
+        _localDetails = StateObject(wrappedValue: composed.localDetails)
         self.analyticsUploader = composed.analyticsUploader
         self.widgetSnapshots = composed.widgetSnapshots
         self.refresh = composed.refresh
@@ -313,6 +333,7 @@ struct EtokiApp: App {
         self.extensions = composed.extensions
         self.extensionStorageError = composed.extensionStorageError
         self.imageCache = composed.imageCache
+        self.backup = composed.backup
         self.malDetailStore = composed.malDetailStore
         self.malSourceChoiceStore = composed.malSourceChoiceStore
         self.malDetailFetch = composed.malDetailFetch
@@ -326,6 +347,7 @@ struct EtokiApp: App {
         _updates = StateObject(wrappedValue: composed.updates)
         _engine = StateObject(wrappedValue: composed.engine)
         _account = StateObject(wrappedValue: composed.account)
+        _aniListAccount = StateObject(wrappedValue: composed.aniListAccount)
         _sourcePreferences = StateObject(wrappedValue: composed.sourcePreferences)
         _readingModes = StateObject(wrappedValue: composed.readingModes)
         _coverChoices = StateObject(wrappedValue: composed.coverChoices)
@@ -337,7 +359,7 @@ struct EtokiApp: App {
         _serverSettings = StateObject(wrappedValue: composed.serverSettings)
         let localImporter = LocalImportViewModel()
         localImporter.configure(registry: composed.registry, library: composed.library, works: composed.works,
-                                readingModes: composed.readingModes)
+                                readingModes: composed.readingModes, details: composed.localDetailsStore)
         localImporter.importFinished = composed.analytics.localImportFinished
         _localImporter = StateObject(wrappedValue: localImporter)
         _localFolders = StateObject(wrappedValue: composed.makeLocalFolderCoordinator(importer: localImporter,
@@ -356,6 +378,23 @@ struct EtokiApp: App {
         return AppComposition.MALUITestAccountState(rawValue: arguments[index + 1])
     }
 #endif
+
+    private static func makeAppLock() -> AppLock {
+#if DEBUG
+        // `-uitest-app-lock`: on, and answered without a real Face ID prompt. Every other
+        // question is refused: the app's own, so a test sees the locked screen and then taps Unlock.
+        if ProcessInfo.processInfo.arguments.contains("-uitest-app-lock"),
+           let defaults = UserDefaults(suiteName: "app-lock-ui-test") {
+            defaults.set(true, forKey: AppLock.enabledKey)
+            var questions = 0
+            return AppLock(defaults: defaults) { _ in
+                questions += 1
+                return questions.isMultiple(of: 2) ? .unlocked : .refused
+            }
+        }
+#endif
+        return AppLock()
+    }
 
     private var appearance: AppearanceMode {
         AppearanceMode(rawValue: appearanceRaw) ?? .system
@@ -378,14 +417,17 @@ struct EtokiApp: App {
             rootContent
                 .tint(Ink.seal)
                 .environmentObject(library)
+                .environmentObject(appLock)
                 .environmentObject(history)
                 .environmentObject(taste)
                 .environmentObject(works)
                 .environmentObject(updates)
                 .environmentObject(engine)
                 .environmentObject(account)
+                .environmentObject(aniListAccount)
                 .environmentObject(sourcePreferences)
                 .environmentObject(readingModes)
+                .environmentObject(backup)
                 .environmentObject(coverChoices)
                 .environmentObject(fulfillment)
                 .environmentObject(workSources)
@@ -394,6 +436,8 @@ struct EtokiApp: App {
                 .environmentObject(registry)
                 .environment(\.serverSettings, serverSettings)
                 .environmentObject(localMatchStore)
+                .environmentObject(localDetailsStore)
+                .environmentObject(localDetails)
                 .environment(\.localMatchingCoordinator, localMatching)
                 .environment(\.malEntityResolver, malEntityResolver)
                 .environmentObject(localImporter)
@@ -414,6 +458,7 @@ struct EtokiApp: App {
                         onContinue: notificationPrompt.continueToAuthorization,
                         onNotNow: notificationPrompt.notNow)
                 }
+                .modifier(AppLockCover(lock: appLock, colorScheme: appearance.colorScheme))
                 .preferredColorScheme(appearance.colorScheme)
                 // `onChange` does not fire for the initial value, so launch needs its
                 // own start. `start()` is idempotent, so the `.active` case below
@@ -445,6 +490,7 @@ struct EtokiApp: App {
                     await Self.importUITestFixtureIfRequested(importer: localImporter, registry: registry)
                     if UpdatesUITestFixture.state == nil {
                         queue.start()
+                        localDetails.start()
                         refresh.startForeground { [notifier] events in
                             await notifier.schedule(events)
                         }
@@ -454,6 +500,7 @@ struct EtokiApp: App {
                     analyticsConsent.updateRegion(storefrontCountryCode: region.storefrontCountryCode,
                                                   localeRegionCode: region.localeRegionCode)
                     queue.start()
+                    localDetails.start()
                     refresh.startForeground { [notifier] events in
                         await notifier.schedule(events)
                     }
@@ -461,6 +508,7 @@ struct EtokiApp: App {
                     // Rebuilds the account from disk before anything asks whether the user
                     // is signed in, then drains whatever a previous session left queued.
                     account.restore()
+                    aniListAccount.restore()
 #if DEBUG
                     // After `restore()`, so these sit on top of a real signed-in account
                     // rather than replacing one.
@@ -475,6 +523,7 @@ struct EtokiApp: App {
                     }
 #endif
                     malProgress.start()
+                    aniListProgress.start()
                     // Collapses the AniList pool's cold start from three rail builds to
                     // two. Without it: build 1 finds no vocabulary and returns `[]` before
                     // seeding at all, build 2 seeds but misses the pool, build 3 finally
@@ -495,6 +544,7 @@ struct EtokiApp: App {
                     await analyticsUploader?.drainIfDue()
                 }
         }
+        .onChange(of: scenePhase) { _, phase in appLock.phaseChanged(phase) }
         .onChange(of: scenePhase) { _, phase in
 #if DEBUG
             if ImageRefererUITestFixture.isRequested || ServerSourceUITestFixture.isRequested { return }
@@ -516,7 +566,9 @@ struct EtokiApp: App {
                 guard UpdatesUITestFixture.state == nil else { break }
 #endif
                 queue.start()
+                localDetails.start()
                 malProgress.start()
+                aniListProgress.start()
                 refresh.startForeground { [notifier] events in
                     await notifier.schedule(events)
                 }
@@ -526,12 +578,14 @@ struct EtokiApp: App {
                 // Stop before flushing: cancellation is what guarantees no attempt
                 // record is written after `queue.flush()` has already run.
                 queue.stop()
+                localDetails.stop()
                 // Stop before flushing for the same reason as the metadata queue: no
                 // completed request may dirty update state after its final persistence.
                 refresh.stopForeground()
                 // Same order, same reason: the drain is stopped before the outbox is
                 // flushed, so no attempt can be written after the flush has run.
                 malProgress.stop()
+                aniListProgress.stop()
                 // `WorkStore` debounces its saves, and `mint` runs on every page turn —
                 // so a reading session that ends by backgrounding the app would otherwise
                 // lose whatever the pending timer hadn't written yet (ADR-0007).
@@ -544,6 +598,7 @@ struct EtokiApp: App {
                 history.flush()
                 widgetSnapshots.publish(budget: .foreground)
                 malProgress.flush()
+                aniListProgress.flush()
                 scheduler.scheduleNext(from: Date())
             default:
                 // `.inactive` is NOT a stop signal (ADR-0010). It arrives for a
