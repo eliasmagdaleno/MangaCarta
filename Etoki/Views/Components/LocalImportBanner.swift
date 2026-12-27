@@ -16,10 +16,7 @@ struct LocalImportBanner: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Ink.seal)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.hairline))
-            .padding(.horizontal, Gutter.page)
+            .modifier(ImportCard())
         } else if !model.messages.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(model.messages) { message in
@@ -36,7 +33,8 @@ struct LocalImportBanner: View {
                     .foregroundStyle(Ink.seal)
                     .accessibilityIdentifier("localImport.dismiss")
             }
-            .padding(.horizontal, Gutter.page)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(ImportCard())
         }
     }
 
@@ -57,5 +55,16 @@ struct LocalImportBanner: View {
         .accessibilityLabel(LocalImportBannerText.label(model.current))
         .accessibilityValue(LocalImportBannerText.value(model.current, completedFiles: model.completedFiles,
                                                       totalFiles: model.totalFiles))
+    }
+}
+
+/// The banner floats over the screen's title, so it needs its own solid background.
+private struct ImportCard: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.hairline))
+            .padding(.horizontal, Gutter.page)
     }
 }
