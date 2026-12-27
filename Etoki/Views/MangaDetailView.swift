@@ -831,9 +831,14 @@ struct MangaDetailView: View {
 
     private var chaptersPane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) { chaptersHeader; downloadMenu }
-                VStack(alignment: .leading, spacing: 0) { chaptersHeader; downloadMenu.padding(.leading, Gutter.page) }
+            // One header whose layout changes. `ViewThatFits` measures two copies, and the
+            // accessibility audit then finds text that does not follow the text size.
+            let stacks = dynamicTypeSize.isAccessibilitySize
+            let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
+                chaptersHeader
+                downloadMenu.padding(.leading, stacks ? Gutter.page : 0)
             }
             .padding(.trailing, Gutter.page)
             if vm.isShowingSavedChapters {
