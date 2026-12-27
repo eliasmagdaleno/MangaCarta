@@ -268,6 +268,14 @@ and persists until changed. Distinct from the primary source in both scope and f
 source is no longer registered falls back to the ranking but is **not** deleted, because an
 uninstalled extension is usually temporary and the reader's choice is not.
 
+**Usual Listing** — the Listing fulfillment chose, whose chapter list a title is being read from. It stays the
+usual one while a **filled chapter** is open.
+
+**Filled chapter** — a whole chapter the usual Listing's list skips, read from another Listing of the same Work. It
+keeps its own Listing for its pages, history and downloads. See
+[ADR-0035](adr/0035-a-missing-chapter-is-filled-from-another-listing.md).
+_Avoid_: merged, borrowed.
+
 **Chosen cover** — a per-Work choice of cover from those its Sources offer, usually a volume's. It is
 shown everywhere the Work's cover is, and set aside while its Source is gone. See ADR-0031.
 
