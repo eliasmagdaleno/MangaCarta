@@ -279,13 +279,15 @@ final class RepositoryStore: ObservableObject {
                 guard let data = try? Data(contentsOf: named) else { return false }
                 return Self.digest(data) == record.scriptSHA256
             }) else { continue }
-            let retained = Set(records.map { record -> URL in
+            // Names, never URLs: on an iPhone the listing says `/private/var/…` and ours says `/var/…`, so no
+            // URL would match and every script would go.
+            let retained = Set(records.map { record -> String in
                 let named = scriptFileURL(for: record.bundleId, in: id, digest: record.scriptSHA256)
-                return manager.fileExists(atPath: named.path) ? named
-                    : scriptFileURL(for: record.bundleId, in: id, digest: nil)
+                return (manager.fileExists(atPath: named.path) ? named
+                    : scriptFileURL(for: record.bundleId, in: id, digest: nil)).lastPathComponent
             })
             for file in (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-            where !retained.contains(file) {
+            where !retained.contains(file.lastPathComponent) {
                 try? manager.removeItem(at: file)
             }
         }
