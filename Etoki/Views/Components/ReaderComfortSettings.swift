@@ -66,6 +66,9 @@ struct CropBordersSection: View {
 /// blocked by the sheet, so what a setting does can be seen, and side taps tried, straight away.
 struct ReaderComfortPanel: View {
     let showing: ReaderShowing
+    /// A phone on its side: small enough to hang below its button, clear of most of the page.
+    /// Any wider or taller and it is placed beside the button instead, on top of the page.
+    var isShort = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -91,7 +94,7 @@ struct ReaderComfortPanel: View {
                 }
             }
         }
-        .frame(minWidth: 320, idealWidth: 380, minHeight: 280, idealHeight: 440)
+        .frame(minWidth: 300, idealWidth: isShort ? 330 : 380, minHeight: 260, idealHeight: isShort ? 290 : 440)
         .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)

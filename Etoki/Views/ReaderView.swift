@@ -136,6 +136,7 @@ struct ReaderView: View {
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
@@ -897,7 +898,9 @@ struct ReaderView: View {
             } label: {
                 chromeIcon("book.pages", tint: Ink.seal)
             }
-            .popover(isPresented: $showsPageSettings) { ReaderComfortPanel(showing: showing) }
+            .popover(isPresented: $showsPageSettings) {
+                ReaderComfortPanel(showing: showing, isShort: verticalSizeClass == .compact)
+            }
             .accessibilityLabel("Reading options")
             .accessibilityInputLabels(["Reading options", "Reading mode", "Mode"])
             .accessibilityValue(modeAccessibilityValue)
