@@ -195,9 +195,10 @@ enum ReaderAccessibility {
 
     /// The interstitial the pager shows either side of a chapter boundary — and, when it
     /// is a load trigger, the only thing on screen during the fetch.
-    static func interstitialLabel(chapter: Chapter, isNext: Bool, isLoading: Bool) -> String {
+    static func interstitialLabel(chapter: Chapter, isNext: Bool, gap: ChapterGap? = nil, isLoading: Bool) -> String {
         var parts = [isNext ? "Next chapter" : "Previous chapter", "Chapter \(chapter.number)"]
         if let title = chapter.title, !title.isEmpty { parts.append(title) }
+        if let gap { parts.append(gap.message) }
         if isLoading { parts.append("Fetching pages") }
         return parts.joined(separator: ", ")
     }

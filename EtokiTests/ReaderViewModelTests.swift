@@ -152,6 +152,17 @@ final class ReaderViewModelTests: XCTestCase {
         return (vm, source)
     }
 
+    // MARK: - Missing chapters
+
+    /// The warning follows the list the Source gave, on both sides of the open chapter.
+    func testGapIsMeasuredFromTheChapterBeingRead() {
+        let list = ["1", "2", "3", "5", "6"].map(Self.chapter)
+        let (vm, _) = makeVM(chapter: list[2], chapters: list) { _ in }
+        XCTAssertEqual(vm.nextChapter.flatMap(vm.gap(to:))?.missing, 4...4)
+        XCTAssertNotNil(vm.previousChapter)
+        XCTAssertNil(vm.previousChapter.flatMap(vm.gap(to:)))
+    }
+
     // MARK: - Initial load
 
     func testBeginPassesSourceImageLoadReportTargetToPrefetch() async {
