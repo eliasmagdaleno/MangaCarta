@@ -14,36 +14,57 @@ struct LibraryImportReview: View {
 
     private struct PickedRow: Identifiable { let id: Int }
 
+    private struct SectionAction {
+        let title: String
+        let run: () -> Void
+    }
+
     var body: some View {
         SettingsList {
-            Section {
-                HStack {
-                    Text(progressText).foregroundStyle(Ink.primary).accessibilityIdentifier("import.progress")
-                    Spacer()
-                    if model.isSearching {
-                        Button("Stop") { model.stop() }.accessibilityIdentifier("import.stop")
-                    } else if model.count(.waiting) > 0 {
-                        Button("Continue") { model.resumeSearch() }.accessibilityIdentifier("import.continue")
-                    }
-                }
-                .buttonStyle(.borderless)
-            } footer: {
-                if model.stoppedAnswering {
-                    SettingsFooter("\(model.selectedSource?.name ?? "The Source") stopped answering, "
-                                   + "so Etoki stopped asking. Try again later.")
-                }
-            }
-            section("Ready", .ready)
-            section("Check these", .needsCheck, action: model.rows.contains { $0.state == .needsCheck && $0.chosen != nil && !$0.isTicked }
-                    ? ("Tick all", model.tickAllChecked) : nil)
-            section("Not found", .notFound)
-            section("Could not check", .couldNotCheck, action: model.isSearching ? nil : ("Retry", model.retryFailed))
-            section("Already in your Library", .alreadySaved)
-            section("Added", .added)
-            section("A different title in your Library", .refused)
+            progressSection
+            rowSections
         }
         .safeAreaInset(edge: .bottom) { addBar }
         .sheet(item: $picking) { LibraryImportPicker(model: model, id: $0.id) }
+    }
+
+    private var progressSection: some View {
+        Section {
+            HStack {
+                Text(progressText).foregroundStyle(Ink.primary).accessibilityIdentifier("import.progress")
+                Spacer()
+                if model.isSearching {
+                    Button("Stop") { model.stop() }.accessibilityIdentifier("import.stop")
+                } else if model.count(.waiting) > 0 {
+                    Button("Continue") { model.resumeSearch() }.accessibilityIdentifier("import.continue")
+                }
+            }
+            .buttonStyle(.borderless)
+        } footer: {
+            if model.stoppedAnswering {
+                SettingsFooter("\(model.selectedSource?.name ?? "The Source") stopped answering, "
+                               + "so Etoki stopped asking. Try again later.")
+            }
+        }
+    }
+
+    @ViewBuilder private var rowSections: some View {
+        section("Ready", .ready)
+        section("Check these", .needsCheck, action: tickAll)
+        section("Not found", .notFound)
+        section("Could not check", .couldNotCheck, action: retry)
+        section("Already in your Library", .alreadySaved)
+        section("Added", .added)
+        section("A different title in your Library", .refused)
+    }
+
+    private var tickAll: SectionAction? {
+        let hasUnticked = model.rows.contains { $0.state == .needsCheck && $0.chosen != nil && !$0.isTicked }
+        return hasUnticked ? SectionAction(title: "Tick all") { model.tickAllChecked() } : nil
+    }
+
+    private var retry: SectionAction? {
+        model.isSearching ? nil : SectionAction(title: "Retry") { model.retryFailed() }
     }
 
     private var addBar: some View {
@@ -67,7 +88,7 @@ struct LibraryImportReview: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, _ state: LibraryImportRow.State, action: (String, () -> Void)? = nil) -> some View {
+    private func section(_ title: String, _ state: LibraryImportRow.State, action: SectionAction? = nil) -> some View {
         let rows = model.rows.filter { $0.state == state }
         if !rows.isEmpty {
             Section {
@@ -78,7 +99,7 @@ struct LibraryImportReview: View {
                 HStack {
                     SettingsHeader("\(title) (\(rows.count.formatted()))")
                     Spacer()
-                    if let action { Button(action.0, action: action.1).font(.subheadline).textCase(nil) }
+                    if let action { Button(action.title, action: action.run).font(.subheadline).textCase(nil) }
                 }
             }
         }

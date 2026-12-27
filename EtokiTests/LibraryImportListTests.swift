@@ -84,6 +84,11 @@ struct LibraryImportListTests {
         #expect(empty == MALList(entries: [], isCutShort: false))
     }
 
+    @Test func theListReplyHasASizeLimit() throws {
+        let fetcher = try #require(MALListTransport().fetcher as? URLSessionDataFetcher)
+        #expect(fetcher.maxResponseBytes == 10 * 1024 * 1024)
+    }
+
     // MARK: - What is offered
 
     static func entry(_ id: Int, title: String? = nil, type: String? = "manga", nsfw: MALNSFW? = .white,

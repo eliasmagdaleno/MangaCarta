@@ -61,7 +61,7 @@ struct MALListReader: Sendable {
 /// The transport for the list. It keeps nothing on disk, stops at the size limit while the reply is
 /// still arriving, and does not follow redirects, which could carry the sign-in somewhere else.
 struct MALListTransport: MALHTTPTransport {
-    private let fetcher: any URLSessionDataFetching
+    let fetcher: any URLSessionDataFetching
 
     init(fetcher: any URLSessionDataFetching = URLSessionDataFetcher(
         configuration: .ephemeral, redirectHandler: { _ in nil }, maxResponseBytes: MALListReader.maximumReplyBytes)) {

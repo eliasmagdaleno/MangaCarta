@@ -94,7 +94,7 @@ final class LibraryImporterTests {
         app.library.toggleCollection(for: saved, collectionId: LibraryCollection.droppedID)
         app.history.markRead(manga: saved, chapter: Chapter(id: "a-5", number: "5", title: nil))
         let work = app.works.mint(from: saved)
-        _ = app.works.setExternalIds(ExternalIDs(mal: 10, anilist: nil), to: work)
+        _ = app.works.setExternalIds(ExternalIDs(mal: 10, anilist: nil), on: work)
         let before = snapshot()
         // The same Listing, and the same title found somewhere else.
         #expect(try importer.add([item(10, saved, read: 1), item(10, manga("other"))], run: run) == [.alreadySaved, .alreadySaved])
@@ -132,6 +132,24 @@ final class LibraryImporterTests {
         #expect(Set(undone.kept) == Set(names.dropLast().map { "Title \($0)" }))
         #expect(Set(app.library.items.map(\.id)) == Set(names.dropLast()))
         #expect(app.history.readMarks.contains { $0.mangaId == "marked" && $0.chapterNumber == "1" })
+    }
+
+    @Test func undoKeepsACompletedCollectionTheReaderUses() throws {
+        _ = try importer.add([item(10, manga("a"), status: .completed)], run: run)
+        let made = try #require(app.library.collections.first { $0.name == LibraryImportStatus.completedCollectionName })
+        app.library.toggleCollection(for: manga("mine"), collectionId: made.id)
+        #expect(importer.undo() == LibraryImportUndo(removedCount: 1, kept: []))
+        #expect(app.library.collections.contains { $0.id == made.id })
+        #expect(app.library.items(in: made.id).map(\.id) == ["mine"])
+    }
+
+    @Test func undoKeepsACompletedCollectionFromBeforeTheImport() throws {
+        app.library.addCustomCollection(name: "completed")
+        let before = app.library.collections
+        _ = try importer.add([item(10, manga("a"), status: .completed)], run: run)
+        #expect(app.library.collections == before)
+        #expect(importer.undo().removedCount == 1)
+        #expect(app.library.collections == before)
     }
 
     @Test func undoWorksAfterReopeningTheApp() throws {
@@ -178,24 +196,20 @@ final class LibraryImporterTests {
 
     @Test func aListingKnownAsAnotherTitleIsRefused() throws {
         let work = app.works.mint(from: manga("a"))
-        _ = app.works.setExternalIds(ExternalIDs(mal: 99, anilist: nil), to: work)
+        _ = app.works.setExternalIds(ExternalIDs(mal: 99, anilist: nil), on: work)
         #expect(try importer.add([item(10, manga("a"))], run: run) == [.refused])
         #expect(app.library.items.isEmpty)
     }
 
-    @Test func thousandsOfTitlesAreAddedQuickly() throws {
-        let items = (1...3000).map { item($0, manga("m\($0)"), chapters: 40, read: 30) }
-        let start = ContinuousClock.now
+    /// Kept small: tests share the main actor, and thousands of titles starve the ones with deadlines.
+    @Test func manyGroupsAreOneImportToUndo() throws {
+        let items = (1...300).map { item($0, manga("m\($0)"), chapters: 40, read: 30) }
         for group in stride(from: 0, to: items.count, by: 25) {
             _ = try importer.add(Array(items[group..<min(group + 25, items.count)]), run: run)
         }
-        let added = ContinuousClock.now - start
-        #expect(app.library.items.count == 3000)
-        #expect(app.history.readMarks.count == 90_000)
-        print("IMPORT-TIMING \(added)")
-        let undoStart = ContinuousClock.now
-        #expect(importer.undo().removedCount == 3000)
-        print("UNDO-TIMING \(ContinuousClock.now - undoStart)")
+        #expect(app.library.items.count == 300)
+        #expect(app.history.readMarks.count == 9000)
+        #expect(importer.undo().removedCount == 300)
         #expect(app.history.readMarks.isEmpty)
     }
 }
