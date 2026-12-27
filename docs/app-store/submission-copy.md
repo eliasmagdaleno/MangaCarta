@@ -302,8 +302,7 @@ reasoning, and Amendment 3 records the slice-2 build.
 
 **Owner decision, 2026-12-24:** launch without France and add it when the French certificate arrives. This replaces the 2026-12-22 decision to launch with France.
 
-**Still open: RAR** (section 3 there). If RAR is dropped from version 1, delete "CBR" and "RAR" from the review notes (section 1), the promotional text and description
-(section 3) and the format list at the top of this file. With the other two choices, no text here changes.
+**RAR is decided** (section 3 there): version 1 keeps CBR and RAR, so no text here changes.
 
 ## 7. Building the upload
 
