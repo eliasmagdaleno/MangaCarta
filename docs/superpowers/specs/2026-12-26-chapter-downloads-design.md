@@ -72,6 +72,9 @@ states the size. Taking a title out of the Library keeps its downloads. Nothing 
   "Download over mobile data" allows cellular and hotspots, but Low Data Mode still waits.
 - The queue is saved after every change, so it survives the app being closed.
 
+**Screen.** It stays on while the Downloads page is showing and a download is running, and nowhere else. `ScreenAwake` counts the
+screens that need it, so the reader's own setting and this one cannot switch each other off (owner, 2026-12-26).
+
 **In the background.** Downloads run while Etoki is open. On leaving, the app asks iOS for its short finishing time
 (usually about 30 seconds), then stops cleanly and carries on at the next opening. Three alternatives:
 

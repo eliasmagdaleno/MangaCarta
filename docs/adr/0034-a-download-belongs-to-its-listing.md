@@ -19,7 +19,8 @@ and the ranking that chose that Source.
 3. **A download needs neither its Source nor the network to be read.** Disabling, removing or replacing a Source deletes nothing.
 4. **Downloads use the one image path the reader uses.** Referer, cookieless loads, address checks, size limits, server
    sign-in and image-load reports apply unchanged. There is no second downloader.
-5. **Downloads run while the app is open,** plus the short time iOS gives on leaving. They never present a site check.
+5. **Downloads run while the app is open,** plus the short time iOS gives on leaving. The
+   screen stays on while the Downloads page is showing and a download is running (owner, 2026-12-26). They never present a site check.
 6. **A finished folder is the record.** Files live in Application Support, excluded from device backups and from the
    Etoki backup file, and only the reader deletes them.
 7. **A download is something the reader saved.** The adult-content switch does not hide it. It mints no Work and

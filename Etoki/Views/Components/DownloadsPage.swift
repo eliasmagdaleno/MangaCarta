@@ -22,7 +22,8 @@ struct DownloadsPage: View {
                     .accessibilityIdentifier("downloads.mobileData")
             } footer: {
                 SettingsFooter("""
-                    Etoki downloads while it's open. Leave it for longer and it carries on when you come back. \
+                    Etoki downloads while it's open, and the screen stays on while this page is downloading. \
+                    Leave Etoki for longer and it carries on when you come back. \
                     Downloads are deleted with the app and are not in your backups.
                     """)
             }
@@ -34,6 +35,8 @@ struct DownloadsPage: View {
                 }
             }
         }
+        // `active` is empty when the queue is finished, paused, held or has only failures left.
+        .keepsScreenOn(downloads.active != nil)
         .navigationTitle("Downloads")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete all downloads?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {

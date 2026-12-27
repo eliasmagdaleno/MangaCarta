@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 import UIKit
 import XCTest
 @testable import Etoki
@@ -421,6 +422,35 @@ final class DownloadCenterTests: XCTestCase {
         await wait("saved") { center.saved.count == 1 }
     }
 
+    func testTheDownloadsPageKeepsTheScreenOnOnlyWhileDownloading() async throws {
+        let (center, _) = makeCenter([FakeDownloadSource()])
+        await web.hold("c1-3.png")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: DownloadsPage().environmentObject(center))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        var isOn: Bool { UIApplication.shared.isIdleTimerDisabled }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(isOn, "nothing is downloading yet")
+
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        await wait("on while downloading") { isOn }
+        center.pause()
+        await wait("off when paused") { !isOn }
+        center.resume()
+        await wait("on again") { isOn }
+        window.rootViewController = UIViewController()
+        await wait("off when the page closes") { !isOn }
+        XCTAssertNotNil(center.active, "the download itself carries on")
+
+        window.rootViewController = UIHostingController(rootView: DownloadsPage().environmentObject(center))
+        await wait("on when the page returns") { isOn }
+        await web.release()
+        await wait("off when the queue is done") { center.saved.count == 1 && !isOn }
+    }
+
     func testTheTitlePageFallsBackToTheSavedListAndRecovers() async {
         let manga = downloadManga()
         let model = MangaDetailViewModel(manga: manga)
@@ -436,6 +466,24 @@ final class DownloadCenterTests: XCTestCase {
         await model.loadAsync()
         XCTAssertEqual(model.chapters.count, 1)
         XCTAssertFalse(model.isShowingSavedChapters)
+    }
+}
+
+@MainActor
+final class ScreenAwakeTests: XCTestCase {
+    func testTheScreenStaysOnUntilEveryScreenIsDone() {
+        var isOn = false
+        let awake = ScreenAwake { isOn = $0 }
+        let reader = UUID(), downloads = UUID()
+        awake.set(false, for: reader)
+        XCTAssertFalse(isOn)
+        awake.set(true, for: downloads)
+        awake.set(true, for: reader)
+        awake.set(false, for: reader)
+        XCTAssertTrue(isOn, "closing the reader must not let the screen sleep under a download")
+        awake.set(true, for: downloads)
+        awake.set(false, for: downloads)
+        XCTAssertFalse(isOn, "asking twice still needs only one release")
     }
 }
 
