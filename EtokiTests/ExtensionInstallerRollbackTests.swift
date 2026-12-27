@@ -65,6 +65,24 @@ final class ExtensionInstallerRollbackTests: XCTestCase {
         XCTAssertEqual(after.scriptData(for: "example-engine", in: id), newBytes)
         XCTAssertFalse(FileManager.default.fileExists(atPath: oldURL.path))
     }
+    /// An iPhone's container is `/var/…`, but a folder listing spells it `/private/var/…`. `/tmp` does the same here.
+    func testCleanupKeepsScriptsWhenTheFolderIsListedUnderAnotherPath() async throws {
+        let h = SourceUpdateHarness(); defer { h.clean() }
+        let id = try await h.seed()
+        let directory = URL(fileURLWithPath: "/tmp/etoki-scripts-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.copyItem(at: h.directory, to: directory)
+        let store = RepositoryStore(directory: directory)
+        let script = store.scriptFileURL(for: "example-engine", in: id)
+        let listed = try FileManager.default.contentsOfDirectory(at: script.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+        XCTAssertFalse(listed.isEmpty)
+        XCTAssertFalse(listed.contains(script), "This path must be listed under another spelling, or the test proves nothing")
+        let stale = script.deletingLastPathComponent().appendingPathComponent("stale.js")
+        try Data("old".utf8).write(to: stale)
+        store.cleanupScripts()
+        XCTAssertEqual(store.scriptData(for: "example-engine", in: id), Data("script-1".utf8))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stale.path))
+    }
     func testUnreadableStoreNeverCleansUpScripts() throws {
         let h = SourceUpdateHarness(); defer { h.clean() }
         try FileManager.default.createDirectory(at: h.directory, withIntermediateDirectories: true)
