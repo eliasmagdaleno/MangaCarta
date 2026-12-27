@@ -80,3 +80,17 @@ cover art"); merging it accepts it.** It changes the
    "Not this one", which is remembered. The file is never changed.
 5. **A file's own genres inform recommendations without any lookup.** This is what helps Western comics,
    which MyAnimeList mostly does not list.
+
+## Amendment 4 — The RAR library is our own copy, without its encryption code (accepted 2026-12-26)
+
+Owner's decisions, 2026-12-26, for version 1.
+
+1. **RAR files are read by a changed copy of Unrar.swift 0.5.4, kept in this repository** at `Packages/Unrar`, not in a separate fork.
+   An app cannot switch the encryption code off in a package it downloads, so the exact upstream pin from the
+   [CBR/RAR plan](../superpowers/plans/2026-12-08-cbr-rar.md) no longer applies.
+2. **The encryption code is left out.** UnRAR brings AES and three old ciphers of its own, which could make Apple ask for a US encryption
+   classification. Etoki already refused password-protected archives, so readers lose nothing, and they still see the same message.
+3. **`ITSAppUsesNonExemptEncryption` is `NO`**, and stays true only while that code is not in the built app. CI checks the app it builds.
+4. The UnRAR license allows this if its paragraph 2 is in the documentation and the source comments. It must never be used to make a RAR archiver.
+
+What was changed, and how to move to a newer version, is in [`ETOKI-CHANGES.md`](../../Packages/Unrar/ETOKI-CHANGES.md).

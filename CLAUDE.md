@@ -9,7 +9,9 @@ instructions, replace the symlink with a real file at that point — not before.
 
 ## Overview
 
-Native SwiftUI iOS app (a MangaDex reader client). SwiftUI + Foundation, with Unrar.swift through Swift Package Manager for RAR decoding.
+Native SwiftUI iOS app (a MangaDex reader client). SwiftUI + Foundation. RAR decoding uses `Packages/Unrar`, our own
+copy of Unrar.swift built **without its encryption code** (ADR-0025 Amendment 4). Change it only as its `ETOKI-CHANGES.md` says:
+`ITSAppUsesNonExemptEncryption` = `NO` depends on it, and `scripts/check-unrar-copy.sh` checks it.
 Xcode project: `Etoki.xcodeproj`.
 
 - Scheme / target: `Etoki`

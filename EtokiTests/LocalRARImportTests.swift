@@ -97,9 +97,11 @@ import UIKit
         let text = fixture.root.appendingPathComponent("text.cbr")
         try FileManager.default.copyItem(at: RARArchiveReaderTests.fixture("unrar-test"), to: text)
         await #expect(throws: LocalImportError.noImages) { try await store.importArchive(at: text) }
-        let locked = fixture.root.appendingPathComponent("locked.rar")
-        try FileManager.default.copyItem(at: RARArchiveReaderTests.fixture("unrar-encrypted-header"), to: locked)
-        await #expect(throws: LocalImportError.passwordProtectedArchive) { try await store.importArchive(at: locked) }
+        for name in ["unrar-encrypted-header", "unrar-encrypted.v5", "unrar-encrypted-header.v5"] {
+            let locked = fixture.root.appendingPathComponent("\(name).rar")
+            try FileManager.default.copyItem(at: RARArchiveReaderTests.fixture(name), to: locked)
+            await #expect(throws: LocalImportError.passwordProtectedArchive) { try await store.importArchive(at: locked) }
+        }
         let broken = fixture.root.appendingPathComponent("broken.cbr")
         try FileManager.default.copyItem(at: RARArchiveReaderTests.fixture("unrar-brokenheader"), to: broken)
         await #expect(throws: LocalImportError.unreadableRAR(.corrupt)) { try await store.importArchive(at: broken) }

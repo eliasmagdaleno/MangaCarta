@@ -207,9 +207,9 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: echo "MAL_CLIENT_ID = ci-placeholder" > Secrets.xcconfig
 
-      # Xcode 16.4 is selected explicitly (CBR/RAR plan Task 5): the pinned Unrar.swift
-      # package must compile with this toolchain, and a runner image that moves its default
-      # Xcode must not silently change what is proved. Missing Xcode or runtime fails here.
+      # Xcode 16.4 is selected explicitly (CBR/RAR plan Task 5): the RAR library in
+      # Packages/Unrar must compile with this toolchain, and a runner image that moves its
+      # default Xcode must not silently change what is proved. Missing Xcode or runtime fails here.
       - name: Select Xcode 16.4 and record the toolchain
         if: needs.changes.outputs.code == 'true'
         run: |
@@ -242,27 +242,17 @@ jobs:
           echo "destination=platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5" >> "$GITHUB_OUTPUT"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
-      # The pinned Unrar.swift checkout. A hit skips the clone only; the package is still
-      # compiled from source every run (DerivedData is not cached), so hit and miss prove
-      # the same thing. The key moves with Package.resolved.
-      - name: Cache Swift package checkouts
-        if: needs.changes.outputs.code == 'true'
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/SourcePackages
-          key: sourcepackages-${{ runner.os }}-xcode16.4-ios-${{ hashFiles('Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-
-      # Resolution must land on the committed pin and must not rewrite the lock.
-      - name: Resolve packages and check the pin
+      # The RAR library is our own changed copy, kept in this repository (ETOKI-CHANGES.md there).
+      # This checks it against upstream 0.5.4 and that the encryption code is left out. Nothing
+      # is downloaded: a pin in Package.resolved would mean a remote package has been added.
+      - name: Check the RAR library copy
         if: needs.changes.outputs.code == 'true'
         run: |
-          xcodebuild -resolvePackageDependencies -scheme Etoki \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
-          git diff --exit-code -- Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          grep -q '"revision" : "7216007a38ac122dbdeae26cfdaf7f10775c868f"' \
-            Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          test "$(git -C "$RUNNER_TEMP/SourcePackages/checkouts/Unrar.swift" rev-parse HEAD)" \
-            = 7216007a38ac122dbdeae26cfdaf7f10775c868f
+          scripts/check-unrar-copy.sh
+          xcodebuild -resolvePackageDependencies -scheme Etoki
+          if grep -qs '"identity"' Etoki.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved; then
+            echo "::error::A remote Swift package was added; pin and check it here"; exit 1
+          fi
 
       # Real RAR4/RAR5 decoder fixtures first, so a broken C boundary fails by name. Both
       # tests must be reported as passed; zero executed tests is a failure, not a pass.
@@ -274,7 +264,6 @@ jobs:
             -scheme Etoki \
             -destination "${{ steps.sim.outputs.destination }}" \
             -parallel-testing-enabled NO \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test \
             -only-testing:"EtokiTests/RARArchiveReaderTests/rar5EntriesAndBytes()" \
             -only-testing:"EtokiTests/RARArchiveReaderTests/rar4AndRAR5MultibyteTrees(name:)" \
@@ -295,8 +284,13 @@ jobs:
             -scheme Etoki \
             -destination "${{ steps.sim.outputs.destination }}" \
             -parallel-testing-enabled NO \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             test -only-testing:EtokiTests
+
+      # Info.plist says the app has no encryption that needs export papers. That stays true only
+      # while the RAR library's encryption code is not in the built app.
+      - name: Check the built app for RAR encryption code
+        if: needs.changes.outputs.code == 'true'
+        run: scripts/check-unrar-copy.sh ~/Library/Developer/Xcode/DerivedData/Etoki-*/Build/Products/Debug-iphonesimulator/Etoki.app
 
       - name: Documentation only — nothing to build
         if: needs.changes.outputs.code != 'true'

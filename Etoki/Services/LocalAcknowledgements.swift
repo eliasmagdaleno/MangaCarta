@@ -1,15 +1,22 @@
 import Foundation
 
-// Pinned third-party notices for the RAR decoder: mtgto/Unrar.swift exact 0.5.4, revision
-// 7216007a38ac122dbdeae26cfdaf7f10775c868f. Each text is the upstream file verbatim, with only
+// Third-party notices for the RAR decoder: our changed copy, in `Packages/Unrar`, of
+// mtgto/Unrar.swift 0.5.4, revision 7216007a38ac122dbdeae26cfdaf7f10775c868f. `changes` says what
+// was changed. Every other text is the upstream file verbatim, with only
 // CRLF converted to LF and trailing spaces removed per line (the lint rules forbid them).
 // `LocalAcknowledgementsTests` hashes each text against those pinned files; regenerate both
-// together when the pin moves.
+// together when the copy moves to a newer version.
 enum LocalAcknowledgements {
     static let pinnedPackage = "Unrar.swift 0.5.4"
     static let pinnedRevision = "7216007a38ac122dbdeae26cfdaf7f10775c868f"
     static let unrarSwiftURL = URL(string: "https://github.com/mtgto/Unrar.swift")!
     static let rarlabURL = URL(string: "https://www.rarlab.com")!
+
+    static let changes = """
+    Etoki uses a changed copy of \(pinnedPackage). The encryption code was left out, including the AES and SHA-1 code \
+    named in the UnRAR acknowledgments below, so Etoki cannot open password-protected archives. It only recognizes them. \
+    The code that reads and unpacks other archives was not changed.
+    """
 
     static let unrarSwiftMIT = #"""
 MIT License
