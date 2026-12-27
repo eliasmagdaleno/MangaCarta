@@ -9,7 +9,7 @@
 import Foundation
 
 struct ListedChapter: Identifiable, Equatable {
-    struct ID: Hashable {
+    struct Identity: Hashable {
         let listing: ListingKey
         let chapterID: String
     }
@@ -19,7 +19,7 @@ struct ListedChapter: Identifiable, Equatable {
     /// The Source's name when this chapter fills a hole in the usual Source's list, otherwise `nil`.
     var filledFrom: String?
 
-    var id: ID { ID(listing: listing, chapterID: chapter.id) }
+    var id: Identity { Identity(listing: listing, chapterID: chapter.id) }
 
     /// What every screen says about where a filled chapter came from.
     var origin: String? { filledFrom.map { "from \($0.isEmpty ? "another source" : $0)" } }
