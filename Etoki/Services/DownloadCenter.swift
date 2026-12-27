@@ -151,8 +151,15 @@ final class DownloadCenter: ObservableObject {
     /// can miss a saved chapter.
     /// - Parameter exactSource: refuse the active-Source fallback that legacy records get.
     func readerSource(for manga: Manga, exactSource: Bool = false) -> MangaSource? {
-        let base = exactSource ? registry.source(id: manga.sourceId) : registry.source(for: manga)
-        let listing = ListingKey(manga)
+        readerSource(for: ListingKey(manga), base: exactSource ? registry.source(id: manga.sourceId) : registry.source(for: manga))
+    }
+
+    /// The same for one exact Listing, when only its key is known.
+    func readerSource(forExactly listing: ListingKey) -> MangaSource? {
+        readerSource(for: listing, base: registry.source(id: listing.sourceId))
+    }
+
+    private func readerSource(for listing: ListingKey, base: MangaSource?) -> MangaSource? {
         guard !savedChapters(of: listing).isEmpty else { return base }
         return DownloadAwareSource(listing: listing, base: base,
                                    savedPages: { [weak self] in self?.pages(for: $0) },

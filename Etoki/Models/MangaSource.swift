@@ -39,6 +39,8 @@ protocol MangaSource {
     /// `any MangaSource` (see the NOTE below).
     var supportsSearch: Bool { get }
     var participatesInExternalMatching: Bool { get }
+    /// The one language this Source's chapters are in, as a BCP 47 tag, or `nil` when it cannot be told.
+    var readingLanguage: String? { get }
     var admitsUnratedTitlesForDiscovery: Bool { get }
     var supportsTagBrowse: Bool { get }
     /// A genre/tag browse feed matching the given tag display name (as surfaced in
@@ -142,6 +144,7 @@ enum SourceError: LocalizedError {
 extension MangaSource {
     var supportsSearch: Bool { true }
     var participatesInExternalMatching: Bool { participatesInUpdates }
+    var readingLanguage: String? { nil }
     var admitsUnratedTitlesForDiscovery: Bool { false }
     var isBrowsable: Bool { true }
     var participatesInUpdates: Bool { true }

@@ -18,8 +18,13 @@ func numericChapterValue(_ number: String) -> Double? {
 /// Sort chapters by numeric value. Unparseable numbers always sort to the end,
 /// in both directions. Stable on ties (preserves source order).
 func sortChapters(_ chapters: [Chapter], descending: Bool) -> [Chapter] {
-    chapters.enumerated().sorted { lhs, rhs in
-        switch (numericChapterValue(lhs.element.number), numericChapterValue(rhs.element.number)) {
+    sortByChapterNumber(chapters, descending: descending) { $0.number }
+}
+
+func sortByChapterNumber<Item>(_ items: [Item], descending: Bool, number: (Item) -> String) -> [Item] {
+    items.enumerated().map { (offset: $0.offset, element: $0.element, value: numericChapterValue(number($0.element))) }
+    .sorted { lhs, rhs in
+        switch (lhs.value, rhs.value) {
         case let (l?, r?):
             if l == r { return lhs.offset < rhs.offset }        // stable
             return descending ? l > r : l < r

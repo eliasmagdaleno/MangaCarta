@@ -90,6 +90,7 @@ struct EtokiApp: App {
     private let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
     private let entityResolutionStore: EntityResolutionStore
     private let listingCountCache: ListingCountCache
+    private let missingChapters: MissingChapterFinder
     private let analyticsRegion: String?
 
     // swiftlint:disable function_body_length cyclomatic_complexity
@@ -352,6 +353,7 @@ struct EtokiApp: App {
         self.malDetailFetch = composed.malDetailFetch
         self.analyticsRegion = analyticsRegion
         self.entityResolutionStore = composed.entityResolutionStore; self.listingCountCache = composed.listingCounts
+        self.missingChapters = composed.missingChapters
         _library = StateObject(wrappedValue: composed.library)
         _history = StateObject(wrappedValue: composed.history)
         _taste = StateObject(wrappedValue: composed.taste)
@@ -466,6 +468,7 @@ struct EtokiApp: App {
                 .environment(\.malDetailFetch, malDetailFetch)
                 .environment(\.entityResolutionStore, entityResolutionStore)
                 .environment(\.listingCountCache, listingCountCache)
+                .environment(\.missingChapters, missingChapters)
                 .sheet(isPresented: $notificationPrompt.isPresented,
                        onDismiss: notificationPrompt.dismissed) {
                     NotificationExplainerSheet(

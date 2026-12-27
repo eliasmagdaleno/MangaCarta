@@ -77,19 +77,8 @@ final class MALHubChapterCountLoader {
                                           deadline: TimeInterval,
                                           challengeActive: @escaping @Sendable () async -> Bool) async -> Int? {
         do {
-            let chapters = try await withThrowingTaskGroup(of: [Chapter].self) { group in
-                group.addTask { try await source.chapters(mangaId: listing.mangaId) }
-                group.addTask {
-                    var elapsed = 0.0
-                    while elapsed < deadline {
-                        try await Task.sleep(nanoseconds: 250_000_000)
-                        if !(await challengeActive()) { elapsed += 0.25 }
-                    }
-                    throw CancellationError()
-                }
-                defer { group.cancelAll() }
-                guard let result = try await group.next() else { throw CancellationError() }
-                return result
+            let chapters = try await PatientDeadline.run(seconds: deadline, challengeActive: challengeActive) {
+                try await source.chapters(mangaId: listing.mangaId)
             }
             return FulfillmentRouter.distinctChapterCount(chapters)
         } catch {

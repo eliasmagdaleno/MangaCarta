@@ -97,26 +97,26 @@ final class FulfillmentCoordinator: ObservableObject {
             registry.source(id: key.sourceId).map { (key, $0) }
         }
 
-        let counted: [(ListingKey, Int)] = await withTaskGroup(
-            of: (ListingKey, Int)?.self
+        let counted: [(ListingKey, [Chapter])] = await withTaskGroup(
+            of: (ListingKey, [Chapter])?.self
         ) { group in
             for (key, source) in pending {
                 group.addTask {
                     guard let chapters = try? await source.chapters(mangaId: key.mangaId)
                     else { return nil }
-                    return (key, FulfillmentRouter.distinctChapterCount(chapters))
+                    return (key, chapters)
                 }
             }
 
-            var out: [(ListingKey, Int)] = []
+            var out: [(ListingKey, [Chapter])] = []
             while let result = await group.next() {
                 if let result { out.append(result) }
             }
             return out
         }
 
-        for (key, count) in counted {
-            counts.record(count, for: key, now: now)
+        for (key, chapters) in counted {
+            counts.record(chapters, for: key, now: now)
         }
         objectWillChange.send()
     }

@@ -184,6 +184,8 @@ struct AppComposition {
     let imageCache: ImageCache
     /// Downloaded chapters and their queue (ADR-0034).
     let downloads: DownloadCenter
+    /// Fills chapters a title's usual Source skips (ADR-0035).
+    let missingChapters: MissingChapterFinder
     let serverSettings: ServerSettingsViewModel
     let malDetailStore: MALDetailStore
     let malSourceChoiceStore: MALSourceChoiceStore
@@ -842,6 +844,8 @@ struct AppComposition {
         self.downloads = DownloadCenter(files: DownloadFiles(root: directory.appendingPathComponent("Downloads", isDirectory: true)),
                                         registry: self.registry, imageCache: self.imageCache, defaults: defaults,
                                         monitor: downloadMonitor ?? DownloadNetworkMonitor())
+        self.missingChapters = MissingChapterFinder(works: wk, registry: self.registry, fulfillment: self.fulfillment,
+                                                    lists: self.listingCounts, downloads: self.downloads)
         let extensionResult = Self.makeExtensions(directory: directory,
                                                    defaults: defaults,
                                                    transport: repositoryTransport,

@@ -29,6 +29,9 @@ final class ListingCountCache {
     static let ttl: TimeInterval = 24 * 60 * 60
 
     private var entries: [ListingKey: Entry] = [:]
+    /// The lists behind the counts, for this session only: filling a missing chapter needs the
+    /// chapters themselves (ADR-0035), and the screens that need them have usually just counted them.
+    private var lists: [ListingKey: (chapters: [Chapter], listedAt: Date)] = [:]
     private let directory: URL
     private var loaded = false
 
@@ -63,8 +66,21 @@ final class ListingCountCache {
         save()
     }
 
+    /// Keeps a Listing's chapters, and their count with them.
+    func record(_ chapters: [Chapter], for listing: ListingKey, now: Date = Date()) {
+        lists[listing] = (chapters, now)
+        record(FulfillmentRouter.distinctChapterCount(chapters), for: listing, now: now)
+    }
+
+    /// The chapters recorded this session, or `nil` when there are none or they are too old.
+    func chapters(for listing: ListingKey, now: Date = Date()) -> [Chapter]? {
+        guard let entry = lists[listing], now.timeIntervalSince(entry.listedAt) < Self.ttl else { return nil }
+        return entry.chapters
+    }
+
     func invalidate(sourceId: String) {
         loadIfNeeded()
+        lists = lists.filter { $0.key.sourceId != sourceId }
         entries = entries.filter { $0.key.sourceId != sourceId }
         save()
     }

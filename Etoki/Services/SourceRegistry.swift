@@ -160,8 +160,11 @@ final class SourceRegistry: ObservableObject {
 
     /// Browsable, and not hidden whole by the adult switch (ADR-0022 A6).
     private func isBrowsableNow(_ source: MangaSource) -> Bool {
-        source.isBrowsable && (!source.isNSFW || showAdultContent())
+        source.isBrowsable && !isHidden(source)
     }
+
+    /// An adult Source while the adult switch is off. Nothing may ask it or name it on its own.
+    func isHidden(_ source: MangaSource) -> Bool { source.isNSFW && !showAdultContent() }
 
     /// The fallback browse source. It prefers a non-adult one: no built-in is browsable any
     /// more (ADR-0003 Amendment 6), so registration order alone no longer keeps an adult

@@ -174,6 +174,9 @@ final class ExtensionSource: MangaSource {
     private var effectiveLanguage: String? {
         SourceLanguageSetting.effective(policy: declaration.languages, stored: storedLanguage())
     }
+    var readingLanguage: String? {
+        effectiveLanguage ?? (declaration.languages.tags.count == 1 ? declaration.languages.tags.first : nil)
+    }
 
     private let lifecycle: SourceLifecycleRegistry
     private let host: any ExtensionSourceHosting
