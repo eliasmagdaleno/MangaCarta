@@ -51,6 +51,13 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Press and hold it again and tap **Mark as unread**. See: its unread count increases.
 - [ ] **Must** Do: Open another chapter and exit before its last page. See: it remains unread.
 - [ ] **Must** Do: Open **History**. See: the opened chapter is listed.
+- [ ] **Must** Do: On a title from a server or Source, tap **Download**, then **Next 5 unread**. See: rows say waiting, then downloading, then downloaded.
+- [ ] **Must** Do: Turn on Airplane Mode, close Etoki fully, reopen it and open a downloaded chapter. See: every page opens.
+- [ ] **Must** Do: Still in Airplane Mode, open a chapter that is not downloaded. See: Etoki says it can't be opened; it does not skip to another one.
+- [ ] **Must** Do: Turn Wi-Fi off, leave mobile data on, and download a chapter. See: it waits for Wi-Fi until **Download over mobile data** is on.
+- [ ] **Must** Do: Set Auto-Lock to 30 seconds, start a long download, open **Settings**, then **Downloads**, and don't touch the iPhone. See: the screen stays on until the downloads finish or you pause them, then turns off as usual.
+- [ ] **Must** Do: Start a long download, lock the iPhone for five minutes, then return. See: finished chapters are kept and the rest continue.
+- [ ] **Must** Do: In **Settings**, open **Downloads** and tap **Delete all downloads**. See: a size is shown first, then the list is empty and reading history is unchanged.
 - [ ] **Must** Do: In **Library**, press and hold an imported title and tap **Delete from Device**. See: that title goes and the others remain.
 
 ## Reader comfort, library tools and privacy

@@ -29,7 +29,7 @@ Placeholders are in `[[double brackets]]`.
 
 ## 1. App Review notes
 
-Paste the block below. It is about 3780 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
+Paste the block below. It is about 3920 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
 page, so look at the counter when pasting.
 
 ```text
@@ -48,6 +48,9 @@ Settings can connect to the user's own OPDS server, such as Komga or Kavita. Dem
 
 MYANIMELIST (optional)
 Users can sign in to an existing MyAnimeList account in the system sign-in sheet to send finished chapters to it. Nothing else needs it, and Etoki creates no accounts. [[Demo account, or: No demo account is given because the account belongs to another company.]]
+
+DOWNLOADS
+Users can save chapters from a Source or server they added, to read offline in the app. They cannot share or export them.
 
 PLUG-INS, CALLED SOURCES (optional)
 - What they are: JavaScript that finds titles, chapters and page addresses on a site. None ships with the app. A user adds a repository by typing its web address in Settings, then picks Sources from it. The app, our store page and our website name no repository.
@@ -179,6 +182,7 @@ modes only — the vertical reader has none — so that bullet no longer says "e
 > • Turn pages from the sides or with a slider, on a paper, black or white background
 > • Find covers, authors and similar titles for your own files, if you allow the lookup
 > • Search, sort and filter your library
+> • Download chapters and read them offline *(ADR-0034; check the wording against the 5.2.3 row first)*
 > • Back up your library to one file and restore it
 > • Private reading, and a lock with Face ID, Touch ID or passcode
 
@@ -223,7 +227,7 @@ Plan, the same five shots on each device, in this order:
 | Guideline | Risk | Mitigation |
 |---|---|---|
 | **4.2 Minimum Functionality** ("not particularly useful … adequate utility"); **4.2.2** (not a "content aggregator") | An empty reader looks like a shell whose only use is loading third-party sites. | Local import is the first-run purpose and the path reviewers test. The review notes lead with it and ship a sample file. The description leads with files, not plug-ins. Empty states point to import (ADR-0003 A6 consequences). |
-| **5.2.3** ("should not facilitate illegal file sharing or … download media from third-party sources … without explicit authorization") | Plug-ins that fetch and cache chapters from third-party sites can read as facilitating infringement. An offline-download feature would make this worse. | No bundled or built-in Source, and no default or linked repository (A6). No site names and no "free manga" in our copy, and no site logos in the app (#551). The first-run screen and description both state the app provides no content. No sharing or export of plug-in content. Takedown requests are honoured promptly. |
+| **5.2.3** ("should not facilitate illegal file sharing or … download media from third-party sources … without explicit authorization") | Plug-ins that fetch and cache chapters from third-party sites can read as facilitating infringement. Chapter downloads (ADR-0034, owner decision 2026-12-26) add to this. | No bundled or built-in Source, and no default or linked repository (A6). No site names and no "free manga" in our copy, and no site logos in the app (#551). The first-run screen and description both state the app provides no content. Downloads start only when the reader asks, stay inside the app, and cannot be shared or exported. If Review objects, `DownloadPolicy.current` can limit downloads to the user's own servers or turn them off in a new build; saved chapters stay readable. Takedown requests are honoured promptly. |
 | **5.2.1** (no protected third-party material without permission) | Copyrighted art in screenshots, the sample file or metadata. | Our own art, plus Pepper&Carrot in screenshots only, under CC BY 4.0 and with credit (section 3). The sample file for Review is our own art. Keywords avoid series titles and trademarks (also required by 2.3.7). |
 | **1.1.4** (overtly sexual or pornographic material) | Adult plug-ins can be reached from the app. | Adult-rated titles, and Sources that are adult throughout, are hidden by default (ADR-0022 A6). This meets 4.7.5's "age restriction mechanism based on verified or declared age". |
 | **1.2 User-Generated Content** | A reviewer classifies repositories as user-generated content and asks for filtering, reporting and blocking. | ADR-0022 A2 judged 1.2 a poor fit because users cannot post or share anything with each other. Answer UGC "No". If Review raises it anyway, the app already has a report link (see 4.7.1); the next fallback is having the installer refuse adult classes (ADR-0022 A2 consequences). |

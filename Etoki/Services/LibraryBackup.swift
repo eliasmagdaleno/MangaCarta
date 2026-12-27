@@ -95,7 +95,7 @@ struct LibraryBackupService {
         "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
         "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders", "reader.rotation",
         "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort",
-        "library.coverSize"
+        "library.coverSize", DownloadCenter.mobileDataKey
     ]
     static let settingPrefix = "sourceLanguage."
 

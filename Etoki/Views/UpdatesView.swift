@@ -368,6 +368,7 @@ private struct UpdatesWorkGroup: View {
     let origin: WorkNavigator.Origin
     var voiceOverFocus: AccessibilityFocusState<WorkID?>.Binding
 
+    @EnvironmentObject private var downloads: DownloadCenter
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var updates: UpdateStateStore
@@ -584,7 +585,7 @@ private struct UpdatesWorkGroup: View {
 
     private func readerLink(_ chapter: Chapter, manga: Manga, chapters: [Chapter]) -> some View {
         NavigationLink {
-            if let source = registry.source(id: manga.sourceId) {
+            if let source = downloads.readerSource(for: manga, exactSource: true) {
                 ReaderView(manga: manga, chapter: chapter,
                            source: source,
                            imageCache: imageCache,

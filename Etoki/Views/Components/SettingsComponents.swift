@@ -30,7 +30,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 /// it must be value links: a view-based link would not be in the path.
 enum SettingsDestination: Hashable {
     case reader
-    case collections, files, watchedFolder, watchedFolderFiles, backup
+    case collections, files, watchedFolder, watchedFolderFiles, backup, downloads
     case sources, addRepository, servers, preferredSource
     /// The id the source is registered under, so an installed Source and any other share a page.
     case source(String)
@@ -43,7 +43,7 @@ enum SettingsDestination: Hashable {
     var group: SettingsGroup {
         switch self {
         case .reader: return .reading
-        case .collections, .files, .watchedFolder, .watchedFolderFiles, .backup: return .library
+        case .collections, .files, .watchedFolder, .watchedFolderFiles, .backup, .downloads: return .library
         case .sources, .addRepository, .servers, .preferredSource, .source, .repository,
              .repositoryAddress, .server: return .sources
         case .myAnimeList, .aniList: return .updates

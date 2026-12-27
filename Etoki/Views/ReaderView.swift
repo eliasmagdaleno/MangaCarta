@@ -297,9 +297,7 @@ struct ReaderView: View {
                 open(chapter)
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepScreenOn }
-        .onChange(of: keepScreenOn) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .keepsScreenOn(keepScreenOn)
         .onAppear { ReaderRotationLock.hold(rotation) }
         .onChange(of: rotation) { _, new in ReaderRotationLock.hold(new) }
         .onDisappear { ReaderRotationLock.hold(.automatic) }

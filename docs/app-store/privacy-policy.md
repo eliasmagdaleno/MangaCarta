@@ -30,6 +30,9 @@ feature and can include Etoki's data.
 
 The watched folder's name and file list are stored on your device and are never sent.
 
+Chapters you download are stored on your device, with their pages, title, cover and chapter list. They are left out of
+device backups and of Etoki's own backup file. You can delete them in Settings, and they are deleted with the app.
+
 If you add an Etoki widget to your Home Screen, the titles, covers and reading progress it shows are copied to a
 storage area on your device that only Etoki and its widgets share. Anyone who can see your Home Screen can see
 the widget.
@@ -186,6 +189,7 @@ Signing out removes it from your device; it does not delete anything from your A
 Etoki comes with no manga content. You add sources from repositories you choose, and the app then
 fetches titles, chapters and pages directly from those sites. Those sites receive the requests your device
 makes to them, including what you search for and which titles and chapters you open, and they see your IP address.
+Downloading a chapter sends that site the same kind of requests as opening it, for every page at once.
 They handle this under their own policies. Etoki may keep cookies a site sets, on your device, so that the site keeps
 working. Some sources also have Etoki name a fixed website address (a "Referer") when it loads images; the app tells
 you when you install one.
@@ -194,8 +198,8 @@ When automatic Source updates are enabled, Etoki periodically contacts signed re
 check for Source updates and may download and install eligible updates automatically. Updates requiring your
 approval remain pending in Settings.
 
-Some sources ask the app to send them a **page-loading report**: for each page image downloaded from that
-source, the image address, whether it loaded, whether it came from the cache, its size, and how long it took.
+Some sources ask the app to send them a **page-loading report**: for each page image loaded from that
+source, whether you read the chapter or download it, the image address, whether it loaded, whether it came from the cache, its size, and how long it took.
 These reports go to the address that source names, never to the developer. They are sent without cookies
 and without any account or device identifier. The app tells you when a source you install, or an update to
 one, sends these reports.

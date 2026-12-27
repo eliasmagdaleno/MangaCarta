@@ -43,7 +43,11 @@ struct ChapterRowPresentation: Equatable {
     /// The source's scanlation-group credit, formatted for the secondary row line.
     let groupCredit: String?
 
-    init(chapter: Chapter, progress: ReadingEntry?, isRead: Bool) {
+    /// The chapter's download, in the words the row shows and VoiceOver reads.
+    let downloadLabel: String?
+
+    init(chapter: Chapter, progress: ReadingEntry?, isRead: Bool, download: DownloadState = .none) {
+        downloadLabel = download.label
         let inProgress = progress.map { $0.pageCount > 0 && !$0.isComplete } ?? false
         self.isInProgress = inProgress
         self.isDimmed = isRead && !inProgress
@@ -64,6 +68,7 @@ struct ChapterRowPresentation: Equatable {
         } else {
             parts.append(isRead ? "Read" : "Unread")
         }
+        if let downloadLabel { parts.append(downloadLabel) }
         self.accessibilityLabel = parts.joined(separator: ", ")
     }
 

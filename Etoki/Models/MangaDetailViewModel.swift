@@ -32,6 +32,10 @@ final class MangaDetailViewModel: ObservableObject {
         activeListing == ListingKey(manga) ? manga : manga.relisted(as: activeListing)
     }
 
+    /// The chapter list came from the title's downloads because its Source could not answer.
+    @Published private(set) var isShowingSavedChapters = false
+    private var savedChapters: (ListingKey) -> [Chapter] = { _ in [] }
+
     private var loadGeneration = 0
 
     @Published var authors: [String] = []
@@ -55,7 +59,8 @@ final class MangaDetailViewModel: ObservableObject {
     /// environment, which `init` could not see. Called on every appear, so it re-resolves
     /// whichever Listing is active rather than snapping back to the one the page opened
     /// with; an active Listing whose source was uninstalled remains unavailable.
-    func adopt(registry: SourceRegistry) {
+    func adopt(registry: SourceRegistry, savedChapters: @escaping (ListingKey) -> [Chapter] = { _ in [] }) {
+        self.savedChapters = savedChapters
         source = registry.source(id: activeListing.sourceId)
             ?? (activeListing.sourceId == manga.sourceId ? registry.source(for: manga) : nil)
     }
@@ -70,6 +75,16 @@ final class MangaDetailViewModel: ObservableObject {
         self.source = source
         self.activeListing = listing
         loadGeneration += 1
+    }
+
+    /// Uses the list kept with the downloads. The whole list, so a chapter that is not saved is still
+    /// named instead of being skipped.
+    private func showSavedChapters(of listing: ListingKey) -> Bool {
+        let saved = savedChapters(listing)
+        guard !saved.isEmpty else { return false }
+        isShowingSavedChapters = true
+        chapters = saved
+        return true
     }
 
     static func emptyChaptersText(source: MangaSource?, isLoading: Bool, hasChapters: Bool,
@@ -108,7 +123,7 @@ final class MangaDetailViewModel: ObservableObject {
             // Unreachable through the app: `MangaDetailView` adopts the registry on appear,
             // before it loads. Stated rather than assumed, because a silent empty chapter
             // list reads as "this manga has none".
-            errorMessage = "No source is available for this title."
+            if !showSavedChapters(of: listing) { errorMessage = "No source is available for this title." }
             if generation == loadGeneration { isLoading = false }
             return
         }
@@ -124,10 +139,11 @@ final class MangaDetailViewModel: ObservableObject {
 
             let chapters = try await source.chapters(mangaId: listing.mangaId)
             guard generation == loadGeneration, activeListing == listing else { return }
+            self.isShowingSavedChapters = false
             self.chapters = chapters
         } catch {
             guard generation == loadGeneration, activeListing == listing else { return }
-            self.errorMessage = error.localizedDescription
+            if !showSavedChapters(of: listing) { self.errorMessage = error.localizedDescription }
         }
         guard generation == loadGeneration, activeListing == listing else { return }
         isLoading = false

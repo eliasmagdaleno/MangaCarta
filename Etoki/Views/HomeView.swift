@@ -35,6 +35,7 @@ private enum OpenedTitle: Hashable {
 }
 
 private struct HomeScreen: View {
+    @EnvironmentObject private var downloads: DownloadCenter
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var vm: HomeViewModel
     @ObservedObject private var registry: SourceRegistry
@@ -105,7 +106,7 @@ private struct HomeScreen: View {
         case .details(let manga):
             MangaDetailView(manga: manga, registry: registry)
         case .reader(let entry):
-            if let source = registry.source(for: entry.asManga) {
+            if let source = downloads.readerSource(for: entry.asManga) {
                 ReaderView(manga: entry.asManga, chapter: entry.asChapter, source: source,
                            imageCache: imageCache, initialPosition: entry.position)
             } else {

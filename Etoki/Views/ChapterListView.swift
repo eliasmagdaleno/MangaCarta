@@ -21,8 +21,16 @@ struct ChapterListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.imageCache) private var imageCache
     @State private var descending = true
-    @State private var isSelecting = false
+    @EnvironmentObject private var downloads: DownloadCenter
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isSelecting: Bool
     @State private var selectedIDs: Set<String> = []
+
+    init(manga: Manga, chapters: [Chapter], startsSelecting: Bool = false) {
+        self.manga = manga
+        self.chapters = chapters
+        _isSelecting = State(initialValue: startsSelecting)
+    }
 
     var body: some View {
         ScrollView {
@@ -40,7 +48,7 @@ struct ChapterListView: View {
                         NavigationLink {
                             // The row advertises a saved position (ChapterRow's resume marker),
                             // so tapping it has to honour one — ADR-0014 decision 11.
-                            if let source = registry.source(for: manga) {
+                            if let source = downloads.readerSource(for: manga) {
                                 ReaderView(manga: manga, chapter: chapter,
                                            source: source,
                                            imageCache: imageCache,
@@ -70,7 +78,9 @@ struct ChapterListView: View {
                             } label: {
                                 Label("Mark all below as read", systemImage: "arrow.down.to.line")
                             }
+                            ChapterDownloadButtons(chapter: chapter, manga: manga, chapters: chapters)
                         }
+                        .downloadAccessibilityAction(for: chapter, of: manga, in: chapters, with: downloads)
                         .accessibilityAction(named: readActionName(for: chapter)) {
                             history.toggleRead(manga: manga, chapter: chapter)
                         }
@@ -126,7 +136,7 @@ struct ChapterListView: View {
                                 .foregroundStyle(Ink.seal)
                         }
                         .accessibilityLabel("Select chapters")
-                        .accessibilityHint("Choose several chapters to mark read or unread")
+                        .accessibilityHint("Choose several chapters to download or mark read")
                         Button {
                             withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { descending.toggle() }
                         } label: {
@@ -153,16 +163,37 @@ struct ChapterListView: View {
                         }
                     }
                     Spacer()
-                    Button("Mark Unread") { markSelected(read: false) }
-                        .disabled(selectedIDs.isEmpty)
-                    Button("Mark Read") { markSelected(read: true) }
-                        .disabled(selectedIDs.isEmpty)
-                        .fontWeight(.semibold)
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Menu("Actions") { selectionActions }.disabled(selectedIDs.isEmpty)
+                    } else {
+                        selectionActions.disabled(selectedIDs.isEmpty)
+                    }
                 }
             }
         }
         .accessibilityIdentifier("chapterListScreen")
         .task { clearNewlyDiscovered() }
+    }
+
+    @ViewBuilder private var selectionActions: some View {
+        Button("Mark Unread") { markSelected(read: false) }
+        Button("Mark Read") { markSelected(read: true) }
+        if downloads.canDownload(from: manga.sourceId) {
+            Button("Download") { downloadSelected() }.fontWeight(.semibold)
+        }
+    }
+
+    private func downloadSelected() {
+        let picked = sortChapters(chapters.filter { selectedIDs.contains($0.id) }, descending: false)
+        downloads.download(picked, of: manga, allChapters: chapters)
+        endSelection()
+    }
+
+    private func endSelection() {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            isSelecting = false
+            selectedIDs.removeAll()
+        }
     }
 
     private var allSelected: Bool {
@@ -184,10 +215,7 @@ struct ChapterListView: View {
         } else {
             history.markUnread(manga: manga, chapters: picked)
         }
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-            isSelecting = false
-            selectedIDs.removeAll()
-        }
+        endSelection()
     }
 
     private func readActionName(for chapter: Chapter) -> String {

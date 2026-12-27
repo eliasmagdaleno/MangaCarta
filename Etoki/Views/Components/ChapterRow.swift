@@ -19,6 +19,7 @@ struct ChapterRow: View {
     /// Read state is Work-wide (ADR-0027), so removing a Source "as a different title"
     /// changes this row's read mark while `history`, `chapter` and `manga` stay the same.
     @EnvironmentObject private var works: WorkStore
+    @EnvironmentObject private var downloads: DownloadCenter
 
     var body: some View {
         // Show a resume marker only while a chapter is genuinely mid-read; that
@@ -30,7 +31,8 @@ struct ChapterRow: View {
         // (issue #90, DESIGN.md "Focus / State").
         let progress = history.entry(for: chapter, in: manga)
         let presentation = ChapterRowPresentation(chapter: chapter, progress: progress,
-                                                  isRead: history.isRead(chapter, in: manga))
+                                                  isRead: history.isRead(chapter, in: manga),
+                                                  download: downloads.state(of: chapter, in: ListingKey(manga)))
         let inProgress = presentation.isInProgress
         let dimmed = presentation.isDimmed
 
@@ -68,6 +70,12 @@ struct ChapterRow: View {
                     Text(date.formatted(.dateTime.month().day().year()))
                         .font(.inkMeta(11, weight: .medium))
                         .foregroundStyle(dimmed ? Ink.tertiary : Ink.secondary)
+                }
+
+                if let downloadLabel = presentation.downloadLabel {
+                    Text(downloadLabel)
+                        .font(.inkMeta(11, weight: .medium))
+                        .foregroundStyle(Ink.secondary)
                 }
             }
 

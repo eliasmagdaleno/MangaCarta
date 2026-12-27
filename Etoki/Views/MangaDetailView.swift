@@ -19,6 +19,7 @@ struct MangaDetailView: View {
     @EnvironmentObject private var localDetailsStore: LocalDetailsStore
     @EnvironmentObject private var localDetails: LocalDetailsCoordinator
     @EnvironmentObject private var updates: UpdateStateStore
+    @EnvironmentObject private var downloads: DownloadCenter
     @EnvironmentObject private var engine: RecommendationEngine
     @EnvironmentObject private var analytics: AnalyticsRecorder
     @EnvironmentObject private var fulfillment: FulfillmentCoordinator
@@ -53,6 +54,7 @@ struct MangaDetailView: View {
     @State private var showingMatchSheet = false
     @State private var showingUnmatchConfirmation = false
     @State private var unmatchError: String?
+    @State private var isChoosingDownloads = false
 
     init(manga: Manga, registry: SourceRegistry, openingPolicy: OpeningPolicy = .respectPin) {
         self.manga = manga
@@ -138,7 +140,7 @@ struct MangaDetailView: View {
         // runs: `init` happens before the environment exists, and the singleton it used to
         // reach there was right in production and wrong under a fixture — the failure mode
         // was a detail page that could not load its chapters.
-        vm.adopt(registry: registry)
+        vm.adopt(registry: registry, savedChapters: { downloads.knownChapters(of: $0) })
         // Amendment 6: Local stays Local, and Read on opens the exact confirmed copy.
         // Neither route changes the pin used by ordinary remote detail openings.
         guard !isLocalManga, openingPolicy == .respectPin,
@@ -352,6 +354,12 @@ struct MangaDetailView: View {
             Button("Cancel", role: .cancel) { removalTarget = nil }
         } message: {
             Text("It's the same title: keeps what you read on it. It's a different title: what you read on it no longer counts here.")
+        }
+        .onChange(of: vm.chapters) { _, chapters in
+            if !vm.isShowingSavedChapters { downloads.noteChapters(chapters, of: vm.activeListing) }
+        }
+        .navigationDestination(isPresented: $isChoosingDownloads) {
+            ChapterListView(manga: vm.readerManga, chapters: vm.chapters, startsSelecting: true)
         }
         .onChange(of: vm.readingModeHint) { _, hint in
             // Never mints, like the tags above: a hint for an unread title is staged until
@@ -612,7 +620,7 @@ struct MangaDetailView: View {
 
     private func continueLink(_ action: ResumeAction, progress: Double?) -> some View {
         NavigationLink {
-            if let source = registry.source(for: vm.readerManga) {
+            if let source = downloads.readerSource(for: vm.readerManga) {
                 ReaderView(manga: vm.readerManga, chapter: action.chapter,
                            source: source,
                            imageCache: imageCache,
@@ -784,13 +792,64 @@ struct MangaDetailView: View {
 
     // MARK: Chapters
 
+    private var chaptersHeader: some View {
+        InkSectionHeader("Chapters", detail: "\(vm.chapters.count) available")
+    }
+
+    private var downloadMenu: some View {
+        DownloadMenu(manga: vm.readerManga, chapters: vm.chapters) { isChoosingDownloads = true }
+    }
+
+    /// Chapters saved from this title's other Sources. Offered, never swapped in: the translation and
+    /// the page count can differ (ADR-0034).
+    private var savedElsewhere: [SavedTitle] {
+        guard let listings = workID.flatMap({ works.work($0)?.listings }) else { return [] }
+        let others = Set(listings).subtracting([vm.activeListing])
+        return downloads.savedTitles.filter { others.contains($0.listing) }
+    }
+
+    private func savedElsewhereRow(_ title: SavedTitle) -> some View {
+        NavigationLink {
+            DownloadedTitlePage(listing: title.listing)
+        } label: {
+            HStack {
+                let count = DownloadWording.chapters(downloads.savedChapters(of: title.listing).count)
+                Text(title.sourceName.isEmpty ? "\(count) saved from another source" : "\(count) saved from \(title.sourceName)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Ink.seal)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Ink.tertiary)
+            }
+            .padding(.horizontal, Gutter.page)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var chaptersPane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InkSectionHeader("Chapters", detail: "\(vm.chapters.count) available")
-                .padding(.trailing, Gutter.page)
+            // One header whose layout changes. `ViewThatFits` measures two copies, and the
+            // accessibility audit then finds text that does not follow the text size.
+            let stacks = dynamicTypeSize.isAccessibilitySize
+            let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
+                chaptersHeader
+                downloadMenu.padding(.leading, stacks ? Gutter.page : 0)
+            }
+            .padding(.trailing, Gutter.page)
+            if vm.isShowingSavedChapters {
+                InkNotice("Etoki couldn't reach the source, so this is the chapter list from your last download.")
+                    .padding(.horizontal, Gutter.page)
+                    .accessibilityIdentifier("savedChaptersNotice")
+            }
+            ForEach(savedElsewhere, id: \.listing) { title in savedElsewhereRow(title) }
 
             if !vm.chapters.isEmpty {
-                Label("Press and hold a chapter for read actions", systemImage: "hand.tap")
+                Label("Press and hold a chapter for more actions", systemImage: "hand.tap")
                     .font(.footnote)
                     .foregroundStyle(Ink.secondary)
                     .padding(.horizontal, Gutter.page)
@@ -818,7 +877,7 @@ struct MangaDetailView: View {
                         NavigationLink {
                             // The row advertises a saved position (ChapterRow's resume marker),
                             // so tapping it has to honour one — ADR-0014 decision 11.
-                            if let source = registry.source(for: vm.readerManga) {
+                            if let source = downloads.readerSource(for: vm.readerManga) {
                                 ReaderView(manga: vm.readerManga, chapter: chapter,
                                            source: source,
                                            imageCache: imageCache,
@@ -848,7 +907,9 @@ struct MangaDetailView: View {
                             } label: {
                                 Label("Mark all below as read", systemImage: "arrow.down.to.line")
                             }
+                            ChapterDownloadButtons(chapter: chapter, manga: vm.readerManga, chapters: vm.chapters)
                         }
+                        .downloadAccessibilityAction(for: chapter, of: vm.readerManga, in: vm.chapters, with: downloads)
                         .accessibilityAction(named: history.isRead(chapter, in: vm.readerManga)
                                              ? "Mark as unread" : "Mark as read") {
                             history.toggleRead(manga: vm.readerManga, chapter: chapter)

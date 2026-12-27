@@ -338,7 +338,7 @@ jobs:
             suites: >-
               MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests ReaderChaptersUITests
               LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests CoverViewerUITests
-              PrivacyUITests SearchAllUITests
+              PrivacyUITests SearchAllUITests DownloadsUITests
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
