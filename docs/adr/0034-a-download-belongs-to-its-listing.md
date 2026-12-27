@@ -1,6 +1,6 @@
 # ADR-0034 — A download belongs to its Listing, and goes through the Source's own rules
 
-- **Status:** Proposed (2026-12-26)
+- **Status:** Accepted (2026-12-26)
 - **Related:** ADR-0001, ADR-0003 (Amendments 3, 8, 9, 13, 15), ADR-0004, ADR-0022 (Amendment 6), ADR-0025, ADR-0027, ADR-0032
 - **Design:** [`2026-12-26-chapter-downloads-design.md`](../superpowers/specs/2026-12-26-chapter-downloads-design.md)
 

@@ -1,6 +1,6 @@
 # Chapter downloads: design
 
-- **Status:** Proposed, waiting for the owner's OK
+- **Status:** Approved by the owner (2026-12-26)
 - **Decision record:** [ADR-0034](../../adr/0034-a-download-belongs-to-its-listing.md)
 - **Scope:** version 1, every Source (owner, 2026-12-26)
 
