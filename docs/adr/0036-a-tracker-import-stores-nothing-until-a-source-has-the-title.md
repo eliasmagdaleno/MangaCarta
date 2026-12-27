@@ -1,6 +1,6 @@
 # ADR-0036: A tracker import stores nothing until a Source has the title
 
-- **Status:** Proposed (2026-12-27). The owner has not approved it.
+- **Status:** Accepted (owner, 2026-12-27)
 - **Related:** ADR-0001, ADR-0003, ADR-0007, ADR-0018, ADR-0022, ADR-0027, ADR-0032
 - **Design:** [`2026-12-27-library-import-design.md`](../superpowers/specs/2026-12-27-library-import-design.md)
 

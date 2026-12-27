@@ -1,7 +1,7 @@
 # Bring your library with you: design
 
 - **Date:** 2026-12-27
-- **Status:** Proposed. No app code until the owner approves it.
+- **Status:** Approved by the owner for version 1, 2026-12-27
 - **Decision record:** [ADR-0036](../../adr/0036-a-tracker-import-stores-nothing-until-a-source-has-the-title.md)
 
 ## Recommendation
