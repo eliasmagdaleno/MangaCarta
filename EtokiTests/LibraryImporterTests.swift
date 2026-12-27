@@ -1,0 +1,201 @@
+import Foundation
+import Testing
+@testable import Etoki
+
+/// Adding an import and taking it back, on the app's real object graph.
+@MainActor
+final class LibraryImporterTests {
+    private struct Site: MangaSource {
+        var id = "site"
+        var name: String { id }
+        var participatesInExternalMatching = true
+        func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
+        func mangaDetail(id: String) async throws -> MangaDetail { throw URLError(.badURL) }
+        func popular(limit: Int, offset: Int) async throws -> [Manga] { [] }
+        func chapters(mangaId: String) async throws -> [Chapter] { [] }
+        func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] { [] }
+    }
+
+    private let suite = TestDefaults("LibraryImporterTests")
+    private let folder = TestDirectory("LibraryImporterTests")
+    private let app: AppComposition
+    private var importer: LibraryImporter { app.libraryImporter }
+    private let run = UUID()
+
+    init() {
+        let (credentials, preferences) = AppComposition.seededMALAccount(.signedIn)
+        app = AppComposition(defaults: suite.defaults, directory: folder.url, malCredentials: credentials,
+                             malPreferences: preferences,
+                             registry: SourceRegistry(sources: [Site(), Site(id: "server", participatesInExternalMatching: false)],
+                                                      defaults: suite.defaults),
+                             listingCountDirectory: folder.url.appendingPathComponent("counts"))
+    }
+
+    deinit { suite.remove(); folder.remove() }
+
+    private func manga(_ id: String, source: String = "site") -> Manga {
+        Manga(id: id, sourceId: source, title: "Title \(id)", description: "", status: "", year: nil, coverURL: nil, malId: nil)
+    }
+
+    private func item(_ mal: Int, _ manga: Manga, status: LibraryImportStatus = .reading, chapters: Int = 5,
+                      read: Int = 3) -> LibraryImportAcceptance {
+        let list = (1...chapters).map { Chapter(id: "\(manga.id)-\($0)", number: "\($0)", title: nil) }
+        return LibraryImportAcceptance(malID: mal, status: status, manga: manga, chapters: list, chaptersToMark: Array(list.prefix(read)))
+    }
+
+    private struct Snapshot: Equatable {
+        let items: [LibraryItem], collections: [LibraryCollection], marks: Set<ReadMark>, entries: [ReadingEntry]
+        let listings: Set<ListingKey>, ids: [Int]
+    }
+
+    private struct WorksFile: Decodable { let works: [Work] }
+
+    private func savedWorks(_ store: WorkStore) -> [Work] {
+        store.flush()
+        let data = (try? Data(contentsOf: folder.url.appendingPathComponent("works.json"))) ?? Data()
+        return (try? JSONDecoder().decode(WorksFile.self, from: data))?.works ?? []
+    }
+
+    private func snapshot() -> Snapshot {
+        let works = savedWorks(app.works)
+        return Snapshot(items: app.library.items, collections: app.library.collections, marks: Set(app.history.readMarks),
+                        entries: app.history.entries, listings: Set(works.flatMap(\.listings)),
+                        ids: works.compactMap(\.externalIds.mal).sorted())
+    }
+
+    @Test func addsTheTitleItsCollectionAndItsMarks() throws {
+        #expect(try importer.add([item(10, manga("a"), status: .onHold)], run: run) == [.added])
+        let key = ListingKey(manga("a"))
+        #expect(app.library.item(for: key)?.collectionIds == [LibraryCollection.onHoldID])
+        #expect(app.history.readChapterNumbers(for: key) == ["1", "2", "3"])
+        #expect(app.works.workId(for: key).flatMap(app.works.work)?.externalIds.mal == 10)
+        #expect(app.history.entries.isEmpty)
+    }
+
+    @Test func nothingIsSentToATracker() throws {
+        _ = try importer.add((1...30).map { item($0, manga("m\($0)")) }, run: run)
+        let user = AppComposition.malUITestProfile.id
+        #expect(MALProgressOutbox(directory: folder.url).summary(userID: user).pending == 0)
+        #expect(MALProgressOutbox(directory: folder.url).summary(userID: user).deferred == 0)
+        #expect(MALProgressOutbox(directory: folder.url, name: "anilist-progress-outbox").summary(userID: user).pending == 0)
+    }
+
+    @Test func importingTwiceChangesNothing() throws {
+        let items = [item(10, manga("a")), item(11, manga("b"), status: .completed)]
+        _ = try importer.add(items, run: run)
+        let before = snapshot()
+        #expect(try importer.add(items, run: UUID()) == [.alreadySaved, .alreadySaved])
+        #expect(snapshot() == before)
+        #expect(importer.receipt?.titles.count == 2)
+    }
+
+    @Test func aSavedTitleKeepsItsPlaceAndProgress() throws {
+        let saved = manga("a")
+        app.library.toggleCollection(for: saved, collectionId: LibraryCollection.droppedID)
+        app.history.markRead(manga: saved, chapter: Chapter(id: "a-5", number: "5", title: nil))
+        let work = app.works.mint(from: saved)
+        _ = app.works.setExternalIds(ExternalIDs(mal: 10, anilist: nil), to: work)
+        let before = snapshot()
+        // The same Listing, and the same title found somewhere else.
+        #expect(try importer.add([item(10, saved, read: 1), item(10, manga("other"))], run: run) == [.alreadySaved, .alreadySaved])
+        #expect(snapshot() == before)
+        #expect(importer.receipt == nil)
+    }
+
+    @Test func undoPutsEverythingBack() throws {
+        let earlier = manga("read-before")
+        app.history.markRead(manga: earlier, chapter: Chapter(id: "read-before-1", number: "1", title: nil))
+        _ = app.works.mint(from: earlier)
+        let before = snapshot()
+        _ = try importer.add([item(10, manga("a")), item(11, manga("b"), status: .completed), item(12, earlier)], run: run)
+        #expect(app.history.readMarks.count == 9)
+        #expect(app.library.collections.count == before.collections.count + 1)
+        #expect(importer.undo() == LibraryImportUndo(removedCount: 3, kept: []))
+        #expect(snapshot() == before)
+        #expect(importer.undo().removedCount == 0)
+        #expect(LibraryImportReceiptFile(directory: folder.url).read() == nil)
+    }
+
+    @Test func undoKeepsWhatTheReaderTouched() throws {
+        let names = ["read", "marked", "unmarked", "moved", "pinned", "linked", "plain"]
+        _ = try importer.add(names.enumerated().map { item($0 + 1, manga($1)) }, run: run)
+        func chapter(_ id: String, _ number: Int) -> Chapter { Chapter(id: "\(id)-\(number)", number: "\(number)", title: nil) }
+        app.history.record(manga: manga("read"), chapter: chapter("read", 4), position: ReadingPosition(page: 0), pageCount: 9)
+        app.history.markRead(manga: manga("marked"), chapter: chapter("marked", 5))
+        app.history.markUnread(manga: manga("unmarked"), chapter: chapter("unmarked", 1))
+        app.library.toggleCollection(for: manga("moved"), collectionId: LibraryCollection.plannedID)
+        app.library.setPinned(true, for: try #require(app.library.item(for: ListingKey(manga("pinned")))))
+        let work = try #require(app.works.workId(for: ListingKey(manga("linked"))))
+        _ = app.works.addListing(manga("elsewhere", source: "server"), to: work, recordExternalIds: false)
+        let undone = importer.undo()
+        #expect(undone.removedCount == 1)
+        #expect(Set(undone.kept) == Set(names.dropLast().map { "Title \($0)" }))
+        #expect(Set(app.library.items.map(\.id)) == Set(names.dropLast()))
+        #expect(app.history.readMarks.contains { $0.mangaId == "marked" && $0.chapterNumber == "1" })
+    }
+
+    @Test func undoWorksAfterReopeningTheApp() throws {
+        _ = try importer.add([item(10, manga("a"))], run: run)
+        app.history.flush()
+        let again = AppComposition(defaults: suite.defaults, directory: folder.url,
+                                   registry: SourceRegistry(sources: [Site()], defaults: suite.defaults),
+                                   listingCountDirectory: folder.url.appendingPathComponent("counts"))
+        #expect(again.libraryImporter.undo().removedCount == 1)
+        #expect(again.library.items.isEmpty)
+        #expect(again.history.readMarks.isEmpty)
+        #expect(savedWorks(again.works).isEmpty)
+    }
+
+    @Test func withoutAWayBackNothingIsAdded() throws {
+        try FileManager.default.createDirectory(at: LibraryImportReceiptFile(directory: folder.url).url, withIntermediateDirectories: true)
+        let before = snapshot()
+        #expect(throws: (any Error).self) { try importer.add([item(10, manga("a"), status: .completed)], run: run) }
+        #expect(snapshot() == before)
+    }
+
+    @Test func updatesStaysQuiet() throws {
+        _ = try importer.add([item(10, manga("a"))], run: run)
+        let work = try #require(app.works.workId(for: ListingKey(manga("a"))))
+        let state = try #require(app.updates.state(for: work))
+        #expect(state.hasBaseline && state.newlyDiscovered.isEmpty)
+    }
+
+    @Test func theNotificationQuestionWaits() throws {
+        var asked = 0
+        app.library.configureLibraryBecameNonEmpty { asked += 1 }
+        app.library.holdFirstSavePrompt()
+        _ = try importer.add([item(10, manga("a")), item(11, manga("b"))], run: run)
+        #expect(asked == 0)
+        app.library.releaseFirstSavePrompt()
+        app.library.releaseFirstSavePrompt()
+        #expect(asked == 1)
+    }
+
+    @Test func aServerTitleGetsNoMyAnimeListID() throws {
+        #expect(try importer.add([item(10, manga("a", source: "server"))], run: run) == [.added])
+        #expect(savedWorks(app.works).map(\.externalIds.mal) == [nil])
+    }
+
+    @Test func aListingKnownAsAnotherTitleIsRefused() throws {
+        let work = app.works.mint(from: manga("a"))
+        _ = app.works.setExternalIds(ExternalIDs(mal: 99, anilist: nil), to: work)
+        #expect(try importer.add([item(10, manga("a"))], run: run) == [.refused])
+        #expect(app.library.items.isEmpty)
+    }
+
+    @Test func thousandsOfTitlesAreAddedQuickly() throws {
+        let items = (1...3000).map { item($0, manga("m\($0)"), chapters: 40, read: 30) }
+        let start = ContinuousClock.now
+        for group in stride(from: 0, to: items.count, by: 25) {
+            _ = try importer.add(Array(items[group..<min(group + 25, items.count)]), run: run)
+        }
+        let added = ContinuousClock.now - start
+        #expect(app.library.items.count == 3000)
+        #expect(app.history.readMarks.count == 90_000)
+        print("IMPORT-TIMING \(added)")
+        let undoStart = ContinuousClock.now
+        #expect(importer.undo().removedCount == 3000)
+        print("UNDO-TIMING \(ContinuousClock.now - undoStart)")
+        #expect(app.history.readMarks.isEmpty)
+    }
+}

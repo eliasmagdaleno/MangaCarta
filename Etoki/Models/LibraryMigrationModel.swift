@@ -214,15 +214,14 @@ final class LibraryMigrationModel: ObservableObject {
         }
         rows[index].choices = choices
         rows[index].choiceDetails = details
-        let usable = details.filter { choice in
-            choice.row.grade != .ungraded && choice.row.grade != .differentEntry &&
-                !choice.row.wasRemovedEarlier && choice.otherWorkId == nil
+        let taken = Set(details.filter { $0.otherWorkId != nil }.map(\.row.id))
+        switch SourceMatchVerdict.choose(from: choices, isAvailable: { !$0.wasRemovedEarlier && !taken.contains($0.id) }) {
+        case .sure(let key), .close(let key):
+            rows[index].status = .ready; rows[index].isTicked = true
+            rows[index].chosen = choices.first { $0.id == key }
+        case .several, .none:
+            rows[index].status = .needsPick; rows[index].isTicked = false
         }
-        let oneLikely = usable.count == 1 && usable[0].row.grade == .likely &&
-            details.filter { $0.row.grade == .differentEntry }.isEmpty
-        if usable.count == 1 && (usable[0].row.grade == .sameEntry || oneLikely) {
-            rows[index].status = .ready; rows[index].chosen = usable[0].row; rows[index].isTicked = true
-        } else { rows[index].status = .needsPick; rows[index].isTicked = false }
     }
 
     private func countReadyRows() async {

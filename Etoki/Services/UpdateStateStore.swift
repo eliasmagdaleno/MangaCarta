@@ -75,6 +75,12 @@ final class UpdateStateStore: ObservableObject {
         return released
     }
 
+    /// A check that announces nothing, for a title that was not being followed until now.
+    func absorbBaseline(workId: WorkID, listing: ListingKey, rawNumbers: [String], now: Date = Date()) {
+        let released = absorb(workId: workId, listing: listing, rawNumbers: rawNumbers, now: now)
+        clearNewlyDiscovered(Set(released), workId: workId)
+    }
+
     func recordFailure(workId: WorkID, listing: ListingKey, now: Date = Date()) {
         loadIfNeeded()
         var state = states[workId] ?? WorkUpdateState()

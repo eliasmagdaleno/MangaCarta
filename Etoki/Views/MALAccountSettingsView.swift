@@ -44,6 +44,11 @@ struct MALAccountSettingsView: View {
             case let .reauthorizationRequired(profile, summary):
                 reauthorization(profile: profile, summary: summary)
             }
+            Section {
+                SettingsLink(title: "Import my list", destination: .importMyAnimeList, identifier: "settings.importMyAnimeList")
+            } footer: {
+                SettingsFooter("Find the titles on your MyAnimeList list on a Source you added, and save them to your Library.")
+            }
         }
         .navigationTitle("MyAnimeList")
         .navigationBarTitleDisplayMode(.inline)

@@ -52,6 +52,12 @@ struct Manga: Identifiable, Codable, Hashable {     // Conform to Identifiable s
               malId: malId, altTitles: altTitles, contentRating: contentRating)
     }
 
+    /// This manga with exactly this id, or none.
+    func settingMALID(_ id: Int?) -> Manga {
+        Manga(id: self.id, sourceId: sourceId, title: title, description: description, status: status,
+              year: year, coverURL: coverURL, malId: id, altTitles: altTitles, contentRating: contentRating)
+    }
+
     /// This manga with a MyAnimeList id learned elsewhere. An id the Source published wins.
     func identified(malId learned: Int?) -> Manga {
         guard malId == nil, let learned else { return self }

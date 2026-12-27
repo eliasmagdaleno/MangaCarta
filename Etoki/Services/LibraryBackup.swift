@@ -88,7 +88,7 @@ struct LibraryBackupService {
     /// being read into memory.
     static let maximumSize = 64 * 1024 * 1024
 
-    static let fileNames = ["works.json", "updates.json", "local-matches.json", "local-details.json"]
+    static let fileNames = ["works.json", "updates.json", "local-matches.json", "local-details.json", ReadMarkFile.name]
     static let settingKeys: Set<String> = [
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "readingMode", "reader.workModes", "reader.sourceHintedWorks",
@@ -221,6 +221,8 @@ struct LibraryBackupService {
                 try? FileManager.default.removeItem(at: url)
             }
         }
+        // It describes the library being replaced.
+        LibraryImportReceiptFile(directory: directory).delete()
         for key in defaults.dictionaryRepresentation().keys where Self.isIncluded(key) { defaults.removeObject(forKey: key) }
         for (key, value) in backup.settings { defaults.set(value.object, forKey: key) }
         rememberRepositories(backup.repositories, at: now)
@@ -314,6 +316,7 @@ struct LibraryBackupService {
             && (files["updates.json"].map(UpdateStateStore.canRead) ?? true)
             && (files["local-matches.json"].map(LocalMatchStore.canRead) ?? true)
             && (files["local-details.json"].map(LocalDetailsStore.canRead) ?? true)
+            && (files[ReadMarkFile.name].map(ReadMarkFile.canRead) ?? true)
     }
 
     private func settingsAreReadable(_ settings: [String: LibraryBackup.Value]) -> Bool {

@@ -116,6 +116,7 @@ private struct SettingsRoot: View {
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
         case .myAnimeList: MALAccountSettingsView()
+        case .importMyAnimeList: LibraryImportPage()
         case .aniList: AniListAccountPage()
         case .privacy: AnalyticsSettingsPage()
         case .analyticsSent: AnalyticsSentView()

@@ -58,10 +58,17 @@ enum ResumeAction: Equatable {
 
 /// Choose the resume action from the latest history entry and the chapter list
 /// (any order — sorted ascending internally). `nil` when there are no chapters.
-func resumeAction(entry: ReadingEntry?, chapters: [Chapter]) -> ResumeAction? {
+///
+/// With nothing opened yet, chapters marked as read (by hand, or by an import) are skipped, so a
+/// reader who brought 45 chapters with them starts at 46.
+func resumeAction(entry: ReadingEntry?, chapters: [Chapter],
+                  isRead: (Chapter) -> Bool = { _ in false }) -> ResumeAction? {
     let ascending = sortChapters(chapters, descending: false)
     guard let first = ascending.first else { return nil }
-    guard let entry else { return .start(first) }
+    guard let entry else {
+        guard let lastRead = ascending.lastIndex(where: isRead) else { return .start(first) }
+        return ascending[(lastRead + 1)...].first.map(ResumeAction.next) ?? .reread(ascending[lastRead])
+    }
 
     // The chapter the entry refers to (fall back to a reconstructed one if it has
     // since disappeared from the list).

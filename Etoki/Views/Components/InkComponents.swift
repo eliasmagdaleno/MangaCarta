@@ -161,6 +161,9 @@ struct InkEmptyState: View {
     var action: (() -> Void)? = nil
     var secondaryActionTitle: String? = nil
     var secondaryAction: (() -> Void)? = nil
+    /// A smaller third way forward, under the other two.
+    var linkTitle: String?
+    var linkAction: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 14) {
@@ -204,6 +207,18 @@ struct InkEmptyState: View {
                         .foregroundStyle(Ink.seal)
                         .frame(minHeight: 44)
                         .padding(.horizontal, 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if let linkTitle, let linkAction {
+                Button(action: linkAction) {
+                    Text(linkTitle)
+                        .font(.footnote)
+                        .foregroundStyle(Ink.secondary)
+                        .underline()
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

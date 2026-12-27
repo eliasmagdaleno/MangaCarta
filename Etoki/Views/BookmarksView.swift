@@ -36,6 +36,7 @@ struct BookmarksView: View {
     @State private var refreshBannerMessage: String? = nil
     @State private var showingRefreshBanner = false
     @State private var showingImporter = false
+    @State private var showingListImport = false
     @State private var localItemToDelete: LibraryItem?
     @State private var deletionError: String?
     @EnvironmentObject private var importer: LocalImportViewModel
@@ -80,7 +81,9 @@ struct BookmarksView: View {
                             actionTitle: "Import from Files",
                             action: { showingImporter = true },
                             secondaryActionTitle: "Add a repository",
-                            secondaryAction: { selectAppTab(.settings) }
+                            secondaryAction: { selectAppTab(.settings) },
+                            linkTitle: "Import your MyAnimeList list",
+                            linkAction: { showingListImport = true }
                         )
                     } else if displayedItems.isEmpty, isNarrowed {
                         noMatches
@@ -256,6 +259,7 @@ struct BookmarksView: View {
                 guard opensNotifiedWorks, let request, notifiedManga(request.work) == nil else { return }
                 workNavigator.request = nil
             }
+            .sheet(isPresented: $showingListImport) { LibraryImportSheet() }
             .fileImporter(isPresented: $showingImporter,
                           allowedContentTypes: LocalImportViewModel.allowedContentTypes,
                           allowsMultipleSelection: true) { result in
