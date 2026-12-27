@@ -157,7 +157,23 @@ import UniformTypeIdentifiers
         #expect(UTType.mangaCartaCBR.identifier == "com.mangacarta.cbr")
         #expect(Set(types).count == types.count)
         #expect(types.contains(.epub))
-        if let rar = UTType(filenameExtension: "rar"), !rar.isDynamic { #expect(types.contains(rar)) }
+        for fileExtension in ["cbz", "cbr", "rar"] {
+            let type = UTType(filenameExtension: fileExtension)
+            #expect(type.map { $0.isDynamic || types.contains($0) } ?? true)
+        }
+    }
+
+    /// Another comic app owning `.cbz` or `.cbr` must not grey those files out in Etoki's picker.
+    /// Unrelated system types stand in for the other apps' types.
+    @Test func pickerTypesTakeOtherAppsComicTypes() {
+        let types = LocalImportViewModel.pickerTypes { fileExtension in
+            switch fileExtension {
+            case "cbz": return [.mangaCartaCBZ, .midi]
+            case "cbr": return [.mangaCartaCBR, .wav]
+            default: return [.mangaCartaCBR, .wav, .aiff]
+            }
+        }
+        #expect(types == [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf, .epub, .midi, .wav, .aiff])
     }
 
     @Test func routesOpenedFormats() {

@@ -133,6 +133,10 @@ final class LocalImportUITests: XCTestCase {
         app.launch()
         let refusal = app.staticTexts["locked.cbr: Password-protected RAR archives aren’t supported."]
         XCTAssertTrue(refusal.waitForExistence(timeout: 15))
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "import-message"
+        picture.lifetime = .keepAlways
+        add(picture)
         let dismiss = app.buttons["localImport.dismiss"]
         XCTAssertTrue(waitUntilHittable(dismiss))
         XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)

@@ -16,13 +16,20 @@ extension UTType {
 }
 
 extension LocalImportViewModel {
-    /// The one list every Files picker uses. The system RAR type is included only when the SDK
-    /// knows one; no public identifier is hardcoded.
-    static let allowedContentTypes: [UTType] = {
+    /// The one list every Files picker uses. Another comic app can own `.cbz` or `.cbr` on a
+    /// device, and Files then greys out a picker that names only Etoki's types. So this also takes
+    /// every type the system knows for those extensions, whichever app declares it.
+    static let allowedContentTypes = pickerTypes { fileExtension in
+        UTType.types(tag: fileExtension, tagClass: .filenameExtension, conformingTo: nil)
+    }
+
+    nonisolated static func pickerTypes(declaredFor declared: (String) -> [UTType]) -> [UTType] {
         var types: [UTType] = [.zip, .mangaCartaCBZ, .mangaCartaCBR, .pdf, .epub]
-        if let rar = UTType(filenameExtension: "rar"), !rar.isDynamic, !types.contains(rar) { types.append(rar) }
+        for type in ["cbz", "cbr", "rar"].flatMap(declared) where !type.isDynamic && !types.contains(type) {
+            types.append(type)
+        }
         return types
-    }()
+    }
 }
 
 @MainActor
