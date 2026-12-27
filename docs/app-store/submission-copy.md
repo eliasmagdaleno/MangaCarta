@@ -263,9 +263,9 @@ If the reader agrees ("Find covers and details", off until then), Etoki sends th
 ([ADR-0025 Amendment 3](../adr/0025-local-files-as-a-source.md)). No file and no account goes with it. The
 [privacy policy](privacy-policy.md) says so under "Public catalogue data".
 
-- **Label: no new entry (our reading; the owner decides).** Apple counts data as collected when it is kept longer than answering the request needs.
+- **Label: no new entry (owner decision, 2026-12-26).** Our reading: Apple counts data as collected when it is kept longer than answering the request needs.
   Etoki already looks up Source titles by name in the same way without an entry, and we do not know how long MyAnimeList keeps its request logs.
-- **The careful alternative** is to declare Search History, not linked, not used for tracking, purpose App Functionality. That needs a change to `PrivacyInfo.xcprivacy` too.
+- **Not chosen:** declaring Search History, not linked, not used for tracking, purpose App Functionality.
 
 **AniList sync**, in a build that has it, sends the same kinds of data as MyAnimeList sync, so the existing Name, User ID and Product Interaction entries cover it.
 
