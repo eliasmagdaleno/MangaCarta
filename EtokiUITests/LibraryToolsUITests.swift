@@ -32,6 +32,34 @@ final class LibraryToolsUITests: XCTestCase {
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// The field stays while the covers scroll, and what it finds is on screen, not left above it.
+    func testSearchingAScrolledLibraryShowsTheMatches() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title", "-library.coverSize", "large"]
+        app.launch()
+        app.buttons["Library"].firstMatch.tap()
+        let cards = app.buttons.matching(identifier: "libraryCoverCard")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
+        app.swipeUp()
+        app.swipeUp()
+        attach(app, "library-scrolled")
+        XCTAssertTrue(app.searchControl.isHittable, app.debugDescription)
+        app.searchControl.tap()
+        app.searchFields.firstMatch.typeText("already")
+        let match = cards.matching(NSPredicate(format: "label BEGINSWITH 'Already Title'")).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        attach(app, "library-scrolled-search")
+        XCTAssertTrue(match.isHittable, app.debugDescription)
+        // Its top edge too: a kept scroll position leaves the cover cut off under the filters.
+        XCTAssertGreaterThanOrEqual(match.frame.minY, app.navigationBars.firstMatch.frame.maxY, app.debugDescription)
+        app.endSearch()
+        XCTAssertTrue(cards.element(boundBy: 1).waitForExistence(timeout: 5))
+        attach(app, "library-cancelled")
+        XCTAssertTrue(app.searchControl.isHittable, app.debugDescription)
+        XCTAssertTrue(cards.firstMatch.isHittable, app.debugDescription)
+    }
+
     func testPinningMovesATitleToTheFront() {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title"]

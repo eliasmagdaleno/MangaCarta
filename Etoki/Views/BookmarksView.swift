@@ -96,7 +96,9 @@ struct BookmarksView: View {
                             action: { showingManagementSheet = true }
                         )
                     } else {
+                        ScrollViewReader { proxy in
                         ScrollView {
+                            Color.clear.frame(height: 0).id(Self.top)
                             if localDetails.needsAnswer {
                                 LocalDetailsPrompt(answer: localDetails.setOn)
                                     .padding(.horizontal, Gutter.page)
@@ -157,6 +159,9 @@ struct BookmarksView: View {
                         .refreshable {
                             await refreshLibrary()
                         }
+                        // Matches start at the top, not wherever the covers were scrolled to.
+                        .onChange(of: query) { proxy.scrollTo(Self.top, anchor: .top) }
+                        }
                     }
                 }
             }
@@ -196,7 +201,7 @@ struct BookmarksView: View {
             }
             .background(Ink.background)
             .navigationTitle("Library")
-            .searchable(text: $query, prompt: "Search your library")
+            .pinnedSearchField(text: $query, prompt: "Search your library")
             .autocorrectionDisabled()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -290,6 +295,9 @@ struct BookmarksView: View {
             }
         }
     }
+
+    /// The start of the covers, which a changed search scrolls back to.
+    private static let top = "libraryTop"
 
     private func deleteLocalItem(_ item: LibraryItem) {
         guard let local = registry.source(id: LocalSource.sourceID) as? LocalSource else { return }

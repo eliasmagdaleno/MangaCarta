@@ -34,6 +34,7 @@ private struct SearchScreen: View {
         NavigationStack {
             Group {
             if let source = vm.source {
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Gutter.section) {
                     // Search source picker — same chip bar as Home, but it only
@@ -54,6 +55,7 @@ private struct SearchScreen: View {
                             choose { vm.selectSource(id: id) }
                         }
                     }
+                    .id(Self.top)
 
                     if vm.searchesAll {
                         AllSourcesResults(search: vm.all, hasSearched: vm.hasSearched,
@@ -71,6 +73,8 @@ private struct SearchScreen: View {
                 .padding(.bottom, 32)
             }
             .background(Ink.background)
+            .onChange(of: vm.resultsID) { proxy.scrollTo(Self.top, anchor: .top) }
+            }
             .navigationTitle("Search")
             .modifier(SearchAvailability(enabled: vm.searchesAll || source.supportsSearch, query: $query))
             .onChange(of: query) { _, newValue in
@@ -98,6 +102,9 @@ private struct SearchScreen: View {
         }
     }
 
+    /// The first row, which a cleared or replaced set of results scrolls back to.
+    private static let top = "searchTop"
+
     private func choose(_ change: () -> Void) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.2), change)
     }
@@ -107,8 +114,11 @@ private struct SearchAvailability: ViewModifier {
     let enabled: Bool
     @Binding var query: String
     @ViewBuilder func body(content: Content) -> some View {
-        if enabled { content.searchable(text: $query, prompt: "Search titles") }
-        else { content }
+        if enabled {
+            content.pinnedSearchField(text: $query, prompt: "Search titles")
+        } else {
+            content
+        }
     }
 }
 
