@@ -509,6 +509,7 @@ struct AppComposition {
          directory: URL = WorkStore.applicationSupportDirectory(),
          malCredentials: MALCredentialStore? = nil,
          malPreferences: MALAccountPreferenceStore? = nil,
+         aniListCredentials: AniListCredentialStore? = nil,
          anilist injectedAniList: AniListAPI? = nil,
          malResolver: MALEntityResolver? = nil,
          entityResolutionStore: EntityResolutionStore? = nil,
@@ -589,7 +590,7 @@ struct AppComposition {
                                credentials: malCredentials, preferences: malPreferences)
         let malProgress = mal.progress
         let (aniListAccount, aniListProgress) = Self.makeAniList(directory: directory, defaults: defaults,
-                                                                 works: wk, limiter: limiter)
+                                                                 works: wk, limiter: limiter, credentials: aniListCredentials)
 
         // The completion sink. Synchronous and network-free by contract — it writes the
         // completed chapter to the outbox and returns.
@@ -1000,7 +1001,8 @@ struct AppComposition {
     /// AniList's half of progress sync (ADR-0033): the same queue and rules as MyAnimeList's,
     /// under its own file, account and ids.
     private static func makeAniList(directory: URL, defaults: UserDefaults, works: WorkStore,
-                                    limiter: AniListRateLimiter) -> (AniListAccountStore, MALProgressCoordinator) {
+                                    limiter: AniListRateLimiter,
+                                    credentials injected: AniListCredentialStore?) -> (AniListAccountStore, MALProgressCoordinator) {
         let outbox = MALProgressOutbox(directory: directory, name: "anilist-progress-outbox")
         // An ephemeral session: these answers are about one reader and stay out of the shared cache.
         let session = URLSession(configuration: .ephemeral)
@@ -1011,10 +1013,12 @@ struct AppComposition {
         }
         let drain = MALDrainHandle()
         var clientID = (Bundle.main.object(forInfoDictionaryKey: "AniListClientID") as? String) ?? ""
-        var credentials = AniListCredentialStore(
+        var credentials = injected ?? AniListCredentialStore(
             data: MALKeychainCredentialDataStore(account: "anilist.credential"),
             marker: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "anilist.installation-marker"))
 #if DEBUG
+        // A test's account must work in a build without a client ID, such as CI's.
+        if injected != nil { clientID = "0" }
         // A made-up account in memory. Its token is refused by AniList, so nothing can be sent.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uitest-anilist") {

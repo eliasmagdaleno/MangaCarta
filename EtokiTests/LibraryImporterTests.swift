@@ -21,11 +21,14 @@ final class LibraryImporterTests {
     private let app: AppComposition
     private var importer: LibraryImporter { app.libraryImporter }
     private let run = UUID()
+    private static let aniListUser = MALUserIdentity(id: 7, name: "Fixture Reader", pictureURL: nil)
 
     init() {
         let (credentials, preferences) = AppComposition.seededMALAccount(.signedIn)
+        let aniList = AniListCredentialStore(data: MALInMemoryCredentialDataStore(), marker: MALInMemoryInstallationMarkerStore())
+        try? aniList.save(AniListCredential(token: "fixture", expiresAt: .distantFuture, user: Self.aniListUser))
         app = AppComposition(defaults: suite.defaults, directory: folder.url, malCredentials: credentials,
-                             malPreferences: preferences,
+                             malPreferences: preferences, aniListCredentials: aniList,
                              registry: SourceRegistry(sources: [Site(), Site(id: "server", participatesInExternalMatching: false)],
                                                       defaults: suite.defaults),
                              listingCountDirectory: folder.url.appendingPathComponent("counts"))
@@ -73,11 +76,22 @@ final class LibraryImporterTests {
     }
 
     @Test func nothingIsSentToATracker() throws {
+        // As the app does at launch. Without it both queues refuse everything and prove nothing.
+        app.account.restore()
+        app.aniListAccount.restore()
+        func queued() -> [Int] {
+            [("mal-progress-outbox", AppComposition.malUITestProfile.id), ("anilist-progress-outbox", Self.aniListUser.id)].map {
+                let summary = MALProgressOutbox(directory: folder.url, name: $0.0).summary(userID: $0.1)
+                return summary.pending + summary.blocked + summary.deferred
+            }
+        }
         _ = try importer.add((1...30).map { item($0, manga("m\($0)")) }, run: run)
-        let user = AppComposition.malUITestProfile.id
-        #expect(MALProgressOutbox(directory: folder.url).summary(userID: user).pending == 0)
-        #expect(MALProgressOutbox(directory: folder.url).summary(userID: user).deferred == 0)
-        #expect(MALProgressOutbox(directory: folder.url, name: "anilist-progress-outbox").summary(userID: user).pending == 0)
+        #expect(queued() == [0, 0])
+        #expect(app.history.entries.isEmpty)
+        // The same accounts do queue a chapter that is really read.
+        app.history.record(manga: manga("m1"), chapter: Chapter(id: "m1-4", number: "4", title: nil),
+                           position: ReadingPosition(page: 0), pageCount: 1)
+        #expect(queued() == [1, 1])
     }
 
     @Test func importingTwiceChangesNothing() throws {
@@ -176,6 +190,18 @@ final class LibraryImporterTests {
         let work = try #require(app.works.workId(for: ListingKey(manga("a"))))
         let state = try #require(app.updates.state(for: work))
         #expect(state.hasBaseline && state.newlyDiscovered.isEmpty)
+    }
+
+    /// Read before and checked before, but not in the Library when the import finds it.
+    @Test func chaptersSinceAnOldCheckAreNotNews() throws {
+        let work = app.works.mint(from: manga("a"))
+        let key = ListingKey(manga("a"))
+        _ = app.updates.absorb(workId: work, listing: key, rawNumbers: ["1"])
+        #expect(app.updates.absorb(workId: work, listing: key, rawNumbers: ["1", "2"]).count == 1)
+        #expect(try importer.add([item(10, manga("a"))], run: run) == [.added])
+        let state = try #require(app.updates.state(for: work))
+        #expect(state.newlyDiscovered.isEmpty)
+        #expect(state.frontier.known.count == 5)
     }
 
     @Test func theNotificationQuestionWaits() throws {
