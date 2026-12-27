@@ -713,7 +713,7 @@ struct ReaderView: View {
     private var showing: ReaderShowing {
         var isPDF = false
         if case .pdf? = vm.pages.first { isPDF = true }
-        return ReaderShowing(mode: mode, isPair: showsPairs, isPDF: isPDF)
+        return ReaderShowing(mode: mode, isPair: shownPages.count > 1, isPDF: isPDF)
     }
 
     private var spreads: ReaderSpreads {
