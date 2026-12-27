@@ -1,6 +1,6 @@
 # Etoki 1.0 manual pass, iPhone and iPad
 
-Do every section on an iPhone, then the last section on an iPad. Allow about 3 hours, plus 30 minutes for the iPad.
+Do every section on an iPhone, then the last section on an iPad. Allow about 3 and a half hours, plus 30 minutes for the iPad.
 Use only original or public-domain sample files you have rights to. If a step fails, leave its box empty and write what you saw.
 
 | Date | Build | iOS | Device |
@@ -52,6 +52,23 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Open another chapter and exit before its last page. See: it remains unread.
 - [ ] **Must** Do: Open **History**. See: the opened chapter is listed.
 - [ ] **Must** Do: In **Library**, press and hold an imported title and tap **Delete from Device**. See: that title goes and the others remain.
+
+## Reader comfort, library tools and privacy
+
+- [ ] **Must** Do: In a paged mode, tap the left and right sides of the page, then drag the page slider. See: pages turn the way the reading mode says, and the slider lands on the page it shows.
+- [ ] **Must** Do: Open the next chapter from the reader's chapter list. See: it opens at its start, and the chapter you left is not marked read.
+- [ ] **Must** Do: In **Settings** › **Reader**, change the page background and turn on **Dim pages** and **Keep the screen on while reading**. See: each one works in the reader.
+- [ ] **Must** Do: Turn on **Two pages in landscape** and turn the iPhone sideways in a paged mode. See: two pages side by side, in the right order. Turn it back. See: the same place.
+- [ ] **Should** Do: Turn on **Crop empty borders** and open a page with wide margins. See: the margins go and no artwork is cut.
+- [ ] **Must** Do: Close a vertical chapter partway down a long page and open it again. See: the same place.
+- [ ] **Must** Do: Import a comic named after a known series. In **Library**, answer **Find details**. See: a cover and author appear, with a way to say "Not this one".
+- [ ] **Must** Do: Import another file on a fresh install and answer **Not now**. See: nothing is looked up and the question does not return.
+- [ ] **Must** Do: Search, sort, filter by **Unread only** and pin a title in **Library**. See: each works, and the pinned title comes first.
+- [ ] **Must** Do: With two or more Sources, choose **All** in **Search**. See: results for each Source, and one failing Source does not hide the others.
+- [ ] **Must** Do: Turn on **Private reading** and read a chapter to the end. See: nothing new in **History** or on MyAnimeList. Turn it off.
+- [ ] **Must** Do: Turn on **Lock Etoki**, leave the app and return. See: real Face ID is asked for, and the app switcher shows no titles.
+- [ ] **Must** Do: Save a backup, delete Etoki, reinstall, restore the file and reopen. See: library and history are back. Import a comic again. See: it reconnects to its history.
+- [ ] **Should** Do: Use a library of 100 titles or more. See: **Library** opens and scrolls without stalling.
 
 ## Updates and notifications
 
@@ -121,8 +138,8 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Enter App Store privacy answers and age rating from [submission copy](submission-copy.md). See: each answer matches the release build.
 - [ ] **Must** Do: Open the privacy policy link from **Settings** › **Privacy**. See: the live policy loads and names the deployed service configuration.
 - [ ] **Must** Do: Prepare review notes and a sample file. See: the file uses rights-cleared art and review steps match this build.
-- [ ] **Must** Do: Complete export compliance. See: the French encryption form is filed and the UnRAR implementation is reflected in the answers.
-- [ ] **Must** Do: Review the plug-in report-content claim. See: **not built yet**; remove or qualify this claim in review notes until the feature exists.
+- [ ] **Must** Do: Complete export compliance. See: France is not selected, and the answers match section 4 of [export compliance](export-compliance.md). First run `scripts/check-unrar-copy.sh` on a Release iPhone build of the same commit; it must find no encryption code.
+- [ ] **Must** Do: Tap **Report a problem** in **Settings** and on a plug-in's row. See: an email draft to the published address opens each time.
 - [ ] **Must** Do: Prepare screenshots with rights-cleared art. See: no real series, site UI, credentials, or private titles are visible.
 
 ## iPad
@@ -132,6 +149,7 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Open **Library** in portrait. See: titles and controls fit without overlap.
 - [ ] **Must** Do: Open **Library** in landscape. See: titles and controls fit without overlap.
 - [ ] **Must** Do: Open Etoki in iPad split view. See: reader and Settings adapt to the smaller width.
+- [ ] **Must** Do: Turn on **Lock Etoki**, open two Etoki windows, leave and return. See: both windows are covered, and one unlock opens both.
 - [ ] **Must** Do: Connect a keyboard and navigate Library and reader. See: focus and available shortcuts are visible and usable.
 - [ ] **Must** Do: Connect a pointer and use Library and reader controls. See: controls respond and pointer states are clear.
 - [ ] **Must** Do: Set large text and open Settings. See: labels and actions remain available.
