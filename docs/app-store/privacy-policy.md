@@ -11,7 +11,7 @@ Merging any change to this file publishes it: set the effective date to the day 
 
 # Etoki Privacy Policy
 
-**Effective:** 22 December 2026
+**Effective:** 26 December 2026
 
 Etoki (formerly MangaCarta) is a manga reader for iPhone and iPad. This policy explains what leaves your device, who receives it,
 and how to stop it. Most of what you do in Etoki never leaves your device at all.
