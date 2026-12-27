@@ -94,7 +94,7 @@ struct ReaderComfortPanel: View {
                 }
             }
         }
-        .frame(minWidth: 300, idealWidth: isShort ? 330 : 380, minHeight: 260, idealHeight: isShort ? 290 : 440)
+        .frame(minWidth: 300, idealWidth: isShort ? 344 : 380, minHeight: 260, idealHeight: isShort ? 290 : 440)
         .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
