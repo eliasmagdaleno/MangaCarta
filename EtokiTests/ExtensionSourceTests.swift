@@ -22,6 +22,10 @@ import XCTest
 
 // MARK: - Fakes
 
+private final class AlwaysWiFi: DownloadNetworkMonitoring {
+    @MainActor func start(_ changed: @escaping @MainActor (DownloadNetwork) -> Void) { changed(.wifi) }
+}
+
 /// A host whose only capability is `host.browser` over captured HTML. What the
 /// production factory does, minus the network.
 final class FixtureSourceHost: ExtensionSourceHosting {
@@ -36,6 +40,14 @@ final class FixtureSourceHost: ExtensionSourceHosting {
                       operation: SourceOperation,
                       invocationID: UUID) -> [ExtensionHostCapability] {
         invocations.append((operation, invocationID))
+        return [HostBrowserJSCapability(extractor: browser)]
+    }
+
+    private(set) var unattendedOperations: [SourceOperation] = []
+
+    func unattendedCapabilities(for declaration: SourceDeclaration, operation: SourceOperation,
+                                invocationID: UUID) -> [ExtensionHostCapability] {
+        unattendedOperations.append(operation)
         return [HostBrowserJSCapability(extractor: browser)]
     }
 }
@@ -458,6 +470,29 @@ final class ExtensionSourceTests: XCTestCase {
         let open = try echoSource(openAssetOrigins: true)
         let urls = try await open.pageURLs(chapterId: "chapter", preferDataSaver: false)
         XCTAssertEqual(urls.map(\.absoluteString), ["https://undeclared-images.test/1.png"])
+    }
+
+    /// A download runs while the reader does something else, so it must never raise a site check.
+    @MainActor
+    func testDownloadsRunASourceWithoutSiteChecks() async throws {
+        let source = try echoSource(openAssetOrigins: true)
+        _ = try await source.pageURLs(chapterId: "chapter", preferDataSaver: false)
+        XCTAssertEqual(host.unattendedOperations, [], "the reader's own load may show one")
+
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        registry.setInstalledSources([source])
+        let root = makeTestDirectory("ExtensionDownload")
+        let center = DownloadCenter(files: DownloadFiles(root: root.appendingPathComponent("Downloads")), registry: registry,
+                                    imageCache: ImageCache(directory: root.appendingPathComponent("cache"), retryBaseDelay: 0,
+                                                           resolver: PublicImageResolver(), fetcher: { _ in onePixelPNG }),
+                                    defaults: defaults, monitor: AlwaysWiFi(), sleep: { _ in })
+        center.start()
+        let manga = Manga(id: "m", sourceId: source.id, title: "T", description: "", status: "", year: nil, coverURL: nil, malId: nil)
+        let chapter = Chapter(id: "chapter", number: "1", title: nil)
+        center.download([chapter], of: manga, allChapters: [chapter])
+        for _ in 0..<1000 where center.saved.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(center.saved.count, 1)
+        XCTAssertEqual(host.unattendedOperations, [.pages])
     }
 
     func testWithoutOpenAssetOriginsAnUndeclaredPageOriginIsRefused() async throws {

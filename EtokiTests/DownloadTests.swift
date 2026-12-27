@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 import XCTest
 @testable import Etoki
 
@@ -230,6 +231,26 @@ final class DownloadCenterTests: XCTestCase {
         XCTAssertNil(center.pages(for: DownloadKey(listing: other, chapterID: "c1")))
     }
 
+    func testPagesAreAskedForWithTheSourcesOwnReferer() async throws {
+        let fetcher = RefererRequestFetcher()
+        let registry = SourceRegistry(sources: [], defaults: defaults)
+        var source = FakeDownloadSource()
+        source.pageImagePolicy = try imageRefererFixture()
+        source.host = "cdn.test"
+        registry.setInstalledSources([source])
+        let cache = ImageCache(directory: root.appendingPathComponent("referer"), retryBaseDelay: 0,
+                               resolver: PublicImageResolver(), sessionFetcher: fetcher)
+        let center = DownloadCenter(files: DownloadFiles(root: root.appendingPathComponent("Downloads")), registry: registry,
+                                    imageCache: cache, defaults: defaults, policy: .everySource, monitor: network,
+                                    backgroundTime: .init(begin: { _ in 1 }, end: { _ in }), sleep: { _ in })
+        center.start()
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        await wait("saved") { center.saved.count == 1 }
+        let referers = await fetcher.requests.map { $0.value(forHTTPHeaderField: "Referer") }
+        XCTAssertEqual(referers, Array(repeating: "https://site.test/", count: 3))
+    }
+
     func testWaitsForWiFiThenRuns() async {
         let manga = downloadManga()
         let (center, _) = makeCenter([FakeDownloadSource()])
@@ -418,7 +439,19 @@ final class DownloadPageDataTests: XCTestCase {
         }
     }
 
-    func testRefusesAPrivateAddress() async throws {
+    func testRefusesAnImageWithTooManyPixels() async throws {
+        let large = bitmap(edge: 10_001)
+        XCTAssertTrue(ImageCache.withinPixelLimit(bitmap(edge: 100)), "the format itself is readable")
+        XCTAssertFalse(ImageCache.withinPixelLimit(large))
+        // The decoder accepts anything, so only the pixel rule can refuse this.
+        let cache = ImageCache(directory: makeTestDirectory("PageData"), retryBaseDelay: 0, resolver: PublicImageResolver(),
+                               fetcher: { _ in large }, decoder: { _ in UIImage() })
+        do { _ = try await cache.pageData(for: url); XCTFail("should throw") } catch {
+            XCTAssertEqual(error as? ImageFetchError, .invalidResponse)
+        }
+    }
+
+    func testRefusesAnAddressThatIsNotSecure() async throws {
         let cache = makeCache { _ in XCTFail("must not fetch"); return onePixelPNG }
         let http = try XCTUnwrap(URL(string: "http://img.test/1.png"))
         do { _ = try await cache.pageData(for: http); XCTFail("should throw") } catch {}
@@ -440,6 +473,23 @@ final class DownloadPageDataTests: XCTestCase {
 
 let onePixelPNG = Data(base64Encoded:
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")!
+
+/// A one-colour bitmap, one bit per pixel, so 100 megapixels take only 12 MB.
+private func bitmap(edge: Int) -> Data {
+    let pixelBytes = ((edge + 31) / 32) * 4 * edge
+    var data = Data(repeating: 0, count: 62 + pixelBytes)
+    func write(_ value: Int, at index: Int) {
+        for offset in 0..<4 { data[index + offset] = UInt8(truncatingIfNeeded: value >> (offset * 8)) }
+    }
+    data[0] = 0x42
+    data[1] = 0x4D
+    data[26] = 1
+    data[28] = 1
+    for (value, index) in [(data.count, 2), (62, 10), (40, 14), (edge, 18), (edge, 22), (pixelBytes, 34), (2, 46), (2, 50)] {
+        write(value, at: index)
+    }
+    return data
+}
 
 private func downloadManga(source: String = "src", id: String = "m") -> Manga {
     Manga(id: id, sourceId: source, title: "Title", description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil)
@@ -491,6 +541,8 @@ private struct FakeDownloadSource: MangaSource {
     var id = "src"
     var failsPages = false
     var list: [Chapter] = []
+    var pageImagePolicy: PageImagePolicy?
+    var host = "img.test"
     var name: String { "Fake" }
 
     func search(title: String, limit: Int, offset: Int) async throws -> [Manga] { [] }
@@ -499,6 +551,6 @@ private struct FakeDownloadSource: MangaSource {
     func chapters(mangaId: String) async throws -> [Chapter] { list }
     func pageURLs(chapterId: String, preferDataSaver: Bool) async throws -> [URL] {
         if failsPages { throw URLError(.badServerResponse) }
-        return (1...3).compactMap { URL(string: "https://img.test/\(chapterId)-\($0).png") }
+        return (1...3).compactMap { URL(string: "https://\(host)/\(chapterId)-\($0).png") }
     }
 }
