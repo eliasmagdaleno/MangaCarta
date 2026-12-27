@@ -25,6 +25,9 @@ final class SearchViewModel: ObservableObject {
     /// True once a non-empty query has been submitted — distinguishes the idle
     /// prompt from a genuine "no results".
     @Published private(set) var hasSearched = false
+    /// Changes each time the results are cleared or replaced, so the screen can return to the top.
+    /// Without that it keeps the old list's scroll position, far below the new content.
+    @Published private(set) var resultsID = 0
     var searchStarted: (() -> Void)?
     /// Whether adult Sources may be searched, read each time so the switch applies at once.
     var includesAdult: () -> Bool = { UserDefaults.standard.bool(forKey: RepositorySettingsViewModel.showAdultSourcesKey) }
@@ -84,6 +87,7 @@ final class SearchViewModel: ObservableObject {
 
         guard !trimmed.isEmpty else {
             hasSearched = false
+            resultsID += 1
             loader.reset()
             all.reset()
             return
@@ -114,6 +118,7 @@ final class SearchViewModel: ObservableObject {
     private func rerun() {
         debounceTask?.cancel()
         if lastQuery.isEmpty {
+            resultsID += 1
             loader.reset()
             hasSearched = false
         } else {
@@ -148,6 +153,7 @@ final class SearchViewModel: ObservableObject {
     }
 
     private func runSearch(_ query: String) {
+        resultsID += 1
         if searchesAll {
             loader.reset()
             markSearched()
