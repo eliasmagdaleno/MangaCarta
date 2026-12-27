@@ -81,6 +81,70 @@ final class ReaderChaptersUITests: XCTestCase {
         expect("Page 2 of 2", chapter: 2, in: app)
     }
 
+    /// Each setting shows on the page behind the panel, the page stays put, and Settings agrees.
+    func testPageSettingsChangeThePageInPlace() throws {
+        let app = launchReader()
+        selectMode("Left to Right", in: app)
+        openPageSettings(in: app)
+        // The simulator's own settings outlive a run.
+        resetPageSettings(in: app)
+        app.buttons["pageSettingsDone"].tap()
+        app.swipeLeft()
+        expect("Page 2 of 2", chapter: 1, in: app)
+
+        openPageSettings(in: app)
+        XCTAssertFalse(app.staticTexts.containing(Self.noEffect).firstMatch.exists, "everything works on a single page")
+        let paper = CGPoint(x: 0.5, y: 0.25), around = CGPoint(x: 0.5, y: 0.142)
+        let plain = try brightness(at: paper, in: app)
+        attach(app, name: "page-settings-plain")
+        set("dimPagesToggle", to: true, in: app)
+        XCTAssertTrue(try wait { try brightness(at: paper, in: app) < plain - 50 }, "the page behind the panel dims")
+        attach(app, name: "page-settings-dimmed")
+        set("dimPagesToggle", to: false, in: app)
+        XCTAssertTrue(try wait { try abs(brightness(at: paper, in: app) - plain) < 5 })
+
+        for (choice, matches) in [("White", { $0 > 250 }), ("Black", { $0 < 5 })] as [(String, (Int) -> Bool)] {
+            chooseBackground(choice, in: app)
+            XCTAssertTrue(try wait { try matches(brightness(at: around, in: app)) }, "\(choice) shows around the page")
+        }
+        attach(app, name: "page-settings-black")
+
+        XCTAssertGreaterThan(try frameLine(in: app), 0.08, "the drawn frame starts inside the page's margin")
+        set("cropBordersToggle", to: true, in: app)
+        XCTAssertTrue(try wait { try frameLine(in: app) < 0.04 }, "the margin is gone")
+        attach(app, name: "page-settings-cropped")
+        expect("Page 2 of 2", chapter: 1, in: app)
+
+        set("tapSidesToggle", to: true, in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.3)).tap()
+        expect("Page 1 of 2", chapter: 1, in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.3)).tap()
+        expect("Page 2 of 2", chapter: 1, in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(app.buttons["pageSettingsDone"].waitForNonExistence(timeout: 5), "the middle closes the panel")
+        XCTAssertTrue(app.buttons["readerModeMenu"].exists, "and leaves the controls")
+
+        selectMode("Webtoon (Vertical)", in: app)
+        openPageSettings(in: app)
+        XCTAssertTrue(app.staticTexts.containing(Self.noEffect).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts.containing(Self.noEffect).count, 2, "side taps and cropping say so")
+        attach(app, name: "page-settings-webtoon")
+        app.buttons["pageSettingsDone"].tap()
+
+        app.buttons["readerCloseButton"].tap()
+        app.openSettingsPage("settings.reader")
+        for id in ["tapSidesToggle", "cropBordersToggle"] {
+            app.reveal(app.switches[id])
+            XCTAssertEqual(app.switches[id].value as? String, "1", id)
+        }
+        app.reveal(app.switches["dimPagesToggle"])
+        XCTAssertEqual(app.switches["dimPagesToggle"].value as? String, "0")
+        XCTAssertTrue(app.buttons["readerBackgroundPicker"].label.contains("Black")
+                      || app.buttons["readerBackgroundPicker"].value as? String == "Black")
+        attach(app, name: "page-settings-in-settings")
+        resetPageSettings(in: app)
+    }
+
     /// Both pages show at once and the pager never moves, so opening it is reading it.
     func testAChapterShownAsOnePairIsRead() throws {
         let app = launchReader(["-reader.twoPages", "YES", "-reader.firstPageAlone", "NO", "-readingMode", "leftToRight"], beforeReading: {
@@ -119,6 +183,70 @@ final class ReaderChaptersUITests: XCTestCase {
         expect("Page 1 of 2", chapter: 1, in: app)
         app.typeKey(.rightArrow, modifierFlags: [])
         expect("Page 2 of 2", chapter: 1, in: app)
+    }
+
+    // MARK: - Page settings
+
+    private static let noEffect = NSPredicate(format: "label BEGINSWITH 'No effect'")
+
+    private func openPageSettings(in app: XCUIApplication) {
+        selectMode("Page settings", in: app)
+        XCTAssertTrue(app.buttons["pageSettingsDone"].waitForExistence(timeout: 5))
+    }
+
+    private func resetPageSettings(in app: XCUIApplication) {
+        for id in ["tapSidesToggle", "cropBordersToggle", "dimPagesToggle"] { set(id, to: false, in: app) }
+        chooseBackground("Match the app", in: app)
+    }
+
+    private func set(_ id: String, to on: Bool, in app: XCUIApplication, line: UInt = #line) {
+        let row = app.switches[id]
+        app.reveal(row, line: line)
+        let wanted = on ? "1" : "0"
+        if row.value as? String != wanted { row.flip() }
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: row)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 5), .completed, "\(id) should be \(wanted)", line: line)
+    }
+
+    private func chooseBackground(_ choice: String, in app: XCUIApplication) {
+        let picker = app.buttons["readerBackgroundPicker"]
+        app.reveal(picker)
+        picker.tap()
+        let option = app.buttons[choice].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+    }
+
+    private func wait(_ condition: () throws -> Bool) rethrows -> Bool {
+        let deadline = Date().addingTimeInterval(8)
+        while Date() < deadline {
+            if try condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return try condition()
+    }
+
+    /// 0 is black and 255 white. `point` is a share of the screen.
+    private func brightness(at point: CGPoint, in app: XCUIApplication) throws -> Int {
+        let row = try brightnessRow(at: point.y, in: app)
+        return Int(row[min(Int(Double(row.count) * point.x), row.count - 1)])
+    }
+
+    /// How far across the screen the fixture's drawn frame begins, on a line above the panel.
+    private func frameLine(in app: XCUIApplication) throws -> Double {
+        let row = try brightnessRow(at: 0.35, in: app)
+        return Double(row.firstIndex { $0 < 100 } ?? row.count) / Double(row.count)
+    }
+
+    private func brightnessRow(at y: Double, in app: XCUIApplication) throws -> [UInt8] {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage)
+        let line = try XCTUnwrap(image.cropping(to: CGRect(x: 0, y: Int(Double(image.height) * y), width: image.width, height: 1)))
+        var row = [UInt8](repeating: 0, count: line.width)
+        let context = try XCTUnwrap(CGContext(data: &row, width: line.width, height: 1, bitsPerComponent: 8,
+                                              bytesPerRow: line.width, space: CGColorSpaceCreateDeviceGray(),
+                                              bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.draw(line, in: CGRect(x: 0, y: 0, width: line.width, height: 1))
+        return row
     }
 
     // MARK: - Helpers

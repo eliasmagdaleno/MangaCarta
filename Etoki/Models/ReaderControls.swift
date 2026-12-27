@@ -39,6 +39,32 @@ enum ReaderBackground: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the reader has open, as far as its settings care.
+struct ReaderShowing: Equatable {
+    let mode: ReadingMode
+    let isPair: Bool
+    let isPDF: Bool
+}
+
+/// The line under a setting that does not work everywhere. With something open that it cannot
+/// change, it says so first; Settings has nothing open and passes `nil`.
+enum ReaderSettingNote {
+    static func sideTaps(_ showing: ReaderShowing?) -> String {
+        let rule = "Works in the two paged modes. The middle still shows and hides the controls."
+        guard let showing, !showing.mode.isPaged else { return rule }
+        return "No effect in Webtoon mode. " + rule
+    }
+
+    static func cropBorders(_ showing: ReaderShowing?) -> String {
+        let rule = "Leaves out the blank margin around a single page in the paged modes. PDFs keep theirs."
+        guard let showing else { return rule }
+        if !showing.mode.isPaged { return "No effect in Webtoon mode. " + rule }
+        if showing.isPDF { return "No effect on this PDF. " + rule }
+        if showing.isPair { return "No effect on two pages side by side. " + rule }
+        return rule
+    }
+}
+
 enum ReaderControls {
     /// How much of the width, on each side, turns the page. The middle keeps showing and
     /// hiding the controls, and has to stay easy to hit.

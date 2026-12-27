@@ -186,6 +186,10 @@ A serif title with an optional trailing link such as "See all". There is no red 
 
 Settings is a short native grouped list: a small gray group name in sentence case, then rows showing the current value. Anything with more than one control gets its own page. Actions such as turning off or uninstalling a Source live on that Source's page, never as a row of links in a list.
 
+### Reader Page Settings
+
+"Page settings" in the reader's menu opens a small panel of the settings that change how a page looks and turns. It leaves the page in view and undimmed, so a change can be judged as it is made: a half-height sheet on an upright phone, a popover on its side and on iPad. It says the settings are for every title, and a setting with no effect on the open page says so in words under its row.
+
 ### Screentone Placeholder
 
 A recessed paper field with restrained halftone dots stands in for unavailable or loading cover art. It is a signature manga texture, not a general-purpose background pattern.
