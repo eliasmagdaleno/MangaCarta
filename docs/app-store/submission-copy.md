@@ -29,7 +29,7 @@ Placeholders are in `[[double brackets]]`.
 
 ## 1. App Review notes
 
-Paste the block below. It is about 3460 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
+Paste the block below. It is about 3780 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
 page, so look at the counter when pasting.
 
 ```text
@@ -40,7 +40,8 @@ HOW TO TEST (no account needed)
 2. Open Etoki. Home says that Etoki does not provide or host content. Tap Import from Files and choose the sample.
 3. Open it from Library. Try paged and vertical modes, right-to-left, pinch zoom (paged modes) and read marks.
 ZIP, CBR, RAR, image-based EPUB and PDF files import the same way. Password-protected and copy-protected files are refused with a message.
-Optional: choose a watched folder in Settings, or add the Continue Reading and New Chapters widgets.
+Library may ask "Find covers and details for your files?". If you agree, Etoki searches MyAnimeList for the names of imported titles. The files are never sent. It is off until then.
+Optional: choose a watched folder in Settings, or add the Continue Reading and New Chapters widgets. Settings can also lock the app with Face ID, Touch ID or the passcode, and save a backup to a file.
 
 OWN SERVER (optional)
 Settings can connect to the user's own OPDS server, such as Komga or Kavita. Demo: [[address, user name and password]]. Local-network access and plain HTTP are only for servers on the user's own network, and the app asks before using plain HTTP.
@@ -74,6 +75,8 @@ No purchases or ads. Contact: [[name, email, phone]]
 - **No demo MyAnimeList account exists yet.** Guideline 2.1(a) asks for demo account details when an app has a login. It offers a built-in demo mode
   instead, with Apple's approval, and does not say an explanation is enough. A spare account is safer.
 - **Demo server:** hosting is still open. If there is none, delete the word "Demo" and its blank, and expect a reviewer to ask.
+- **AniList:** its Settings row appears only in a build with `ANILIST_CLIENT_ID`. If the submitted build has one, change the MYANIMELIST heading and paragraph to name both ([ADR-0033](../adr/0033-anilist-progress-sync.md)).
+- The December sprint (PR 582) was read on 2026-12-26 at 613376ef. It added the title lookup, lock and backup lines; the other statements still hold.
 - Checked against the code on 2026-12-24 (ed969b3e): empty-screen wording (`HomeView.swift`, `BookmarksView.swift`), install notice (`RepositorySettingsViewModel.installNoticeCopy`),
   plug-in functions (`Host*JSCapability.swift`), adult switch (`AdultContentFilter.swift`), report link (`ReportProblemButton.swift`), analytics wording
   (`AnalyticsNotice.swift`, `AnalyticsSettingsPage.swift`). It was read, not run.
@@ -253,6 +256,18 @@ amendment requires the label to describe them.
 - Recheck all of this against the build that ships Host API 1.3. The reader wiring has shipped
   (#275–#281); no report is sent until an installed Source declares
   `network.imageLoadReports`. The published MangaDex engine does since 2026-10-05 (#341).
+
+### Title lookups for imported files
+
+If the reader agrees ("Find covers and details", off until then), Etoki sends the names of imported titles to MyAnimeList's public search
+([ADR-0025 Amendment 3](../adr/0025-local-files-as-a-source.md)). No file and no account goes with it. The
+[privacy policy](privacy-policy.md) says so under "Public catalogue data".
+
+- **Label: no new entry (our reading; the owner decides).** Apple counts data as collected when it is kept longer than answering the request needs.
+  Etoki already looks up Source titles by name in the same way without an entry, and we do not know how long MyAnimeList keeps its request logs.
+- **The careful alternative** is to declare Search History, not linked, not used for tracking, purpose App Functionality. That needs a change to `PrivacyInfo.xcprivacy` too.
+
+**AniList sync**, in a build that has it, sends the same kinds of data as MyAnimeList sync, so the existing Name, User ID and Product Interaction entries cover it.
 
 ### Usage analytics
 

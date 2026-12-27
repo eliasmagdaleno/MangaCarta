@@ -52,17 +52,18 @@ France asks the supplier or first importer to declare encryption products before
 
 ## 2. What Etoki contains
 
-Read from the code on `main` at ed969b3e, 2026-12-24.
+Read from the code on `main` at ed969b3e, 2026-12-24, and again on 2026-12-26 with the December sprint (PR 582, 613376ef). The sprint adds no encryption
+of its own and no package: AniList tokens go in the same Keychain, server ids use SHA-256, and the app lock asks iOS for Face ID, Touch ID or the passcode. Backup files are not encrypted.
 
 ### Done by Apple's system (iOS)
 
 | What | Algorithm | Where | Used for |
 |---|---|---|---|
 | HTTPS (`URLSession`) and the web view (`WKWebView`) | TLS. By default ECDHE with AES-128 or AES-256 in GCM mode; TLS 1.3, with X25519MLKEM768 on iOS 26 and later for URLSession [S8]. iOS and the server choose the exact set | All network code, for example `Etoki/Services/HostHTTPClient.swift`, `HostBrowser.swift`, `ServerTransport.swift`, `ImageCache.swift`, `AnalyticsTransport.swift` | Confidentiality, integrity and server authentication in transit |
-| Keychain | AES-256-GCM [S9] | `MALCredentialStore.swift`, `ServerCredentialStore.swift` | Stores MyAnimeList tokens and the reader's own server passwords |
+| Keychain | AES-256-GCM [S9] | `MALCredentialStore.swift` (AniList too), `ServerCredentialStore.swift` | Stores MyAnimeList and AniList tokens and the reader's own server passwords |
 | File protection | Done by iOS | `HostStorage.swift`, `WidgetSnapshotPublisher.swift` | Protects some saved files until the first unlock |
 | CryptoKit signature check | Ed25519 (Curve25519), **checking only** | `Etoki/Models/RepositorySigning.swift` | Checks that a repository index was signed by the key the reader trusted |
-| CryptoKit SHA-256 | SHA-256, no key | `RepositorySigning.swift` (key fingerprint), `ExtensionInstaller.swift` and `RepositoryStore.swift` (plug-in script check), `AppAttestClient.swift`, `ImageCache.swift`, `LocalLibraryStore.swift`, `Models/LocalItemRecord.swift`, `WidgetSnapshotBuilder.swift` | Integrity checks, fingerprints, file and cache names |
+| CryptoKit SHA-256 | SHA-256, no key | `RepositorySigning.swift` (key fingerprint), `ExtensionInstaller.swift` and `RepositoryStore.swift` (plug-in script check), `AppAttestClient.swift`, `ImageCache.swift`, `LocalLibraryStore.swift`, `Models/LocalItemRecord.swift`, `ServerStore.swift`, `WidgetSnapshotBuilder.swift` | Integrity checks, fingerprints, file and cache names |
 | CryptoKit SHA-1 | SHA-1, no key | `HostBrowser.swift` | Makes a stable id for each plug-in's web storage. Not a security function |
 | App Attest (`DCAppAttestService`) | ECDSA with SHA-256, P-256 key created and kept by iOS | `AppAttestClient.swift` | Shows the analytics server that a request comes from a real copy of the app. Used only if the reader turns analytics on |
 
@@ -278,6 +279,8 @@ one (our reading).** Questions go through the site's messages [S6], or controle@
 source code within a year of a complete filing [S7].
 
 ## 7. Sources, all read 2026-12-24
+
+S1, S3, S4, the public part of S5, and S11 were read again on 2026-12-26 and still say what is quoted here.
 
 | | Page | Notes |
 |---|---|---|
