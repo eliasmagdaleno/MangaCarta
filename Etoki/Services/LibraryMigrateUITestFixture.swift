@@ -79,6 +79,10 @@ enum LibraryMigrateUITestFixture {
             case "ambiguous title":
                 return [result("Ambiguous Title One", malId: 9102, suffix: "ambiguous-one"),
                         result("Ambiguous Title Two", malId: 9102, suffix: "ambiguous-two")]
+            case "many titles":
+                return (0..<60).dropFirst(offset).prefix(limit).map {
+                    result("Many Titles \($0 + 1)", malId: nil, suffix: "many-\($0 + 1)")
+                }
             default: return []
             }
         }
