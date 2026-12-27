@@ -12,6 +12,7 @@ struct HistoryView: View {
     @EnvironmentObject private var history: HistoryStore
     /// The graph's registry, so the reader opens on the same source the rest of the app
     /// resolves through — not whatever `SourceRegistry.shared` happens to hold.
+    @EnvironmentObject private var downloads: DownloadCenter
     @EnvironmentObject private var registry: SourceRegistry
     @Environment(\.selectAppTab) private var selectAppTab
     @Environment(\.imageCache) private var imageCache
@@ -90,7 +91,7 @@ struct HistoryView: View {
 
     private func row(_ entry: ReadingEntry) -> some View {
         NavigationLink {
-            if let source = registry.source(for: entry.asManga) {
+            if let source = downloads.readerSource(for: entry.asManga) {
                 ReaderView(manga: entry.asManga, chapter: entry.asChapter,
                            source: source,
                            imageCache: imageCache,

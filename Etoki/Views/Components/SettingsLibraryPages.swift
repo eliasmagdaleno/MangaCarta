@@ -12,6 +12,7 @@ struct LibrarySettingsSection: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var folders: LocalFolderCoordinator
     @EnvironmentObject private var registry: SourceRegistry
+    @EnvironmentObject private var downloads: DownloadCenter
     @State private var usage = LocalFilesUsage()
 
     var body: some View {
@@ -21,6 +22,8 @@ struct LibrarySettingsSection: View {
             SettingsLink(title: "Files on this device", value: usage.countText,
                          destination: .files, identifier: "settings.files")
                 .task(id: library.items) { usage = await LocalFilesUsage.current(in: registry) }
+            SettingsLink(title: "Downloads", value: downloads.saved.isEmpty ? "None" : DownloadWording.size(downloads.bytes()),
+                         destination: .downloads, identifier: "settings.downloads")
             SettingsLink(title: "Watched folder", value: folderStatus,
                          destination: .watchedFolder, identifier: "settings.watchedFolder")
             SettingsLink(title: "Backup", destination: .backup, identifier: "settings.backup")

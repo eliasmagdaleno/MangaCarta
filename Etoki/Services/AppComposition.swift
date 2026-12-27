@@ -182,6 +182,8 @@ struct AppComposition {
     /// The graph's image cache. Views read it from the environment (`\.imageCache`);
     /// `ImageCache.shared` survives only as that key's default for previews.
     let imageCache: ImageCache
+    /// Downloaded chapters and their queue (ADR-0034).
+    let downloads: DownloadCenter
     let serverSettings: ServerSettingsViewModel
     let malDetailStore: MALDetailStore
     let malSourceChoiceStore: MALSourceChoiceStore
@@ -513,6 +515,7 @@ struct AppComposition {
          notifications: NotificationScheduling? = nil,
          malSourceChoiceStore: MALSourceChoiceStore? = nil,
          listingCountDirectory: URL? = nil,
+         downloadMonitor: (any DownloadNetworkMonitoring)? = nil,
          coOccurrenceDirectory: URL? = nil,
          analyticsNoticeSuppressed: Bool = false,
          analyticsTransport: (any AnalyticsTransport)? = AnalyticsTransportSelection.current()) {
@@ -836,6 +839,9 @@ struct AppComposition {
                                                 fulfillment: self.fulfillment, library: lib,
                                                 malChoices: malSourceChoiceStore, updates: updateState)
         self.readingModes = ReadingModeStore(defaults: defaults, works: wk)
+        self.downloads = DownloadCenter(files: DownloadFiles(root: directory.appendingPathComponent("Downloads", isDirectory: true)),
+                                        registry: self.registry, imageCache: self.imageCache, defaults: defaults,
+                                        monitor: downloadMonitor ?? DownloadNetworkMonitor())
         let extensionResult = Self.makeExtensions(directory: directory,
                                                    defaults: defaults,
                                                    transport: repositoryTransport,

@@ -31,6 +31,7 @@ struct BookmarksView: View {
     @State private var openedItem: LibraryItem?
     @State private var query = ""
     @State private var showingManagementSheet = false
+    @State private var showingDownloads = false
     @State private var showingMigrateSheet = false
     @State private var refreshBannerMessage: String? = nil
     @State private var showingRefreshBanner = false
@@ -221,6 +222,7 @@ struct BookmarksView: View {
                         .pickerStyle(.menu)
                         Toggle("Unread only", isOn: $unreadOnly)
                         Divider()
+                        Button("Downloads") { showingDownloads = true }
                         Button("Manage Collections") { showingManagementSheet = true }
                         Button("Migrate Sources…") { showingMigrateSheet = true }
                     } label: {
@@ -239,6 +241,7 @@ struct BookmarksView: View {
             }
             // A tapped new-chapter notification opens Updates focused on its Work, never a
             // chapter and no longer the detail page (Updates spec, owner decision 2).
+            .navigationDestination(isPresented: $showingDownloads) { DownloadsPage() }
             .navigationDestination(item: $openedItem) { MangaDetailView(manga: $0.asManga, registry: registry) }
             .navigationDestination(item: notifiedWork) { request in
                 if request.destination == .detail, let manga = notifiedManga(request.work) {
