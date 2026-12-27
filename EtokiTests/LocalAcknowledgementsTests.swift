@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import Etoki
 
-/// The RAR decoder's notices are shown in full. The expected hashes were computed from the pinned
-/// checkout (Unrar.swift 0.5.4, revision 7216007a38ac122dbdeae26cfdaf7f10775c868f): `LICENSE.txt`
+/// The RAR decoder's notices are shown in full. The expected hashes were computed from the upstream
+/// checkout our copy was made from (Unrar.swift 0.5.4, revision 7216007a38ac122dbdeae26cfdaf7f10775c868f): `LICENSE.txt`
 /// and `Sources/Cunrar/{license,readme,acknow}.txt`, each with CRLF→LF, trailing spaces removed
 /// per line and leading/trailing blank lines trimmed. Any truncation or edit changes a hash.
 @Suite struct LocalAcknowledgementsTests {
@@ -22,6 +22,12 @@ import Testing
         #expect(sha256(LocalAcknowledgements.unrarAcknowledgements)
                 == "61247b57719c6df2c1f1735d4bc29e8fd04e325e8395182dd50463958f330b0e")
         #expect(LocalAcknowledgements.pinnedRevision == "7216007a38ac122dbdeae26cfdaf7f10775c868f")
+    }
+
+    /// The UnRAR license allows a changed copy; the notice says that it is one, and how.
+    @Test func changedCopyIsDeclared() {
+        #expect(LocalAcknowledgements.changes.hasPrefix("Etoki uses a changed copy of Unrar.swift 0.5.4."))
+        #expect(LocalAcknowledgements.changes.contains("The encryption code was left out"))
     }
 
     @Test func requiredClausesArePresent() {

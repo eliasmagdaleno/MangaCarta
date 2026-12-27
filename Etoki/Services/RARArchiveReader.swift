@@ -10,15 +10,15 @@
  is not available, and in source code comments of resulting package.
 
  The code may not be used to develop a RAR (WinRAR) compatible archiver.
- Source: mtgto/Unrar.swift 0.5.4, revision
- 7216007a38ac122dbdeae26cfdaf7f10775c868f, Cunrar/license.txt paragraph 2
+ Source: Packages/Unrar, a changed copy of mtgto/Unrar.swift 0.5.4, revision
+ 7216007a38ac122dbdeae26cfdaf7f10775c868f, without its encryption code; Cunrar/license.txt paragraph 2
  and Cunrar/readme.txt section 4.
  */
 
 import Cunrar
 import Foundation
 
-// The sole file importing the pinned Unrar.swift package (exact 0.5.4). It talks to the C
+// The sole file importing the Unrar package (Packages/Unrar). It talks to the C
 // API directly and only through `RARArchiveSession`; all policy lives in RARArchivePolicy.swift.
 // C is never asked to create files: processing uses RAR_TEST (output reaches the callback) or
 // RAR_SKIP, never RAR_EXTRACT.

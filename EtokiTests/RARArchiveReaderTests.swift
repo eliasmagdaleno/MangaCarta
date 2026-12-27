@@ -130,6 +130,23 @@ final class FakeRARDriver: RARArchiveDriver, @unchecked Sendable {
         expectError(.passwordProtected) { _ = try RARArchiveReader(url: Self.fixture("unrar-encrypted")) }
     }
 
+    /// The library is built without its encryption code, which on its own would stop marking
+    /// a password-protected RAR 5 as protected. Our copy restores the mark (ETOKI-CHANGES.md).
+    @Test(arguments: ["unrar-encrypted.v5", "unrar-encrypted-header.v5"])
+    func encryptedRAR5IsStillRefusedAsPasswordProtected(name: String) throws {
+        expectError(.passwordProtected) { _ = try RARArchiveReader(url: Self.fixture(name)) }
+    }
+
+    @Test func solidRAR5DecodesALaterEntry() throws {
+        let reader = try RARArchiveReader(url: Self.fixture("unrar-solid"))
+        let headers = try RARArchiveReader.list(url: Self.fixture("unrar-solid"), limits: .init(), driver: CunrarArchiveDriver())
+        #expect(headers.isSolid)
+        #expect(reader.entries().map(\.path) == ["README.md", "LICENSE.txt"])
+        let license = try reader.data(for: reader.entries()[1])
+        #expect(license == (try RARArchiveReader(url: Self.fixture("unrar-blake2")).data(for: reader.entries()[1])))
+        #expect(license.count == 1062)
+    }
+
     @Test func corruptFixturesFailWithoutPartialSuccess() throws {
         expectError(.corrupt) { _ = try RARArchiveReader(url: Self.fixture("unrar-brokenheader")) }
         let reader = try RARArchiveReader(url: Self.fixture("unrar-badcrc"))

@@ -43,6 +43,9 @@
 		2AFE1557161E1C7E4337B479 /* CarouselLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DBF484A3BD7F110740FC4E /* CarouselLayoutTests.swift */; };
 		2BA492D33260D592C996A828 /* AnalyticsAppAttestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F2AB87108F51E56C6BA710 /* AnalyticsAppAttestTests.swift */; };
 		2CAEE3EE80BF790DA4278D1E /* unrar-encrypted.rar in Resources */ = {isa = PBXBuildFile; fileRef = 00F14F841DF2F80368DC418D /* unrar-encrypted.rar */; };
+		04789FBD909D47228B1539F1 /* unrar-solid.rar in Resources */ = {isa = PBXBuildFile; fileRef = C2ED036D7B5DA1B1CB278071 /* unrar-solid.rar */; };
+		EC33FFB5B3B7266565646DEB /* unrar-encrypted-header.v5.rar in Resources */ = {isa = PBXBuildFile; fileRef = AD1F440EA71AC8028C9C1519 /* unrar-encrypted-header.v5.rar */; };
+		54C82E271BCCA6DA6A8992B7 /* unrar-encrypted.v5.rar in Resources */ = {isa = PBXBuildFile; fileRef = ABACE03390BB8512002F131D /* unrar-encrypted.v5.rar */; };
 		2F771E4CF048B7BC8BAB1E5F /* PrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4352BEA4E42905F0DF8DF830 /* PrivacyTests.swift */; };
 		30D6F4C67D89644943CBD2D0 /* unrar-blake2.rar in Resources */ = {isa = PBXBuildFile; fileRef = 93F565DD2CF5D833244FD6BB /* unrar-blake2.rar */; };
 		30E22290A990640FAE2B95BB /* LibraryMigrateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFDE309EF92C6A6F468F15D6 /* LibraryMigrateSheet.swift */; };
@@ -292,6 +295,9 @@
 /* Begin PBXFileReference section */
 		00281DC163B5C45288F860C1 /* AnalyticsEventBufferTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = AnalyticsEventBufferTests.swift; path = AnalyticsEventBufferTests.swift; sourceTree = "<group>"; };
 		00F14F841DF2F80368DC418D /* unrar-encrypted.rar */ = {isa = PBXFileReference; name = "unrar-encrypted.rar"; path = "unrar-encrypted.rar"; sourceTree = "<group>"; };
+		C2ED036D7B5DA1B1CB278071 /* unrar-solid.rar */ = {isa = PBXFileReference; name = "unrar-solid.rar"; path = "unrar-solid.rar"; sourceTree = "<group>"; };
+		AD1F440EA71AC8028C9C1519 /* unrar-encrypted-header.v5.rar */ = {isa = PBXFileReference; name = "unrar-encrypted-header.v5.rar"; path = "unrar-encrypted-header.v5.rar"; sourceTree = "<group>"; };
+		ABACE03390BB8512002F131D /* unrar-encrypted.v5.rar */ = {isa = PBXFileReference; name = "unrar-encrypted.v5.rar"; path = "unrar-encrypted.v5.rar"; sourceTree = "<group>"; };
 		01DC4DD87654A8050C6574FF /* AniListSyncTests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = AniListSyncTests.swift; path = AniListSyncTests.swift; sourceTree = "<group>"; };
 		0460B5EE3826B65FB2B1046D /* PrivacyUITests.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = PrivacyUITests.swift; path = PrivacyUITests.swift; sourceTree = "<group>"; };
 		059A06C836FA253905E57939 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; name = PrivacyInfo.xcprivacy; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -638,6 +644,9 @@
 				7EA0C69C72EDA86120273E24 /* unrar-multibyte.rar */,
 				3D32B913E734512275811620 /* unrar-multibyte.v4.rar */,
 				00F14F841DF2F80368DC418D /* unrar-encrypted.rar */,
+				C2ED036D7B5DA1B1CB278071 /* unrar-solid.rar */,
+				AD1F440EA71AC8028C9C1519 /* unrar-encrypted-header.v5.rar */,
+				ABACE03390BB8512002F131D /* unrar-encrypted.v5.rar */,
 				33C52959E3B606B8CD2BD076 /* unrar-encrypted-header.rar */,
 			);
 			name = Fixtures;
@@ -1059,7 +1068,7 @@
 			);
 			mainGroup = ADE549182C0A9CCA007AE172;
 			packageReferences = (
-				CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */,
+				CB120854412944B690A80002 /* XCLocalSwiftPackageReference "Packages/Unrar" */,
 			);
 			productRefGroup = ADE549222C0A9CCA007AE172 /* Products */;
 			projectDirPath = "";
@@ -1099,6 +1108,9 @@
 				EF06226379045CCE9C1412C7 /* unrar-multibyte.rar in Resources */,
 				00737947CA13A8E9D32F8CCC /* unrar-multibyte.v4.rar in Resources */,
 				2CAEE3EE80BF790DA4278D1E /* unrar-encrypted.rar in Resources */,
+				04789FBD909D47228B1539F1 /* unrar-solid.rar in Resources */,
+				EC33FFB5B3B7266565646DEB /* unrar-encrypted-header.v5.rar in Resources */,
+				54C82E271BCCA6DA6A8992B7 /* unrar-encrypted.v5.rar in Resources */,
 				B069BB8328E3320F50E254CF /* unrar-encrypted-header.rar in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1751,21 +1763,16 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mtgto/Unrar.swift";
-			requirement = {
-				kind = exactVersion;
-				version = 0.5.4;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		CB120854412944B690A80002 /* XCLocalSwiftPackageReference "Packages/Unrar" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Unrar;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		CB120854412944B690A80003 /* Unrar */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = CB120854412944B690A80002 /* XCRemoteSwiftPackageReference "Unrar.swift" */;
 			productName = Unrar;
 		};
 /* End XCSwiftPackageProductDependency section */

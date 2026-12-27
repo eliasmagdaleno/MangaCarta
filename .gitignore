@@ -25,3 +25,7 @@ Secrets.xcconfig
 
 # wrangler's local cache. It holds the Cloudflare account's name, so it must never be committed.
 .wrangler/
+
+# SwiftPM build output of the packages kept in this repository.
+Packages/*/.build/
+Packages/*/.swiftpm/
