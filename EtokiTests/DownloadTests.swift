@@ -216,7 +216,8 @@ final class DownloadCenterTests: XCTestCase {
         XCTAssertEqual(model.nextChapter?.id, "c2", "a chapter that is not saved is named, not skipped")
         await model.loadNext()
         XCTAssertEqual(model.currentChapter.id, "c1")
-        XCTAssertNotNil(model.errorMessage)
+        XCTAssertEqual(model.errorMessage, "Couldn't load the next chapter. " + DownloadError.notSaved.localizedDescription,
+                       "it says why, not just that it failed")
     }
 
     func testASavedChapterNeverStandsInForAnotherListing() async throws {
@@ -390,6 +391,36 @@ final class DownloadCenterTests: XCTestCase {
         XCTAssertTrue(center.files.load().chapters.isEmpty)
     }
 
+    func testCancellingWhileTheCoverLoadsSavesNothing() async throws {
+        let manga = downloadManga(cover: URL(string: "https://img.test/cover.png"))
+        let (center, _) = makeCenter([FakeDownloadSource()])
+        await web.hold("cover.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: manga, allChapters: chapters)
+        await wait("the cover is asked for") { await self.web.count("cover.png") == 1 }
+        center.cancel([DownloadKey(listing: ListingKey(manga), chapterID: "c1")])
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(center.files.load().chapters.isEmpty)
+        XCTAssertEqual(center.state(of: chapters[0], in: ListingKey(manga)), .none)
+    }
+
+    /// Pausing keeps the working folder, so a run that ignored it could still finish the chapter.
+    func testPausingWhileTheCoverLoadsLeavesTheChapterWaiting() async throws {
+        let manga = downloadManga(cover: URL(string: "https://img.test/cover.png"))
+        let (center, _) = makeCenter([FakeDownloadSource()])
+        await web.hold("cover.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: manga, allChapters: chapters)
+        await wait("the cover is asked for") { await self.web.count("cover.png") == 1 }
+        center.pause()
+        await web.release()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(center.files.load().chapters.isEmpty)
+        XCTAssertEqual(center.state(of: chapters[0], in: ListingKey(manga)), .waiting)
+        center.resume()
+        await wait("saved") { center.saved.count == 1 }
+    }
+
     func testTheTitlePageFallsBackToTheSavedListAndRecovers() async {
         let manga = downloadManga()
         let model = MangaDetailViewModel(manga: manga)
@@ -491,8 +522,8 @@ private func bitmap(edge: Int) -> Data {
     return data
 }
 
-private func downloadManga(source: String = "src", id: String = "m") -> Manga {
-    Manga(id: id, sourceId: source, title: "Title", description: "", status: "ongoing", year: nil, coverURL: nil, malId: nil)
+private func downloadManga(source: String = "src", id: String = "m", cover: URL? = nil) -> Manga {
+    Manga(id: id, sourceId: source, title: "Title", description: "", status: "ongoing", year: nil, coverURL: cover, malId: nil)
 }
 
 private final class Box<Value>: @unchecked Sendable {
