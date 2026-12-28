@@ -22,3 +22,10 @@ The library, reading history and settings live only on the device. Without sync,
 - Reading done between choosing a backup and reopening the app is replaced, and stays only in the undo copy.
 - Titles from the reader's own server reconnect when the reader adds that server again (ADR-0029 Amendment 3). The file holds a fingerprint of each server's address and its id, never the address, name or sign-in. Someone who has the file could still check a guessed address against it.
 - Merging two libraries is not offered. That is a sync problem.
+
+## Amendment 1 (2026-12-27): read marks are a file
+
+Read marks moved from the app's settings to `read-marks.json`, because iOS refuses to store more than about 4 MB of settings and one large
+import can pass that ([ADR-0036](0036-a-tracker-import-stores-nothing-until-a-source-has-the-title.md)). A backup now holds that file. Backups made
+before the move still restore: their marks move to the file at the next launch. The receipt for undoing an import is never in a backup, and
+restoring one deletes it.

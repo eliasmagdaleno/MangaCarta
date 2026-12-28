@@ -359,10 +359,12 @@ final class SimulatorSeedTests: XCTestCase {
         // Seeding *onto* an existing fixture would merge, not replace — the stores load
         // what is there and mint alongside it. Clear the halves the seed owns, and only
         // those: the caches half rebuilds itself and is not ours to touch.
-        for name in ["works.json", "upgrade-attempts.json"] {
+        for name in ["works.json", "upgrade-attempts.json", ReadMarkFile.name] {
             try? FileManager.default.removeItem(at: support.appendingPathComponent(name))
         }
         for key in SimulatorSeed.seededDefaultsKeys { defaults.removeObject(forKey: key) }
+        // Marks from before they had a file. The app would move them over the new fixture.
+        defaults.removeObject(forKey: "history.readMarks")
         SimulatorSeed.clearInheritedState(in: defaults)
 
         let works = WorkStore(directory: support, saveDebounce: 0)

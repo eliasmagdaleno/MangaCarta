@@ -165,6 +165,17 @@ private final class AccountFixture {
 @MainActor
 @Suite("MAL account sign-in")
 struct MALAccountStoreSignInTests {
+    @Test("Signing in to import a list leaves sync off")
+    func signInForAnImport() async throws {
+        let fixture = AccountFixture()
+        await fixture.store.signIn(startsSync: false)
+        #expect(fixture.preferences.record?.syncEnabled == false)
+        // An account that already syncs is not changed by signing in from the import page.
+        fixture.store.setSyncEnabled(true)
+        await fixture.store.signIn(startsSync: false)
+        #expect(fixture.preferences.record?.syncEnabled == true)
+    }
+
     @Test("A completed sign-in ends signed in with sync and automatic addition on")
     func successfulSignIn() async throws {
         let fixture = AccountFixture()

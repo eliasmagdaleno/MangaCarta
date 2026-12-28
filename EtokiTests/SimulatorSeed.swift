@@ -73,7 +73,7 @@ enum SimulatorSeed {
     /// explicit user feedback, and a fixture that pre-dismisses titles would silently
     /// subtract from every recommendation run made against it. Clearing them would erase
     /// real feedback the seed never replaces.
-    static let seededDefaultsKeys = ["history.entries", "history.readMarks", "library.items"]
+    static let seededDefaultsKeys = ["history.entries", "library.items"]
 
     /// Answers the fixture must **not** inherit from whatever was in the container before.
     ///

@@ -81,6 +81,8 @@ struct EtokiApp: App {
     private let widgetSnapshots: WidgetSnapshotPublisher
     private let imageCache: ImageCache
     @StateObject private var downloads: DownloadCenter
+    @StateObject private var libraryImporter: LibraryImporter
+    private let readMALList: () async throws -> MALList
 #if DEBUG
     private let refererReaderFixture: ImageRefererUITestFixture.Storage?
 #endif
@@ -177,6 +179,10 @@ struct EtokiApp: App {
                                        genres: [], relatedManga: [], recommendations: [], nsfw: .white,
                                        alternativeTitles: .init(synonyms: [], en: nil, ja: nil))
             }
+        } else if LibraryImportUITestFixture.isRequested {
+            (defaults, directory) = LibraryImportUITestFixture.storage()
+            updateRegistry = LibraryImportUITestFixture.registry(defaults: defaults)
+            (ephemeralCredentials, ephemeralPreferences) = AppComposition.seededMALAccount(.signedIn)
         } else if let region = AnalyticsUITestFixture.region {
             let storage = AnalyticsUITestFixture.storage()
             defaults = storage.defaults
@@ -346,6 +352,12 @@ struct EtokiApp: App {
         self.extensionStorageError = composed.extensionStorageError
         self.imageCache = composed.imageCache
         _downloads = StateObject(wrappedValue: composed.downloads)
+        _libraryImporter = StateObject(wrappedValue: composed.libraryImporter)
+#if DEBUG
+        readMALList = LibraryImportUITestFixture.isRequested ? LibraryImportUITestFixture.readList : composed.readMALList
+#else
+        readMALList = composed.readMALList
+#endif
         self.backup = composed.backup
         self.malDetailStore = composed.malDetailStore
         self.malSourceChoiceStore = composed.malSourceChoiceStore
@@ -443,6 +455,8 @@ struct EtokiApp: App {
                 .environmentObject(backup)
                 .environmentObject(coverChoices)
                 .environmentObject(downloads)
+                .environmentObject(libraryImporter)
+                .environment(\.readMALList, readMALList)
                 .environmentObject(fulfillment)
                 .environmentObject(workSources)
                 .environmentObject(analyticsConsent)

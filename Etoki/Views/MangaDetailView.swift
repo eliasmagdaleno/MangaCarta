@@ -541,7 +541,7 @@ struct MangaDetailView: View {
         let listingIds = Set((workID.flatMap { works.work($0)?.listings.map(\.mangaId) } ?? [])
             + [manga.id, vm.activeListing.mangaId])
         let entry = history.latestEntry(forMangaIds: listingIds)
-        let action = resumeAction(entry: entry, chapters: vm.chapters)
+        let action = resumeAction(entry: entry, chapters: vm.chapters) { history.isRead($0, in: vm.readerManga) }
         HStack(spacing: 10) {
             if let action {
                 continueLink(action, progress: continueProgress(action: action, entry: entry))

@@ -75,6 +75,13 @@ final class UpdateStateStore: ObservableObject {
         return released
     }
 
+    /// A check that announces nothing, for a title that was not being followed until now. Such a title
+    /// can still have old state: a check that was running when it left the Library writes it back.
+    func absorbBaseline(workId: WorkID, listing: ListingKey, rawNumbers: [String], now: Date = Date()) {
+        _ = absorb(workId: workId, listing: listing, rawNumbers: rawNumbers, now: now)
+        clearNewlyDiscovered(workId: workId)
+    }
+
     func recordFailure(workId: WorkID, listing: ListingKey, now: Date = Date()) {
         loadIfNeeded()
         var state = states[workId] ?? WorkUpdateState()

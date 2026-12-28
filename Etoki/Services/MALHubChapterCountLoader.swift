@@ -77,23 +77,30 @@ final class MALHubChapterCountLoader {
                                           deadline: TimeInterval,
                                           challengeActive: @escaping @Sendable () async -> Bool) async -> Int? {
         do {
-            let chapters = try await withThrowingTaskGroup(of: [Chapter].self) { group in
-                group.addTask { try await source.chapters(mangaId: listing.mangaId) }
-                group.addTask {
-                    var elapsed = 0.0
-                    while elapsed < deadline {
-                        try await Task.sleep(nanoseconds: 250_000_000)
-                        if !(await challengeActive()) { elapsed += 0.25 }
-                    }
-                    throw CancellationError()
-                }
-                defer { group.cancelAll() }
-                guard let result = try await group.next() else { throw CancellationError() }
-                return result
-            }
+            let chapters = try await Self.chapters(of: listing, on: source, deadline: deadline,
+                                                   challengeActive: challengeActive)
             return FulfillmentRouter.distinctChapterCount(chapters)
         } catch {
             return nil
+        }
+    }
+
+    /// A Listing's chapters, or a throw after `deadline` seconds without a challenge sheet up.
+    nonisolated static func chapters(of listing: ListingKey, on source: any MangaSource, deadline: TimeInterval,
+                                     challengeActive: @escaping @Sendable () async -> Bool) async throws -> [Chapter] {
+        try await withThrowingTaskGroup(of: [Chapter].self) { group in
+            group.addTask { try await source.chapters(mangaId: listing.mangaId) }
+            group.addTask {
+                var elapsed = 0.0
+                while elapsed < deadline {
+                    try await Task.sleep(nanoseconds: 250_000_000)
+                    if !(await challengeActive()) { elapsed += 0.25 }
+                }
+                throw CancellationError()
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else { throw CancellationError() }
+            return result
         }
     }
 }

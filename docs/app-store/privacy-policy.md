@@ -164,11 +164,17 @@ Your consent, in every region. You can withdraw it at any time by turning analyt
 
 If you sign in to MyAnimeList in Settings, Etoki sends your reading progress to your MyAnimeList account: when
 you finish a chapter, it updates the number of chapters read for that title, and can add a title to your list as
-"Reading". **Sync reading progress** and **Automatically add new titles** are both on when you first sign in; you
+"Reading". **Sync reading progress** and **Automatically add new titles** are both on when you first sign in from the MyAnimeList page; you
 can turn off either one in Settings. Etoki also reads your MyAnimeList username, user ID and avatar, to show them in
 Settings and to keep your sync tied to the right account.
 
-This information goes to MyAnimeList, not to the developer, and is handled under
+If you ask Etoki to **import your list**, it reads your MyAnimeList manga list once: titles, your status and the number of
+chapters you have read. The list goes from MyAnimeList to your device, not to the developer, and is not kept: Etoki saves only the titles
+you choose to add, with their read chapters. To find those titles, Etoki searches for them on the source you pick, so **that source sees
+the titles searched for**. Importing changes nothing on MyAnimeList. If you first sign in from the import page, **Sync reading
+progress** starts off.
+
+What Etoki sends to MyAnimeList goes there, not to the developer, and is handled under
 [MyAnimeList's privacy policy](https://myanimelist.net/about/privacy_policy). Your sign-in tokens are stored
 only in your device's Keychain. You can turn sync off or sign out at any time in Settings. Signing out removes the
 sign-in from your device; it does not delete anything from your MyAnimeList account.

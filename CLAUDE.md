@@ -217,6 +217,10 @@ The app builds and the core reading loop is implemented.
 - **AniList sync** (ADR-0033): sends finished chapters to AniList through the same coordinator and
   outbox types as MyAnimeList, with its own file, account and ids. The Settings row appears only when
   `Secrets.xcconfig` has `ANILIST_CLIENT_ID`; `-uitest-anilist` shows the signed-in page without one.
+- **MyAnimeList import** ([ADR-0036](docs/adr/0036-a-tracker-import-stores-nothing-until-a-source-has-the-title.md)): `LibraryImportModel` runs
+  the page, `LibraryImporter` adds titles and undoes the last import from a receipt written first. Import only adds, and never goes through
+  `HistoryStore.record`. Read marks live in `read-marks.json` (`ReadMarkFile`), not `UserDefaults`, which an iPhone caps at about 4 MB.
+  `-uitest-library-import` shows the flow without a network.
 - **Fulfillment:** ADR-0004 shipped 2026-08-31 (PRs #116, #118). A Work with more than one
   Listing is served by a ranked choice, not by whichever source was seen first —
   `FulfillmentRouter` ranks, `ListingCountCache` supplies the chapter counts ranking needs (24h
