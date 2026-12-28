@@ -8,11 +8,29 @@ extension XCUIApplication {
         let tab = tabBars.buttons["Settings"]
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "no Settings tab", file: file, line: line)
         tab.tap()
+        if !isSelected(tab), LostTap.mayRepeat() {
+            XCTContext.runActivity(named: "Lost tap: tapping the Settings tab once more (#519)") { _ in
+                tab.tap()
+                XCTAssertTrue(isSelected(tab), "the Settings tab ignored two taps", file: file, line: line)
+                // Away, and in again: a tab that always needs two taps is a fault in the app.
+                let first = tabBars.buttons.element(boundBy: 0)
+                first.tap()
+                XCTAssertTrue(isSelected(first), "the first tab did not open", file: file, line: line)
+                tab.tap()
+            }
+        }
+        XCTAssertTrue(isSelected(tab), "the Settings tab did not open", file: file, line: line)
         let root = navigationBars["Settings"]
         for _ in 0..<4 where !root.waitForExistence(timeout: 3) {
             navigationBars.buttons.element(boundBy: 0).tap()
         }
         XCTAssertTrue(root.waitForExistence(timeout: 5), "the Settings root did not open", file: file, line: line)
+    }
+
+    private func isSelected(_ tab: XCUIElement) -> Bool {
+        if tab.isSelected { return true }
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+        return XCTWaiter.wait(for: [selected], timeout: 5) == .completed
     }
 
     /// Opens a page by the identifiers of the rows that lead to it from the root.
@@ -91,7 +109,7 @@ extension XCUIApplication {
 /// The simulator loses a tap now and then (#519). It adds a touchscreen for every tap, and on CI it
 /// once registered one twice: the finger went down on one copy and up on the other, so the app was
 /// sent a cancelled touch. That was 1 tap in 564, so only one may be repeated in a whole run, and that
-/// row must then open on one tap. If rows start ignoring first taps, the next one opened fails.
+/// row or tab must then open on one tap. If they start ignoring first taps, the next one opened fails.
 @MainActor
 private enum LostTap {
     private static var hasRepeated = false
