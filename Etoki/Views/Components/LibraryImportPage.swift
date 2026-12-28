@@ -58,6 +58,8 @@ private struct LibraryImportContent: View {
     var body: some View {
         page
             .keepsScreenOn(model.isSearching)
+            // A stray swipe down would lose a search that can take minutes. Close still works.
+            .interactiveDismissDisabled(model.step == .check)
             .onAppear { library.holdFirstSavePrompt() }
             .onDisappear { model.stop(); library.releaseFirstSavePrompt() }
             .task(id: signedInID) { if signedInID != nil, model.list == .notLoaded { await model.loadList() } }

@@ -142,7 +142,7 @@ private struct LibraryImportRowView: View {
             }
             if row.state == .notFound || row.isOpen {
                 Button(action: pick) {
-                    Text(pickTitle).font(.subheadline).frame(minHeight: 44).contentShape(Rectangle())
+                    Text(pickTitle).font(.subheadline).multilineTextAlignment(.leading).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("\(pickTitle) for \(row.title.entry.title)")
