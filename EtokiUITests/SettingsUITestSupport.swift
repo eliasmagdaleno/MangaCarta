@@ -26,7 +26,14 @@ extension XCUIApplication {
         reveal(row, file: file, line: line)
         row.tap()
         if !row.waitForNonExistence(timeout: 5), row.isHittable, LostTap.mayRepeat() {
-            XCTContext.runActivity(named: "Lost tap: tapping \(identifier) once more (#519)") { _ in row.tap() }
+            XCTContext.runActivity(named: "Lost tap: tapping \(identifier) once more (#519)") { _ in
+                row.tap()
+                XCTAssertTrue(row.waitForNonExistence(timeout: 5), "\(identifier) ignored two taps", file: file, line: line)
+                // Back, and in again: a row that always needs two taps is a fault in the app.
+                navigationBars.buttons.element(boundBy: 0).tap()
+                reveal(row, file: file, line: line)
+                row.tap()
+            }
         }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "\(identifier) did not open a page", file: file, line: line)
     }
@@ -83,8 +90,8 @@ extension XCUIApplication {
 
 /// The simulator loses a tap now and then (#519). It adds a touchscreen for every tap, and on CI it
 /// once registered one twice: the finger went down on one copy and up on the other, so the app was
-/// sent a cancelled touch. That was 1 tap in 564, so only one may be repeated in a whole run. If the
-/// rows themselves start ignoring first taps, the next one opened fails.
+/// sent a cancelled touch. That was 1 tap in 564, so only one may be repeated in a whole run, and that
+/// row must then open on one tap. If rows start ignoring first taps, the next one opened fails.
 @MainActor
 private enum LostTap {
     private static var hasRepeated = false
