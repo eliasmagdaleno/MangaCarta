@@ -25,6 +25,9 @@ extension XCUIApplication {
         let row = buttons[identifier]
         reveal(row, file: file, line: line)
         row.tap()
+        if !row.waitForNonExistence(timeout: 5), row.isHittable, LostTap.mayRepeat() {
+            XCTContext.runActivity(named: "Lost tap: tapping \(identifier) once more (#519)") { _ in row.tap() }
+        }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "\(identifier) did not open a page", file: file, line: line)
     }
 
@@ -75,6 +78,20 @@ extension XCUIApplication {
         // At the largest text size one row can be taller than the space for it.
         if element.frame.height > band.upperBound - band.lowerBound { return true }
         return element.frame.minY >= band.lowerBound && element.frame.maxY <= band.upperBound
+    }
+}
+
+/// The simulator loses a tap now and then (#519). It adds a touchscreen for every tap, and on CI it
+/// once registered one twice: the finger went down on one copy and up on the other, so the app was
+/// sent a cancelled touch. That was 1 tap in 564, so only one may be repeated in a whole run. If the
+/// rows themselves start ignoring first taps, the next one opened fails.
+@MainActor
+private enum LostTap {
+    private static var hasRepeated = false
+
+    static func mayRepeat() -> Bool {
+        defer { hasRepeated = true }
+        return !hasRepeated
     }
 }
 
