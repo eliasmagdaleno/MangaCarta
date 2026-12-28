@@ -119,17 +119,21 @@ final class HistoryStore: ObservableObject {
         didSet { entriesByTitle = nil }
     }
     @Published private(set) var readMarks: [ReadMark] = [] {
-        didSet { marksByTitle = nil }
+        didSet { marksByTitle = nil; marksNeedSaving = true }
     }
     /// The same records by `mangaId`, built when first asked for after a change. Every chapter row
     /// and unread badge asks about one title, and marking a long title read adds hundreds of
     /// records, so scanning them all each time froze a large library.
     private var entriesByTitle: [String: [ReadingEntry]]?
     private var marksByTitle: [String: [ReadMark]]?
+    /// Marks can be many and reading rarely changes them, so a turned page does not write them again.
+    private var marksNeedSaving = false
 
     private let key = "history.entries"
     private let marksKey = "history.readMarks"
     private let defaults: UserDefaults
+    /// Where marks are kept. `nil` keeps them in `defaults`, as versions before the file did.
+    private let marksFile: ReadMarkFile?
     static let privateKey = "history.isPrivate"
     /// Private reading: while on, opening and reading chapters leaves no trace here. Kept across
     /// launches, because forgetting it would record the very thing the reader asked to keep out.
@@ -150,12 +154,14 @@ final class HistoryStore: ObservableObject {
     private var pendingSave: Task<Void, Never>?
 
     init(defaults: UserDefaults = .standard, works: WorkStore? = nil,
+         marksDirectory: URL? = nil,
          saveInterval: TimeInterval = 2,
          authoritativeLocalChapter: @escaping (String) -> Bool = { _ in true },
          chapterCompleted: @escaping ChapterCompleted = { _ in }) {
         self.defaults = defaults
         isPrivate = defaults.bool(forKey: Self.privateKey)
         self.works = works
+        marksFile = marksDirectory.map(ReadMarkFile.init(directory:))
         self.saveInterval = saveInterval
         self.chapterCompleted = chapterCompleted
         self.authoritativeLocalChapter = authoritativeLocalChapter
@@ -288,6 +294,10 @@ final class HistoryStore: ObservableObject {
         return grouped[id] ?? []
     }
 
+    func readMarks(on listing: ListingKey) -> [ReadMark] {
+        marks(ofTitle: listing.mangaId).filter { $0.sourceId == nil || $0.sourceId == listing.sourceId }
+    }
+
     /// Parsed chapter ordinals read on the supplied Listings. This is the shared
     /// derivation used by Work-wide read state and update badges (ADR-0027).
     func readOrdinals(forListings listings: [ListingKey]) -> Set<ChapterOrdinal> {
@@ -380,10 +390,29 @@ final class HistoryStore: ObservableObject {
     /// Mark multiple chapters read in one save. Skips chapters already marked
     /// (mirrors the single-chapter `markRead`'s idempotency).
     func markRead(manga: Manga, chapters: [Chapter]) {
-        for chapter in chapters where !readMarks.contains(where: { matches($0, chapter: chapter, in: manga) }) {
-            readMarks.append(ReadMark(mangaId: manga.id, chapterId: chapter.id,
-                                      chapterNumber: chapter.number, sourceId: manga.sourceId))
+        let marked = Set(marks(ofTitle: manga.id)
+            .filter { $0.sourceId == nil || $0.sourceId == manga.sourceId }.map(\.chapterId))
+        var added = Set<String>()
+        let new = chapters.filter { !marked.contains($0.id) && added.insert($0.id).inserted }.map {
+            ReadMark(mangaId: manga.id, chapterId: $0.id, chapterNumber: $0.number, sourceId: manga.sourceId)
         }
+        // Once, not per chapter: each change makes every screen that shows read state look again.
+        if !new.isEmpty { readMarks += new }
+        save()
+    }
+
+    /// Adds an import's marks in one save. The caller leaves out chapters already read.
+    func addImportedMarks(_ marks: [ReadMark]) {
+        guard !marks.isEmpty else { return }
+        readMarks += marks
+        save()
+    }
+
+    /// Takes back exactly these marks. "Mark unread" is not this: it clears the chapter's number
+    /// across the whole Work, history included.
+    func removeImportedMarks(_ marks: Set<ReadMark>) {
+        guard !marks.isEmpty else { return }
+        readMarks.removeAll(where: marks.contains)
         save()
     }
 
@@ -505,9 +534,19 @@ final class HistoryStore: ObservableObject {
         if let data = try? JSONEncoder().encode(entries) {
             defaults.set(data, forKey: key)
         }
-        if let marks = try? JSONEncoder().encode(readMarks) {
+        saveMarks()
+    }
+
+    private func saveMarks() {
+        guard marksNeedSaving else { return }
+        if let marksFile {
+            // A failed write is tried again at the next save.
+            guard marksFile.write(readMarks) else { return }
+            defaults.removeObject(forKey: marksKey)
+        } else if let marks = try? JSONEncoder().encode(readMarks) {
             defaults.set(marks, forKey: marksKey)
         }
+        marksNeedSaving = false
     }
 
     /// Preserve completion when a history entry leaves the bounded log. An existing
@@ -527,9 +566,16 @@ final class HistoryStore: ObservableObject {
            let decoded = try? JSONDecoder().decode([ReadingEntry].self, from: data) {
             entries = decoded
         }
-        if let data = defaults.data(forKey: marksKey),
-           let decoded = try? JSONDecoder().decode([ReadMark].self, from: data) {
+        if let stored = marksFile?.read() {
+            readMarks = stored
+            marksNeedSaving = false
+            // Left by a launch that ended right after the file was written.
+            if defaults.object(forKey: marksKey) != nil { defaults.removeObject(forKey: marksKey) }
+        } else if let data = defaults.data(forKey: marksKey),
+                  let decoded = try? JSONDecoder().decode([ReadMark].self, from: data) {
             readMarks = decoded
+            // Moves them to the file now. They leave `defaults` only once the file is written.
+            if marksFile != nil { saveMarks() } else { marksNeedSaving = false }
         }
     }
 }

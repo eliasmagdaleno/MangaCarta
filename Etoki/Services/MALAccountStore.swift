@@ -203,12 +203,14 @@ final class MALAccountStore: ObservableObject {
 
     // MARK: Sign-in
 
-    func signIn() async {
+    /// - Parameter startsSync: What "Sync reading progress" is for an account new to this device.
+    ///   Off when the reader signs in only to import their list. An account seen before keeps its own.
+    func signIn(startsSync: Bool = true) async {
         let task: Task<Void, Never>
         if let signInTask {
             task = signInTask
         } else {
-            task = Task { await performSignIn() }
+            task = Task { await performSignIn(startsSync: startsSync) }
             signInTask = task
         }
         // The sign-in runs in an unstructured task so a second tap can join it. That means
@@ -222,7 +224,7 @@ final class MALAccountStore: ObservableObject {
         if signInTask == task { signInTask = nil }
     }
 
-    private func performSignIn() async {
+    private func performSignIn(startsSync: Bool) async {
         let stable = stableState
         state = .authorizing
 
@@ -271,7 +273,7 @@ final class MALAccountStore: ObservableObject {
             // The identity read comes before anything is persisted: a credential is stored
             // only once it is known whose it is.
             let profile = try await fetchIdentity(credential.accessToken)
-            try await adopt(credential: credential, profile: profile)
+            try await adopt(credential: credential, profile: profile, startsSync: startsSync)
         } catch is CancellationError {
             state = stable
         } catch {
@@ -279,7 +281,7 @@ final class MALAccountStore: ObservableObject {
         }
     }
 
-    private func adopt(credential: MALCredential, profile: MALUserIdentity) async throws {
+    private func adopt(credential: MALCredential, profile: MALUserIdentity, startsSync: Bool) async throws {
         try credentials.save(MALStoredCredential(tokenType: credential.tokenType,
                                                  accessToken: credential.accessToken,
                                                  refreshToken: credential.refreshToken,
@@ -293,7 +295,7 @@ final class MALAccountStore: ObservableObject {
         let carried = existing?.profile.id == profile.id ? existing : nil
         let record = MALAccountPreferences(
             profile: profile,
-            syncEnabled: carried?.syncEnabled ?? true,
+            syncEnabled: carried?.syncEnabled ?? startsSync,
             automaticallyAddsTitles: carried?.automaticallyAddsTitles ?? true
         )
         preferences.save(record)

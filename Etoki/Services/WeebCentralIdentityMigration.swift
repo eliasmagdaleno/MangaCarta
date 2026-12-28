@@ -17,7 +17,7 @@ enum WeebCentralIdentityMigration {
     static let qualifiedID = "\(BundledRepositories.weebCentralRepositoryID.uuidString.lowercased()):weebcentral"
 
     private static let legacyKeyPrefix = legacyID + ":"
-    private static let files = ["works.json", "updates.json"]
+    private static let files = ["works.json", "updates.json", ReadMarkFile.name]
     private static let defaultsKeys = [
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "entityResolution.cache", "entityResolution.reverseCache", "taste.tagCache",

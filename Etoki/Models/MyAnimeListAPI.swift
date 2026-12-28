@@ -43,7 +43,9 @@ struct MyAnimeListManga: Codable, Equatable {
     /// A prose work, not a comic. MAL files novels under `/manga`, and its adaptations
     /// carry the **same title** as their source novel — which is what makes this worth
     /// knowing (ADR-0017).
-    var isNovel: Bool {
+    var isNovel: Bool { Self.isNovel(mediaType: mediaType) }
+
+    static func isNovel(mediaType: String?) -> Bool {
         mediaType == "novel" || mediaType == "light_novel"
     }
 

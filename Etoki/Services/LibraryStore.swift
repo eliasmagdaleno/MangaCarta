@@ -106,6 +106,12 @@ final class LibraryStore: ObservableObject {
     /// composition wires it to `UpdateNotifier.forget(workId:)` (ADR-0021, #342).
     private var workLeftLibrary: (WorkID) -> Void = { _ in }
     private var workSaved: (Manga, WorkID) -> Void = { _, _ in }
+    /// True while an import adds titles or takes them back. Neither is the reader saving or
+    /// removing a title, so neither is reported as one.
+    private(set) var isImporting = false
+    /// The first save asks about notifications. An import holds that until its page closes.
+    private var holdsFirstSave = false
+    private var heldFirstSave = false
     private var registry: SourceRegistry { registryOverride ?? .shared }
 
     init(defaults: UserDefaults = .standard, works: WorkStore? = nil, registry: SourceRegistry? = nil) {
@@ -322,6 +328,44 @@ final class LibraryStore: ObservableObject {
         saveItems()
     }
 
+    // MARK: - Importing (ADR-0036)
+
+    /// Adds an import's titles in one save, above what is there. Titles already saved are left alone.
+    func addImported(_ new: [LibraryItem]) {
+        let saved = Set(items.map(listingKey(for:)))
+        let new = new.filter { !saved.contains(listingKey(for: $0)) }
+        guard !new.isEmpty else { return }
+        isImporting = true
+        defer { isImporting = false }
+        items.insert(contentsOf: new, at: 0)
+        saveItems()
+    }
+
+    func removeImported(_ keys: Set<ListingKey>) {
+        guard !keys.isEmpty else { return }
+        isImporting = true
+        defer { isImporting = false }
+        items.removeAll { keys.contains(listingKey(for: $0)) }
+        saveItems()
+    }
+
+    /// The reader's own collection of this name, or a new one.
+    func collectionForImport(named name: String) -> (id: String, isNew: Bool)? {
+        if let existing = collections.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) {
+            return (existing.id, false)
+        }
+        addCustomCollection(name: name)
+        return collections.last.map { ($0.id, true) }
+    }
+
+    func holdFirstSavePrompt() { holdsFirstSave = true }
+
+    func releaseFirstSavePrompt() {
+        holdsFirstSave = false
+        defer { heldFirstSave = false }
+        if heldFirstSave, !items.isEmpty { libraryBecameNonEmpty() }
+    }
+
     // MARK: - Managing Collections CRUD
 
     func addCustomCollection(name: String) {
@@ -395,7 +439,7 @@ final class LibraryStore: ObservableObject {
     /// Every removal path assigns `items`, so diffing here covers all of them.
     private func reportWorksThatLeft(_ previous: [LibraryItem]) {
         if previous.isEmpty, !items.isEmpty {
-            libraryBecameNonEmpty()
+            if holdsFirstSave { heldFirstSave = true } else { libraryBecameNonEmpty() }
         }
         guard let works else { return }
         func key(_ item: LibraryItem) -> ListingKey {

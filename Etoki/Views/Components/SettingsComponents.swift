@@ -37,7 +37,7 @@ enum SettingsDestination: Hashable {
     case repository(UUID)
     case repositoryAddress(UUID)
     case server(UUID)
-    case myAnimeList, aniList
+    case myAnimeList, importMyAnimeList, aniList
     case privacy, analyticsSent, acknowledgements
 
     var group: SettingsGroup {
@@ -46,7 +46,7 @@ enum SettingsDestination: Hashable {
         case .collections, .files, .watchedFolder, .watchedFolderFiles, .backup, .downloads: return .library
         case .sources, .addRepository, .servers, .preferredSource, .source, .repository,
              .repositoryAddress, .server: return .sources
-        case .myAnimeList, .aniList: return .updates
+        case .myAnimeList, .importMyAnimeList, .aniList: return .updates
         case .privacy, .analyticsSent, .acknowledgements: return .about
         }
     }

@@ -45,6 +45,10 @@ private struct EntityResolutionStoreEnvironmentKey: EnvironmentKey {
     static let defaultValue = EntityResolutionStore.shared
 }
 
+private struct ReadMALListEnvironmentKey: EnvironmentKey {
+    static let defaultValue: () async throws -> MALList = { MALList(entries: [], isCutShort: false) }
+}
+
 private struct ListingCountCacheEnvironmentKey: EnvironmentKey {
     static let defaultValue = ListingCountCache()
 }
@@ -85,6 +89,11 @@ extension EnvironmentValues {
     var entityResolutionStore: EntityResolutionStore {
         get { self[EntityResolutionStoreEnvironmentKey.self] }
         set { self[EntityResolutionStoreEnvironmentKey.self] = newValue }
+    }
+
+    var readMALList: () async throws -> MALList {
+        get { self[ReadMALListEnvironmentKey.self] }
+        set { self[ReadMALListEnvironmentKey.self] = newValue }
     }
 
     var listingCountCache: ListingCountCache {
@@ -184,6 +193,10 @@ struct AppComposition {
     let imageCache: ImageCache
     /// Downloaded chapters and their queue (ADR-0034).
     let downloads: DownloadCenter
+    /// Adds and takes back an import from a reader's MyAnimeList list (ADR-0036).
+    let libraryImporter: LibraryImporter
+    /// Reads that list, once, when the reader asks.
+    let readMALList: () async throws -> MALList
     let serverSettings: ServerSettingsViewModel
     let malDetailStore: MALDetailStore
     let malSourceChoiceStore: MALSourceChoiceStore
@@ -496,6 +509,7 @@ struct AppComposition {
          directory: URL = WorkStore.applicationSupportDirectory(),
          malCredentials: MALCredentialStore? = nil,
          malPreferences: MALAccountPreferenceStore? = nil,
+         aniListCredentials: AniListCredentialStore? = nil,
          anilist injectedAniList: AniListAPI? = nil,
          malResolver: MALEntityResolver? = nil,
          entityResolutionStore: EntityResolutionStore? = nil,
@@ -576,11 +590,11 @@ struct AppComposition {
                                credentials: malCredentials, preferences: malPreferences)
         let malProgress = mal.progress
         let (aniListAccount, aniListProgress) = Self.makeAniList(directory: directory, defaults: defaults,
-                                                                 works: wk, limiter: limiter)
+                                                                 works: wk, limiter: limiter, credentials: aniListCredentials)
 
         // The completion sink. Synchronous and network-free by contract — it writes the
         // completed chapter to the outbox and returns.
-        let hist = HistoryStore(defaults: defaults, works: wk,
+        let hist = HistoryStore(defaults: defaults, works: wk, marksDirectory: directory,
                                 authoritativeLocalChapter: { chapterID in
                                     localLibraryStore.authoritativeChapterSnapshot.contains(chapterID)
                                 },
@@ -615,9 +629,10 @@ struct AppComposition {
         }
         // ADR-0021: removing a Work from the Library deletes its notification state, so
         // re-adding it establishes a fresh baseline (#342).
-        lib.configureWorkLeftLibrary { [weak updateNotifier, weak analytics] in
+        lib.configureWorkLeftLibrary { [weak updateNotifier, weak analytics, weak lib] in
             updateNotifier?.forget(workId: $0)
-            analytics?.workUnsaved(workID: $0)
+            // Undoing an import is not the reader removing titles one by one (ADR-0036).
+            if lib?.isImporting != true { analytics?.workUnsaved(workID: $0) }
         }
         lib.configureWorkSaved { [weak analytics] manga, workID in
             analytics?.workSaved(manga: manga, workID: workID)
@@ -842,6 +857,14 @@ struct AppComposition {
         self.downloads = DownloadCenter(files: DownloadFiles(root: directory.appendingPathComponent("Downloads", isDirectory: true)),
                                         registry: self.registry, imageCache: self.imageCache, defaults: defaults,
                                         monitor: downloadMonitor ?? DownloadNetworkMonitor())
+        self.readMALList = mal.readList
+        self.libraryImporter = LibraryImporter(
+            library: lib, works: wk, history: hist, updates: updateState, registry: resolvedRegistry,
+            counts: self.listingCounts, directory: directory,
+            isCustomized: { [coverChoices, sourcePreferences, downloads] work, listing in
+                work.map { coverChoices.activeChoice(for: $0) != nil || sourcePreferences.choice(for: $0) != nil } ?? false
+                    || !downloads.savedChapters(of: listing).isEmpty
+            })
         let extensionResult = Self.makeExtensions(directory: directory,
                                                    defaults: defaults,
                                                    transport: repositoryTransport,
@@ -877,6 +900,7 @@ struct AppComposition {
         let outbox: MALProgressOutbox
         let account: MALAccountStore
         let progress: MALProgressCoordinator
+        let readList: () async throws -> MALList
     }
 
     /// The MyAnimeList stack. Nothing here touches the network until the user signs in: the
@@ -962,13 +986,23 @@ struct AppComposition {
             canonicalWorkID: { wk.work($0)?.id })
         drain.coordinator = malProgress
         refreshHandle.account = accountStore
-        return MALGraph(outbox: outbox, account: accountStore, progress: malProgress)
+        let listClient = MALAuthenticatedClient(tokens: tokens, transport: MALListTransport())
+        let readList: () async throws -> MALList = { [weak accountStore] in
+            do {
+                return try await MALListReader { try await listClient.mangaList(offset: $0, limit: $1) }.read()
+            } catch MALRequestFailure.reauthorizationRequired {
+                await accountStore?.reauthorizationRequired()
+                throw MALRequestFailure.reauthorizationRequired
+            }
+        }
+        return MALGraph(outbox: outbox, account: accountStore, progress: malProgress, readList: readList)
     }
 
     /// AniList's half of progress sync (ADR-0033): the same queue and rules as MyAnimeList's,
     /// under its own file, account and ids.
     private static func makeAniList(directory: URL, defaults: UserDefaults, works: WorkStore,
-                                    limiter: AniListRateLimiter) -> (AniListAccountStore, MALProgressCoordinator) {
+                                    limiter: AniListRateLimiter,
+                                    credentials injected: AniListCredentialStore?) -> (AniListAccountStore, MALProgressCoordinator) {
         let outbox = MALProgressOutbox(directory: directory, name: "anilist-progress-outbox")
         // An ephemeral session: these answers are about one reader and stay out of the shared cache.
         let session = URLSession(configuration: .ephemeral)
@@ -979,10 +1013,12 @@ struct AppComposition {
         }
         let drain = MALDrainHandle()
         var clientID = (Bundle.main.object(forInfoDictionaryKey: "AniListClientID") as? String) ?? ""
-        var credentials = AniListCredentialStore(
+        var credentials = injected ?? AniListCredentialStore(
             data: MALKeychainCredentialDataStore(account: "anilist.credential"),
             marker: MALUserDefaultsInstallationMarkerStore(defaults: defaults, key: "anilist.installation-marker"))
 #if DEBUG
+        // A test's account must work in a build without a client ID, such as CI's.
+        if injected != nil { clientID = "0" }
         // A made-up account in memory. Its token is refused by AniList, so nothing can be sent.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uitest-anilist") {

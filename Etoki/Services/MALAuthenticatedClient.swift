@@ -2,9 +2,9 @@
 //  MALAuthenticatedClient.swift
 //  Etoki
 //
-//  The three authenticated MAL operations this app needs: who is signed in, what one title's
-//  list status is, and advancing that title's progress. Deliberately narrow — there is no
-//  whole-list endpoint here, because nothing in this design imports a list.
+//  The four authenticated MAL operations this app needs: who is signed in, what one title's
+//  list status is, advancing that title's progress, and one page of the reader's own list for
+//  an import they asked for (ADR-0036).
 //
 //  The read-only, client-id-only `MyAnimeListAPI` used by discovery and resolution is
 //  untouched and stays the path for unauthenticated calls.
@@ -160,6 +160,26 @@ struct MALAuthenticatedClient: Sendable {
             makeRequest: { URLRequest(url: url("manga/\(mangaID)", query: ["fields": "my_list_status"])) },
             decode: { data in
                 try JSONDecoder().decode(MALMangaPayload.self, from: data).myListStatus?.value
+            }
+        )
+    }
+
+    /// One page of the signed-in reader's manga list, every status and age rating. The caller
+    /// decides what to leave out, so it can say so. MAL's `next` link is only a sign that there is
+    /// more: the address is always built here, so the token cannot be sent anywhere else.
+    func mangaList(offset: Int, limit: Int) async throws -> MALListPage {
+        try await perform(
+            makeRequest: {
+                URLRequest(url: url("users/@me/mangalist", query: [
+                    "fields": "alternative_titles,media_type,nsfw,num_chapters,list_status",
+                    "limit": String(limit), "offset": String(offset), "nsfw": "true",
+                    // A fixed order, so a title is not missed when the list changes between pages.
+                    "sort": "manga_title"
+                ]))
+            },
+            decode: { data in
+                let page = try JSONDecoder().decode(MALListPagePayload.self, from: data)
+                return MALListPage(entries: page.data.map(\.entry), hasMore: page.paging?.next != nil)
             }
         )
     }
@@ -330,6 +350,52 @@ private struct MALMangaPayload: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case myListStatus = "my_list_status"
+    }
+}
+
+private struct MALListPagePayload: Decodable {
+    let data: [MALListRowPayload]
+    let paging: MALPagingPayload?
+}
+
+private struct MALPagingPayload: Decodable {
+    let next: String?
+}
+
+private struct MALListRowPayload: Decodable {
+    let node: MALListNodePayload
+    let listStatus: MALListStatusPayload
+
+    enum CodingKeys: String, CodingKey {
+        case node
+        case listStatus = "list_status"
+    }
+
+    var entry: MALListEntry {
+        MALListEntry(malID: node.id, title: node.title,
+                     alternativeTitles: node.alternativeTitles,
+                     coverURL: (node.mainPicture?.medium).flatMap(URL.init(string:)),
+                     mediaType: node.mediaType, totalChapters: node.numChapters,
+                     nsfw: node.nsfw, status: listStatus.status,
+                     chaptersRead: max(0, listStatus.numChaptersRead))
+    }
+}
+
+private struct MALListNodePayload: Decodable {
+    let id: Int
+    let title: String
+    let alternativeTitles: MyAnimeListManga.AlternativeTitles?
+    let mainPicture: MyAnimeListManga.MainPicture?
+    let mediaType: String?
+    let numChapters: Int?
+    let nsfw: MALNSFW?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, nsfw
+        case alternativeTitles = "alternative_titles"
+        case mainPicture = "main_picture"
+        case mediaType = "media_type"
+        case numChapters = "num_chapters"
     }
 }
 

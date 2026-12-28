@@ -29,7 +29,7 @@ Placeholders are in `[[double brackets]]`.
 
 ## 1. App Review notes
 
-Paste the block below. It is about 3920 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
+Paste the block below. It is about 3960 characters with the blanks unfilled. We remember the field holding 4,000, but did not check that on an Apple
 page, so look at the counter when pasting.
 
 ```text
@@ -40,14 +40,14 @@ HOW TO TEST (no account needed)
 2. Open Etoki. Home says that Etoki does not provide or host content. Tap Import from Files and choose the sample.
 3. Open it from Library. Try paged and vertical modes, right-to-left, pinch zoom (paged modes) and read marks.
 ZIP, CBR, RAR, image-based EPUB and PDF files import the same way. Password-protected and copy-protected files are refused with a message.
-Library may ask "Find covers and details for your files?". If you agree, Etoki searches MyAnimeList for the names of imported titles. The files are never sent. It is off until then.
-Optional: choose a watched folder in Settings, or add the Continue Reading and New Chapters widgets. Settings can also lock the app with Face ID, Touch ID or the passcode, and save a backup to a file.
+Library may ask "Find covers and details for your files?". If you agree, Etoki searches MyAnimeList for the names of imported titles. Files are never sent.
+Optional: choose a watched folder in Settings, or add the Continue Reading and New Chapters widgets. Settings can also lock the app and save a backup file.
 
 OWN SERVER (optional)
 Settings can connect to the user's own OPDS server, such as Komga or Kavita. Demo: [[address, user name and password]]. Local-network access and plain HTTP are only for servers on the user's own network, and the app asks before using plain HTTP.
 
 MYANIMELIST (optional)
-Users can sign in to an existing MyAnimeList account in the system sign-in sheet to send finished chapters to it. Nothing else needs it, and Etoki creates no accounts. [[Demo account, or: No demo account is given because the account belongs to another company.]]
+Users can sign in to an existing MyAnimeList account in the system sign-in sheet to send finished chapters to it or import their own list. Import adds only titles found on a Source or server the user set up, and suggests none. Nothing else needs it, and Etoki creates no accounts. [[Demo account, or: No demo account is given because the account belongs to another company.]]
 
 DOWNLOADS
 Users can save chapters from a Source or server they added, to read offline in the app. They cannot share or export them.
@@ -154,6 +154,7 @@ argument. (Rejected: `Read your comics, your way` — friendly but says nothing 
 > • Remembers your page in every chapter
 > • Mark chapters read or unread, one at a time or in bulk
 > • Unread counts across your library
+> • Bring your MyAnimeList list with you: Etoki looks for its titles on a source or server you added
 >
 > EXTEND IT YOURSELF
 > • Advanced users can add plug-in repositories by URL. Etoki does not provide, host or
