@@ -253,8 +253,11 @@ final class CoverViewerUITests: XCTestCase {
 
     private func tapLibraryTab(_ app: XCUIApplication) {
         // An iPad's tab bar is not always reported as one.
-        let tab = app.tabBars.buttons["Library"]
-        (tab.waitForExistence(timeout: 5) ? tab : app.buttons["Library"].firstMatch).tap()
+        if app.tabBars.buttons["Library"].waitForExistence(timeout: 5) {
+            app.openTab("Library")
+        } else {
+            app.buttons["Library"].firstMatch.tap()
+        }
     }
 
     private func launch(_ arguments: [String] = []) -> XCUIApplication {

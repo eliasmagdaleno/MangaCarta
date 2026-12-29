@@ -189,7 +189,8 @@ The app builds and the core reading loop is implemented.
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
-  are pure in `ReaderControls`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
+  are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
+  Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
   Two pages side by side in landscape are off by default; `ReaderSpreads` groups the pages and
   `currentPage` stays a page, never a pair. A pair records its **second** page as the position.

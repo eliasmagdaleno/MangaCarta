@@ -136,6 +136,7 @@ struct ReaderView: View {
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var analytics: AnalyticsRecorder
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
@@ -153,6 +154,7 @@ struct ReaderView: View {
     /// they let go, so a drag does not load, or record, every page it passes.
     @State private var scrubbedPage: Int?
     @State private var showsChapterList = false
+    @State private var showsPageSettings = false
 
     /// The open title's Work. Opening a chapter mints it, so `nil` is not expected; when it
     /// happens the menu edits the default instead (ADR-0026).
@@ -443,7 +445,7 @@ struct ReaderView: View {
         case .left: step(forward: mode == .rightToLeft)
         case .right: step(forward: mode != .rightToLeft)
         case .space: step(forward: true)
-        case .escape: dismiss()
+        case .escape: if showsPageSettings { showsPageSettings = false } else { dismiss() }
         }
     }
 
@@ -453,6 +455,11 @@ struct ReaderView: View {
     }
 
     private func toggleChrome() {
+        // The panel leaves the page free to tap, and hangs from a button this would hide.
+        if showsPageSettings {
+            showsPageSettings = false
+            return
+        }
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { showChrome.toggle() }
     }
 
@@ -703,6 +710,13 @@ struct ReaderView: View {
 
     private var showsPairs: Bool { twoPages && isLandscape && mode.isPaged }
 
+    /// What the page settings explain themselves against.
+    private var showing: ReaderShowing {
+        var isPDF = false
+        if case .pdf? = vm.pages.first { isPDF = true }
+        return ReaderShowing(mode: mode, isPair: shownPages.count > 1, isPDF: isPDF)
+    }
+
     private var spreads: ReaderSpreads {
         ReaderSpreads(pageCount: vm.pages.count, paired: showsPairs, firstAlone: firstPageAlone,
                       wide: widePages[vm.currentChapter.id] ?? [])
@@ -879,11 +893,16 @@ struct ReaderView: View {
                     }
                     .pickerStyle(.menu)
                 }
+                Divider()
+                Button { showsPageSettings = true } label: { Label("Page settings", systemImage: "slider.horizontal.3") }
             } label: {
                 chromeIcon("book.pages", tint: Ink.seal)
             }
-            .accessibilityLabel("Reading mode")
-            .accessibilityInputLabels(["Reading mode", "Mode"])
+            .popover(isPresented: $showsPageSettings) {
+                ReaderComfortPanel(showing: showing, isShort: verticalSizeClass == .compact)
+            }
+            .accessibilityLabel("Reading options")
+            .accessibilityInputLabels(["Reading options", "Reading mode", "Mode"])
             .accessibilityValue(modeAccessibilityValue)
             .accessibilityIdentifier("readerModeMenu")
         }

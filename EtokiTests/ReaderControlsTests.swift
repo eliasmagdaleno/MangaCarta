@@ -47,4 +47,20 @@ final class ReaderControlsTests: XCTestCase {
         XCTAssertEqual(ReaderControls.sliderPage(current: 7, pageCount: 6), 5)
         XCTAssertEqual(ReaderControls.sliderPage(current: 0, pageCount: 0), 0)
     }
+
+    private func showing(_ mode: ReadingMode, isPair: Bool = false, isPDF: Bool = false) -> ReaderShowing {
+        ReaderShowing(mode: mode, isPair: isPair, isPDF: isPDF)
+    }
+
+    func testASettingSaysWhenItDoesNothingHere() {
+        let taps = ReaderSettingNote.sideTaps(nil), crop = ReaderSettingNote.cropBorders(nil)
+        for mode in [ReadingMode.leftToRight, .rightToLeft] {
+            XCTAssertEqual(ReaderSettingNote.sideTaps(showing(mode, isPair: true, isPDF: true)), taps)
+            XCTAssertEqual(ReaderSettingNote.cropBorders(showing(mode)), crop)
+            XCTAssertEqual(ReaderSettingNote.cropBorders(showing(mode, isPair: true)), "No effect on two pages side by side. " + crop)
+            XCTAssertEqual(ReaderSettingNote.cropBorders(showing(mode, isPDF: true)), "No effect on this PDF. " + crop)
+        }
+        XCTAssertEqual(ReaderSettingNote.sideTaps(showing(.vertical)), "No effect in Webtoon mode. " + taps)
+        XCTAssertEqual(ReaderSettingNote.cropBorders(showing(.vertical, isPDF: true)), "No effect in Webtoon mode. " + crop)
+    }
 }
