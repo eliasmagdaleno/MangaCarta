@@ -5,26 +5,32 @@ import XCTest
 extension XCUIApplication {
     /// Shows the Settings root, leaving whichever page an earlier step left open.
     func openSettings(file: StaticString = #filePath, line: UInt = #line) {
-        let tab = tabBars.buttons["Settings"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "no Settings tab", file: file, line: line)
-        tab.tap()
-        if !isSelected(tab), LostTap.mayRepeat() {
-            XCTContext.runActivity(named: "Lost tap: tapping the Settings tab once more (#519)") { _ in
-                tab.tap()
-                XCTAssertTrue(isSelected(tab), "the Settings tab ignored two taps", file: file, line: line)
-                // Away, and in again: a tab that always needs two taps is a fault in the app.
-                let first = tabBars.buttons.element(boundBy: 0)
-                first.tap()
-                XCTAssertTrue(isSelected(first), "the first tab did not open", file: file, line: line)
-                tab.tap()
-            }
-        }
-        XCTAssertTrue(isSelected(tab), "the Settings tab did not open", file: file, line: line)
+        openTab("Settings", file: file, line: line)
         let root = navigationBars["Settings"]
         for _ in 0..<4 where !root.waitForExistence(timeout: 3) {
             navigationBars.buttons.element(boundBy: 0).tap()
         }
         XCTAssertTrue(root.waitForExistence(timeout: 5), "the Settings root did not open", file: file, line: line)
+    }
+
+    /// Taps a tab and checks that it is selected. Whether its page then shows the right thing is
+    /// for the test to check: a page that opens empty is not a lost tap.
+    func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let tab = tabBars.buttons[name].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "no \(name) tab", file: file, line: line)
+        tab.tap()
+        if !isSelected(tab), LostTap.mayRepeat() {
+            XCTContext.runActivity(named: "Lost tap: tapping the \(name) tab once more (#519)") { _ in
+                tab.tap()
+                XCTAssertTrue(isSelected(tab), "the \(name) tab ignored two taps", file: file, line: line)
+                // Away, and in again: a tab that always needs two taps is a fault in the app.
+                let other = tabBars.buttons[name == "Home" ? "Library" : "Home"].firstMatch
+                other.tap()
+                XCTAssertTrue(isSelected(other), "the other tab did not open", file: file, line: line)
+                tab.tap()
+            }
+        }
+        XCTAssertTrue(isSelected(tab), "the \(name) tab did not open", file: file, line: line)
     }
 
     private func isSelected(_ tab: XCUIElement) -> Bool {
