@@ -13,7 +13,7 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Settings"].isHittable)
 
         // Over a sheet too: that is why the lock has its own window.
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         app.buttons["libraryMoreMenu"].tap()
         app.buttons["Manage Collections"].tap()
         XCTAssertTrue(app.navigationBars.element(boundBy: 0).waitForExistence(timeout: 5))
@@ -34,7 +34,7 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        app.tabBars.buttons["History"].tap()
+        app.openTab("History")
         let off = app.buttons["history.private.off"]
         XCTAssertTrue(off.waitForExistence(timeout: 5))
         attach(app, "private-history")

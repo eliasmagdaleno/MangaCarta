@@ -7,7 +7,7 @@ final class ServerSourceUITests: XCTestCase {
         let app = try launch()
         addServer(app)
         attach(app, name: "server-added")
-        app.tabBars.buttons["Home"].tap()
+        app.openTab("Home")
         let source = app.buttons["Browse Home Komga"]
         XCTAssertTrue(source.waitForExistence(timeout: 10))
         source.tap()
@@ -44,7 +44,7 @@ final class ServerSourceUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Home Komga"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Your servers"].exists)
         XCTAssertFalse(app.buttons["serverSettings.row.Home Komga"].exists)
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         attach(app, name: "server-removed-library-kept")
@@ -68,14 +68,14 @@ final class ServerSourceUITests: XCTestCase {
         let save = app.buttons["serverSettings.testAndSave"]
         reveal(save, in: app); save.tap()
         XCTAssertTrue(app.buttons["serverSettings.edit.Renamed server"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Search"].tap()
+        app.openTab("Search")
         XCTAssertFalse(app.searchFields.firstMatch.exists)
     }
 
     func testUnreadableRatingNoticeKeepsVisibleResults() throws {
         let app = try launch(unreadableRating: true)
         addServer(app)
-        app.tabBars.buttons["Home"].tap()
+        app.openTab("Home")
         let source = app.buttons["Browse Home Komga"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
         let notice = app.descendants(matching: .any).matching(NSPredicate(
@@ -88,7 +88,7 @@ final class ServerSourceUITests: XCTestCase {
     func testSeeAllReturnsToLoadedGrid() throws {
         let app = try launch()
         addServer(app)
-        app.tabBars.buttons["Home"].tap()
+        app.openTab("Home")
         let source = app.buttons["Browse Home Komga"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
         let seeAll = app.buttons["See all"].firstMatch

@@ -34,7 +34,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
         try audit(app, screen: "home")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         try audit(app, screen: "library")
@@ -88,8 +88,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
             app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = LocalImportUITests.fixtureBase64
             app.launch()
-            XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
-            app.tabBars.buttons["Library"].tap()
+            app.openTab("Library")
             XCTAssertTrue(app.staticTexts["Find covers and details for your files?"].waitForExistence(timeout: 15))
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "find-details-\(size)"
@@ -186,7 +185,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-updates-state", "updates-screen"]
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let entry = app.buttons["libraryUpdatesEntry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10), "positive control: the Updates entry exists")
         try audit(app, screen: "library-updates-entry")
@@ -245,7 +244,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-updates-state", "updates-screen", "-uitest-hold-update-chapters"]
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let entry = app.buttons["libraryUpdatesEntry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()

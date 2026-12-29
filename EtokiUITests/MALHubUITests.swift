@@ -163,7 +163,7 @@ final class MALHubUITests: XCTestCase {
         app.launchArguments = arguments
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = UUID().uuidString
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         app.staticTexts["Hub Fixture Title"].tap()
         return app
     }

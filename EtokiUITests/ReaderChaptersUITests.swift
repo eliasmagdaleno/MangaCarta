@@ -259,9 +259,7 @@ final class ReaderChaptersUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixture
         app.launch()
         afterLaunch()
-        let library = app.buttons["Library"].firstMatch
-        XCTAssertTrue(library.waitForExistence(timeout: 15))
-        library.tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.tap()

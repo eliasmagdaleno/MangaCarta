@@ -60,7 +60,7 @@ final class DownloadsUITests: XCTestCase {
     }
 
     private func openTitle(_ app: XCUIApplication) {
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Ink Harbor")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()

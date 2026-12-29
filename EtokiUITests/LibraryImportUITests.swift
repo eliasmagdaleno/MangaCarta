@@ -51,7 +51,7 @@ final class LibraryImportUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest-library-import"] + extra
         app.launch()
-        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.openTab("Library")
         let link = app.buttons["Import your MyAnimeList list"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         link.tap()

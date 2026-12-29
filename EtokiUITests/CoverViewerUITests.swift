@@ -202,7 +202,7 @@ final class CoverViewerUITests: XCTestCase {
     }
 
     private func openLibraryTitle(_ app: XCUIApplication) {
-        tapLibraryTab(app)
+        app.openTab("Library")
         let card = libraryCard(app)
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()
@@ -251,15 +251,6 @@ final class CoverViewerUITests: XCTestCase {
         return Double(blue) / Double(side * side)
     }
 
-    private func tapLibraryTab(_ app: XCUIApplication) {
-        // An iPad's tab bar is not always reported as one.
-        if app.tabBars.buttons["Library"].waitForExistence(timeout: 5) {
-            app.openTab("Library")
-        } else {
-            app.buttons["Library"].firstMatch.tap()
-        }
-    }
-
     private func launch(_ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest-local-import", "-uitest-import-fixture", "deflated"] + arguments
@@ -268,7 +259,7 @@ final class CoverViewerUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] =
             ProcessInfo.processInfo.environment["COVER_FIXTURE"] ?? LocalImportUITests.fixtureBase64
         app.launch()
-        tapLibraryTab(app)
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()

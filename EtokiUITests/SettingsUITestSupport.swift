@@ -14,10 +14,17 @@ extension XCUIApplication {
     }
 
     /// Taps a tab and checks that it is selected. Whether its page then shows the right thing is
-    /// for the test to check: a page that opens empty is not a lost tap.
+    /// for the test to check: a page that opens empty is not a lost tap. Every tab tap goes through
+    /// here, because the simulator can lose any of them.
     func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let tab = tabBars.buttons[name].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "no \(name) tab", file: file, line: line)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad's tab bar is not always reported as one. Then there is no selection to check.
+            let button = buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 15), "no \(name) tab", file: file, line: line)
+            if !tab.exists { return button.tap() }
+        }
+        XCTAssertTrue(tab.waitForExistence(timeout: 15), "no \(name) tab", file: file, line: line)
         tab.tap()
         if !isSelected(tab), LostTap.mayRepeat() {
             XCTContext.runActivity(named: "Lost tap: tapping the \(name) tab once more (#519)") { _ in
@@ -112,17 +119,19 @@ extension XCUIApplication {
     }
 }
 
-/// The simulator loses a tap now and then (#519). It adds a touchscreen for every tap, and on CI it
-/// once registered one twice: the finger went down on one copy and up on the other, so the app was
-/// sent a cancelled touch. That was 1 tap in 564, so only one may be repeated in a whole run, and that
-/// row or tab must then open on one tap. If they start ignoring first taps, the next one opened fails.
+/// The simulator loses a tap now and then (#519). It adds a touchscreen for every touch, and on CI it
+/// sometimes registers one twice: the finger goes down on one copy and up on the other, so the app is
+/// sent a cancelled touch. That was 4 of 1,686 touchscreens over three CI runs (3 taps and a scroll
+/// drag), or about one a run. So rows and tabs share two repeats per run, and a row or tab that needed
+/// one must then open on one tap. If they start ignoring first taps, that check fails.
 @MainActor
 private enum LostTap {
-    private static var hasRepeated = false
+    private static var repeatsLeft = 2
 
     static func mayRepeat() -> Bool {
-        defer { hasRepeated = true }
-        return !hasRepeated
+        guard repeatsLeft > 0 else { return false }
+        repeatsLeft -= 1
+        return true
     }
 }
 

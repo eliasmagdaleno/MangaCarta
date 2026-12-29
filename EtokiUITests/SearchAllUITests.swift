@@ -20,7 +20,7 @@ final class SearchAllUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate"]
         app.launch()
-        app.tabBars.buttons["Search"].tap()
+        app.openTab("Search")
         let all = app.buttons["Search all sources"]
         XCTAssertTrue(all.waitForExistence(timeout: 15))
         all.tap()
@@ -77,11 +77,11 @@ final class SearchAllUITests: XCTestCase {
     func testFieldIsThereOnEveryVisitAndWhileScrolling() {
         let app = openSearch(source: "Source B")
         assertOnScreen(app.searchControl, in: app)
-        app.buttons["Library"].firstMatch.tap()
+        app.openTab("Library")
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
         assertOnScreen(app.searchControl, in: app)
         attach(app, "library-field")
-        app.buttons["Search"].firstMatch.tap()
+        app.openTab("Search")
         assertOnScreen(app.buttons["Search Source B"], in: app)
         assertOnScreen(app.searchControl, in: app)
         app.swipeUp()
@@ -94,7 +94,7 @@ final class SearchAllUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate"]
         app.launch()
-        app.buttons["Search"].firstMatch.tap()
+        app.openTab("Search")
         let chip = app.buttons["Search \(source)"]
         XCTAssertTrue(chip.waitForExistence(timeout: 15), app.debugDescription)
         chip.tap()
