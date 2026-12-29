@@ -183,7 +183,7 @@ modes only — the vertical reader has none — so that bullet no longer says "e
 > • Turn pages from the sides or with a slider, on a paper, black or white background
 > • Find covers, authors and similar titles for your own files, if you allow the lookup
 > • Search, sort and filter your library
-> • Download chapters and read them offline *(ADR-0034; check the wording against the 5.2.3 row first)*
+> • Download chapters from your own sources and servers to read offline
 > • Back up your library to one file and restore it
 > • Private reading, and a lock with Face ID, Touch ID or passcode
 
