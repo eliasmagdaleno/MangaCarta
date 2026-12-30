@@ -86,7 +86,7 @@ final class SourcePreferenceUITests: XCTestCase {
     func testDetailPageOffersTheWorksOtherListing() throws {
         let app = launch(state: "two-listings")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let title = app.staticTexts["Fixture Update Title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10),
                       "the two-listing fixture should be saved to the library")
@@ -103,7 +103,7 @@ final class SourcePreferenceUITests: XCTestCase {
     func testThePickerNamesBothSourcesAndTheirChapterCounts() throws {
         let app = launch(state: "two-listings")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let title = app.staticTexts["Fixture Update Title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         title.tap()
@@ -132,7 +132,7 @@ final class SourcePreferenceUITests: XCTestCase {
     func testThePickerMenuSaysWhichSourceIsAlreadyInUse() throws {
         let app = launch(state: "two-listings")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let title = app.staticTexts["Fixture Update Title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         title.tap()

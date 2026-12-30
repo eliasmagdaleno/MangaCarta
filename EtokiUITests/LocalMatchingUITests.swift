@@ -49,7 +49,7 @@ final class LocalMatchingUITests: XCTestCase {
     /// Two entries share the file's name, so nothing is guessed until the reader names the author.
     func testTheReadersAuthorFindsTheDetails() throws {
         let app = launch(extraArguments: ["-uitest-ask-find-details"])
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         XCTAssertTrue(app.buttons["Find details"].waitForExistence(timeout: 10))
         attach(app, name: "local-details-1-prompt")
         app.buttons["Find details"].tap()
@@ -290,7 +290,7 @@ final class LocalMatchingUITests: XCTestCase {
         try assertReadOnOpensSelectedCopy(app)
         // Read-on did not replace the stored pin: an ordinary remote opening still uses it.
         app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["Home"].tap()
+        app.openTab("Home")
         let ordinary = app.buttons.matching(identifier: "mangaCoverCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "Ordinary remote opening")).firstMatch
         XCTAssertTrue(ordinary.waitForExistence(timeout: 10))
@@ -399,7 +399,7 @@ final class LocalMatchingUITests: XCTestCase {
     }
 
     private func openLocalWork(_ app: XCUIApplication) {
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let localCard = app.buttons.matching(identifier: "libraryCoverCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "Series")).firstMatch
         XCTAssertTrue(localCard.waitForExistence(timeout: 10))

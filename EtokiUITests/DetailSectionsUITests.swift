@@ -95,7 +95,7 @@ final class DetailSectionsUITests: XCTestCase {
         app.launchArguments = arguments
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = UUID().uuidString
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         app.staticTexts.matching(NSPredicate(format: "label == %@",
                                               fixtureTitle(for: arguments))).firstMatch.tap()
         XCTAssertTrue(app.staticTexts[fixtureTitle(for: arguments)].waitForExistence(timeout: 15))

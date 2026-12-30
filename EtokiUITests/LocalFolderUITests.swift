@@ -10,7 +10,7 @@ final class LocalFolderUITests: XCTestCase {
         let app = launch("asking")
         tap(app, "localFolderConfirm")
         XCTAssertTrue(app.buttons["localFolderScan"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()
@@ -32,7 +32,7 @@ final class LocalFolderUITests: XCTestCase {
         XCTAssertTrue(app.alerts.staticTexts["Your reading history is kept."].exists)
         app.alerts.buttons["Delete imported copy"].tap()
         XCTAssertTrue(app.staticTexts["No files need your attention."].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         XCTAssertTrue(app.staticTexts["Your library is empty"].waitForExistence(timeout: 10))
     }
 

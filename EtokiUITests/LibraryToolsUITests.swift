@@ -6,7 +6,7 @@ final class LibraryToolsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title"]
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let cards = app.buttons.matching(identifier: "libraryCoverCard")
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
         let labels = cards.allElementsBoundByIndex.map(\.label)
@@ -38,7 +38,7 @@ final class LibraryToolsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title", "-library.coverSize", "large"]
         app.launch()
-        app.buttons["Library"].firstMatch.tap()
+        app.openTab("Library")
         let cards = app.buttons.matching(identifier: "libraryCoverCard")
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
         app.swipeUp()
@@ -64,7 +64,7 @@ final class LibraryToolsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-library-migrate", "-library.sort", "title"]
         app.launch()
-        app.buttons["Library"].firstMatch.tap()
+        app.openTab("Library")
         let cards = app.buttons.matching(identifier: "libraryCoverCard")
         XCTAssertTrue(cards.element(boundBy: 1).waitForExistence(timeout: 15))
         let title = cards.element(boundBy: 1).label.components(separatedBy: ", ")[0]
@@ -92,7 +92,7 @@ final class LibraryToolsUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += ["-uitest-library-migrate", "-library.coverSize", size]
             app.launch()
-            app.buttons["Library"].firstMatch.tap()
+            app.openTab("Library")
             let card = app.buttons["libraryCoverCard"].firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 15))
             widths.append(card.frame.width)

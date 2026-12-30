@@ -13,8 +13,7 @@ final class LocalImportUITests: XCTestCase {
         empty.launchArguments.append("-uitest-local-import")
         empty.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         empty.launch()
-        XCTAssertTrue(empty.tabBars.buttons["Library"].waitForExistence(timeout: 10))
-        empty.tabBars.buttons["Library"].tap()
+        empty.openTab("Library")
         XCTAssertTrue(empty.staticTexts["Your library is empty"].waitForExistence(timeout: 10))
         XCTAssertTrue(empty.staticTexts.matching(
             NSPredicate(format: "label CONTAINS[c] %@", "does not provide or host content")
@@ -28,7 +27,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         attach(app, name: "local-import-banner")
@@ -68,7 +67,7 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.importFiles"].waitForExistence(timeout: 5))
         attach(app, name: "settings-files")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.press(forDuration: 1.1)
@@ -100,7 +99,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.epubFixtureBase64
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()
@@ -151,7 +150,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons["libraryCoverCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()
@@ -179,7 +178,7 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue("\(picker.label) \(picker.value ?? "")".contains("Right to Left"),
                       "the default moved with the title: \(picker.label)")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         XCTAssertTrue(read.waitForExistence(timeout: 15))
         read.tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 10))

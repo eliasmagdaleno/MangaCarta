@@ -222,7 +222,7 @@ final class EtokiUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
 
-        app.buttons["Search"].tap()
+        app.openTab("Search")
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -476,7 +476,7 @@ final class EtokiUITests: XCTestCase {
         // chapters, and Home's first card is whatever live ranking puts there — it was
         // "6000: Rokusen", three chapters, the day this was written, and the row was
         // correctly absent. Berserk is long, complete, and not going to shorten.
-        app.buttons["Search"].tap()
+        app.openTab("Search")
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the search field should be present")
         field.tap()
@@ -638,7 +638,7 @@ final class EtokiUITests: XCTestCase {
         app.launchArguments += Self.liveRepositoryArguments
         app.launch()
 
-        app.buttons["Search"].tap()
+        app.openTab("Search")
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the search field should be present")
         field.tap()
@@ -692,7 +692,7 @@ final class EtokiUITests: XCTestCase {
         app.terminate()
         app.launch()
 
-        app.buttons["History"].tap()
+        app.openTab("History")
         let row = app.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] %@ AND NOT (label CONTAINS[c] %@)",
                         "Berserk", "Boushoku")
@@ -737,7 +737,7 @@ final class EtokiUITests: XCTestCase {
     private func displaceUsingAnyLibraryTitle(_ app: XCUIApplication,
                                               excluding: String,
                                               label: String) {
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let cards = app.buttons.matching(identifier: "libraryCoverCard")
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20),
                       "the seeded library should hold at least one title — hierarchy:\n"
@@ -924,7 +924,7 @@ final class EtokiUITests: XCTestCase {
             // "Search" buttons, the tab and the page's own, and failed on ambiguity rather
             // than on anything to do with widening.
             returnToSearchRoot(app)
-            searchTab(app).tap()
+            app.openTab("Search")
             let field = app.searchFields.firstMatch
             guard field.waitForExistence(timeout: 15) else {
                 seedsMissed.append("\(seed.query) [no search field]")
@@ -1068,15 +1068,6 @@ final class EtokiUITests: XCTestCase {
         if header.isHittable { return true }
         return app.buttons.matching(identifier: "mangaCoverCard")
             .allElementsBoundByIndex.contains { $0.isHittable }
-    }
-
-    /// The Search tab. A detail page carries its own "Search" affordance, so an unqualified
-    /// `app.buttons["Search"]` is ambiguous whenever one is open; the tab is the bottom-most
-    /// match.
-    private func searchTab(_ app: XCUIApplication) -> XCUIElement {
-        let matches = app.buttons.matching(NSPredicate(format: "label == %@", "Search"))
-            .allElementsBoundByIndex
-        return matches.max(by: { $0.frame.minY < $1.frame.minY }) ?? app.buttons["Search"]
     }
 
     /// Pops any open detail page so the next seed starts from a known state.
@@ -1381,7 +1372,7 @@ extension EtokiUITests {
         _ app: XCUIApplication,
         screenshotPrefix: String
     ) throws -> Int {
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
 
         // Selecting a tab preserves that tab's NavigationStack. A second traversal in the
         // same test therefore returns to the prior detail page, not necessarily the grid.

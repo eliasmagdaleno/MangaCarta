@@ -236,7 +236,7 @@ final class UpdatesUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(of: row, toContain: "Muted"), "the row must say it is muted")
         attach(app, name: "06-updates-row-muted")
 
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons.matching(identifier: "libraryCoverCard").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertEqual(card.value as? String, "Muted", "the card exposes the muted state")
@@ -246,7 +246,7 @@ final class UpdatesUITests: XCTestCase {
         unmute.tap()
         XCTAssertTrue(waitForValue(of: card, toBe: ""), "the card no longer reads as muted")
 
-        app.tabBars.buttons["Home"].tap()
+        app.openTab("Home")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(of: row, toLack: "Muted"), "unmuting from Library reaches Home")
         attach(app, name: "07-updates-row-unmuted")
@@ -339,7 +339,7 @@ final class UpdatesUITests: XCTestCase {
     /// cover grid is never what it leaves on screen.
     func testLibraryUpdatesEntryOpensDedicatedDestination() throws {
         let app = launch(state: "updates-screen")
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let entry = app.buttons["libraryUpdatesEntry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         XCTAssertEqual(entry.label, "Updates, 2 titles", "the chip counts Works with new chapters")
@@ -484,7 +484,7 @@ final class UpdatesUITests: XCTestCase {
         attach(app, name: "12-updates-all-seen")
 
         // Seen is not read: the same chapter is still unread on the detail page.
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let card = app.buttons.matching(identifier: "libraryCoverCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "Fixture Update Title")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -570,7 +570,7 @@ final class UpdatesUITests: XCTestCase {
     /// Opens Updates the way a reader does from Library: the Updates chip.
     private func launchUpdatesScreen(state: String, accessibilitySize: Bool = false) -> XCUIApplication {
         let app = launch(state: state, accessibilitySize: accessibilitySize)
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         let entry = app.buttons["libraryUpdatesEntry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10), "Library shows its Updates entry")
         entry.tap()

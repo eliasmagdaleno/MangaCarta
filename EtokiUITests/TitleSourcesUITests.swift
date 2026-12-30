@@ -112,8 +112,7 @@ final class TitleSourcesUITests: XCTestCase {
         app.launchArguments = ["-uitest-title-sources"] + arguments
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = storageID ?? "TEST_RUNNER_\(UUID().uuidString)"
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Library"].tap()
+        app.openTab("Library")
         // Home's Continue reading card shows "Fixture Title" too, so a lost tab tap would
         // otherwise look like a title that does not open (#519).
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "The Library tab did not open")
