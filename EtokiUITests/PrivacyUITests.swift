@@ -10,11 +10,11 @@ final class PrivacyUITests: XCTestCase {
         attach(app, "lock-screen")
         unlock.tap()
         XCTAssertTrue(unlock.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Settings"].isHittable)
+        XCTAssertTrue(app.tabButton("Settings").isHittable)
 
         // Over a sheet too: that is why the lock has its own window.
         app.openTab("Library")
-        app.buttons["libraryMoreMenu"].tap()
+        app.openLibraryMenu()
         app.buttons["Manage Collections"].tap()
         XCTAssertTrue(app.navigationBars.element(boundBy: 0).waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
@@ -29,6 +29,9 @@ final class PrivacyUITests: XCTestCase {
     func testPrivateReadingShowsInHistoryAndTurnsOffThere() {
         let app = launch([])
         app.openSettings()
+        // An iPad shows one group at a time beside the list of groups.
+        let group = app.staticTexts["settings.group.library"]
+        if group.exists { group.tap() }
         attach(app, "privacy-settings")
         let toggle = app.switches["settings.privateReading"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))

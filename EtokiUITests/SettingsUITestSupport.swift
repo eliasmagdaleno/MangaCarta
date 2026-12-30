@@ -13,6 +13,11 @@ extension XCUIApplication {
         XCTAssertTrue(root.waitForExistence(timeout: 5), "the Settings root did not open", file: file, line: line)
     }
 
+    /// A tab, which an iPad's floating bar reports as a plain button.
+    func tabButton(_ name: String) -> XCUIElement {
+        (UIDevice.current.userInterfaceIdiom == .pad ? buttons[name] : tabBars.buttons[name]).firstMatch
+    }
+
     /// Taps a tab and checks that it is selected. Whether its page then shows the right thing is
     /// for the test to check: a page that opens empty is not a lost tap. Every tab tap goes through
     /// here, because the simulator can lose any of them.
@@ -67,6 +72,23 @@ extension XCUIApplication {
             }
         }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "\(identifier) did not open a page", file: file, line: line)
+    }
+
+    /// The Library's "More" button, or the "…" button an iPad folds that toolbar into.
+    var libraryMenuButton: XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier IN {'libraryMoreMenu', 'OverflowBarButtonItem'}")).firstMatch
+    }
+
+    /// Opens the Library's "More" menu, which on an iPad can be one level down in the "…" menu.
+    func openLibraryMenu(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(libraryMenuButton.waitForExistence(timeout: 10), "no Library menu", file: file, line: line)
+        let isFolded = !buttons["libraryMoreMenu"].exists
+        libraryMenuButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        guard isFolded else { return }
+        // The folded menu keeps its label but loses its identifier.
+        let more = buttons.matching(NSPredicate(format: "label == 'More' AND identifier != 'OverflowBarButtonItem'")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More menu inside the … menu", file: file, line: line)
+        more.tap()
     }
 
     /// Adds the fixture repository by address. An accepted repository opens its own page; a

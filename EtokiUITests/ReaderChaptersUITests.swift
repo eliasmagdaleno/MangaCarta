@@ -94,7 +94,9 @@ final class ReaderChaptersUITests: XCTestCase {
 
         openPageSettings(in: app)
         XCTAssertFalse(app.staticTexts.containing(Self.noEffect).firstMatch.exists, "everything works on a single page")
-        let paper = CGPoint(x: 0.5, y: 0.25), around = CGPoint(x: 0.5, y: 0.142)
+        // The page fills an iPhone's width and an iPad's height, so the background shows in different places.
+        let onPad = UIDevice.current.userInterfaceIdiom == .pad
+        let paper = CGPoint(x: 0.5, y: 0.25), around = onPad ? CGPoint(x: 0.015, y: 0.5) : CGPoint(x: 0.5, y: 0.142)
         let plain = try brightness(at: paper, in: app)
         attach(app, name: "page-settings-plain")
         set("dimPagesToggle", to: true, in: app)
@@ -103,25 +105,35 @@ final class ReaderChaptersUITests: XCTestCase {
         set("dimPagesToggle", to: false, in: app)
         XCTAssertTrue(try wait { try abs(brightness(at: paper, in: app) - plain) < 5 })
 
-        for (choice, matches) in [("White", { $0 > 250 }), ("Black", { $0 < 5 })] as [(String, (Int) -> Bool)] {
+        for (choice, matches) in [("Black", { $0 < 5 }), ("White", { $0 > 250 })] as [(String, (Int) -> Bool)] {
             chooseBackground(choice, in: app)
             XCTAssertTrue(try wait { try matches(brightness(at: around, in: app)) }, "\(choice) shows around the page")
         }
-        attach(app, name: "page-settings-black")
+        attach(app, name: "page-settings-white")
 
-        XCTAssertGreaterThan(try frameLine(in: app), 0.08, "the drawn frame starts inside the page's margin")
+        // On white, because beside an iPad's page a black background would read as the frame.
+        let margin = try frameLine(in: app)
+        XCTAssertGreaterThan(margin, 0.08, "the drawn frame starts inside the page's margin")
         set("cropBordersToggle", to: true, in: app)
-        XCTAssertTrue(try wait { try frameLine(in: app) < 0.04 }, "the margin is gone")
+        XCTAssertTrue(try wait { try frameLine(in: app) < (onPad ? margin - 0.04 : 0.04) }, "the margin is gone")
         attach(app, name: "page-settings-cropped")
         expect("Page 2 of 2", chapter: 1, in: app)
 
         set("tapSidesToggle", to: true, in: app)
+        if onPad {
+            // The panel is a popover there: a tap outside only closes it.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.7)).tap()
+            XCTAssertTrue(app.buttons["pageSettingsDone"].waitForNonExistence(timeout: 5), "a tap outside closes the panel")
+            expect("Page 2 of 2", chapter: 1, in: app)
+        }
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.3)).tap()
         expect("Page 1 of 2", chapter: 1, in: app)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.3)).tap()
         expect("Page 2 of 2", chapter: 1, in: app)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-        XCTAssertTrue(app.buttons["pageSettingsDone"].waitForNonExistence(timeout: 5), "the middle closes the panel")
+        if !onPad {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            XCTAssertTrue(app.buttons["pageSettingsDone"].waitForNonExistence(timeout: 5), "the middle closes the panel")
+        }
         XCTAssertTrue(app.buttons["readerModeMenu"].exists, "and leaves the controls")
 
         selectMode("Webtoon (Vertical)", in: app)
@@ -139,8 +151,8 @@ final class ReaderChaptersUITests: XCTestCase {
         }
         app.reveal(app.switches["dimPagesToggle"])
         XCTAssertEqual(app.switches["dimPagesToggle"].value as? String, "0")
-        XCTAssertTrue(app.buttons["readerBackgroundPicker"].label.contains("Black")
-                      || app.buttons["readerBackgroundPicker"].value as? String == "Black")
+        XCTAssertTrue(app.buttons["readerBackgroundPicker"].label.contains("White")
+                      || app.buttons["readerBackgroundPicker"].value as? String == "White")
         attach(app, name: "page-settings-in-settings")
         resetPageSettings(in: app)
     }

@@ -36,7 +36,7 @@ final class WidgetDeepLinkUITests: XCTestCase {
 
     func testLibraryLinkOpensLibrary() {
         let app = launch("library")
-        XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.libraryMenuButton.waitForExistence(timeout: 15))
     }
 
     private var unknownLink: URL { URL(string: "mangareader://widget/work/\(UUID().uuidString)")! }
@@ -45,10 +45,10 @@ final class WidgetDeepLinkUITests: XCTestCase {
     // the app, and on CI (Xcode 16.4, iOS 26.2) that relaunch never delivered the URL.
     func testUnknownLinkOpensLibrary() {
         let app = launch("none")
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["libraryMoreMenu"].exists)
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.libraryMenuButton.exists)
         XCUIDevice.shared.system.open(unknownLink)
-        XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.libraryMenuButton.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Update Title"))
             .firstMatch.waitForExistence(timeout: 10), "URL opening must retain the isolated fixture")
         XCTAssertFalse(app.staticTexts["From your widget"].exists)
@@ -57,10 +57,10 @@ final class WidgetDeepLinkUITests: XCTestCase {
     /// The system starts the app without the fixture arguments, so this only checks the route.
     func testUnknownLinkOpensLibraryFromAClosedApp() {
         let app = launch("none")
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 15))
         app.terminate()
         XCUIDevice.shared.system.open(unknownLink)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
-        XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.libraryMenuButton.waitForExistence(timeout: 15))
     }
 }
