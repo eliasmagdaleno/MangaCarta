@@ -13,7 +13,7 @@ final class LibraryToolsUITests: XCTestCase {
         XCTAssertGreaterThan(labels.count, 1)
         attach(app, "library-tools")
 
-        app.buttons["libraryMoreMenu"].tap()
+        app.openLibraryMenu()
         XCTAssertTrue(app.buttons["Unread only"].waitForExistence(timeout: 5))
         attach(app, "library-menu")
         app.buttons["Unread only"].tap()
@@ -22,10 +22,8 @@ final class LibraryToolsUITests: XCTestCase {
         chip.tap()
         XCTAssertTrue(chip.waitForNonExistence(timeout: 5))
 
-        let field = app.searchFields.firstMatch
-        if !field.isHittable { app.swipeDown() }
-        field.tap()
-        field.typeText("zzzz")
+        app.searchControl.tap()
+        app.searchFields.firstMatch.typeText("zzzz")
         XCTAssertTrue(app.staticTexts["No matching titles"].waitForExistence(timeout: 5))
         attach(app, "library-none")
         app.buttons["Clear search"].tap()

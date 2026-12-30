@@ -121,13 +121,12 @@ final class LibraryMigrateUITests: XCTestCase {
         }
         app.launchEnvironment["MANGACARTA_UI_TEST_STORAGE_ID"] = "MIGRATE_\(UUID().uuidString)"
         app.launch()
-        XCTAssertTrue(app.buttons["libraryMoreMenu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.libraryMenuButton.waitForExistence(timeout: 10))
         return app
     }
 
     private func openMigrationSheet(_ app: XCUIApplication) {
-        let more = app.buttons["libraryMoreMenu"]
-        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.openLibraryMenu()
         let migrate = app.buttons["Migrate Sources…"]
         XCTAssertTrue(migrate.waitForExistence(timeout: 5))
         migrate.tap()

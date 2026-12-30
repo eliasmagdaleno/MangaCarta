@@ -61,7 +61,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
 
-        app.openSettings()
+        app.openSettings(showing: "settings.files")
         let files = app.buttons.matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "settings.files", "1 comic")
         ).firstMatch

@@ -76,7 +76,7 @@ final class SourcePreferenceUITests: XCTestCase {
                        "choosing a source should clear the automatic selection")
         attach(app, name: "02-preferred-source-chosen")
 
-        app.openSettings()
+        app.openSettings(showing: "settings.preferredSource")
         XCTAssertTrue(app.buttons["settings.preferredSource"].label.contains(name))
     }
 

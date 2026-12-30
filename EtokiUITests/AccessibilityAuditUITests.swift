@@ -31,7 +31,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = LocalImportUITests.fixtureBase64
         app.launch()
 
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 10))
         try audit(app, screen: "home")
 
         app.openTab("Library")
@@ -50,7 +50,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, screen: "reader")
         app.buttons["Close reader"].tap()
 
-        app.openSettings()
+        app.openSettings(showing: "settings.collections")
         XCTAssertTrue(app.buttons["settings.collections"].waitForExistence(timeout: 10))
         // Without the Dynamic Type check: it reports the link rows as "partially unsupported",
         // though they do grow at every size (screenshots, 2026-12-22). It may be counting rows that

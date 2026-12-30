@@ -45,7 +45,7 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.openSettings()
+        app.openSettings(showing: "settings.preferredSource")
         app.reveal(app.buttons["settings.preferredSource"])
         XCTAssertFalse(app.switches["Show adult content"].exists)
         app.addFixtureRepository()
@@ -62,7 +62,7 @@ final class RepositorySettingsUITests: XCTestCase {
         app.buttons["repositorySettings.confirmAge"].tap()
         app.openRow("settings.source.fixture")
         XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
-        app.openSettings()
+        app.openSettings(showing: "settings.sources")
         let adultToggle = app.switches["Show adult content"]
         app.reveal(adultToggle)
         let adultSwitch = adultToggle.switches.firstMatch
@@ -121,6 +121,37 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertEqual(proceed.label, "Install")
         proceed.tap()
         XCTAssertTrue(app.buttons["settings.source.reporting"].waitForExistence(timeout: 5))
+    }
+
+    func testUninstallingASourceAsksFirst() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings"]
+        app.launch()
+        app.addFixtureRepository()
+        let install = app.buttons["repositorySettings.install.fixture"]
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+        install.tap()
+        let confirmAge = app.buttons["repositorySettings.confirmAge"]
+        XCTAssertTrue(confirmAge.waitForExistence(timeout: 5))
+        confirmAge.tap()
+        app.openRow("settings.source.fixture")
+        let uninstall = app.buttons["repositorySettings.uninstall.fixture"]
+        app.reveal(uninstall)
+        uninstall.tap()
+        let alert = app.alerts["Uninstall Fixture Source?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "uninstall-source"
+        shot.lifetime = .keepAlways
+        add(shot)
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(uninstall.exists, "cancelling keeps the Source")
+        uninstall.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Uninstall"].tap()
+        XCTAssertTrue(uninstall.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settings.source.fixture"].exists)
     }
 
     func testAddedRepositoryCanBeRemoved() {
