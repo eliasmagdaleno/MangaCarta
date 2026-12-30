@@ -38,8 +38,10 @@ final class PrivacyUITests: XCTestCase {
         let off = app.buttons["history.private.off"]
         XCTAssertTrue(off.waitForExistence(timeout: 5))
         attach(app, "private-history")
+        XCTAssertTrue(app.staticTexts["Chapters you read now are not added here."].exists)
         off.tap()
         XCTAssertTrue(off.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Open a chapter and it will appear here so you can continue later."].exists)
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {

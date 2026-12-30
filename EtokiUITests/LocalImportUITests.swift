@@ -43,6 +43,9 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Close reader"].waitForExistence(timeout: 10))
         app.buttons["Close reader"].tap()
 
+        let manage = app.buttons["Manage in Library"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 10))
+        manage.tap()
         let delete = app.buttons["Delete from Device"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
         delete.tap()

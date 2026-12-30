@@ -35,6 +35,7 @@ struct BookmarksView: View {
     @State private var showingMigrateSheet = false
     @State private var refreshBannerMessage: String? = nil
     @State private var showingRefreshBanner = false
+    @State private var refreshSucceeded = true
     @State private var showingImporter = false
     @State private var showingListImport = false
     @State private var localItemToDelete: LibraryItem?
@@ -173,7 +174,7 @@ struct BookmarksView: View {
                                 .controlSize(.small)
                                 .tint(Ink.seal)
                         } else {
-                            Image(systemName: "checkmark.circle.fill")
+                            Image(systemName: refreshSucceeded ? "checkmark.circle.fill" : "exclamationmark.circle")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Ink.seal)
                         }
@@ -322,11 +323,14 @@ struct BookmarksView: View {
 
         await library.refresh()
 
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let result = LibraryUpdatesPresentation.refreshResult(LibraryUpdatesPresentation.summaries(
+            works: works, library: library, history: history, updates: updates, registry: registry))
+        UINotificationFeedbackGenerator().notificationOccurred(result.succeeded ? .success : .warning)
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            refreshBannerMessage = "Library updated"
+            refreshSucceeded = result.succeeded
+            refreshBannerMessage = result.message
         }
-        UIAccessibility.post(notification: .announcement, argument: "Library updated")
+        UIAccessibility.post(notification: .announcement, argument: result.message)
 
         try? await Task.sleep(for: .seconds(4.5))
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {

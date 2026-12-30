@@ -132,6 +132,14 @@ final class RepositorySettingsUITests: XCTestCase {
         let remove = app.buttons["repositorySettings.remove"]
         app.reveal(remove)
         remove.tap()
+        let alert = app.alerts["Remove Fixture Repository?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(remove.exists, "cancelling keeps the repository")
+        remove.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Remove"].tap()
         XCTAssertTrue(app.navigationBars["Sources"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.addRepository"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["settings.repository.Fixture Repository"].exists)

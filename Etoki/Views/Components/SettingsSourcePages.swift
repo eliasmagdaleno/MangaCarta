@@ -261,6 +261,8 @@ private struct InstalledSourcePage: View {
     @EnvironmentObject private var registry: SourceRegistry
     @Environment(\.dismiss) private var dismiss
 
+    @State private var confirmingUninstall = false
+
     private var source: InstalledSourceRecord? { repositories.source(id) }
 
     var body: some View {
@@ -296,6 +298,14 @@ private struct InstalledSourcePage: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: isUninstalled) { _, isGone in
             if isGone { dismiss() }
+        }
+        .alert("Uninstall \(source?.displayName ?? "")?", isPresented: $confirmingUninstall) {
+            Button("Uninstall", role: .destructive) {
+                model.run { try model.composition.installer.uninstall(id) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(RepositorySettingsViewModel.uninstallCopy)
         }
     }
 
@@ -383,9 +393,8 @@ private struct InstalledSourcePage: View {
         .accessibilityLabel(subtitle.map { "\(title), \($0)" } ?? title)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("repositorySettings.toggle.\(source.localId)")
-        SettingsActionRow(title: "Uninstall", role: .destructive) {
-            model.run { try model.composition.installer.uninstall(source.qualifiedId) }
-        }
+        SettingsActionRow(title: "Uninstall", role: .destructive) { confirmingUninstall = true }
+            .accessibilityIdentifier("repositorySettings.uninstall.\(source.localId)")
     }
 }
 
@@ -426,6 +435,8 @@ private struct RepositoryDetailPage: View {
     @ObservedObject var repositories: RepositoryStore
     @Environment(\.dismiss) private var dismiss
 
+    @State private var confirmingRemoval = false
+
     private var repository: RepositoryRecord? {
         repositories.repository(repositoryID).flatMap { $0.state == .active ? $0 : nil }
     }
@@ -449,9 +460,7 @@ private struct RepositoryDetailPage: View {
                     SettingsHeader("Address")
                 }
                 Section {
-                    SettingsActionRow(title: "Remove repository", role: .destructive) {
-                        model.run { try model.composition.installer.removeRepository(repositoryID) }
-                    }
+                    SettingsActionRow(title: "Remove repository", role: .destructive) { confirmingRemoval = true }
                     .accessibilityIdentifier("repositorySettings.remove")
                 }
             }
@@ -461,6 +470,18 @@ private struct RepositoryDetailPage: View {
         .onChange(of: repository == nil) { _, isGone in
             if isGone { dismiss() }
         }
+        .alert("Remove \(repository?.name ?? "")?", isPresented: $confirmingRemoval) {
+            Button("Remove", role: .destructive) {
+                model.run { try model.composition.installer.removeRepository(repositoryID) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(RepositorySettingsViewModel.removeRepositoryCopy(sourceNames: installedNames))
+        }
+    }
+
+    private var installedNames: [String] {
+        repositories.sources(in: repositoryID).filter { $0.state != .uninstalled }.map(\.displayName).sorted()
     }
 
     @ViewBuilder

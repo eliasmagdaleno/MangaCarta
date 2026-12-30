@@ -66,7 +66,7 @@ similar phrasing — check they don't read as contradictory.
 |---|---|---|
 | 3.1 | From a rail or grid, double-tap a cover | Detail view opens; focus lands at the top of the new screen, and the back button is reachable |
 | 3.2 | Traverse the header | Title, then metadata, then the library button — the source badge reads "Source: *name*" once, not per glyph (`SourceBranding.swift:125`) |
-| 3.3 | Library button | "Add to Library" or "Manage Library Collections", matching current state (`MangaDetailView.swift:334`) |
+| 3.3 | Library button | "Add to Library" or "Manage in Library", matching current state (`libraryToggle` in `MangaDetailView.swift`) |
 | 3.4 | Double-tap it while out of library | State flips **and** the label re-announces on next focus |
 | 3.5 | Tag chips | Each reads "Browse *tag*, button" (`MangaDetailView.swift:352`) |
 | 3.6 | Synopsis | Readable as continuous text; any "more" affordance is a real button |

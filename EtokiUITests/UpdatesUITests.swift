@@ -20,8 +20,8 @@ final class UpdatesUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Keep your library current"].waitForExistence(timeout: 10),
                       "Home should explain the no-saved-Works update state")
-        XCTAssertTrue(app.buttons["Browse Titles"].exists,
-                      "the empty update state should offer a direct browse action")
+        XCTAssertFalse(app.buttons["Browse Titles"].exists,
+                       "Home must not offer a button that only opens Home")
         XCTAssertTrue(app.buttons["Search Titles"].exists,
                       "the empty update state should offer a direct search action")
         XCTAssertFalse(app.staticTexts["Not checked yet"].exists,

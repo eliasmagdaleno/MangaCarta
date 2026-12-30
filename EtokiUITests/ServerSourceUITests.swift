@@ -17,6 +17,15 @@ final class ServerSourceUITests: XCTestCase {
         series.tap()
         XCTAssertTrue(app.buttons["Add to Library"].waitForExistence(timeout: 10))
         app.buttons["Add to Library"].tap()
+        let manage = app.buttons["Manage in Library"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        manage.tap()
+        let remove = app.buttons["Remove from Library"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "tapping a saved title's bookmark opens the menu")
+        attach(app, name: "server-library-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(manage.waitForExistence(timeout: 5), "the title is still saved")
         attach(app, name: "server-series-detail")
         let start = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Start Reading'")).firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -52,6 +61,16 @@ final class ServerSourceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
             "No source is available for this title.")).firstMatch.waitForExistence(timeout: 10))
         attach(app, name: "server-removed-unavailable")
+        app.openTab("History")
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Public Domain Series")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        let openSettings = app.buttons["Open Settings"]
+        XCTAssertTrue(openSettings.waitForExistence(timeout: 10))
+        attach(app, name: "source-unavailable")
+        openSettings.tap()
+        XCTAssertTrue(app.navigationBars["Your servers"].waitForExistence(timeout: 10),
+                      "Settings opens, on the page it was left on")
     }
 
     func testNoOpenSearchHidesSearchFieldAndEditKeepsServer() throws {

@@ -566,36 +566,7 @@ struct MangaDetailView: View {
             } else {
                 // No readable chapters — the library toggle gets its words back.
                 let inLibrary = library.contains(manga)
-                let assignedIds = library.collectionIds(for: manga)
-                Menu {
-                    Section {
-                        Button {
-                            if isLocalManga { showingLocalDeleteConfirmation = true } else {
-                                withAnimation(.snappy(duration: 0.2)) { library.toggle(manga) }
-                            }
-                        } label: {
-                            Label(
-                                isLocalManga ? "Delete from Device" : (inLibrary ? "Remove from Library" : "Quick Add to Library"),
-                                systemImage: isLocalManga || inLibrary ? "trash" : "bookmark"
-                            )
-                        }
-                    }
-                    Section("Collections") {
-                        ForEach(library.enabledCollections) { collection in
-                            let isInCollection = assignedIds.contains(collection.id)
-                            Button {
-                                withAnimation(.snappy(duration: 0.2)) {
-                                    library.toggleCollection(for: manga, collectionId: collection.id)
-                                }
-                            } label: {
-                                Label(
-                                    collection.name,
-                                    systemImage: isInCollection ? "checkmark.square.fill" : "square"
-                                )
-                            }
-                        }
-                    }
-                } label: {
+                libraryMenu {
                     HStack(spacing: 8) {
                         Image(systemName: inLibrary ? "bookmark.fill" : "bookmark")
                         Text(inLibrary ? "In Library" : "Add to Library")
@@ -606,11 +577,7 @@ struct MangaDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .foregroundStyle(inLibrary ? Ink.seal : Color.white)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(inLibrary ? Ink.sealSoft : Ink.seal))
-                } primaryAction: {
-                            if isLocalManga { showingLocalDeleteConfirmation = true } else {
-                                withAnimation(.snappy(duration: 0.2)) { library.toggle(manga) }
-                            }
+                    .background(RoundedRectangle(cornerRadius: 12).fill(inLibrary ? Ink.sealSoft : Ink.sealFill))
                 }
                 .buttonStyle(.plain)
             }
@@ -673,37 +640,8 @@ struct MangaDetailView: View {
 
     private var libraryToggle: some View {
         let inLibrary = library.contains(manga)
-        let assignedIds = library.collectionIds(for: manga)
 
-        return Menu {
-            Section {
-                Button {
-                    if isLocalManga { showingLocalDeleteConfirmation = true } else {
-                        withAnimation(.snappy(duration: 0.2)) { library.toggle(manga) }
-                    }
-                } label: {
-                    Label(
-                        isLocalManga ? "Delete from Device" : (inLibrary ? "Remove from Library" : "Quick Add to Library"),
-                        systemImage: isLocalManga || inLibrary ? "trash" : "bookmark"
-                    )
-                }
-            }
-            Section("Collections") {
-                ForEach(library.enabledCollections) { collection in
-                    let isInCollection = assignedIds.contains(collection.id)
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            library.toggleCollection(for: manga, collectionId: collection.id)
-                        }
-                    } label: {
-                        Label(
-                            collection.name,
-                            systemImage: isInCollection ? "checkmark.square.fill" : "square"
-                        )
-                    }
-                }
-            }
-        } label: {
+        return libraryMenu {
             Image(systemName: inLibrary ? "bookmark.fill" : "bookmark")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Ink.seal)
@@ -713,13 +651,55 @@ struct MangaDetailView: View {
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(inLibrary ? Ink.seal : Ink.hairline, lineWidth: inLibrary ? 1.5 : 1)
                 )
-        } primaryAction: {
-            if isLocalManga { showingLocalDeleteConfirmation = true } else {
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isLocalManga || inLibrary ? "Manage in Library" : "Add to Library")
+    }
+
+    /// One tap adds a title. For a title already kept, the tap opens the menu instead: removing it
+    /// drops its collections and pin, and nothing brings those back.
+    @ViewBuilder
+    private func libraryMenu(@ViewBuilder label: () -> some View) -> some View {
+        if isLocalManga || library.contains(manga) {
+            Menu { libraryMenuItems } label: { label() }
+        } else {
+            Menu { libraryMenuItems } label: { label() } primaryAction: {
                 withAnimation(.snappy(duration: 0.2)) { library.toggle(manga) }
             }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isLocalManga ? "Delete from Device" : (inLibrary ? "Manage Library Collections" : "Add to Library"))
+    }
+
+    @ViewBuilder
+    private var libraryMenuItems: some View {
+        let inLibrary = library.contains(manga)
+        let assignedIds = library.collectionIds(for: manga)
+        Section {
+            Button {
+                if isLocalManga { showingLocalDeleteConfirmation = true } else {
+                    withAnimation(.snappy(duration: 0.2)) { library.toggle(manga) }
+                }
+            } label: {
+                Label(
+                    isLocalManga ? "Delete from Device" : (inLibrary ? "Remove from Library" : "Quick Add to Library"),
+                    systemImage: isLocalManga || inLibrary ? "trash" : "bookmark"
+                )
+            }
+        }
+        Section("Collections") {
+            ForEach(library.enabledCollections) { collection in
+                let isInCollection = assignedIds.contains(collection.id)
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        library.toggleCollection(for: manga, collectionId: collection.id)
+                    }
+                } label: {
+                    Label(
+                        collection.name,
+                        systemImage: isInCollection ? "checkmark.square.fill" : "square"
+                    )
+                }
+            }
+        }
     }
 
     private var formattedLocalSize: String {

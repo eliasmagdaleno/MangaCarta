@@ -48,6 +48,24 @@ struct LibraryUpdatesPresentationTests {
         #expect(summary.unreadChapterCount == 3)
     }
 
+    @Test("A refresh only claims success when every saved title was checked")
+    func refreshResult() throws {
+        let fixture = try Fixture()
+        defer { fixture.suite.remove() }
+        let manga = fixture.save("m1", title: "Alpha")
+        _ = fixture.save("m2", title: "Beta")
+        let listing = ListingKey(manga)
+        let id = try #require(fixture.works.workId(for: listing))
+        #expect(LibraryUpdatesPresentation.refreshResult(fixture.summaries(now: now)) == ("Library updated", true))
+
+        fixture.updates.recordFailure(workId: id, listing: listing, now: now)
+        #expect(LibraryUpdatesPresentation.refreshResult(fixture.summaries(now: now))
+            == ("Some titles couldn't be checked", false))
+
+        _ = fixture.updates.absorb(workId: id, listing: listing, rawNumbers: ["1"], now: now)
+        #expect(LibraryUpdatesPresentation.refreshResult(fixture.summaries(now: now)) == ("Library updated", true))
+    }
+
     @Test("Summaries sort by newest discovery and then title")
     func sorting() throws {
         let fixture = try Fixture()
