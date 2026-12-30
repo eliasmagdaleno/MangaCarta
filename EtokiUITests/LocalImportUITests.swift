@@ -43,6 +43,9 @@ final class LocalImportUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Close reader"].waitForExistence(timeout: 10))
         app.buttons["Close reader"].tap()
 
+        let manage = app.buttons["Manage in Library"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 10))
+        manage.tap()
         let delete = app.buttons["Delete from Device"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
         delete.tap()
@@ -58,7 +61,7 @@ final class LocalImportUITests: XCTestCase {
         app.launchEnvironment["MANGACARTA_UI_FIXTURE_BASE64"] = Self.fixtureBase64
         app.launch()
 
-        app.openSettings()
+        app.openSettings(showing: "settings.files")
         let files = app.buttons.matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "settings.files", "1 comic")
         ).firstMatch

@@ -26,7 +26,9 @@ struct HistoryView: View {
                     InkEmptyState(
                         symbol: "clock.arrow.circlepath",
                         title: "No reading history",
-                        message: "Open a chapter and it will appear here so you can continue later.",
+                        message: history.isPrivate
+                            ? "Chapters you read now are not added here."
+                            : "Open a chapter and it will appear here so you can continue later.",
                         actionTitle: "Find Something to Read",
                         action: { selectAppTab(.search) }
                     )

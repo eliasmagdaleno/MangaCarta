@@ -120,6 +120,16 @@ final class RepositorySettingsViewModel: ObservableObject {
     static let classificationChangedTitle = "Source classification changed"
     static let classificationChangedCopy = "{repository} changed {source} from {old} to {new}."
 
+    static let uninstallCopy = "You can't load its titles until you install it again. "
+        + "Your library and reading history are kept."
+
+    /// Names the Sources that go with the repository; the page above the alert may have scrolled away.
+    static func removeRepositoryCopy(sourceNames: [String]) -> String {
+        let kept = "Your library and reading history are kept. To get it back, add its address again."
+        guard !sourceNames.isEmpty else { return kept }
+        return "This also uninstalls \(sourceNames.formatted(.list(type: .and))). " + kept
+    }
+
     static func classificationName(_ value: AdultClassification) -> String {
         switch value {
         case .none: return "general content"

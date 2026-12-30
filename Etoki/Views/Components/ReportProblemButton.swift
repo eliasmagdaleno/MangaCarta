@@ -8,24 +8,55 @@ struct ReportProblemButton<Label: View>: View {
     let report: ProblemReport
     @ViewBuilder let label: () -> Label
     @Environment(\.openURL) private var openURL
-    @State private var showingAddress = false
+    @Environment(\.showReportAddress) private var showReportAddress
 
     var body: some View {
         Button {
             // Mail opens on its account setup screen when it has no account, so check first.
             guard MFMailComposeViewController.canSendMail(), let url = report.mailURL else {
-                showingAddress = true
+                showReportAddress(report)
                 return
             }
             openURL(url) { accepted in
-                if !accepted { showingAddress = true }
+                if !accepted { showReportAddress(report) }
             }
         } label: {
             label()
         }
         .accessibilityHint("Starts an email you can check before sending")
-        .sheet(isPresented: $showingAddress) { ReportAddressSheet(report: report) }
     }
+}
+
+private struct ShowReportAddressKey: EnvironmentKey {
+    static let defaultValue: @MainActor (ProblemReport) -> Void = { _ in }
+}
+
+private extension EnvironmentValues {
+    var showReportAddress: @MainActor (ProblemReport) -> Void {
+        get { self[ShowReportAddressKey.self] }
+        set { self[ShowReportAddressKey.self] = newValue }
+    }
+}
+
+private struct ReportAddressPresenter: ViewModifier {
+    private struct Shown: Identifiable {
+        let id = UUID()
+        let report: ProblemReport
+    }
+
+    @State private var shown: Shown?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.showReportAddress) { shown = Shown(report: $0) }
+            .sheet(item: $shown) { ReportAddressSheet(report: $0.report) }
+    }
+}
+
+extension View {
+    /// Shows the address sheet for every `ReportProblemButton` inside. Settings puts it around both
+    /// of its iPad layouts, because a sheet held by a row closes when the layout changes.
+    func presentsReportAddress() -> some View { modifier(ReportAddressPresenter()) }
 }
 
 private struct ReportAddressSheet: View {

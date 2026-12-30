@@ -3,14 +3,16 @@ import XCTest
 /// Settings is a short list of pages, so a test names the rows it goes through instead of
 /// scrolling one long screen.
 extension XCUIApplication {
-    /// Shows the Settings root, leaving whichever page an earlier step left open.
-    func openSettings(file: StaticString = #filePath, line: UInt = #line) {
+    /// Shows the Settings root, leaving whichever page an earlier step left open. On an iPad,
+    /// `row` names the group to show: only one is on screen at a time.
+    func openSettings(showing row: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
         openTab("Settings", file: file, line: line)
         let root = navigationBars["Settings"]
         for _ in 0..<4 where !root.waitForExistence(timeout: 3) {
             navigationBars.buttons.element(boundBy: 0).tap()
         }
         XCTAssertTrue(root.waitForExistence(timeout: 5), "the Settings root did not open", file: file, line: line)
+        if let row { showSettingsGroup(of: row) }
     }
 
     /// A tab, which an iPad's floating bar reports as a plain button.
@@ -27,7 +29,15 @@ extension XCUIApplication {
             // An iPad's tab bar is not always reported as one. Then there is no selection to check.
             let button = buttons[name].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 15), "no \(name) tab", file: file, line: line)
-            if !tab.exists { return button.tap() }
+            if !tab.exists {
+                button.tap()
+                // At the largest text sizes the bar has pages, and the last tabs start on the second.
+                if !button.isSelected, buttons["Next Page"].exists {
+                    buttons["Next Page"].tap()
+                    button.tap()
+                }
+                return
+            }
         }
         XCTAssertTrue(tab.waitForExistence(timeout: 15), "no \(name) tab", file: file, line: line)
         tab.tap()
@@ -53,8 +63,29 @@ extension XCUIApplication {
 
     /// Opens a page by the identifiers of the rows that lead to it from the root.
     func openSettingsPage(_ rows: String..., file: StaticString = #filePath, line: UInt = #line) {
-        openSettings(file: file, line: line)
-        for row in rows { openRow(row, file: file, line: line) }
+        openSettings(showing: rows.first, file: file, line: line)
+        for row in rows where !(row == "settings.sources" && showsSettingsGroups) {
+            openRow(row, file: file, line: line)
+        }
+    }
+
+    /// An iPad lists the groups on the left and shows one of them, at its first page, on the right.
+    /// The Sources group is the Sources page itself, so it has no "settings.sources" row.
+    var showsSettingsGroups: Bool { staticTexts["settings.group.reading"].exists }
+
+    /// Shows the group that holds a row of the Settings root. Does nothing where all groups share one list.
+    func showSettingsGroup(of row: String) {
+        guard showsSettingsGroups else { return }
+        let group = switch row {
+        case "settings.reader": "reading"
+        case "settings.sources", "settings.servers", "settings.preferredSource": "sources"
+        case "settings.myAnimeList", "settings.aniList": "updates"
+        case "settings.privacy", "settings.acknowledgements", "settings.reportProblem": "about"
+        default: "library"
+        }
+        // Another group first: choosing the group already shown keeps the page that is open in it.
+        staticTexts["settings.group.\(group == "reading" ? "about" : "reading")"].tap()
+        staticTexts["settings.group.\(group)"].tap()
     }
 
     func openRow(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -91,6 +122,40 @@ extension XCUIApplication {
         more.tap()
     }
 
+    /// Xcode's accessibility audit, minus what it reports about an iPad's own layout. An iPhone runs
+    /// the same checks with nothing left out. `sheet` is the open sheet's scroll view.
+    /// - The five tab labels in the system's strip do not follow the text size. The findings go when
+    ///   the strip is hidden.
+    /// - An iPad sheet leaves the dimmed page in view, and that page's text is rightly hidden from
+    ///   VoiceOver. The findings go when the page is hidden.
+    /// - Text cut off by the sheet's edge fails the contrast check, and passes once scrolled into view.
+    func auditAccessibility(for types: XCUIAccessibilityAuditType = .all, sheet: XCUIElement? = nil,
+                            _ isExpected: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool = { _ in false }) throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            return try performAccessibilityAudit(for: types, isExpected)
+        }
+        let sheetFrame = sheet?.frame
+        // One kind at a time: all of them together can run out of time on an iPad.
+        let kinds: [XCUIAccessibilityAuditType] = [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription,
+                                                   .dynamicType, .textClipped, .trait]
+        for kind in kinds where types.contains(kind) {
+            var tabLabelsLeft = 5
+            try performAccessibilityAudit(for: kind) { issue in
+                let element = issue.element
+                if element == nil, issue.auditType == .dynamicType, tabLabelsLeft > 0,
+                   issue.detailedDescription.contains("UILabel") {
+                    tabLabelsLeft -= 1
+                    return true
+                }
+                if let sheetFrame {
+                    if element == nil, issue.auditType == .elementDetection { return true }
+                    if let element, issue.auditType == .contrast, !sheetFrame.contains(element.frame) { return true }
+                }
+                return try isExpected(issue)
+            }
+        }
+    }
+
     /// Adds the fixture repository by address. An accepted repository opens its own page; a
     /// signed one asks for trust first.
     func addFixtureRepository(file: StaticString = #filePath, line: UInt = #line) {
@@ -115,7 +180,7 @@ extension XCUIApplication {
         // Down the list first, then back up in case the element is above.
         for step in 0..<40 {
             if isClear(element) { return }
-            let isAbove = element.exists ? element.frame.minY < visibleBand.lowerBound : step >= 20
+            let isAbove = element.exists ? element.frame.minY < visibleBand(for: element).lowerBound : step >= 20
             let start = coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: isAbove ? 0.35 : 0.65))
             let end = coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: isAbove ? 0.6 : 0.4))
             start.press(forDuration: 0.05, thenDragTo: end)
@@ -123,18 +188,23 @@ extension XCUIApplication {
         XCTAssertTrue(isClear(element), "\(element) could not be scrolled into view", file: file, line: line)
     }
 
-    private var visibleBand: ClosedRange<CGFloat> {
-        let bar = navigationBars.firstMatch
-        let top = bar.exists ? bar.frame.maxY : frame.minY
+    private func visibleBand(for element: XCUIElement) -> ClosedRange<CGFloat> {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        // Beside the list of groups there are two bars, and only the one over the element counts.
+        let bar = isPad && showsSettingsGroups
+            ? navigationBars.allElementsBoundByIndex.first { $0.frame.minX...$0.frame.maxX ~= element.frame.midX }
+            : navigationBars.firstMatch
+        let top = bar.map { $0.exists ? $0.frame.maxY : frame.minY } ?? frame.minY
         let keyboard = keyboards.firstMatch
+        // An iPad's tabs are at the top.
         let tabs = tabBars.firstMatch
-        let bottom = keyboard.exists ? keyboard.frame.minY : tabs.exists ? tabs.frame.minY : frame.maxY
+        let bottom = keyboard.exists ? keyboard.frame.minY : !isPad && tabs.exists ? tabs.frame.minY : frame.maxY
         return top...max(top, bottom)
     }
 
     private func isClear(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable else { return false }
-        let band = visibleBand
+        let band = visibleBand(for: element)
         // At the largest text size one row can be taller than the space for it.
         if element.frame.height > band.upperBound - band.lowerBound { return true }
         return element.frame.minY >= band.lowerBound && element.frame.maxY <= band.upperBound

@@ -45,7 +45,7 @@ final class RepositorySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
         app.launch()
-        app.openSettings()
+        app.openSettings(showing: "settings.preferredSource")
         app.reveal(app.buttons["settings.preferredSource"])
         XCTAssertFalse(app.switches["Show adult content"].exists)
         app.addFixtureRepository()
@@ -62,7 +62,7 @@ final class RepositorySettingsUITests: XCTestCase {
         app.buttons["repositorySettings.confirmAge"].tap()
         app.openRow("settings.source.fixture")
         XCTAssertTrue(app.buttons["Uninstall"].waitForExistence(timeout: 5))
-        app.openSettings()
+        app.openSettings(showing: "settings.sources")
         let adultToggle = app.switches["Show adult content"]
         app.reveal(adultToggle)
         let adultSwitch = adultToggle.switches.firstMatch
@@ -123,6 +123,37 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.source.reporting"].waitForExistence(timeout: 5))
     }
 
+    func testUninstallingASourceAsksFirst() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings"]
+        app.launch()
+        app.addFixtureRepository()
+        let install = app.buttons["repositorySettings.install.fixture"]
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+        install.tap()
+        let confirmAge = app.buttons["repositorySettings.confirmAge"]
+        XCTAssertTrue(confirmAge.waitForExistence(timeout: 5))
+        confirmAge.tap()
+        app.openRow("settings.source.fixture")
+        let uninstall = app.buttons["repositorySettings.uninstall.fixture"]
+        app.reveal(uninstall)
+        uninstall.tap()
+        let alert = app.alerts["Uninstall Fixture Source?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "uninstall-source"
+        shot.lifetime = .keepAlways
+        add(shot)
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(uninstall.exists, "cancelling keeps the Source")
+        uninstall.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Uninstall"].tap()
+        XCTAssertTrue(uninstall.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settings.source.fixture"].exists)
+    }
+
     func testAddedRepositoryCanBeRemoved() {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
@@ -132,6 +163,14 @@ final class RepositorySettingsUITests: XCTestCase {
         let remove = app.buttons["repositorySettings.remove"]
         app.reveal(remove)
         remove.tap()
+        let alert = app.alerts["Remove Fixture Repository?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(remove.exists, "cancelling keeps the repository")
+        remove.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Remove"].tap()
         XCTAssertTrue(app.navigationBars["Sources"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.addRepository"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["settings.repository.Fixture Repository"].exists)
@@ -211,13 +250,18 @@ extension RepositorySettingsUITests {
         app.reveal(app.buttons["settings.source.referer-long"])
     }
 
-    private func auditDisclosure(_ app: XCUIApplication) throws {
+    private func auditDisclosure(_ app: XCUIApplication, sheet: XCUIElement? = nil) throws {
+        let sheet = sheet ?? app.scrollViews["repositorySettings.acknowledgementContent"]
         // Dynamic Type changes scroll geometry. Keep pixel/frame checks on the stable
         // layout, then run Dynamic Type separately, preserving every audit type.
         let stable = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
         XCTAssertEqual(stable.union(.dynamicType), .all)
-        try app.performAccessibilityAudit(for: stable)
-        try app.performAccessibilityAudit(for: .dynamicType)
+        try app.auditAccessibility(for: stable, sheet: sheet) { issue in
+            // Only an iPad's audit says a website address is not a readable label. The notice has to name it.
+            UIDevice.current.userInterfaceIdiom == .pad && issue.auditType == .sufficientElementDescription
+                && issue.element?.identifier.hasPrefix("repositorySettings.refererHost.") == true
+        }
+        try app.auditAccessibility(for: .dynamicType, sheet: sheet)
     }
 
     private func revealHost(_ host: XCUIElement, in scroll: XCUIElement) {
@@ -329,7 +373,7 @@ extension RepositorySettingsUITests {
         XCTAssertEqual(address.label, "Email address: eliasrmagdaleno@gmail.com")
         XCTAssertFalse(app.staticTexts["reportProblem.body"].label.contains("Source ID"))
         attachDisclosure(app, name: "Report address sheet AX5")
-        try auditDisclosure(app)
+        try auditDisclosure(app, sheet: app.scrollViews.containing(.staticText, identifier: "reportProblem.address").firstMatch)
         let done = app.buttons["reportProblem.done"]
         for _ in 0..<20 where !done.isHittable { app.swipeUp() }
         attachDisclosure(app, name: "Report address sheet AX5 end")

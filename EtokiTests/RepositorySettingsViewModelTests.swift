@@ -3,6 +3,15 @@ import XCTest
 
 @MainActor
 final class RepositorySettingsViewModelTests: XCTestCase {
+    func testRemovingARepositoryNamesTheSourcesThatGoAndSaysTheLibraryStays() {
+        let kept = "Your library and reading history are kept. To get it back, add its address again."
+        XCTAssertEqual(RepositorySettingsViewModel.removeRepositoryCopy(sourceNames: []), kept)
+        let one = RepositorySettingsViewModel.removeRepositoryCopy(sourceNames: ["Alpha"])
+        XCTAssertEqual(one, "This also uninstalls Alpha. " + kept)
+        let two = RepositorySettingsViewModel.removeRepositoryCopy(sourceNames: ["Alpha", "Beta"])
+        XCTAssertTrue(two.contains("Alpha") && two.contains("Beta"))
+    }
+
     private var directory: URL!
     private var defaults: UserDefaults!
 

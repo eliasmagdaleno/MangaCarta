@@ -21,10 +21,16 @@ struct HomeView: View {
 }
 
 struct UnavailableSourceView: View {
+    @Environment(\.selectAppTab) private var selectAppTab
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         InkEmptyState(symbol: "externaldrive.badge.xmark", title: "Source unavailable",
                       message: "This title's Source is not installed. Add its repository in Settings to read it.",
-                      actionTitle: "Open Settings", action: {})
+                      actionTitle: "Open Settings",
+                      // Leaves this page too: Downloads opens it inside the Settings tab, where
+                      // choosing that tab alone would change nothing.
+                      action: { dismiss(); selectAppTab(.settings) })
     }
 }
 
@@ -363,10 +369,7 @@ private struct HomeScreen: View {
                 .font(.footnote)
                 .foregroundStyle(Ink.secondary)
                 .padding(.horizontal, Gutter.page)
-            HStack(spacing: 12) {
-                Button("Browse Titles") { selectAppTab(.home) }
-                Button("Search Titles") { selectAppTab(.search) }
-            }
+            Button("Search Titles") { selectAppTab(.search) }
             .font(.subheadline.bold())
             .foregroundStyle(Ink.seal)
             .padding(.horizontal, Gutter.page)

@@ -75,7 +75,11 @@ final class TitleSourcesUITests: XCTestCase {
         app.terminate()
 
         let relaunched = launch(storageID: storageID, openTitle: false)
-        relaunched.buttons["Refresh Library"].tap()
+        let refresh = relaunched.buttons["Refresh Library"]
+        // An iPad folds the Library's toolbar into a "…" menu.
+        if !refresh.waitForExistence(timeout: 5) { relaunched.libraryMenuButton.tap() }
+        XCTAssertTrue(refresh.waitForExistence(timeout: 5))
+        refresh.tap()
         XCTAssertTrue(relaunched.staticTexts["Library updated"].waitForExistence(timeout: 10))
         relaunched.staticTexts["Fixture Title"].firstMatch.tap()
         XCTAssertTrue(relaunched.buttons["sourcePicker"].waitForExistence(timeout: 10))

@@ -129,7 +129,7 @@ final class DetailSectionsUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, screen: String) throws {
-        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
+        try app.auditAccessibility(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
             XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
             return true

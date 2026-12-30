@@ -112,6 +112,14 @@ enum LibraryUpdatesPresentation {
         return now.timeIntervalSince(checked) <= UpdateTuning.freshWindow ? .fresh : .stale
     }
 
+    /// What the Library says once a refresh ends. It reads the same failures as the Updates notice,
+    /// so a title still waiting after an earlier failure counts as not checked.
+    static func refreshResult(_ summaries: [WorkUpdateSummary]) -> (message: String, succeeded: Bool) {
+        summaries.allSatisfy(\.recoverySummaries.isEmpty)
+            ? ("Library updated", true)
+            : ("Some titles couldn't be checked", false)
+    }
+
     static func homeSummaries(_ summaries: [WorkUpdateSummary]) -> [WorkUpdateSummary] {
         Array(summaries.prefix(UpdateTuning.homeSummaryLimit))
     }
