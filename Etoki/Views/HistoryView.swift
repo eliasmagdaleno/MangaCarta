@@ -86,7 +86,7 @@ struct HistoryView: View {
                 .accessibilityIdentifier("history.private.off")
         }
         .padding(.horizontal, Gutter.page)
-        .background(Ink.surfaceAlt)
+        .background(Ink.surfaceAlt, ignoresSafeAreaEdges: [])
     }
 
     private func row(_ entry: ReadingEntry) -> some View {
