@@ -20,6 +20,11 @@ extension XCUIApplication {
         (UIDevice.current.userInterfaceIdiom == .pad ? buttons[name] : tabBars.buttons[name]).firstMatch
     }
 
+    /// A tab, which an iPad's floating bar reports as a plain button.
+    func tabButton(_ name: String) -> XCUIElement {
+        (UIDevice.current.userInterfaceIdiom == .pad ? buttons[name] : tabBars.buttons[name]).firstMatch
+    }
+
     /// Taps a tab and checks that it is selected. Whether its page then shows the right thing is
     /// for the test to check: a page that opens empty is not a lost tap. Every tab tap goes through
     /// here, because the simulator can lose any of them.
