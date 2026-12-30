@@ -268,7 +268,8 @@ final class LocalPDFReaderUITests: XCTestCase {
     }
 
     private func scrollToPageThree(_ app: XCUIApplication, pageThree: XCUIElement) -> Bool {
-        for _ in 0..<10 where pageThree.frame.minY > app.frame.midY {
+        // On an iPad page 3 is only built once the strip has scrolled near it.
+        for _ in 0..<10 where !pageThree.exists || pageThree.frame.minY > app.frame.midY {
             app.swipeUp()
             if waitForPageAboveMiddle(pageThree, app: app, timeout: 2) { return true }
         }

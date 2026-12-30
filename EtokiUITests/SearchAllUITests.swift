@@ -24,9 +24,8 @@ final class SearchAllUITests: XCTestCase {
         let all = app.buttons["Search all sources"]
         XCTAssertTrue(all.waitForExistence(timeout: 15))
         all.tap()
-        let field = app.searchFields.firstMatch
-        field.tap()
-        field.typeText("Likely Title\n")
+        app.searchControl.tap()
+        app.searchFields.firstMatch.typeText("Likely Title\n")
         let heading = app.buttons["searchSection.Source B"]
         XCTAssertTrue(heading.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(app.buttons["searchSection.Source A"].exists)
