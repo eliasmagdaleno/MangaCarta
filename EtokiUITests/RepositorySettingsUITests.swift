@@ -250,13 +250,18 @@ extension RepositorySettingsUITests {
         app.reveal(app.buttons["settings.source.referer-long"])
     }
 
-    private func auditDisclosure(_ app: XCUIApplication) throws {
+    private func auditDisclosure(_ app: XCUIApplication, sheet: XCUIElement? = nil) throws {
+        let sheet = sheet ?? app.scrollViews["repositorySettings.acknowledgementContent"]
         // Dynamic Type changes scroll geometry. Keep pixel/frame checks on the stable
         // layout, then run Dynamic Type separately, preserving every audit type.
         let stable = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
         XCTAssertEqual(stable.union(.dynamicType), .all)
-        try app.performAccessibilityAudit(for: stable)
-        try app.performAccessibilityAudit(for: .dynamicType)
+        try app.auditAccessibility(for: stable, sheet: sheet) { issue in
+            // Only an iPad's audit says a website address is not a readable label. The notice has to name it.
+            UIDevice.current.userInterfaceIdiom == .pad && issue.auditType == .sufficientElementDescription
+                && issue.element?.identifier.hasPrefix("repositorySettings.refererHost.") == true
+        }
+        try app.auditAccessibility(for: .dynamicType, sheet: sheet)
     }
 
     private func revealHost(_ host: XCUIElement, in scroll: XCUIElement) {
@@ -368,7 +373,7 @@ extension RepositorySettingsUITests {
         XCTAssertEqual(address.label, "Email address: eliasrmagdaleno@gmail.com")
         XCTAssertFalse(app.staticTexts["reportProblem.body"].label.contains("Source ID"))
         attachDisclosure(app, name: "Report address sheet AX5")
-        try auditDisclosure(app)
+        try auditDisclosure(app, sheet: app.scrollViews.containing(.staticText, identifier: "reportProblem.address").firstMatch)
         let done = app.buttons["reportProblem.done"]
         for _ in 0..<20 where !done.isHittable { app.swipeUp() }
         attachDisclosure(app, name: "Report address sheet AX5 end")

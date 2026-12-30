@@ -135,7 +135,8 @@ final class RepositoryTrustUITests: XCTestCase {
 
     func testSignedRepositoryPassesAccessibilityAudit() throws {
         let app = openTrust()
-        try app.performAccessibilityAudit { issue in
+        let sheet = app.scrollViews.containing(.staticText, identifier: "repositoryTrust.fingerprint").firstMatch
+        try app.auditAccessibility(sheet: sheet) { issue in
             let diagnostic = "Audit type: \(issue.auditType.rawValue); "
                 + "element: \(issue.element?.identifier ?? "<none>"); "
                 + "label: \(issue.element?.label ?? "<none>"); \(issue.detailedDescription)"

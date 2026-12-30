@@ -273,7 +273,13 @@ final class UpdatesUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "new chapter of Notification Action Title")
         ).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 30), "the scheduled notification is delivered")
-        banner.press(forDuration: 1.5)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad's banner opens when pulled down, and ignores a long press.
+            let middle = banner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 250)))
+        } else {
+            banner.press(forDuration: 1.5)
+        }
         let markRead = springboard.buttons["Mark Read"]
         XCTAssertTrue(markRead.waitForExistence(timeout: 5), "the expanded banner offers Mark Read")
         XCTAssertTrue(springboard.buttons["Mute"].exists, "and Mute")
@@ -285,7 +291,9 @@ final class UpdatesUITests: XCTestCase {
         // action, XCUITest reports it `runningForeground` while the home screen is showing.
         sleep(4)
         attachScreen(springboard, name: "09a-after-mark-read")
-        XCTAssertTrue(springboard.icons["Etoki"].isHittable,
+        // An iPad can show the icon twice: on its page and in the Dock.
+        let icons = springboard.icons.matching(identifier: "Etoki").allElementsBoundByIndex
+        XCTAssertTrue(icons.contains { $0.isHittable },
                       "the home screen is still in front: Mark Read is a background action")
 
         app.activate()
@@ -369,8 +377,8 @@ final class UpdatesUITests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
         if allow.waitForExistence(timeout: 4) { allow.tap() }
-        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "precondition: the app opens on Home")
+        XCTAssertTrue(app.tabButton("Home").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabButton("Home").isSelected, "precondition: the app opens on Home")
 
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(
@@ -381,7 +389,7 @@ final class UpdatesUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 15),
                       "a notification tap lands on Updates")
-        XCTAssertTrue(app.tabBars.buttons["Library"].isSelected, "from the Library tab")
+        XCTAssertTrue(app.tabButton("Library").isSelected, "from the Library tab")
         let focused = workHeader(in: app, title: "Extra Fixture Title 4")
         XCTAssertTrue(focused.waitForExistence(timeout: 5))
         XCTAssertEqual(focused.value as? String, "From your notification",
@@ -397,7 +405,7 @@ final class UpdatesUITests: XCTestCase {
         let rows = app.buttons.matching(identifier: "updatesChapterLink")
         let lastRow = rows.element(boundBy: rows.count - 1).frame
         XCTAssertGreaterThan(lastRow.minY, focused.frame.maxY, "the last row belongs to the focused Work")
-        XCTAssertLessThanOrEqual(lastRow.maxY, app.tabBars.firstMatch.frame.minY)
+        XCTAssertLessThanOrEqual(lastRow.maxY, contentBottom(of: app))
     }
 
     /// The same focus on a cold start: the link is routed at launch, so Updates is pushed and
@@ -425,6 +433,8 @@ final class UpdatesUITests: XCTestCase {
         let neighbour = workHeader(in: app, title: "Extra Fixture Title 2")
         XCTAssertTrue(neighbour.isHittable)
         let before = neighbour.frame
+        let card = opened.frame.minY - before.minY
+        XCTAssertGreaterThan(card, 0, "precondition: the opened title is the next card down")
         attach(app, name: "20a-updates-before-detail")
 
         opened.tap()
@@ -436,7 +446,7 @@ final class UpdatesUITests: XCTestCase {
 
         XCTAssertTrue(neighbour.exists && neighbour.isHittable, "still at the place the reader left")
         // The list is one card shorter, so near its end it may settle by up to a card's height.
-        XCTAssertEqual(neighbour.frame.minY, before.minY, accuracy: 180)
+        XCTAssertEqual(neighbour.frame.minY, before.minY, accuracy: card + 4)
     }
 
     /// Notification-actions Amendment 1 item 4: the Work row's trailing menu mutes and unmutes,
@@ -586,7 +596,13 @@ final class UpdatesUITests: XCTestCase {
         let bar = app.navigationBars["Updates"].frame
         XCTAssertGreaterThanOrEqual(header.frame.minY, bar.maxY,
                                     "the focused header \(header.frame) is clear of the bar \(bar)")
-        XCTAssertLessThan(header.frame.maxY, app.tabBars.firstMatch.frame.minY, "and above the tab bar")
+        XCTAssertLessThan(header.frame.maxY, contentBottom(of: app), "and above the tab bar")
+    }
+
+    /// The tab bar's top edge, or the window's bottom on an iPad, whose tabs are at the top.
+    private func contentBottom(of app: XCUIApplication) -> CGFloat {
+        UIDevice.current.userInterfaceIdiom == .pad
+            ? app.windows.firstMatch.frame.maxY : app.tabBars.firstMatch.frame.minY
     }
 
     private func heading(in app: XCUIApplication, _ title: String) -> XCUIElement {

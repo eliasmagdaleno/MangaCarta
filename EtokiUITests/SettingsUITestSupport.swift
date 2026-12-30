@@ -122,6 +122,40 @@ extension XCUIApplication {
         more.tap()
     }
 
+    /// Xcode's accessibility audit, minus what it reports about an iPad's own layout. An iPhone runs
+    /// the same checks with nothing left out. `sheet` is the open sheet's scroll view.
+    /// - The five tab labels in the system's strip do not follow the text size. The findings go when
+    ///   the strip is hidden.
+    /// - An iPad sheet leaves the dimmed page in view, and that page's text is rightly hidden from
+    ///   VoiceOver. The findings go when the page is hidden.
+    /// - Text cut off by the sheet's edge fails the contrast check, and passes once scrolled into view.
+    func auditAccessibility(for types: XCUIAccessibilityAuditType = .all, sheet: XCUIElement? = nil,
+                            _ isExpected: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool = { _ in false }) throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            return try performAccessibilityAudit(for: types, isExpected)
+        }
+        let sheetFrame = sheet?.frame
+        // One kind at a time: all of them together can run out of time on an iPad.
+        let kinds: [XCUIAccessibilityAuditType] = [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription,
+                                                   .dynamicType, .textClipped, .trait]
+        for kind in kinds where types.contains(kind) {
+            var tabLabelsLeft = 5
+            try performAccessibilityAudit(for: kind) { issue in
+                let element = issue.element
+                if element == nil, issue.auditType == .dynamicType, tabLabelsLeft > 0,
+                   issue.detailedDescription.contains("UILabel") {
+                    tabLabelsLeft -= 1
+                    return true
+                }
+                if let sheetFrame {
+                    if element == nil, issue.auditType == .elementDetection { return true }
+                    if let element, issue.auditType == .contrast, !sheetFrame.contains(element.frame) { return true }
+                }
+                return try isExpected(issue)
+            }
+        }
+    }
+
     /// Adds the fixture repository by address. An accepted repository opens its own page; a
     /// signed one asks for trust first.
     func addFixtureRepository(file: StaticString = #filePath, line: UInt = #line) {

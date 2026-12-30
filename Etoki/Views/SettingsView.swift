@@ -49,6 +49,7 @@ private struct SettingsRoot: View {
         Group {
             if usesColumns { twoColumns } else { oneColumn }
         }
+        .presentsReportAddress()
         .tint(Ink.seal)
         // The path outlives a change of layout, so the left column has to follow it.
         .onChange(of: usesColumns) { _, columns in

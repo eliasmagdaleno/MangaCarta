@@ -56,7 +56,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         // though they do grow at every size (screenshots, 2026-12-22). It may be counting rows that
         // growth pushes off screen; not proven. `testSettingsRowsGrowWithTheTextSize` measures them.
         try audit(app, screen: "settings", types: Self.audited.subtracting(.dynamicType))
-        app.openRow("settings.reader")
+        app.openSettingsPage("settings.reader")
         try audit(app, screen: "settings-reader", types: Self.audited.subtracting(.dynamicType))
         app.openSettingsPage("settings.files")
         try audit(app, screen: "settings-files")
@@ -113,6 +113,14 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
     }
 
+    /// A row in the same group as each title, for an iPad, which shows one group at a time.
+    private static let rowBeside = [
+        "Reading": "settings.reader", "Appearance": "settings.reader", "Default reading mode": "settings.reader",
+        "Your servers": "settings.servers", "Preferred source": "settings.servers", "Best available": "settings.servers",
+        "Updates and accounts": "settings.myAnimeList", "Notify about new chapters": "settings.myAnimeList",
+        "MyAnimeList": "settings.myAnimeList"
+    ]
+
     private func settingsTextHeights(_ titles: [String], size: String) throws -> [String: CGFloat] {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings", "-UIPreferredContentSizeCategoryName", size]
@@ -120,6 +128,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         app.openSettings()
         var heights: [String: CGFloat] = [:]
         for title in titles {
+            app.showSettingsGroup(of: Self.rowBeside[title] ?? "settings.collections")
             let text = app.staticTexts[title].firstMatch
             for _ in 0..<8 where !text.exists { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(text.exists, "'\(title)' is on the Settings page")
@@ -289,7 +298,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         shot.name = "a11y-\(screen)"
         shot.lifetime = .keepAlways
         add(shot)
-        try app.performAccessibilityAudit(for: types) { issue in
+        try app.auditAccessibility(for: types) { issue in
             if let label = issue.element?.label, ignoring.contains(label) { return true }
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
             let diagnostics = XCTAttachment(string: """
