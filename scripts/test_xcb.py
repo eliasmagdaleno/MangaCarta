@@ -51,7 +51,9 @@ class SlotTests(unittest.TestCase):
     def test_unit_tests_and_builds_go_beside_a_busy_main_slot(self):
         self.hold_main()
         for args in (UNIT, ["build"]):
-            self.assertIn("id=00000000", self.run_script(*args).stdout)
+            ran = self.run_script(*args).stdout
+            self.assertIn("id=00000000", ran)
+            self.assertIn("-jobs 4", ran)
         self.assertIn("-maximum-parallel-testing-workers 2", self.run_script(*UNIT).stdout)
 
     def test_ui_tests_wait_for_the_main_slot(self):
