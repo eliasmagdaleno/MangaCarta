@@ -156,13 +156,19 @@ final class LocalMatchingUITests: XCTestCase {
         let section = app.descendants(matching: .any)["localMetadataSection"]
         XCTAssertTrue(section.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Not matched"].exists)
+        let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Reading'")).firstMatch
+        XCTAssertTrue(start.isHittable, "reading is offered without scrolling")
+        XCTAssertLessThan(start.frame.maxY, chapter(app, containing: "Local fixture chapter").frame.minY)
+        let heading = app.staticTexts["Metadata and sync"].firstMatch
+        XCTAssertLessThan(chapter(app, containing: "Local fixture chapter").frame.maxY, heading.frame.minY,
+                          "matching waits below the chapters")
         let matchButton = app.buttons["matchLocalTitle"]
-        scrollBelowBar(app, app.staticTexts["Metadata and sync"].firstMatch)
+        scrollBelowBar(app, heading)
         XCTAssertTrue(matchButton.isHittable, "the whole section is on screen")
         attach(app, name: "local-match-detail")
         // Two calls because the page is scrolled (#442). Together they run every check.
-        try audit(app, screen: "local-match-detail", types: Self.audited.subtracting(.dynamicType))
-        try audit(app, screen: "local-match-detail", types: .dynamicType)
+        try audit(app, screen: "local-match-detail", types: Self.audited.subtracting(.dynamicType), inSheet: false)
+        try audit(app, screen: "local-match-detail", types: .dynamicType, inSheet: false)
 
         tapWhenHittable(app, matchButton)
         let first = app.buttons["localMatchCandidate-9101"]
@@ -172,7 +178,9 @@ final class LocalMatchingUITests: XCTestCase {
                       first.label)
         attach(app, name: "local-match-sheet-accessibility-xl")
         // The Dynamic Type check reports this list's buttons at every size and scroll position, though
-        // their text grows. `testMatchSheetButtonsGrowWithTheTextSize` measures it.
+        // their text grows. `testMatchSheetButtonsGrowWithTheTextSize` measures it. In the small iPad
+        // sheet the list drops those rows during the check, so the reports arrive without an element;
+        // with the rows taken out there are none (2026-12-30).
         try audit(app, screen: "local-match-sheet", ignoringTextSizeOf: ["Use this match"])
 
         first.tap()
@@ -206,11 +214,11 @@ final class LocalMatchingUITests: XCTestCase {
             openLocalWork(app)
             tapWhenHittable(app, app.buttons["matchLocalTitle"])
             XCTAssertTrue(app.buttons["localMatchCandidate-9101"].waitForExistence(timeout: 10))
-            for title in ["Use this match", "Search again"] {
-                let button = app.buttons[title]
-                for _ in 0..<6 where !button.exists { app.swipeUp() }
-                XCTAssertTrue(button.exists, title)
-                heights[title, default: []].append(button.frame.height)
+            for title in ["Use this match", "Search by another title…", "Search again", "Cancel"] {
+                let row = title.hasSuffix("…") ? app.staticTexts[title] : app.buttons[title]
+                for _ in 0..<6 where !row.exists { app.swipeUp() }
+                XCTAssertTrue(row.exists, title)
+                heights[title, default: []].append(row.frame.height)
             }
             attach(app, name: "match-sheet-\(size)")
             app.terminate()
@@ -418,7 +426,7 @@ final class LocalMatchingUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, screen: String,
                        types: XCUIAccessibilityAuditType = audited,
-                       ignoringTextSizeOf ignored: Set<String> = []) throws {
+                       ignoringTextSizeOf ignored: Set<String> = [], inSheet: Bool = true) throws {
         let controlIDs = ["matchLocalTitle", "changeLocalMatch", "unmatchLocalTitle",
                           "localMatchCandidate-9101", "localMatchCandidate-9102"]
         for identifier in controlIDs {
@@ -428,8 +436,11 @@ final class LocalMatchingUITests: XCTestCase {
                                "[\(screen)] control \(identifier) needs an accessible label")
             }
         }
-        try app.performAccessibilityAudit(for: types) { issue in
-            if issue.auditType == .dynamicType, ignored.contains(issue.element?.label ?? "") { return true }
+        try app.auditAccessibility(for: types, sheet: inSheet ? app.windows.firstMatch : nil) { issue in
+            if issue.auditType == .dynamicType, !ignored.isEmpty {
+                guard let element = issue.element else { return UIDevice.current.userInterfaceIdiom == .pad }
+                if ignored.contains(element.label) { return true }
+            }
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
             XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
             return true
@@ -443,21 +454,23 @@ final class LocalMatchingUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Puts the element just under the navigation bar. The audit reports text that is sliding
-    /// behind the bar's Back button as inaccessible, whatever the text is (2026-12-24: one line
+    /// Puts the element just under the navigation bar, or as near as the end of the page allows.
+    /// The audit reports text that is sliding behind the bar's Back button as inaccessible, whatever the text is (2026-12-24: one line
     /// on a 17 Pro Max, another on a 17 Pro), so where a swipe happens to stop decides the result.
     private func scrollBelowBar(_ app: XCUIApplication, _ element: XCUIElement) {
         let top = app.navigationBars.firstMatch.frame.maxY + 8
         // Mid-page: along the right edge, CI's iOS 26.2 never scrolled.
         let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<8 where abs(element.frame.minY - top) > 6 {
+        var last = CGFloat.infinity
+        while abs(element.frame.minY - top) > 6, abs(element.frame.minY - last) > 1 {
+            last = element.frame.minY
             let distance = min(max(top - element.frame.minY, -300), 300)
             // The first 10 points only start the scroll.
             let drag = distance + (distance < 0 ? -10 : 10)
             middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: drag)),
                          withVelocity: .slow, thenHoldForDuration: 0.3)
         }
-        XCTAssertEqual(element.frame.minY, top, accuracy: 6, "the section starts just below the bar")
+        XCTAssertGreaterThanOrEqual(element.frame.minY, top - 6, "the section starts below the bar")
     }
 
     private func tapWhenHittable(_ app: XCUIApplication, _ button: XCUIElement) {

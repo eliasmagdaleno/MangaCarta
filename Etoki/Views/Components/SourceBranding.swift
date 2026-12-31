@@ -134,7 +134,7 @@ struct SourceStamp: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            SourceLogoView(name: name ?? "", size: 13)
+            if let name { SourceLogoView(name: name, size: 13) }
             Text(name.map { "From \($0)" } ?? SourcePickerPresentation.unavailableName)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -222,7 +222,7 @@ struct SourcePickerStamp: View {
 
     private var stamp: some View {
         HStack(spacing: 5) {
-            SourceLogoView(name: presentation.currentName ?? "", size: 13)
+            if let name = presentation.currentName { SourceLogoView(name: name, size: 13) }
             Text(presentation.currentName.map { (isPinned ? "Always from " : "From ") + $0 }
                  ?? SourcePickerPresentation.unavailableName)
                 .font(.subheadline.weight(.medium))

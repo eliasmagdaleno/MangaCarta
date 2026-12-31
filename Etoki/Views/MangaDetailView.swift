@@ -513,11 +513,11 @@ struct MangaDetailView: View {
 
                 // Source first — "where is this from" leads, on its own line.
                 sourceControl
-                WrappingRow {
-                    ForEach(DetailStamps.texts(year: manga.year, status: manga.status, rating: vm.contentRating),
-                            id: \.self) { InkStamp(text: $0) }
+                let stamps = DetailStamps.texts(year: manga.year, status: manga.status, rating: vm.contentRating)
+                if !stamps.isEmpty {
+                    WrappingRow { ForEach(stamps, id: \.self) { InkStamp(text: $0) } }
+                        .padding(.top, 2)
                 }
-                .padding(.top, 2)
             }
             Spacer(minLength: 0)
         }
