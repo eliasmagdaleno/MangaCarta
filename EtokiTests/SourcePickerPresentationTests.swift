@@ -67,16 +67,29 @@ final class SourcePickerPresentationTests: XCTestCase {
         XCTAssertEqual(twoListings.rows.map(\.name), ["WeebCentral", "MangaDex"])
     }
 
-    /// A source that is registered but has no display name still has to render.
-    /// Falling back to the id keeps a row that works over a row that is blank.
-    func testAnUnnamedSourceFallsBackToItsId() {
+    /// A Source that is no longer installed has no name to show. Its id is a code, so the row says
+    /// what happened instead of showing that or nothing.
+    func testAMissingSourceSaysSoInsteadOfShowingItsId() {
         let presentation = SourcePickerPresentation(
             candidates: [candidate("mystery", "x", count: 2, order: 1),
                          candidate("mangadex", "op", count: 1, order: 0)],
             current: ListingKey(sourceId: "mangadex", mangaId: "op"),
             names: names)
 
-        XCTAssertEqual(presentation.rows.first?.name, "mystery")
+        XCTAssertEqual(presentation.rows.first?.name, "Source unavailable")
+        XCTAssertEqual(presentation.currentName, "MangaDex")
+    }
+
+    func testCurrentNameIsMissingWhenItsSourceIsGone() {
+        let presentation = SourcePickerPresentation(
+            candidates: [], current: ListingKey(sourceId: "mystery", mangaId: "x"), names: names)
+
+        XCTAssertNil(presentation.currentName)
+    }
+
+    func testDetailStampsLeaveOutWhatIsNotKnown() {
+        XCTAssertEqual(DetailStamps.texts(year: nil, status: "unknown", rating: nil), [])
+        XCTAssertEqual(DetailStamps.texts(year: 2019, status: "ongoing", rating: "safe"), ["2019", "Ongoing", "Safe"])
     }
 
     /// Rows are given already ranked and are rendered in that order — the ranking
