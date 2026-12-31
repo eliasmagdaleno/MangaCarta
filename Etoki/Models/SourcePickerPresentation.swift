@@ -31,6 +31,12 @@ struct SourcePickerPresentation {
     let current: ListingKey
     let names: [String: String]
 
+    /// Stands in for the name of a Source that is no longer installed. Its id means nothing to a reader.
+    static let unavailableName = "Source unavailable"
+
+    /// The name of the Source being read from, or nil when it is no longer installed.
+    var currentName: String? { names[current.sourceId] }
+
     /// Whether there is anything to choose between. One Listing is the common case
     /// and is not a choice — a picker offering a single entry promises an
     /// alternative that does not exist, so the view keeps the plain source stamp.
@@ -42,7 +48,7 @@ struct SourcePickerPresentation {
         candidates.map { candidate in
             SourceOptionPresentation(
                 key: candidate.key,
-                name: names[candidate.key.sourceId] ?? candidate.key.sourceId,
+                name: names[candidate.key.sourceId] ?? Self.unavailableName,
                 detail: detail(for: candidate.chapterCount),
                 isCurrent: candidate.key == current)
         }

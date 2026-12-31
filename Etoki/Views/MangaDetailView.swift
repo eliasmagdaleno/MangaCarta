@@ -218,7 +218,7 @@ struct MangaDetailView: View {
                     showingRemoveConfirmation = true
                 })
         } else {
-            SourceStamp(name: mangaSource?.name ?? manga.sourceId)
+            SourceStamp(name: mangaSource?.name)
         }
     }
 
@@ -257,7 +257,6 @@ struct MangaDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gutter.section) {
                 hero
-                if isLocalManga { localMetadataSection }
                 actionRow
                 if !shownTags.isEmpty { tags }
                 if !shownDescription.isEmpty || vm.isLoading { SynopsisSection(raw: shownDescription) }
@@ -282,6 +281,8 @@ struct MangaDetailView: View {
                 case .related: relatedPane
                 case .similar: moreLikeThisPane
                 }
+                // Reading comes first; matching waits below the chapters.
+                if isLocalManga { localMetadataSection }
             }
             .padding(.bottom, 40)
         }
@@ -510,24 +511,13 @@ struct MangaDetailView: View {
                         .lineLimit(2)
                 }
 
-                // Source first — "where is this from" leads the stamp row.
-                // The scroll area escapes the trailing page margin so chips run
-                // to the screen edge, matching the genre row below.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        sourceControl
-                        if let year = manga.year {
-                            InkStamp(text: String(year))
-                        }
-                        InkStamp(text: manga.status.capitalized)
-                        if let rating = vm.contentRating, !rating.isEmpty {
-                            InkStamp(text: rating.capitalized)
-                        }
-                    }
-                    .padding(.trailing, Gutter.page)
+                // Source first — "where is this from" leads, on its own line.
+                sourceControl
+                let stamps = DetailStamps.texts(year: manga.year, status: manga.status, rating: vm.contentRating)
+                if !stamps.isEmpty {
+                    WrappingRow { ForEach(stamps, id: \.self) { InkStamp(text: $0) } }
+                        .padding(.top, 2)
                 }
-                .padding(.trailing, -Gutter.page)
-                .padding(.top, 2)
             }
             Spacer(minLength: 0)
         }
@@ -542,7 +532,10 @@ struct MangaDetailView: View {
             + [manga.id, vm.activeListing.mangaId])
         let entry = history.latestEntry(forMangaIds: listingIds)
         let action = resumeAction(entry: entry, chapters: vm.chapters) { history.isRead($0, in: vm.readerManga) }
-        HStack(spacing: 10) {
+        // Side by side, the largest text leaves the button no room for its words.
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        row {
             if let action {
                 continueLink(action, progress: continueProgress(action: action, entry: entry))
                 libraryToggle
@@ -596,43 +589,45 @@ struct MangaDetailView: View {
                 UnavailableSourceView()
             }
         } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill)
-
-                // A thin ink-fill rule showing how far into the chapter you are.
-                if let progress {
-                    GeometryReader { geo in
-                        Rectangle()
-                            .fill(Color.white.opacity(0.18))
-                            .overlay(alignment: .leading) {
-                                Rectangle()
-                                    .fill(Color.white.opacity(0.9))
-                                    .frame(width: geo.size.width * progress)
-                            }
-                            .frame(height: 2)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                    }
+            // Centered label with a start marker; the page stamp rides inline.
+            HStack(spacing: 7) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                Text(action.label)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                // The page only: a stamp reading "p.4·62%" tells the reader nothing
+                // they can act on, and the hairline fill already carries the fraction.
+                if case .cont(_, let position) = action {
+                    Text("· p.\(position.page + 1)")
+                        .font(.inkMeta(11, weight: .semibold))
+                        .opacity(0.85)
                 }
-
-                // Centered label with a start marker; the page stamp rides inline.
-                HStack(spacing: 7) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(action.label)
-                        .lineLimit(1)
-                    // The page only: a stamp reading "p.4·62%" tells the reader nothing
-                    // they can act on, and the hairline fill already carries the fraction.
-                    if case .cont(_, let position) = action {
-                        Text("· p.\(position.page + 1)")
-                            .font(.inkMeta(11, weight: .semibold))
-                            .opacity(0.85)
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 16)
             }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity, minHeight: 50)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(Ink.sealFill)
+
+                    // A thin ink-fill rule showing how far into the chapter you are.
+                    if let progress {
+                        GeometryReader { geo in
+                            Rectangle()
+                                .fill(Color.white.opacity(0.18))
+                                .overlay(alignment: .leading) {
+                                    Rectangle()
+                                        .fill(Color.white.opacity(0.9))
+                                        .frame(width: geo.size.width * progress)
+                                }
+                                .frame(height: 2)
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
