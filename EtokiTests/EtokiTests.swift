@@ -3622,7 +3622,7 @@ final class EtokiTests: XCTestCase {
 
     // MARK: - What a history row says (issue #90)
 
-    /// The row draws "CH·5 · page 3/20" — a stamp abbreviation, two middle dots and a
+    /// The row draws "Ch. 5 · page 3/20" — an abbreviation, a middle dot and a
     /// slash, none of which is a word. The label says it in words instead.
     func testHistoryRowLabelSpeaksTheChapterAndPage() {
         let entry = ReadingEntry(id: UUID(), mangaId: "m", mangaTitle: "Blood and Ink",

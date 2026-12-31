@@ -139,9 +139,9 @@ final class LocalMatchViewModelTests: XCTestCase {
         let record = LocalMatchRecord(localWorkID: survivor, originalLocalWorkID: original,
                                       status: .confirmed, malID: 73)
         XCTAssertTrue(LocalMatchViewModel.unmatchConfirmationMessage(for: record)
-            .contains("This does not separate the combined Works."))
+            .contains("This does not separate the combined titles."))
         XCTAssertFalse(LocalMatchViewModel.unmatchConfirmationMessage(for: nil)
-            .contains("combined Works"))
+            .contains("combined titles"))
     }
 
     func testConfirmationFailureIsRetainedWithoutClaimingSuccess() async {

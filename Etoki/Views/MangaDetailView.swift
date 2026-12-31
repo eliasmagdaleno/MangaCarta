@@ -419,11 +419,7 @@ struct MangaDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Metadata and sync").font(.inkDisplay(21))
             if let record = confirmedLocalMatch {
-                Text("Matched to \(record.providerTitle ?? "MAL title")")
-                if let malID = record.malID { Text("MAL ID: \(String(malID))").font(.caption.monospaced()) }
-                if let aniListID = record.aniListID {
-                    Text("AniList ID: \(String(aniListID))").font(.caption.monospaced())
-                }
+                Text("Matched to \(record.providerTitle ?? "a MyAnimeList title")")
                 if let key = record.remoteListing,
                    let sourceName = registry.source(id: key.sourceId)?.name {
                     Text("Reading source: \(sourceName)")

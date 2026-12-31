@@ -7,7 +7,7 @@
 //
 //  It exists because those two answers were allowed to disagree. `ChapterRow` rendered a
 //  read chapter by dimming it to `Ink.tertiary` and published no accessibility label at
-//  all, so the row reached VoiceOver as three separate focus stops ("CH·12", the title,
+//  all, so the row reached VoiceOver as three separate focus stops ("Ch. 12", the title,
 //  the date) and its read state reached VoiceOver not at all. Colour-only state is exactly
 //  what DESIGN.md's "Focus / State" rule forbids.
 //
@@ -36,8 +36,8 @@ struct ChapterRowPresentation: Equatable {
     /// The whole row as one spoken sentence: which chapter, what it is called, when it
     /// landed, and where the reader left it.
     ///
-    /// Deliberately *not* built from the on-screen strings. The stamp reads "CH·12", and
-    /// a middle dot is not a word — VoiceOver would either swallow it or announce it.
+    /// Deliberately *not* built from the on-screen strings. The stamp reads "Ch. 12", an
+    /// abbreviation VoiceOver may read letter by letter.
     let accessibilityLabel: String
 
     /// The source's scanlation-group credit, formatted for the secondary row line.

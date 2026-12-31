@@ -150,6 +150,10 @@ final class LibraryMigrateUITests: XCTestCase {
     private func openReview(_ app: XCUIApplication) {
         openMigrationSheet(app)
         chooseSources(app)
+        let sources = XCTAttachment(screenshot: app.screenshot())
+        sources.name = "migrate-sources"
+        sources.lifetime = .keepAlways
+        add(sources)
         app.buttons["Find titles on Source B"].tap()
         XCTAssertTrue(app.staticTexts["migrateSection.ready"].waitForExistence(timeout: 10))
     }

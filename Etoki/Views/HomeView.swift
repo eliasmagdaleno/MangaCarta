@@ -57,6 +57,7 @@ private struct HomeScreen: View {
     @EnvironmentObject private var works: WorkStore
     @EnvironmentObject private var updates: UpdateStateStore
     @Environment(\.selectAppTab) private var selectAppTab
+    @Environment(\.openAddRepository) private var openAddRepository
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
     @Environment(\.imageCache) private var imageCache
@@ -319,7 +320,7 @@ private struct HomeScreen: View {
             actionTitle: "Import from Files",
             action: { showingImporter = true },
             secondaryActionTitle: "Add a repository",
-            secondaryAction: { selectAppTab(.settings) }
+            secondaryAction: openAddRepository
         )
     }
 

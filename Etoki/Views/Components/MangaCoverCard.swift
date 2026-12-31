@@ -62,9 +62,9 @@ struct MangaCoverCard: View {
     /// The Listing shown, so its Work's chosen cover can stand in; nil for catalogue art.
     var listing: ListingKey? = nil
     var alsoKnownAs: String? = nil // The name a search matched, when `title` is another one
-    var stamp: String? = nil   // Optional metadata stamp, e.g. "CH·012" or "NEW"
+    var stamp: String? = nil   // Optional metadata stamp, e.g. "Ch. 12" or "NEW"
     var stampTinted = false    // Draw the stamp in the seal color
-    var badge: String? = nil   // Top-left unread count; the rendered label states its meaning.
+    var badge: String? = nil   // Unread count, in the line under the title.
     var isPinned = false       // Kept at the front of the Library
     var fill = false           // Fill the grid cell's width (3-up grid) vs. fixed 128pt rail card
 
@@ -95,35 +95,6 @@ struct MangaCoverCard: View {
                     RoundedRectangle(cornerRadius: Gutter.cardRadius)
                         .strokeBorder(Ink.hairline, lineWidth: 1)
                 )
-                .overlay(alignment: .topLeading) {
-                    if let badge {
-                        Text("\(badge) unread")
-                            .font(.inkMeta(10, weight: .bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            // It grows with the reader's text size, then shrinks to stay on the cover.
-                            .minimumScaleFactor(0.5)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(
-                                Capsule()
-                                    .fill(Ink.sealFill)
-                            )
-                            .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
-                            .padding(6)
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if isPinned {
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(Ink.sealFill))
-                            .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
-                            .padding(6)
-                    }
-                }
                 .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 3)
 
             // Title — always reserves two lines so the stamp below aligns
@@ -138,6 +109,18 @@ struct MangaCoverCard: View {
                     .font(.footnote)
                     .foregroundStyle(Ink.secondary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+            }
+
+            // Under the title, never on the art (DESIGN.md).
+            if badge != nil || isPinned {
+                HStack(spacing: 4) {
+                    if isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.inkMeta(11))
+                            .foregroundStyle(Ink.secondary)
+                    }
+                    if let badge { InkStamp(text: "\(badge) unread") }
+                }
             }
 
             // Metadata stamp.

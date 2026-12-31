@@ -75,7 +75,7 @@ struct LocalFoundDetailsView: View {
             Text("Yes, this is it").frame(minHeight: 44, alignment: .leading)
         }
         .accessibilityIdentifier("confirmFoundDetails")
-        .alert("Combine Works?", isPresented: Binding(get: { combineWarning != nil }, set: { if !$0 { combineWarning = nil } })) {
+        .alert("Combine these titles?", isPresented: Binding(get: { combineWarning != nil }, set: { if !$0 { combineWarning = nil } })) {
             Button("Combine") { confirm(combine: true) }
             Button("Cancel", role: .cancel) {}
         } message: { Text(combineWarning ?? "") }

@@ -576,7 +576,8 @@ struct RepositoryAddressPage: View {
     var body: some View {
         RepositoryMessageList(model: model) {
             Section {
-                TextField("https://example.org/index.json", text: $address)
+                TextField("Repository address", text: $address,
+                          prompt: Text(verbatim: "https://example.org/index.json").foregroundStyle(Ink.tertiary))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)

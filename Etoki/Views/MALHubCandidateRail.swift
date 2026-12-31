@@ -51,10 +51,10 @@ struct MALHubCandidateRail: View {
 
     private func stamp(for candidate: MALDiscoveryCandidate) -> String {
         let availability = candidate.resolvedListing == nil
-            ? "NOT ON YOUR SOURCES"
-            : "ON YOUR SOURCES"
+            ? "Not on your Sources"
+            : "On your Sources"
         switch candidate.reason {
-        case .related(_, let label): return "\(label.uppercased()) · \(availability)"
+        case .related(_, let label): return "\(label) · \(availability)"
         case .recommendation: return availability
         }
     }
@@ -112,8 +112,7 @@ struct MALHubPreviewView: View {
                         .font(.inkDisplay(28))
                         .foregroundStyle(Ink.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                    // `String(_:)`: a bare Int interpolation is localized, and "1,600" is not an id.
-                    Text("MAL title · \(String(candidate.malId))")
+                    Text("From MyAnimeList")
                         .font(.inkMeta(11, weight: .semibold))
                         .foregroundStyle(Ink.secondary)
                     if model.detailsUnavailable {
@@ -246,12 +245,12 @@ struct MALHubPreviewView: View {
             // the headline only claims what the Sources that answered said.
             let failed = groups.filter(Self.couldNotCheck)
             if failed.isEmpty {
-                Text("Not on your Sources").font(.headline)
+                Text("Not on your Sources").font(.headline).accessibilityIdentifier("malHubNotFound")
             } else if failed.count < groups.count {
                 Text("Not on the Sources that answered").font(.headline)
             }
             ForEach(failed, id: \.sourceId) { couldNotCheckRow($0) }
-            Text("Add a repository in Settings to add more places to read.")
+            AddRepositoryRow()
         }
     }
 

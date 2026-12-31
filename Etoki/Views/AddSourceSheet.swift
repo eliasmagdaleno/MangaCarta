@@ -89,8 +89,7 @@ struct AddSourceSheet: View {
         case .noOtherSources:
             VStack(alignment: .leading, spacing: 12) {
                 Text("No other Sources to search").font(.headline)
-                Text("Add a repository in Settings to add more places to read.")
-                    .foregroundStyle(Ink.secondary)
+                AddRepositoryRow()
             }
         case .loaded:
             if let message = model.emptyMessage {

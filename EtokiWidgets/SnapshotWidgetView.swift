@@ -64,7 +64,7 @@ struct SnapshotWidgetView: View {
                 Rectangle().fill(Ink.seal).frame(height: 1)
             } else if let total = entry.snapshot?.newChaptersTotal, total > (isSmall ? 1 : 0) {
                 Text(isSmall ? WidgetRowPresentation.more(total: total) : WidgetRowPresentation.footer(total: total))
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(.caption2)
                     .lineLimit(1)
                     .foregroundStyle(Ink.seal)
             }
@@ -125,7 +125,7 @@ struct SnapshotWidgetView: View {
     }
 
     private func metadata(_ text: String) -> some View {
-        Text(text).font(.system(.caption2, design: .monospaced)).foregroundStyle(Ink.secondary)
+        Text(text).font(.caption2).foregroundStyle(Ink.secondary)
     }
 
     private func date(_ row: WidgetWorkRow) -> some View {
