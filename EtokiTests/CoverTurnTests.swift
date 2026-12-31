@@ -1,6 +1,7 @@
 import Foundation
-import QuartzCore
+import SceneKit
 import Testing
+import UIKit
 @testable import Etoki
 
 @Suite("Rotating cover: turning")
@@ -116,68 +117,153 @@ struct CoverTurnTests {
     }
 }
 
-@Suite("Rotating cover: the book's faces")
-struct CoverBoxTests {
-    private let box = CoverBox(size: CGSize(width: 200, height: 300), spineOnRight: true)
-
-    /// Where a point of a face, measured from its top-left corner, lands from the book's center.
-    private func place(_ x: CGFloat, _ y: CGFloat, _ face: CoverBox.Face, angle: Double, in box: CoverBox) -> CGPoint {
-        let m = box.transform(face, angle: angle)
-        let w = x * m.m14 + y * m.m24 + m.m44
-        let own = box.faceSize(face)
-        return CGPoint(x: (x * m.m11 + y * m.m21 + m.m41) / w - own.width / 2,
-                       y: (x * m.m12 + y * m.m22 + m.m42) / w - own.height / 2)
+@MainActor
+@Suite("Rotating cover: the book")
+struct CoverBookModelTests {
+    /// The corners of a part where it stands in the scene, facing forward.
+    private func bounds(_ name: String, of model: CoverBookModel) throws -> (min: SCNVector3, max: SCNVector3) {
+        let part = try #require(model.scene.rootNode.childNode(withName: name, recursively: true))
+        let box = part.boundingBox
+        let a = part.convertPosition(box.min, to: nil), b = part.convertPosition(box.max, to: nil)
+        return (SCNVector3(min(a.x, b.x), min(a.y, b.y), min(a.z, b.z)), SCNVector3(max(a.x, b.x), max(a.y, b.y), max(a.z, b.z)))
     }
 
-    @Test("Facing forward, the front lies exactly on the flat cover")
-    func frontIsFlat() {
-        for (x, y) in [(0.0, 0.0), (200, 0), (0, 300), (200, 300)] {
-            let point = place(x, y, .front, angle: 0, in: box)
-            #expect(abs(point.x - (x - 100)) < 0.001)
-            #expect(abs(point.y - (y - 150)) < 0.001)
-        }
-        #expect(CoverBox.Face.allCases.filter { box.isVisible($0, angle: 0) } == [.front])
+    @Test("The model in the app has every part")
+    func loads() async throws {
+        let model = try #require(await CoverBookModel.load())
+        for name in CoverBookModel.partNames { _ = try bounds(name, of: model) }
     }
 
-    @Test("Turned half way round, only the back shows, the right way round")
-    func back() {
-        #expect(CoverBox.Face.allCases.filter { box.isVisible($0, angle: 180) } == [.back])
-        #expect(place(0, 0, .back, angle: 180, in: box).x < 0)
-        #expect(place(200, 0, .back, angle: 180, in: box).x > 0)
+    @Test("Facing forward, the front lies exactly on the flat cover, whatever its shape", arguments: [0.55, 2.0 / 3, 0.8, 1])
+    func frontIsFlat(aspect: Double) async throws {
+        let model = try #require(await CoverBookModel.load())
+        model.fit(aspect: aspect)
+        let front = try bounds("Front", of: model)
+        let half = Float(CoverBookModel.height * aspect / 2)
+        #expect(abs(front.max.x - half) < 0.01, "the spine's rounded corner is all that lies beyond the front")
+        #expect(abs(front.min.x + half) < 0.0001)
+        #expect(abs(front.max.y - 0.75) < 0.0001 && abs(front.min.y + 0.75) < 0.0001)
+        #expect(abs(front.max.z) < 0.0001)
+        #expect(abs(model.spineSize.width - 0.134) < 0.001, "a 15 mm volume")
     }
 
-    @Test("Dragging toward the binding's far side brings the spine round")
-    func spineSide() {
-        #expect(box.isVisible(.spine, angle: -60))
-        #expect(!box.isVisible(.spine, angle: 60))
-        #expect(box.isVisible(.pages, angle: 60))
-        let leftBound = CoverBox(size: box.size, spineOnRight: false)
-        #expect(leftBound.isVisible(.spine, angle: 60))
-        #expect(!leftBound.isVisible(.spine, angle: -60))
+    @Test("A wider cover does not make the book thicker")
+    func thickness() async throws {
+        let model = try #require(await CoverBookModel.load())
+        let before = try bounds("Spine", of: model)
+        model.fit(aspect: 1)
+        let after = try bounds("Spine", of: model)
+        #expect(abs((after.max.z - after.min.z) - (before.max.z - before.min.z)) < 0.0001)
+        #expect(abs((after.max.x - after.min.x) - (before.max.x - before.min.x)) < 0.0001)
+        #expect(after.max.x > before.max.x)
     }
 
-    @Test("Neighboring faces share an edge at every angle", arguments: [-150.0, -75, -30, -10])
-    func facesMeet(angle: Double) {
-        // The front's right edge is the spine's left edge, and the spine's right the back's left.
-        for y in [0.0, 300] {
-            let front = place(200, y, .front, angle: angle, in: box)
-            let spineLeft = place(0, y, .spine, angle: angle, in: box)
-            let spineRight = place(box.depth, y, .spine, angle: angle, in: box)
-            let back = place(0, y, .back, angle: angle, in: box)
-            #expect(hypot(front.x - spineLeft.x, front.y - spineLeft.y) < 0.001)
-            #expect(hypot(spineRight.x - back.x, spineRight.y - back.y) < 0.001)
-        }
-    }
-
-    @Test("Something always shows, and a face stops showing exactly when it is edge-on")
-    func visibility() {
-        for angle in stride(from: -360.0, through: 360, by: 1) {
-            #expect(CoverBox.Face.allCases.contains { box.isVisible($0, angle: angle) })
-            for face in CoverBox.Face.allCases {
-                let width = place(box.faceSize(face).width, 150, face, angle: angle, in: box).x
-                    - place(0, 150, face, angle: angle, in: box).x
-                #expect(box.isVisible(face, angle: angle) == (width > 0))
+    @Test("The cover is mapped straight across the front after it is fitted")
+    func mapping() async throws {
+        let model = try #require(await CoverBookModel.load())
+        model.fit(aspect: 0.9)
+        let front = try #require(model.scene.rootNode.childNode(withName: "Front", recursively: true)?.geometry)
+        let source = try #require(front.sources(for: .texcoord).first)
+        let across = source.data.withUnsafeBytes { bytes in
+            (0..<source.vectorCount).map {
+                bytes.loadUnaligned(fromByteOffset: source.dataOffset + $0 * source.dataStride, as: Float.self)
             }
         }
+        #expect(abs(try #require(across.min())) < 0.001)
+        #expect(abs(try #require(across.max()) - 1) < 0.01)
+    }
+
+    @Test("The spine is on the side the title is bound on", arguments: [true, false])
+    func binding(onRight: Bool) async throws {
+        let model = try #require(await CoverBookModel.load())
+        model.dress(in: CoverJacket(image: nil, title: "A", spineOnRight: onRight, isLoading: false, isDark: false))
+        let spine = try bounds("Spine", of: model)
+        #expect(onRight ? spine.min.x > 0.4 : spine.max.x < -0.4)
+    }
+
+    @Test("Printing one book leaves another as it was")
+    func independent() async throws {
+        let first = try #require(await CoverBookModel.load())
+        let second = try #require(await CoverBookModel.load())
+        first.fit(aspect: 1)
+        #expect(abs(try bounds("Front", of: second).min.x + 0.5) < 0.0001)
+    }
+}
+
+@MainActor
+@Suite("Rotating cover: the jacket")
+struct CoverJacketTests {
+    private func image(_ size: CGSize, left: UIColor = .red, right: UIColor = .blue) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            left.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            right.setFill()
+            context.fill(CGRect(x: size.width / 2, y: 0, width: size.width / 2, height: size.height))
+        }
+    }
+
+    private func jacket(_ image: UIImage?, isLoading: Bool = false, isDark: Bool = false) -> CoverJacket {
+        CoverJacket(image: image, title: "A", spineOnRight: true, isLoading: isLoading, isDark: isDark)
+    }
+
+    @Test("Odd shapes are cropped from the middle, and a missing cover has the usual shape")
+    func shapes() {
+        #expect(jacket(nil).aspect == 2.0 / 3)
+        #expect(jacket(image(CGSize(width: 70, height: 100))).aspect == 0.7)
+        #expect(jacket(image(CGSize(width: 300, height: 100))).aspect == 1)
+        #expect(jacket(image(CGSize(width: 20, height: 100))).aspect == 0.55)
+        #expect(CoverJacket.crop(CGSize(width: 300, height: 100), to: 1) == CGRect(x: 100, y: 0, width: 100, height: 100))
+        #expect(CoverJacket.crop(CGSize(width: 50, height: 200), to: 0.5) == CGRect(x: 0, y: 50, width: 50, height: 100))
+    }
+
+    @Test("The front keeps the cover's own pixels, up to a limit")
+    func resolution() throws {
+        let spine = CGSize(width: 0.13, height: 1.5)
+        let front = try #require(jacket(image(CGSize(width: 200, height: 300))).printed(spineSize: spine)?.front)
+        #expect(front.width == 200 && front.height == 300)
+        let huge = try #require(jacket(image(CGSize(width: 2000, height: 3000))).printed(spineSize: spine)?.front)
+        #expect(huge.height == 2048)
+        #expect(jacket(nil).printed(spineSize: spine) != nil)
+    }
+
+    @Test("The spine takes the color of the side it is on")
+    func edge() throws {
+        let cover = image(CGSize(width: 200, height: 300))
+        let right = try #require(CoverJacket.edgeColor(of: cover, aspect: 2 / 3, onRight: true))
+        let left = try #require(CoverJacket.edgeColor(of: cover, aspect: 2 / 3, onRight: false))
+        #expect(right.blue > 0.9 && right.red < 0.1)
+        #expect(left.red > 0.9 && left.blue < 0.1)
+    }
+
+    @Test("The prevailing color is one the cover has, not a mix of all of them")
+    func prevailing() throws {
+        let red = JacketColor(red: 1, green: 0, blue: 0), blue = JacketColor(red: 0, green: 0, blue: 1)
+        let color = try #require(JacketColor.prevailing(in: [red, blue, red, blue, red]))
+        #expect(abs(color.red - 1) < 0.001 && color.blue == 0)
+        #expect(JacketColor.prevailing(in: []) == nil)
+        #expect(JacketColor.prevailing(in: [red, blue]) == JacketColor.prevailing(in: [blue, red]))
+    }
+
+    @Test("The title is readable on any color")
+    func contrast() {
+        let steps = stride(from: 0.0, through: 1, by: 0.1)
+        for red in steps {
+            for green in steps {
+                for blue in steps {
+                    let color = JacketColor(red: red, green: green, blue: blue)
+                    #expect(color.contrast(with: color.ink) >= 4)
+                }
+            }
+        }
+    }
+
+    @Test("Only a missing cover is printed again for loading or dark mode")
+    func reprinting() {
+        let cover = image(CGSize(width: 20, height: 30))
+        #expect(jacket(cover) == jacket(cover, isLoading: true, isDark: true))
+        #expect(jacket(nil) != jacket(nil, isLoading: true))
+        #expect(jacket(nil) != jacket(nil, isDark: true))
     }
 }
