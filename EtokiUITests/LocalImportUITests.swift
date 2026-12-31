@@ -20,6 +20,9 @@ final class LocalImportUITests: XCTestCase {
         ).firstMatch.exists)
         XCTAssertTrue(empty.buttons["Add a repository"].exists)
         attach(empty, name: "local-import-empty-state")
+        empty.buttons["Add a repository"].tap()
+        XCTAssertTrue(empty.textFields["repositorySettings.url"].waitForExistence(timeout: 10),
+                      "the button opens the page it names")
         empty.terminate()
 
         let app = XCUIApplication()

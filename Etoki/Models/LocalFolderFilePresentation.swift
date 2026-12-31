@@ -20,6 +20,12 @@ enum LocalFolderFilePresentation {
     static func hasCopy(_ entry: LocalFolderEntry, existingIds: Set<String>) -> Bool {
         entry.itemId.map { existingIds.contains($0) } == true || hasOlderCopy(entry, existingIds: existingIds)
     }
+    /// Under a minute reads "just now", never "in 0 seconds".
+    static func checkedText(_ date: Date?, now: Date = Date()) -> String {
+        guard let date, now.timeIntervalSince(date) >= 60 else { return "just now" }
+        return RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
+    }
+
     static func idleSentence(name: String, checked: String, new: Int, missing: Int, failed: Int) -> String {
         var counts: [String] = []
         if new > 0 { counts.append("\(new) new") }
