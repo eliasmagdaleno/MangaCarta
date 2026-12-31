@@ -122,6 +122,7 @@ private struct SettingsRoot: View {
         case .collections:
             CollectionList().navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
         case .reader: ReaderSettingsPage()
+        case .appIcon: AppIconPage()
         case .files: LocalFilesSettingsPage()
         case .watchedFolder: LocalFolderSettingsPage()
         case .watchedFolderFiles: LocalFolderFilesView()
@@ -219,6 +220,9 @@ private struct ReadingSettingsSection: View {
         }
         Section {
             SettingsLink(title: "Reader", destination: .reader, identifier: "settings.reader")
+            if UIApplication.shared.supportsAlternateIcons {
+                SettingsLink(title: "App icon", destination: .appIcon, identifier: "settings.appIcon")
+            }
         }
     }
 }

@@ -188,6 +188,8 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **App icon:** Settings › App icon switches between Paper and Seal (`AppIconChoice`); iOS keeps the choice, so nothing stores it.
+  A new icon needs its icon set, a preview image set, and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`.
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
   are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
   Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never

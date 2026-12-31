@@ -1,8 +1,8 @@
 # App icon — commissioning brief
 
 **Status:** done, 2026-12-31. The ibis-and-book icon in `docs/design/etoki/` replaced the temporary "M"
-icon: Paper is the default, Night is the dark icon, and Tinted is Night in grayscale. Seal is an unused spare.
-The SVGs are the source files. Everything below is the original brief, written for the old name.
+icon: Paper is the default, Night is the dark icon, and Tinted is Night in grayscale. Seal is the
+other icon a reader can pick in Settings. The SVGs are the source files. Everything below is the original brief, written for the old name.
 
 Owner of the *visual system* this must fit is `DESIGN.md` ("Ink & Seal"). This brief restates only
 what a designer outside the repository needs.
