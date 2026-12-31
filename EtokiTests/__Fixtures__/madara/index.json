@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "madara",
-      "version": 3,
+      "version": 4,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/madara/engine.js",
-      "scriptSHA256": "1f5dac604847852b4b2c9af88da053420908b0f2366a8bd143d91271c40c17af",
+      "scriptSHA256": "ceb955282301dece1c9d974d12bbb44c7f7fb4f58b41f8507f54f29c6b5fd8dd",
       "sources": [
         {
           "localId": "lilymanga",

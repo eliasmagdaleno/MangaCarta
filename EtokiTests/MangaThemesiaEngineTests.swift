@@ -25,6 +25,7 @@ private actor MangaThemesiaTransport: HostHTTPTransport {
     private(set) var calls: [Call] = []
     private var overrides: [String: Int] = [:]
     private var forced: [String: String] = [:]
+    private var searches: [String: String] = [:]
 
     func send(_ request: URLRequest) async throws -> HostHTTPTransportResponse {
         let url = try XCTUnwrap(request.url)
@@ -33,6 +34,8 @@ private actor MangaThemesiaTransport: HostHTTPTransport {
         if let status = overrides[path], status != 200 {
             return response(url: url, status: status, body: "")
         }
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "s" }?.value
+        if let query, let body = searches[path + query] { return response(url: url, status: 200, body: body) }
         if let body = forced[path] { return response(url: url, status: 200, body: body) }
         let body = url.host == "synthetic.test" ? syntheticBody(path: path) : capturedBody(for: url, path: path)
         guard let body else { return response(url: url, status: 599, body: "") }
@@ -101,6 +104,11 @@ private actor MangaThemesiaTransport: HostHTTPTransport {
     func recorded() -> [Call] { calls }
     func overrideStatus(_ status: Int, forPath path: String) { overrides[path] = status }
     func setBody(_ body: String, forPath path: String) { forced[path] = body }
+    func setSearch(_ query: String, path: String = "/", ids: [String]) {
+        searches[path + query] = "<html>" + ids.map {
+            "<div class=\"bsx\"><a href=\"https://en-thunderscans.com/comics/\($0)/\" title=\"\($0)\"></a></div>"
+        }.joined() + "</html>"
+    }
 }
 
 private struct MangaThemesiaResolver: HostNameResolving {
@@ -292,6 +300,34 @@ final class MangaThemesiaEngineTests: XCTestCase {
         _ = try await source.popular(limit: 5, offset: 15)
         let callsAfterExhaustedRequest = await host.transport.recorded().count
         XCTAssertEqual(callsAfterExhaustedRequest, callsBeforeExhaustedRequest)
+    }
+
+    /// The site matches an apostrophe exactly, stores most titles with a straight one, and an iPhone types ’.
+    func testSearchSendsAStraightApostrophe() async throws {
+        await host.transport.setSearch("Don't Want", ids: ["forbidden-spells"])
+        let results = try await source.search(title: "Don’t Want", limit: 10, offset: 0)
+        XCTAssertEqual(results.map(\.id), ["forbidden-spells"])
+        let calls = await host.transport.recorded()
+        XCTAssertEqual(calls.count, 1)
+    }
+
+    func testSearchTriesACurlyApostropheWhenAStraightOneFindsNothing() async throws {
+        await host.transport.setSearch("Barbarian's", ids: [])
+        await host.transport.setSearch("Barbarian’s", ids: ["one", "two"])
+        await host.transport.setSearch("Barbarian’s", path: "/page/2/", ids: ["three"])
+        let first = try await source.search(title: "Barbarian's", limit: 2, offset: 0)
+        XCTAssertEqual(first.map(\.id), ["one", "two"])
+        // The next page must stay with the form that matched.
+        let second = try await source.search(title: "Barbarian's", limit: 2, offset: 2)
+        XCTAssertEqual(second.map(\.id), ["three"])
+    }
+
+    func testSearchWithoutAnApostropheAsksOnce() async throws {
+        await host.transport.setSearch("nothing", ids: [])
+        let results = try await source.search(title: "nothing", limit: 10, offset: 0)
+        XCTAssertTrue(results.isEmpty)
+        let calls = await host.transport.recorded()
+        XCTAssertEqual(calls.count, 1)
     }
 
     func testSearchLaterPage404EndsFeed() async throws {
