@@ -44,7 +44,7 @@ private struct CoverFlow: View {
 
     private var coverWidth: CGFloat { sizeClass == .regular ? 200 : 156 }
     private var coverHeight: CGFloat { (coverWidth * 1.5).rounded() }
-    private var reflectionHeight: CGFloat { 28 }
+    private var reflectionHeight: CGFloat { CoverReflection<EmptyView>.height }
 
     /// `order` catches up with `items` one update later, so ids without an item are skipped.
     private var shown: [ScoredManga] {
@@ -215,15 +215,10 @@ private struct CarouselCover: View {
 
     var body: some View {
         WorkCoverImage(manga: item.manga) { phase in
-            VStack(spacing: 2) {
+            VStack(spacing: CoverReflection<EmptyView>.gap) {
                 plate(phase)
                     .shadow(color: .black.opacity(0.14), radius: 7, y: 3)
-                plate(phase)
-                    .scaleEffect(y: -1)
-                    .frame(height: reflectionHeight - 2, alignment: .top)
-                    .clipped()
-                    .mask(LinearGradient(colors: [.black.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom))
-                    .allowsHitTesting(false)
+                CoverReflection(plate: plate(phase))
             }
         }
         .frame(width: width, height: height + reflectionHeight, alignment: .top)

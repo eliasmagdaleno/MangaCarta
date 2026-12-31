@@ -214,8 +214,8 @@ extension XCUIApplication {
 /// The simulator loses a tap now and then (#519). It adds a touchscreen for every touch, and on CI it
 /// sometimes registers one twice: the finger goes down on one copy and up on the other, so the app is
 /// sent a cancelled touch. That was 4 of 1,686 touchscreens over three CI runs (3 taps and a scroll
-/// drag), or about one a run. So rows and tabs share two repeats per run, and a row or tab that needed
-/// one must then open on one tap. If they start ignoring first taps, that check fails.
+/// drag), or about one a run. So rows, tabs and switches share two repeats per run, and one that needed
+/// a repeat must then answer to one tap. If they start ignoring first taps, that check fails.
 @MainActor
 private enum LostTap {
     private static var repeatsLeft = 2
@@ -233,6 +233,29 @@ extension XCUIElement {
     func flip() {
         let control = switches.firstMatch
         if control.exists { control.tap() } else { tap() }
+    }
+
+    /// Moves a list row's switch and checks that it moved, so a lost tap is not mistaken for a
+    /// switch that did nothing. It shares the repeats that rows and tabs have.
+    func turn(on: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        guard value as? String != (on ? "1" : "0") else { return }
+        flip()
+        if !reads(on: on), LostTap.mayRepeat() {
+            XCTContext.runActivity(named: "Lost tap: flipping \(identifier) once more (#519)") { _ in
+                flip()
+                XCTAssertTrue(reads(on: on), "\(identifier) ignored two taps", file: file, line: line)
+                // Back, and again: a switch that always needs two taps is a fault in the app.
+                flip()
+                XCTAssertTrue(reads(on: !on), "\(identifier) did not move back", file: file, line: line)
+                flip()
+            }
+        }
+        XCTAssertTrue(reads(on: on), "\(identifier) should be \(on ? "on" : "off")", file: file, line: line)
+    }
+
+    private func reads(on: Bool) -> Bool {
+        let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", on ? "1" : "0"), object: self)
+        return XCTWaiter.wait(for: [value], timeout: 5) == .completed
     }
 }
 

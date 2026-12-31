@@ -45,7 +45,7 @@ final class AnalyticsSettingsUITests: XCTestCase {
         let toggle = app.switches["analyticsToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
-        toggle.flip()
+        toggle.turn(on: false)
         openWhatIsSent(app)
         XCTAssertFalse(app.descendants(matching: .any)["analyticsEventRow"].exists)
         XCTAssertEqual(app.staticTexts["analyticsInstallID"].value as? String, "None yet")

@@ -138,6 +138,8 @@ final class TitleSourcesUITests: XCTestCase {
 
     private func openSourceMenu(_ app: XCUIApplication) {
         let stamp = app.buttons["sourcePicker"]
+        // It sits beside the chapter count, which large text pushes below the fold.
+        app.reveal(stamp)
         stamp.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 

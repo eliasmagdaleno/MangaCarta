@@ -34,7 +34,6 @@ struct LiftableCover: View {
         if !candidates.isEmpty || isPresented {
             Button { setPresented(true) } label: { plate(candidates) }
                 .buttonStyle(.plain)
-                .opacity(isLifted ? 0 : 1)
                 .accessibilityLabel("View cover")
                 .accessibilityIdentifier("detailCover")
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
@@ -51,9 +50,27 @@ struct LiftableCover: View {
 
     private func plate(_ candidates: [CoverCandidate]) -> some View {
         CachedAsyncImage(candidates: candidates) { phase in
+            let art = art(phase, isWaiting: !candidates.isEmpty)
+            art
+                // Before the shadow: a filled image is still tappable where the clip hides it.
+                .contentShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
+                .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
+                .opacity(isLifted ? 0 : 1)
+                // An overlay, so the book still lifts from the cover's own frame.
+                .overlay(alignment: .top) {
+                    CoverReflection(plate: art)
+                        .offset(y: size.height + CoverReflection<EmptyView>.gap)
+                        .opacity(isLifted ? 0 : 1)
+                        .animation(.easeOut(duration: 0.25), value: isLifted)
+                }
+        }
+    }
+
+    private func art(_ phase: AsyncImagePhase, isWaiting: Bool) -> some View {
+        Group {
             switch phase {
             case .success(let img): img.resizable().scaledToFill()
-            case .empty: CoverPlaceholder(showsSpinner: !candidates.isEmpty)
+            case .empty: CoverPlaceholder(showsSpinner: isWaiting)
             default: CoverPlaceholder()
             }
         }
@@ -63,9 +80,6 @@ struct LiftableCover: View {
             RoundedRectangle(cornerRadius: Gutter.cardRadius)
                 .strokeBorder(Ink.hairline, lineWidth: 1)
         )
-        // Before the shadow: a filled image is still tappable where the clip hides it.
-        .contentShape(RoundedRectangle(cornerRadius: Gutter.cardRadius))
-        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
     }
 
     /// The viewer makes its own entrance, so the system's slide is turned off.
