@@ -318,6 +318,8 @@ final class MangaDexEngineTests: XCTestCase {
         XCTAssertEqual(Set(detail.authors).count, detail.authors.count)   // author == artist listed once
         XCTAssertFalse(detail.tags.isEmpty)
         XCTAssertNotNil(detail.contentRating)
+        XCTAssertEqual(detail.status, "ongoing")
+        XCTAssertEqual(detail.year, 2024)
     }
 
     func testListingRefetchesOneMangaAndMissingIsNil() async throws {

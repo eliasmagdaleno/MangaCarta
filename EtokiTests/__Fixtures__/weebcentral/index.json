@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "html-selector",
-      "version": 2,
+      "version": 3,
       "script": "https://bundled.invalid/weebcentral/engine.js",
-      "scriptSHA256": "88ad0627fe079d8da1768f654883c199d433e43171d965aff0eb0cdc40363974",
+      "scriptSHA256": "da821a221af014e0d54a57ae18fd9f1233add3202ca569dd56ae5be0fd698ef7",
       "sources": [
         {
           "localId": "weebcentral",
@@ -147,6 +147,10 @@
                 "authorLink": "span a",
                 "tagLabel": "Tag",
                 "tagLink": "a",
+                "statusLabel": "Status",
+                "statusValue": "a",
+                "yearLabel": "Released",
+                "yearValue": "span",
                 "adultLabel": "Adult Content"
               },
               "chapter": {

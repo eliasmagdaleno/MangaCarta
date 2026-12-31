@@ -182,7 +182,7 @@ final class MangaGokuEngineTests: XCTestCase {
         let root = try MangaGokuFixture.object("index.json")
         let bundle = try XCTUnwrap((root["bundles"] as? [[String: Any]])?.first)
         XCTAssertEqual(bundle["id"] as? String, "mangagoku")
-        XCTAssertEqual(bundle["version"] as? Int, 1)
+        XCTAssertEqual(bundle["version"] as? Int, 3)
         XCTAssertEqual(bundle["scriptSHA256"] as? String, try MangaGokuFixture.digest(MangaGokuFixture.data("engine.js")))
         XCTAssertEqual(source.declaration.engine, "mangaGoku")
         XCTAssertEqual(source.declaration.adult, .mixed)
@@ -490,6 +490,8 @@ final class MangaGokuEngineTests: XCTestCase {
     func testRealDetailParsesBookRecord() async throws {
         let value = try await source.mangaDetail(id: MangaGokuFixture.listing)
         XCTAssertEqual(value.authors, ["Eiichirou Oda"])
+        XCTAssertEqual(value.status, "ongoing")
+        XCTAssertNil(value.year)   // the page's dates are when the record was added
         XCTAssertTrue(value.description.hasPrefix("As a child, Monkey D. Luffy"))
         XCTAssertTrue(value.description.hasSuffix("*Source: VIZ Media, Vol. 1*"))
         XCTAssertEqual(value.tags.map(\.name), ["Comedy", "Supernatural", "Drama", "Fantasy", "Action", "Adventure", "Tragedy"])

@@ -1075,6 +1075,8 @@ final class InstalledSourceRegistrationTests: XCTestCase {
         }
         XCTAssertEqual(actualDetail.description, expectedDetailValue.description)
         XCTAssertEqual(actualDetail.authors, expectedDetailValue.authors)
+        XCTAssertEqual(actualDetail.status, "ongoing")
+        XCTAssertEqual(actualDetail.year, 2022)
         XCTAssertEqual(actualDetail.tags.map(\.name), expectedDetailValue.tags.map(\.name))
         XCTAssertEqual(actualDetail.contentRating, expectedDetailValue.contentRating)
 

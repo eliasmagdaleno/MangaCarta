@@ -318,6 +318,8 @@
       description: attributes.description ? (attributes.description.en || "") : "",
       authors: authors,
       tags: tags,
+      status: attributes.status,
+      year: typeof attributes.year === "number" ? attributes.year : null,
       contentRating: attributes.contentRating
     }) };
   }

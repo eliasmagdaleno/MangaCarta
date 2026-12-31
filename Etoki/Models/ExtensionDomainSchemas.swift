@@ -129,6 +129,8 @@ struct ExtensionDetail: Equatable {
     let contentRating: String?
     /// The Source's hint for how this title reads (Host API 1.5, ADR-0003 Amendment 12).
     let readingMode: ReadingMode?
+    let status: String?
+    let year: Int?
 
     func toMangaDetail() -> MangaDetail {
         MangaDetail(
@@ -136,7 +138,9 @@ struct ExtensionDetail: Equatable {
             authors: authors,
             tags: tags.map { Tag(id: $0.id, name: $0.name, group: $0.group) },
             contentRating: contentRating,
-            readingMode: readingMode
+            readingMode: readingMode,
+            status: status == "unknown" ? nil : status,
+            year: year
         )
     }
 }
@@ -293,6 +297,20 @@ struct ExtensionDomainValidator {
             }
         }
 
+        // Labels, so a bad one costs only itself (ADR-0003 Amendment 20).
+        var status: String?
+        do {
+            status = try enumString(object, key: "status", path: "detail", allowed: Self.statuses)
+        } catch is ExtensionSchemaError {
+            warnings.append(warning(.invalidField, nil, "detail.status"))
+        }
+        var year: Int?
+        do {
+            year = try listingYear(object, path: "detail")
+        } catch is ExtensionSchemaError {
+            warnings.append(warning(.invalidField, nil, "detail.year"))
+        }
+
         for (index, rawTag) in rawTags.enumerated() {
             let path = "tags[\(index)]"
             do {
@@ -313,7 +331,9 @@ struct ExtensionDomainValidator {
                                    authors: authors,
                                    tags: tags,
                                    contentRating: contentRating,
-                                   readingMode: readingMode),
+                                   readingMode: readingMode,
+                                   status: status,
+                                   year: year),
             warnings: warnings
         )
     }

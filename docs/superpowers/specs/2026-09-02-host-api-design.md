@@ -214,6 +214,11 @@ as for Listings. A non-object detail result rejects the operation.
 > at `detail.readingMode` and does not reject the detail. The host seeds the Work's reading mode
 > from it once (ADR-0026 Amendment 1).
 
+> **Status and year (2026-12-31, ADR-0003 Amendment 20):** Detail may carry an optional `"status"` and
+> `"year"`, with a Listing's values (§2.1). A bad one is dropped with an `invalidField` warning at
+> `detail.status` or `detail.year` and does not reject the detail. No new Host API version: older hosts
+> ignore both.
+
 ### 2.4 Chapter
 
 ```json

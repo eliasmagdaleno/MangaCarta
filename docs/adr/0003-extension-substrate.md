@@ -1145,3 +1145,19 @@ contract is Host API Amendment 11; what the reader's choice does is ADR-0031's.
 
 **Rejected:** an array on Listing or Detail, which every feed or title page would pay for; and
 letting the engine supply display text, which the app could not translate.
+
+## Amendment 20 — Detail may say a title's status and year (2026-12-31)
+
+**Accepted by the owner, 2026-12-31:** ask the Source each time the page opens.
+
+Only Listings carried `status` and `year`, and a saved title does not keep its Listing. So a title opened
+from the Library, History or Updates showed neither, while the same title opened from Search showed both.
+
+- **Detail gains optional `status` and `year`**, with a Listing's values. The page prefers them and falls
+  back to what it was opened with. `unknown` counts as not saying.
+- **A bad value costs only itself**, as with `readingMode` (Amendment 12).
+- **No version bump.** They are result fields an older host already ignores, so no engine needs a higher
+  minimum.
+
+**Rejected:** saving them with the title. It would do nothing for titles already saved, and "ongoing" would
+stay on a series long after it ended.

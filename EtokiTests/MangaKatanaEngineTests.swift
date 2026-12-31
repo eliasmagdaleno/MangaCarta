@@ -156,7 +156,7 @@ final class MangaKatanaEngineTests: XCTestCase {
         let root = try MangaKatanaFixture.object("index.json")
         let bundle = try XCTUnwrap((root["bundles"] as? [[String: Any]])?.first)
         XCTAssertEqual(bundle["id"] as? String, "mangakatana")
-        XCTAssertEqual(bundle["version"] as? Int, 1)
+        XCTAssertEqual(bundle["version"] as? Int, 2)
         XCTAssertEqual(bundle["scriptSHA256"] as? String, try MangaKatanaFixture.digest(MangaKatanaFixture.data("engine.js")))
         XCTAssertEqual(source.declaration.engine, "mangaKatana")
         XCTAssertEqual(source.declaration.adult, .mixed)
@@ -212,6 +212,7 @@ final class MangaKatanaEngineTests: XCTestCase {
     func testRealDetailParsesAuthorsDescriptionGenresAndUnknownRating() async throws {
         let value = try await source.mangaDetail(id: MangaKatanaFixture.listing)
         XCTAssertEqual(value.authors, ["Hirakawa Aya"])
+        XCTAssertEqual(value.status, "ongoing")
         XCTAssertTrue(value.description.hasPrefix("Though Ayase Yuu"))
         XCTAssertTrue(value.description.contains("mother's friend"))
         XCTAssertEqual(value.tags.map(\.name), ["Shounen", "Romance", "Comedy", "Harem", "School Life"])

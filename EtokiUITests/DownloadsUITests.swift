@@ -65,6 +65,9 @@ final class DownloadsUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         card.tap()
         XCTAssertTrue(app.buttons["downloadMenu"].waitForExistence(timeout: 15))
+        // A saved title keeps neither, so these come from the Source's details.
+        XCTAssertTrue(app.staticTexts["Ongoing"].exists)
+        XCTAssertTrue(app.staticTexts["2026"].exists)
         app.reveal(app.buttons["downloadMenu"])
     }
 

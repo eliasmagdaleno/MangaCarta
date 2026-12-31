@@ -289,6 +289,22 @@ final class ExtensionDomainSchemaTests: XCTestCase {
         XCTAssertNil(try validator.validateDetail([:]).value.readingMode)
     }
 
+    func testDetailCarriesStatusAndYearAndABadOneCostsOnlyItself() throws {
+        let good = try validator.validateDetail(["status": "completed", "year": 2019])
+        XCTAssertEqual(good.value.toMangaDetail().status, "completed")
+        XCTAssertEqual(good.value.toMangaDetail().year, 2019)
+        XCTAssertTrue(good.warnings.isEmpty)
+
+        let bad = try validator.validateDetail(["description": "Kept", "status": "paused", "year": 3])
+        XCTAssertNil(bad.value.status)
+        XCTAssertNil(bad.value.year)
+        XCTAssertEqual(bad.value.description, "Kept")
+        XCTAssertEqual(bad.warnings.map(\.fieldPath), ["detail.status", "detail.year"])
+
+        // Not knowing must not hide the status a search result already gave.
+        XCTAssertNil(try validator.validateDetail(["status": "unknown"]).value.toMangaDetail().status)
+    }
+
     func testDetailDropsAnInvalidReadingModeWithAWarningAndKeepsTheRest() throws {
         for bad: Any in ["webtoon", "Vertical", 3, ["vertical"]] {
             let result = try validator.validateDetail(["description": "Kept", "readingMode": bad])
