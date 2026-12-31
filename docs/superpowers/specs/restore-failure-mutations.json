@@ -1,0 +1,85 @@
+{
+  "runner": "swift",
+  "mutations": [
+    {
+      "id": "R1",
+      "description": "files are not put back after a failed move",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "return !isContinuing && putFilesBack(from: backup) ? giveUp() : .unfinished",
+      "new": "return giveUp()",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R2",
+      "description": "a failed preparation is reported as restored",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "return isContinuing ? .unfinished : giveUp()",
+      "new": "return isContinuing ? .unfinished : .restored",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R3",
+      "description": "an already swapped file is swapped again",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "if backup.files[name] != nil, !isWaiting { continue }",
+      "new": "if false { continue }",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R4",
+      "description": "files from the backup stay when undoing",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "if cameFromBackup { try move(current, incoming) }",
+      "new": "if cameFromBackup, false { try move(current, incoming) }",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R5",
+      "description": "the replaced file is not returned",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "if files.fileExists(atPath: replaced.path) { try move(replaced, current) }",
+      "new": "if false { try move(replaced, current) }",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R6",
+      "description": "a dropped restore stays staged",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "        try? FileManager.default.removeItem(at: stagedURL)\n        try? FileManager.default.removeItem(at: startedURL)\n        removeWorkingFolders()\n        return .unchanged",
+      "new": "        removeWorkingFolders()\n        return .unchanged",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R7",
+      "description": "the undo copy is overwritten when a restore continues",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "if !isContinuing { try write(encoded(make(now: now)), previousURL) }",
+      "new": "try write(encoded(make(now: now)), previousURL)",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    },
+    {
+      "id": "R8",
+      "description": "cancelling keeps the dropped restore's files",
+      "file": "Etoki/Services/LibraryBackup.swift",
+      "old": "            removeWorkingFolders()\n            try? write(before, stagedURL)",
+      "new": "            try? write(before, stagedURL)",
+      "tests": [
+        "EtokiTests/LibraryBackupTests"
+      ]
+    }
+  ]
+}
