@@ -6,15 +6,18 @@ import Foundation
 final class LibraryBackupController: ObservableObject {
     @Published private(set) var isRestoreWaiting: Bool
     @Published private(set) var previous: LibraryBackup?
+    /// Why this launch's restore did not happen, until the reader has seen it.
+    @Published var restoreProblem: String?
 
     private let service: LibraryBackupService
     private let saveStores: () -> Void
 
-    init(service: LibraryBackupService, saveStores: @escaping () -> Void) {
+    init(service: LibraryBackupService, outcome: RestoreOutcome = .nothingStaged, saveStores: @escaping () -> Void) {
         self.service = service
         self.saveStores = saveStores
         isRestoreWaiting = service.hasStagedRestore
         previous = service.previous
+        restoreProblem = outcome.message
     }
 
     func makeBackup() throws -> Data {

@@ -52,13 +52,13 @@ actor ServerStore {
 
     /// Adds identities from a backup, so adding one of those servers here reconnects its titles.
     /// What this device already knows wins. Runs before any store exists.
-    static func remember(_ identities: [String: UUID], in directory: URL) {
+    static func remember(_ identities: [String: UUID], in directory: URL) throws {
         let file = file(in: directory)
         // Unreadable is left alone: writing here would destroy it.
         guard !identities.isEmpty, var envelope = try? read(file) else { return }
         envelope.identities = Self.identities(in: directory).merging(identities) { known, _ in known }
         envelope.knownServerIDs.formUnion(identities.values)
-        try? write(envelope, to: file)
+        try write(envelope, to: file)
     }
 
     func records() throws -> [ServerRecord] { try read().servers }
