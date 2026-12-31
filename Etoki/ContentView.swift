@@ -32,6 +32,10 @@ private struct SettingsRequestKey: EnvironmentKey {
     static let defaultValue: Binding<SettingsDestination?> = .constant(nil)
 }
 
+private struct LinkedRepositoryAddressKey: EnvironmentKey {
+    static let defaultValue: Binding<String?> = .constant(nil)
+}
+
 private struct OpenAddRepositoryKey: EnvironmentKey {
     static let defaultValue: () -> Void = {}
 }
@@ -41,6 +45,11 @@ extension EnvironmentValues {
     var settingsRequest: Binding<SettingsDestination?> {
         get { self[SettingsRequestKey.self] }
         set { self[SettingsRequestKey.self] = newValue }
+    }
+    /// The address a tapped link carried. "Add a repository" fills it in and clears it.
+    var linkedRepositoryAddress: Binding<String?> {
+        get { self[LinkedRepositoryAddressKey.self] }
+        set { self[LinkedRepositoryAddressKey.self] = newValue }
     }
     /// Opens Settings on "Add a repository".
     var openAddRepository: () -> Void {
@@ -52,6 +61,7 @@ extension EnvironmentValues {
 struct ContentView: View {
     @State private var selectedTab: AppTab = Self.initialTab
     @State private var settingsRequest: SettingsDestination?
+    @State private var linkedRepositoryAddress: String?
     @State private var routedWidgetFixture = false
     @EnvironmentObject private var localImporter: LocalImportViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -131,10 +141,8 @@ struct ContentView: View {
         }
         .environment(\.selectAppTab) { selectedTab = $0 }
         .environment(\.settingsRequest, $settingsRequest)
-        .environment(\.openAddRepository) {
-            settingsRequest = .addRepository
-            selectedTab = .settings
-        }
+        .environment(\.linkedRepositoryAddress, $linkedRepositoryAddress)
+        .environment(\.openAddRepository) { openAddRepository() }
         // A tapped new-chapter notification opens Updates, focused on its Work, from the
         // Library tab (#343; Updates spec owner decision 2).
         // `onReceive` also sees a request made before this view existed (a cold launch).
@@ -149,6 +157,10 @@ struct ContentView: View {
         .onOpenURL { url in
             // Never the URL itself: it can carry a file name or a Work id.
             NavigationDiagnostics.note("root openURL received isFile=\(url.isFileURL) tab=\(selectedTab)")
+            if RepositoryLink.isRepositoryLink(url) {
+                if let address = RepositoryLink.address(from: url) { openAddRepository(address.absoluteString) }
+                return
+            }
             let isWidgetLink = routeWidgetURL(url)
             NavigationDiagnostics.note("root openURL routed widget=\(isWidgetLink) tab=\(selectedTab)")
             if !isWidgetLink { localImporter.importOpenedURL(url) }
@@ -190,6 +202,12 @@ struct ContentView: View {
         // The root presents challenges unless a sheet of ours that searches Sources is up;
         // that sheet presents them itself (`ChallengeSheets`).
         .challengeSheets(nested: false)
+    }
+
+    private func openAddRepository(_ address: String? = nil) {
+        linkedRepositoryAddress = address
+        settingsRequest = .addRepository
+        selectedTab = .settings
     }
 
     private func routeWidgetURL(_ url: URL) -> Bool {

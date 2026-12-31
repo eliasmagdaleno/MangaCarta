@@ -267,6 +267,7 @@ The app builds and the core reading loop is implemented.
   Source — until the reader installs a matching Source and accepts the reconnect prompt
   (`InstalledSourceIDMigration`, Amendment 7). `WeebCentralIdentityMigration` still rewrites bare
   `"weebcentral"` ids from before the bundle.
+- **Repository links** (ADR-0003 Amendment 21): `etoki://add-repository?url=` fills in "Add a repository" and never adds by itself (`RepositoryLink`).
 - **Install notice** (ADR-0003 Amendment 18): every Source install shows one acknowledgement sheet, with the
   notice above any other disclosures; updates ask only when a disclosure changes. **Report a problem**
   (`ProblemReport`, `ReportProblemButton`) opens a mail draft from Settings › About and from each Source's row.

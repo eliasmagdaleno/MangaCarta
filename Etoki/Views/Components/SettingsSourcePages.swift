@@ -570,6 +570,7 @@ struct RepositoryAddressPage: View {
     let repositoryID: UUID?
     let onSaved: (UUID) -> Void
     @State private var address = ""
+    @Environment(\.linkedRepositoryAddress) private var linkedAddress
     /// A keyboard left up would hide the trust sheet's result behind it.
     @FocusState private var isFocused: Bool
 
@@ -599,6 +600,12 @@ struct RepositoryAddressPage: View {
         .onAppear {
             guard address.isEmpty, let repositoryID else { return }
             address = model.composition.repositories.repository(repositoryID)?.indexURL.absoluteString ?? ""
+        }
+        // `initial`: the link usually opens this page, but it may already be open.
+        .onChange(of: linkedAddress.wrappedValue, initial: true) { _, linked in
+            guard repositoryID == nil, let linked else { return }
+            address = linked
+            linkedAddress.wrappedValue = nil
         }
         .onChange(of: model.savedRepositoryID) { _, id in
             if let id { onSaved(id) }
