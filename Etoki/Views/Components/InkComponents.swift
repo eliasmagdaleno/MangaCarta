@@ -150,6 +150,30 @@ struct InkStamp: View {
     }
 }
 
+/// One fact about a title in a rounded label. The words carry the meaning; the color only draws the eye.
+struct DetailStampLabel: View {
+    let stamp: DetailStamp
+
+    var body: some View {
+        Text(stamp.text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(colors.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 12).fill(colors.fill))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.hairline, lineWidth: 1))
+    }
+
+    private var colors: (text: Color, fill: Color) {
+        switch stamp.kind {
+        case .year: (Ink.primary, Ink.surface)
+        case .status: (Ink.seal, Ink.sealSoft)
+        case .rating: (Ink.rating, Ink.ratingSoft)
+        }
+    }
+}
+
 // MARK: - Empty state
 
 /// A calm, centered empty state for stubbed / unpopulated screens.

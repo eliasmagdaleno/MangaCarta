@@ -103,7 +103,7 @@ The palette is warm, restrained, and semantic: paper establishes atmosphere, ink
 - **Tertiary Ink:** Low-priority metadata only; it must still meet the applicable contrast target.
 - **Hairline:** Printed-plate frames, dividers, and quiet boundaries.
 
-**The One Seal Rule.** Vermilion is the only brand accent. Do not introduce competing accent colors for categories or decoration.
+**The One Seal Rule.** Vermilion is the only brand accent. Do not introduce competing accent colors for categories or decoration. The one exception is a title's age rating, which is amber on the title page and nowhere else (owner decision, 2026-12-31).
 
 **The Contrast Before Patina Rule.** Warmth and subtlety never justify unreadable text; strengthen a semantic role before sacrificing legibility.
 
@@ -210,10 +210,19 @@ The center cover faces forward and its neighbors turn away on each side. VoiceOv
 
 The cover becomes a thin book with a front, spine, and plain back, on the ordinary paper background. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
 
+### Title Page Header
+
+The cover stands large in the center, with the title, author, and rounded labels centered under it. Year is neutral, status is vermilion, and age rating is amber. On a short screen the cover shrinks so the reading button stays in view. At accessibility text sizes everything aligns to the leading edge.
+
+### Cover Reflection
+
+A short, fading reflection under a cover that stands on the page: those in the recommendations carousel and on the title page. It is stronger in dark mode, where near-black paper swallows it. It fades when the cover lifts into the book. No other cover has one.
+
 ### Source Control
 
-Plain text such as "From MangaDex" names the source currently serving a title, and doubles as the
-control for changing it. Its tappable region grows to the 44-point baseline. Selection inside its
+Plain text such as "From MangaDex" sits beside the chapter count, because the source decides which
+chapters are listed. It names the source currently serving a title, and doubles as the control for
+changing it. Its tappable region grows to the 44-point baseline. Selection inside its
 menu is carried by a checkmark, never by colour alone. A pinned source is stated in words rather
 than by a change of tint, because a pin is a fact a reader must be able to hear.
 

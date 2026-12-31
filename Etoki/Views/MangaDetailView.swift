@@ -38,8 +38,9 @@ struct MangaDetailView: View {
     @Environment(\.listingCountCache) private var listingCountCache
     @Environment(\.localMatchingCoordinator) private var localMatching
     @Environment(\.malEntityResolver) private var malEntityResolver
-    @ScaledMetric(relativeTo: .title) private var coverWidth: CGFloat = 132
-    @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 188
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// What the bars leave free. The start is an ordinary iPhone, so the cover rarely resizes.
+    @State private var pageHeight: CGFloat = 700
     @StateObject private var malHubRails: MALHubRailsViewModel
     @State private var showingWebPage = false
     @State private var showingLocalDeleteConfirmation = false
@@ -286,6 +287,7 @@ struct MangaDetailView: View {
             }
             .padding(.bottom, 40)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -484,21 +486,21 @@ struct MangaDetailView: View {
         LocalMatchViewModel.unmatchConfirmationMessage(for: confirmedLocalMatch)
     }
 
-    // MARK: Hero — cover plate on flat paper: title, authors, metadata stamps.
+    // MARK: Hero — a large cover standing on the page, then title, authors and stamps.
 
     private var hero: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
+        // The largest text reads better from the left edge than centered.
+        let isCentered = !dynamicTypeSize.isAccessibilitySize
+        let alignment: HorizontalAlignment = isCentered ? .center : .leading
 
-        return layout {
+        return VStack(alignment: alignment, spacing: CoverReflection<EmptyView>.height + 12) {
             LiftableCover(manga: manga,
                           serving: vm.activeListing,
-                          size: CGSize(width: min(coverWidth, 198), height: min(coverHeight, 282)),
+                          size: TitleCoverSize.size(pageHeight: pageHeight, isWide: sizeClass == .regular),
                           spineOnRight: readingModes.effectiveMode(for: workID, listing: vm.activeListing)
                               == .rightToLeft)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: alignment, spacing: 8) {
                 Text(shownTitle)
                     .font(.inkDisplay(26))
                     .foregroundStyle(Ink.primary)
@@ -511,18 +513,18 @@ struct MangaDetailView: View {
                         .lineLimit(2)
                 }
 
-                // Source first — "where is this from" leads, on its own line.
-                sourceControl
-                let stamps = DetailStamps.texts(year: manga.year, status: manga.status, rating: vm.contentRating)
+                let stamps = DetailStamps.stamps(year: manga.year, status: manga.status, rating: vm.contentRating)
                 if !stamps.isEmpty {
-                    WrappingRow { ForEach(stamps, id: \.self) { InkStamp(text: $0) } }
-                        .padding(.top, 2)
+                    WrappingRow(isCentered: isCentered) {
+                        ForEach(stamps, id: \.self) { DetailStampLabel(stamp: $0) }
+                    }
+                    .padding(.top, 2)
                 }
             }
-            Spacer(minLength: 0)
+            .multilineTextAlignment(isCentered ? .center : .leading)
         }
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
         .padding(.horizontal, Gutter.page)
-        .padding(.top, 12)
     }
 
     // MARK: Actions — one primary (Continue), one compact library toggle.
@@ -768,7 +770,23 @@ struct MangaDetailView: View {
     // MARK: Chapters
 
     private var chaptersHeader: some View {
-        InkSectionHeader("Chapters", detail: "\(vm.chapters.count) available")
+        InkSectionHeader("Chapters")
+    }
+
+    /// The Source decides which chapters are listed, so it is named and changed beside their count.
+    private var chaptersOrigin: some View {
+        WrappingRow {
+            Text("\(vm.chapters.count) available ·")
+                .font(.subheadline)
+                .foregroundStyle(Ink.secondary)
+                .frame(minHeight: 44)
+                .accessibilityLabel("\(vm.chapters.count) available")
+            sourceControl.frame(minHeight: 44)
+        }
+        .padding(.horizontal, Gutter.page)
+        // The control's 44 points are mostly empty space above and below its words.
+        .padding(.top, -18)
+        .padding(.bottom, -10)
     }
 
     private var downloadMenu: some View {
@@ -816,19 +834,13 @@ struct MangaDetailView: View {
                 downloadMenu.padding(.leading, stacks ? Gutter.page : 0)
             }
             .padding(.trailing, Gutter.page)
+            chaptersOrigin
             if vm.isShowingSavedChapters {
                 InkNotice("Etoki couldn't reach the source, so this is the chapter list from your last download.")
                     .padding(.horizontal, Gutter.page)
                     .accessibilityIdentifier("savedChaptersNotice")
             }
             ForEach(savedElsewhere, id: \.listing) { title in savedElsewhereRow(title) }
-
-            if !vm.chapters.isEmpty {
-                Label("Press and hold a chapter for more actions", systemImage: "hand.tap")
-                    .font(.footnote)
-                    .foregroundStyle(Ink.secondary)
-                    .padding(.horizontal, Gutter.page)
-            }
 
             if let error = vm.errorMessage, vm.chapters.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {

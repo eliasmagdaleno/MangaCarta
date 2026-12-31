@@ -87,9 +87,18 @@ final class SourcePickerPresentationTests: XCTestCase {
         XCTAssertNil(presentation.currentName)
     }
 
+    func testTheTitleCoverShrinksOnlyOnAShortScreen() {
+        XCTAssertEqual(TitleCoverSize.size(pageHeight: 700, isWide: false), CGSize(width: 200, height: 300))
+        XCTAssertEqual(TitleCoverSize.size(pageHeight: 550, isWide: false), CGSize(width: 161, height: 242))
+        XCTAssertEqual(TitleCoverSize.size(pageHeight: 300, isWide: false), CGSize(width: 120, height: 180))
+        XCTAssertEqual(TitleCoverSize.size(pageHeight: 1100, isWide: true), CGSize(width: 240, height: 360))
+    }
+
     func testDetailStampsLeaveOutWhatIsNotKnown() {
-        XCTAssertEqual(DetailStamps.texts(year: nil, status: "unknown", rating: nil), [])
-        XCTAssertEqual(DetailStamps.texts(year: 2019, status: "ongoing", rating: "safe"), ["2019", "Ongoing", "Safe"])
+        XCTAssertEqual(DetailStamps.stamps(year: nil, status: "unknown", rating: nil), [])
+        XCTAssertEqual(DetailStamps.stamps(year: 2019, status: "ongoing", rating: "safe"),
+                       [DetailStamp(kind: .year, text: "2019"), DetailStamp(kind: .status, text: "Ongoing"),
+                        DetailStamp(kind: .rating, text: "Safe")])
     }
 
     /// Rows are given already ranked and are rendered in that order — the ranking

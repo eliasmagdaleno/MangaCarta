@@ -61,6 +61,10 @@ enum Ink {
     static let sealFill = dynamicColor(light: 0xB93624, dark: 0xC8412E)
     /// Seal at low opacity, for tint fills behind the accent.
     static let sealSoft = dynamicColor(light: 0xFBE7E2, dark: 0x3A1F1B)
+
+    /// Amber, for a title's age rating and nothing else (`DESIGN.md`, "The One Seal Rule").
+    static let rating = dynamicColor(light: 0x8A5300, dark: 0xF0B95A)
+    static let ratingSoft = dynamicColor(light: 0xF6E7CC, dark: 0x3A2C14)
 }
 
 // MARK: - Typography
