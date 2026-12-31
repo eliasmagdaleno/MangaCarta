@@ -114,7 +114,7 @@ final class UpdatesUITests: XCTestCase {
 
         app.swipeRight()   // the default mode reads right to left
         XCTAssertTrue(app.descendants(matching: .any)["Page 3 of 3"].waitForExistence(timeout: 10))
-        sleep(2)
+        sleep(2)   // time to close by mistake
         XCTAssertTrue(app.descendants(matching: .any)["Page 3 of 3"].exists, "the reader is still open")
         attach(app, name: "22-reader-after-finishing")
 
@@ -152,7 +152,7 @@ final class UpdatesUITests: XCTestCase {
 
         carousel.swipeLeft(velocity: .slow)
         XCTAssertTrue(waitForChange(of: carousel, from: "Best Pick"), "a swipe changes the title")
-        sleep(1)   // a tap while the covers are still moving only stops them
+        carousel.waitUntilStill()   // a tap while the covers are still moving only stops them
         attach(app, name: "26-home-for-you-swiped")
 
         // The strip a neighbor shows beside the center cover.
@@ -160,7 +160,7 @@ final class UpdatesUITests: XCTestCase {
         carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
             .withOffset(CGVector(dx: -105, dy: 0)).tap()
         XCTAssertTrue(waitForChange(of: carousel, from: beforeTap), "a side cover comes to the center")
-        sleep(1)
+        sleep(1)   // time to open by mistake
         XCTAssertTrue(carousel.exists, "and is not opened")
         attach(app, name: "27-home-for-you-side-tapped")
 
@@ -424,10 +424,10 @@ final class UpdatesUITests: XCTestCase {
         let app = launch(state: "widget-link", extraArguments: ["-uitest-widget-destination", "updates"])
         let focused = workHeader(in: app, title: "Fixture Update Title")
         XCTAssertTrue(focused.waitForExistence(timeout: 15))
-        sleep(2)
+        app.waitUntilStill()
         let opened = workHeader(in: app, title: "Extra Fixture Title 3")
         for _ in 0..<4 where !(opened.exists && opened.isHittable) { app.swipeUp() }
-        sleep(1)
+        app.waitUntilStill()
         XCTAssertTrue(opened.isHittable)
         // Opening a title marks it seen, so it leaves the list: its neighbour above is measured.
         let neighbour = workHeader(in: app, title: "Extra Fixture Title 2")
@@ -441,7 +441,7 @@ final class UpdatesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 10), "the title's page opens")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Updates"].waitForExistence(timeout: 10))
-        sleep(2)
+        app.waitUntilStill()
         attach(app, name: "20b-updates-after-detail")
 
         XCTAssertTrue(neighbour.exists && neighbour.isHittable, "still at the place the reader left")
@@ -596,7 +596,7 @@ final class UpdatesUITests: XCTestCase {
     /// Judged once the push, the scroll and the chapter loads have settled: the header carries
     /// the focus label and the title, and neither may sit under the bar.
     private func assertRestsBelowNavigationBar(_ header: XCUIElement, in app: XCUIApplication, name: String) {
-        sleep(3)
+        app.waitUntilStill()
         attach(app, name: name)
         let bar = app.navigationBars["Updates"].frame
         XCTAssertGreaterThanOrEqual(header.frame.minY, bar.maxY,
