@@ -118,9 +118,9 @@ struct HistoryView: View {
                         .font(.system(.subheadline, design: .serif).weight(.semibold))
                         .foregroundStyle(Ink.primary)
                         .lineLimit(1)
-                    Text("CH·\(entry.chapterNumber) · page \(entry.page + 1)/\(max(entry.pageCount, entry.page + 1))")
+                    Text("Ch. \(entry.chapterNumber) · page \(entry.page + 1)/\(max(entry.pageCount, entry.page + 1))")
                         .font(.inkMeta(11, weight: .medium))
-                        .foregroundStyle(Ink.seal)
+                        .foregroundStyle(Ink.secondary)
                     Text(entry.updatedAt.formatted(.relative(presentation: .named)))
                         .font(.footnote)
                         .foregroundStyle(Ink.tertiary)
@@ -196,8 +196,8 @@ extension ReadingEntry {
 
     /// The history row as one spoken sentence (issue #90).
     ///
-    /// The row draws "CH·5 · page 3/20", which is three separate pieces of typography —
-    /// a stamp abbreviation, two middle dots, and a slash — and none of them is a word.
+    /// The row draws "Ch. 5 · page 3/20", which is three separate pieces of typography —
+    /// an abbreviation, a middle dot, and a slash — and none of them is a word.
     /// `relativeTime` is passed in already formatted because the row renders it that way
     /// and the phrasing is the formatter's job, not this one's.
     func accessibilityLabel(relativeTime: String) -> String {

@@ -181,7 +181,7 @@ private struct LocalMatchSheetContent: View {
                 proxy.scrollTo("localMatchStatus", anchor: .top)
             }
         }
-        .alert("Combine Works?", isPresented: $showingCombineWarning) {
+        .alert("Combine these titles?", isPresented: $showingCombineWarning) {
             Button("Combine") { model.combineSelection() }
             Button("Cancel", role: .cancel) {
                 model.cancelCombine()
@@ -250,7 +250,7 @@ private struct LocalMatchSheetContent: View {
     private func candidateRow(_ candidate: MALEntityResolver.ScoredCandidate) -> some View {
         let providerTitle = model.providerTitle(for: candidate)
         let matchedSpelling = candidate.matchedTitle == providerTitle ? nil : candidate.matchedTitle
-        let ambiguity = candidate.isAmbiguous ? "Ambiguous" : ""
+        let ambiguity = candidate.isAmbiguous ? "More than one possible match" : ""
         let selected = model.selectedID == candidate.malID
         return Button {
             model.select(candidate.malID)
@@ -261,9 +261,7 @@ private struct LocalMatchSheetContent: View {
                     if let matchedSpelling {
                         Text("Matched spelling: \(matchedSpelling)")
                     }
-                    Text("MAL · ID \(String(candidate.malID))")
-                        .font(.caption.monospaced())
-                    if candidate.isAmbiguous { Text("Ambiguous") }
+                    if candidate.isAmbiguous { Text("More than one possible match") }
                 }
                 Spacer(minLength: 4)
                 if selected { Image(systemName: "checkmark").foregroundStyle(Ink.seal) }
@@ -273,18 +271,16 @@ private struct LocalMatchSheetContent: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel(candidate, title: providerTitle,
+        .accessibilityLabel(accessibilityLabel(title: providerTitle,
                                                 matchedSpelling: matchedSpelling, ambiguity: ambiguity))
         .accessibilityValue(selected ? "Selected" : "Not selected")
         .accessibilityIdentifier("localMatchCandidate-\(candidate.malID)")
     }
 
-    private func accessibilityLabel(_ candidate: MALEntityResolver.ScoredCandidate,
-                                    title: String, matchedSpelling: String?, ambiguity: String) -> String {
+    private func accessibilityLabel(title: String, matchedSpelling: String?, ambiguity: String) -> String {
         let matchedDescription = matchedSpelling.map { ", matched spelling \($0)" } ?? ""
         let ambiguityDescription = ambiguity.isEmpty ? "" : ", \(ambiguity)"
-        return "MAL, \(title)\(matchedDescription), " +
-            "ID \(String(candidate.malID))\(ambiguityDescription)"
+        return "\(title)\(matchedDescription)\(ambiguityDescription)"
     }
 }
 

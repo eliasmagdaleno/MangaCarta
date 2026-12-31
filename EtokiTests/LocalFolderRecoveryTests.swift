@@ -387,6 +387,13 @@ struct LocalFolderRecoveryTests {
         #expect(LocalFolderFilePresentation.isVisible(entry, loaded: true, existingIds: ["current"]))
     }
 
+    @Test func aFreshScanReadsJustNow() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(LocalFolderFilePresentation.checkedText(now, now: now) == "just now")
+        #expect(LocalFolderFilePresentation.checkedText(now.addingTimeInterval(-59), now: now) == "just now")
+        #expect(LocalFolderFilePresentation.checkedText(now.addingTimeInterval(-120), now: now) != "just now")
+    }
+
     @Test func idleSummaryOmitsZeroCounts() {
         #expect(LocalFolderFilePresentation.idleSentence(name: "Comics", checked: "5 minutes ago", new: 0, missing: 0, failed: 0)
             == "Comics · Checked 5 minutes ago")

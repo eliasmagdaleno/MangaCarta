@@ -706,11 +706,11 @@ final class EtokiUITests: XCTestCase {
 
     /// Matches a chapter row by what it *says*, not by what it draws.
     ///
-    /// The row draws the stamp "CH·124", but #103 made the whole row one accessibility
+    /// The row draws "Ch. 124", but #103 made the whole row one accessibility
     /// element labelled from `ChapterRowPresentation` — "Chapter 124, Title, September 1
-    /// 2026, Unread" — because a middle dot is not a word VoiceOver can announce. XCUITest
+    /// 2026, Unread" — because an abbreviation is not a word VoiceOver can announce. XCUITest
     /// matches the label, so every query here must speak the sentence, not read the stamp.
-    /// Three call sites drifted onto "CH·" for two weeks (#134); they go through here now.
+    /// Three call sites drifted onto the stamp for two weeks (#134); they go through here now.
     ///
     /// Passing a `number` anchors to the head of the sentence, and the trailing comma is
     /// what keeps chapter 12 from matching chapter 124.

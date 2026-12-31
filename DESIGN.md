@@ -196,7 +196,7 @@ A recessed paper field with restrained halftone dots stands in for unavailable o
 
 ### Cover Card
 
-Cover art is the primary visual element, framed with a hairline and a soft physical shadow. A two-line serif title maintains rhythm, with one line of metadata beneath it. The unread count sits in that line and never covers the art.
+Cover art is the primary visual element, framed with a hairline and a soft physical shadow. A two-line serif title maintains rhythm, with one line of metadata beneath it. The unread count is a red pill at the cover's top left, because it is what a reader scans the Library for. It is the only mark on the art; a pin sits under the title.
 
 ### Continue Reading Card
 
@@ -241,6 +241,6 @@ than by a change of tint, because a pin is a fact a reader must be able to hear.
 - **Don't** add gradients, glass effects, competing accents, or decorative shadows.
 - **Don't** use vermilion as ambient decoration or for low-priority metadata.
 - **Don't** use uppercase or monospaced labels.
-- **Don't** put badges on cover art.
+- **Don't** put badges on cover art. The Library's unread count is the one exception.
 - **Don't** preserve a fixed phone composition on iPad or at accessibility text sizes.
 - **Don't** hide a primary task behind a gesture without a visible and VoiceOver-operable route.

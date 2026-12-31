@@ -286,8 +286,8 @@ final class CoverViewerUITests: XCTestCase {
         settle()
     }
 
-    /// Longer than the lift, and than `CoverTurn.settleDuration`.
-    private func settle() { Thread.sleep(forTimeInterval: 1.5) }
+    /// Until the lift or the turn is over.
+    private func settle() { XCUIApplication().waitUntilStill() }
 
     private func waitForFacing(_ side: String, _ book: XCUIElement) throws {
         let facing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", side), object: book)
