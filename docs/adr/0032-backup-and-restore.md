@@ -29,3 +29,11 @@ Read marks moved from the app's settings to `read-marks.json`, because iOS refus
 import can pass that ([ADR-0036](0036-a-tracker-import-stores-nothing-until-a-source-has-the-title.md)). A backup now holds that file. Backups made
 before the move still restore: their marks move to the file at the next launch. The receipt for undoing an import is never in a backup, and
 restoring one deletes it.
+
+## Amendment 2 (2026-12-31): a restore happens completely or not at all
+
+A failed write used to stop a restore part-way, and Etoki opened on a mix of both libraries without saying so. The new files are now all written
+beside the library first, so a full disk fails before anything changes. After that they are only moved into place, and a move that fails is undone.
+
+A restore that fails this way is dropped rather than tried again at the next launch, because trying again would replace what was read in between.
+The reader is told at launch and can start it again. Only a restore cut off half-way, by the app ending or by a failed undo, is still finished at the next launch.
