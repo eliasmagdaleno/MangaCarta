@@ -257,6 +257,93 @@ struct LibraryBackupTests {
         #expect(new.titles == ["Mine"])
     }
 
+    private struct DiskFull: Error {}
+
+    /// The library files as they are, byte for byte.
+    private func files(on device: Device) -> [String: Data] {
+        Dictionary(uniqueKeysWithValues: LibraryBackupService.fileNames.compactMap { name in
+            (try? Data(contentsOf: device.directory.appendingPathComponent(name))).map { (name, $0) }
+        })
+    }
+
+    private func restoreWork(on device: Device) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: device.directory.path)
+            .filter { $0.hasPrefix("restore-") && $0 != "restore-previous.json" }
+    }
+
+    /// `theirs` has a file `mine` lacks and the other way round, so both kinds of swap are undone.
+    private func devicesWithDifferentFiles() throws -> (theirs: Device, mine: Device) {
+        let theirs = try Device(), mine = try Device()
+        theirs.save("Theirs", id: "a")
+        mine.save("Mine", id: "b")
+        try ReadMarkFile.encode([]).write(to: theirs.directory.appendingPathComponent(ReadMarkFile.name))
+        try Data(#"{"version":1,"records":[]}"#.utf8).write(to: mine.directory.appendingPathComponent("local-matches.json"))
+        return (theirs, mine)
+    }
+
+    private func stagedBackup(of theirs: Device) throws -> LibraryBackup {
+        try theirs.service.read(theirs.service.encoded(theirs.service.make()))
+    }
+
+    @Test func aRestoreThatFailsAtAnyStepLeavesTheLibraryAsItWas() throws {
+        var failedSteps = 0
+        for step in 1...40 {
+            let (theirs, mine) = try devicesWithDifferentFiles()
+            let backup = try stagedBackup(of: theirs)
+            try mine.service.stage(backup)
+            let before = files(on: mine)
+            var service = mine.service
+            var count = 0
+            // One failure, then the disk works again, as undoing has to.
+            func take() throws { count += 1; if count == step { throw DiskFull() } }
+            service.write = { try take(); try $0.write(to: $1, options: .atomic) }
+            service.move = { try take(); try FileManager.default.moveItem(at: $0, to: $1) }
+
+            let outcome = service.applyStaged()
+            #expect(try restoreWork(on: mine).isEmpty, "step \(step)")
+            guard count >= step else {
+                #expect(outcome == .restored)
+                #expect(files(on: mine) == backup.files)
+                #expect(mine.titles == ["Theirs"])
+                break
+            }
+            failedSteps += 1
+            #expect(outcome == .unchanged, "step \(step)")
+            #expect(files(on: mine) == before, "step \(step)")
+            #expect(mine.titles == ["Mine"], "step \(step)")
+        }
+        #expect(failedSteps > 6)
+    }
+
+    /// The app can also be ended between any two moves.
+    @Test func aRestoreEndedBetweenMovesIsFinishedAtTheNextLaunch() throws {
+        for step in 1...6 {
+            let (theirs, mine) = try devicesWithDifferentFiles()
+            let backup = try stagedBackup(of: theirs)
+            try mine.service.stage(backup)
+            var service = mine.service
+            var count = 0
+            // Every later move fails too, so nothing is put back.
+            service.move = {
+                count += 1
+                if count >= step { throw DiskFull() }
+                try FileManager.default.moveItem(at: $0, to: $1)
+            }
+            let outcome = service.applyStaged()
+            if outcome == .restored { break }
+            if outcome == .unchanged { continue }
+            #expect(outcome == .unfinished)
+            #expect(outcome.message != nil)
+            #expect(mine.service.hasStagedRestore)
+
+            #expect(mine.service.applyStaged() == .restored)
+            #expect(files(on: mine) == backup.files, "step \(step)")
+            #expect(mine.titles == ["Theirs"])
+            #expect(try #require(mine.service.previous).titleCount == 1)
+            #expect(try restoreWork(on: mine).isEmpty)
+        }
+    }
+
     /// Undoing only the staged file would leave half of each library.
     @Test func cancellingAHalfDoneRestorePutsTheOldLibraryBack() throws {
         let old = try Device(), new = try Device()
