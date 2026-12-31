@@ -362,7 +362,8 @@ final class LocalMatchingUITests: XCTestCase {
         let link = app.buttons["localMatchReadOnSource"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         XCTAssertEqual(link.label, "Read on Fixture Source")
-        XCTAssertGreaterThanOrEqual(link.frame.height, 44)
+        // Subtracting screen positions can leave a 44-point row at 43.9999999.
+        XCTAssertGreaterThanOrEqual(link.frame.height, 43.99)
         tapWhenHittable(app, link)
         XCTAssertTrue(chapter(app, containing: "Chapter from local-matching-fixture for reading-copy-same-9102")
             .waitForExistence(timeout: 10),
