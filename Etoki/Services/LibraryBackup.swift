@@ -274,7 +274,9 @@ struct LibraryBackupService {
         for folder in [incomingURL, replacedURL] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
-        for (name, contents) in backup.files { try write(contents, incomingURL.appendingPathComponent(name)) }
+        for name in Self.fileNames {
+            if let contents = backup.files[name] { try write(contents, incomingURL.appendingPathComponent(name)) }
+        }
     }
 
     /// A file already swapped by an interrupted launch is skipped.
