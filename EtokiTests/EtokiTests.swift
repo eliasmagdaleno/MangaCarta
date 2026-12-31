@@ -304,6 +304,14 @@ final class EtokiTests: XCTestCase {
         XCTAssertEqual(desc, ["10.5", "10", "2", "1", "?"])  // unparseable still last
     }
 
+    /// "Mark all below" follows the order on screen, not the order the Source sent.
+    func testChaptersFromFollowsTheOrderOnScreen() {
+        let input = [ch("2"), ch("4"), ch("1"), ch("3")]
+        XCTAssertEqual(chaptersFrom(ch("3"), downIn: input, descending: true).map(\.number), ["3", "2", "1"])
+        XCTAssertEqual(chaptersFrom(ch("3"), downIn: input, descending: false).map(\.number), ["3", "4"])
+        XCTAssertEqual(chaptersFrom(ch("9"), downIn: input, descending: true), [])
+    }
+
     func testNextChapter() {
         let asc = [ch("1"), ch("2"), ch("3")]
         XCTAssertEqual(nextChapter(after: "2", in: asc)?.number, "3")

@@ -845,53 +845,8 @@ struct MangaDetailView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(chapterPreview(vm.chapters, limit: 5)) { chapter in
-                        NavigationLink {
-                            // The row advertises a saved position (ChapterRow's resume marker),
-                            // so tapping it has to honour one — ADR-0014 decision 11.
-                            if let source = downloads.readerSource(for: vm.readerManga) {
-                                ReaderView(manga: vm.readerManga, chapter: chapter,
-                                           source: source,
-                                           imageCache: imageCache,
-                                           initialPosition: history.entry(for: chapter, in: vm.readerManga)?.position,
-                                           chapters: vm.chapters)
-                            } else {
-                                UnavailableSourceView()
-                            }
-                        } label: {
-                            ChapterRow(chapter: chapter, manga: vm.readerManga)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            let read = history.isRead(chapter, in: vm.readerManga)
-                            Button {
-                                history.toggleRead(manga: vm.readerManga, chapter: chapter)
-                            } label: {
-                                Label(read ? "Mark as unread" : "Mark as read",
-                                      systemImage: read ? "circle" : "checkmark.circle")
-                            }
-
-                            Button {
-                                let sorted = sortChapters(vm.chapters, descending: true)
-                                if let idx = sorted.firstIndex(where: { $0.id == chapter.id }) {
-                                    history.markRead(manga: vm.readerManga, chapters: Array(sorted[idx...]))
-                                }
-                            } label: {
-                                Label("Mark all below as read", systemImage: "arrow.down.to.line")
-                            }
-                            ChapterDownloadButtons(chapter: chapter, manga: vm.readerManga, chapters: vm.chapters)
-                        }
-                        .downloadAccessibilityAction(for: chapter, of: vm.readerManga, in: vm.chapters, with: downloads)
-                        .accessibilityAction(named: history.isRead(chapter, in: vm.readerManga)
-                                             ? "Mark as unread" : "Mark as read") {
-                            history.toggleRead(manga: vm.readerManga, chapter: chapter)
-                        }
-                        .accessibilityAction(named: "Mark this and all below as read") {
-                            let sorted = sortChapters(vm.chapters, descending: true)
-                            guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
-                                return
-                            }
-                            history.markRead(manga: vm.readerManga, chapters: Array(sorted[index...]))
-                        }
+                        // The preview is always newest first.
+                        ChapterLink(chapter: chapter, manga: vm.readerManga, chapters: vm.chapters, descending: true)
                         Divider().overlay(Ink.hairline)
                             .padding(.leading, Gutter.page)
                     }
