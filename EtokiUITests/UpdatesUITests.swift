@@ -528,6 +528,11 @@ final class UpdatesUITests: XCTestCase {
     /// a reader only meets it by unsaving everything while Updates is open.
     func testUpdatesEmptyStateAndRefreshFailure() throws {
         var app = launchUpdatesScreen(state: "refresh-complete")
+        let checkNow = app.buttons["updatesCheckNow"]
+        XCTAssertTrue(checkNow.waitForExistence(timeout: 10), "nothing was checked yet, so the page offers a check")
+        XCTAssertFalse(app.staticTexts["You’re up to date"].exists, "and does not claim to be up to date")
+        attach(app, name: "12-updates-not-checked")
+        checkNow.tap()
         XCTAssertTrue(app.descendants(matching: .any)["updatesUpToDate"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["You’re up to date"].exists)
         XCTAssertTrue(app.buttons["updatesScreenRefreshButton"].exists, "refresh stays available")

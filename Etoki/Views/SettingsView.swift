@@ -39,6 +39,7 @@ private struct SettingsRoot: View {
     @State private var columns = NavigationSplitViewVisibility.all
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.settingsRequest) private var request
 
     /// Two columns leave too little room for the accessibility text sizes.
     private var usesColumns: Bool {
@@ -51,6 +52,14 @@ private struct SettingsRoot: View {
         }
         .presentsReportAddress()
         .tint(Ink.seal)
+        // `initial`: Settings may not exist yet when another tab asks for a page.
+        .onChange(of: request.wrappedValue, initial: true) { _, destination in
+            guard let destination else { return }
+            group = destination.group
+            // Back leads to Sources, as it does when the reader walks here. Two columns show Sources already.
+            path = destination == .addRepository && !usesColumns ? [.sources, destination] : [destination]
+            request.wrappedValue = nil
+        }
         // The path outlives a change of layout, so the left column has to follow it.
         .onChange(of: usesColumns) { _, columns in
             guard columns else { return }

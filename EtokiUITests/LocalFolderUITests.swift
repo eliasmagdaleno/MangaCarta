@@ -58,7 +58,7 @@ final class LocalFolderUITests: XCTestCase {
                 capture.lifetime = .keepAlways
                 add(capture)
                 do {
-                    try app.performAccessibilityAudit(for: .all.subtracting([.contrast, .textClipped]))
+                    try app.auditAccessibility(for: .all.subtracting([.contrast, .textClipped]))
                 } catch {
                     XCTFail("Accessibility audit failed for \(state), \(appearance): \(error)")
                 }

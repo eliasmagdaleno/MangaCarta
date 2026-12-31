@@ -177,10 +177,11 @@ final class LocalPDFReaderUITests: XCTestCase {
         attach(app, name: "pdf-webtoon-page-three-restored")
 
         let endMark = app.descendants(matching: .any)["End of chapter. 6 pages"]
-        for _ in 0..<10 where !endMark.exists {
+        // On screen, not only `exists`: the lazy list can build the mark early and drop it again.
+        for _ in 0..<10 where !waitForFrameIntersection(endMark, app: app, timeout: 1) {
             app.swipeUp()
         }
-        XCTAssertTrue(endMark.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForFrameIntersection(endMark, app: app, timeout: 10))
         attach(app, name: "pdf-webtoon-end-mark")
     }
 

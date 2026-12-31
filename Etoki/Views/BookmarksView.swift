@@ -20,7 +20,7 @@ struct BookmarksView: View {
     @Environment(\.listingCountCache) private var listingCountCache
     @Environment(\.extensionComposition) private var extensionComposition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.selectAppTab) private var selectAppTab
+    @Environment(\.openAddRepository) private var openAddRepository
 
     @State private var selectedCollectionId: String
     @AppStorage(LibrarySort.storageKey) private var sort = LibrarySort.added
@@ -82,7 +82,7 @@ struct BookmarksView: View {
                             actionTitle: "Import from Files",
                             action: { showingImporter = true },
                             secondaryActionTitle: "Add a repository",
-                            secondaryAction: { selectAppTab(.settings) },
+                            secondaryAction: openAddRepository,
                             linkTitle: "Import your MyAnimeList list",
                             linkAction: { showingListImport = true }
                         )

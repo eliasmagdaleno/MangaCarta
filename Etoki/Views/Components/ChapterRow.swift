@@ -43,10 +43,10 @@ struct ChapterRow: View {
                     .foregroundStyle(selected ? Ink.seal : Ink.tertiary)
             }
 
-            // Monospaced chapter stamp, like a spine number.
-            Text("CH·\(chapter.number)")
+            // Gray: red is for new-chapter markers only.
+            Text("Ch. \(chapter.number)")
                 .font(.inkMeta(12, weight: .semibold))
-                .foregroundStyle(dimmed ? Ink.tertiary : Ink.seal)
+                .foregroundStyle(dimmed ? Ink.tertiary : Ink.secondary)
                 .frame(minWidth: 62, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 3) {

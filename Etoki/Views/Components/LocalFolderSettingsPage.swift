@@ -103,7 +103,7 @@ struct LocalFolderSettingsPage: View {
             return "Etoki can't open \(coordinator.folder?.displayName ?? "this folder") any more. Your imported comics are still here."
         case .idle:
             let folder = coordinator.folder
-            let checked = folder?.lastScanAt.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "now"
+            let checked = LocalFolderFilePresentation.checkedText(folder?.lastScanAt)
             let missing = coordinator.missingCount
             let failed = coordinator.failedCount
             return LocalFolderFilePresentation.idleSentence(name: folder?.displayName ?? "Watched folder",

@@ -344,6 +344,44 @@ extension RepositorySettingsUITests {
         attachDisclosure(app, name: "Report address sheet")
     }
 
+    /// Advice to add a repository opens that page and closes the sheet it was given in.
+    func testAddRepositoryAdviceOpensThePage() {
+        let app = XCUIApplication()
+        // One Source and one saved title, so neither sheet has another Source to offer.
+        app.launchArguments += ["-uitest-updates-state", "refresh-complete"]
+        app.launch()
+
+        app.openTab("Library")
+        app.openLibraryMenu()
+        app.buttons["Migrate Sources…"].tap()
+        followAddRepositoryAdvice(app, name: "Migrate Sources without another Source")
+
+        app.openTab("Library")
+        app.buttons["libraryCoverCard"].firstMatch.tap()
+        let picker = app.buttons["sourcePicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.buttons["addSourceMenuItem"].tap()
+        followAddRepositoryAdvice(app, name: "Add a Source without another Source")
+    }
+
+    private func followAddRepositoryAdvice(_ app: XCUIApplication, name: String) {
+        let link = app.buttons["addRepositoryLink"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10), name)
+        attachDisclosure(app, name: name)
+        link.tap()
+        XCTAssertTrue(link.waitForNonExistence(timeout: 10), "the sheet closes")
+        let address = app.textFields["repositorySettings.url"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10), "the button opens the page it names")
+        XCTAssertTrue(address.isHittable)
+        attachDisclosure(app, name: name + ", after")
+        // Back leads to the Sources page, not to the top of Settings.
+        if !app.showsSettingsGroups {
+            app.navigationBars["Add a repository"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Sources"].waitForExistence(timeout: 5))
+        }
+    }
+
     func testInstallNoticeAtLargestTextSize() throws {
         let app = XCUIApplication()
         addFixtureRepository(in: app, arguments: ["-uitest-repository-plain", "-UIPreferredContentSizeCategoryName",
