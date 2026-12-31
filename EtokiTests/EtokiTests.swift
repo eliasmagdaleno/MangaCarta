@@ -25,7 +25,10 @@ final class EtokiTests: XCTestCase {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String],
                        ["Elias-Magdaleno.Manga-Reader.libraryRefresh"])
         let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
-        XCTAssertEqual(urlTypes?.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }, ["mangareader"])
+        let oauth = urlTypes?.first { $0["CFBundleURLName"] as? String == "Elias-Magdaleno.Manga-Reader.oauth" }
+        XCTAssertEqual(oauth?["CFBundleURLSchemes"] as? [String], ["mangareader"])
+        let repository = urlTypes?.first { $0["CFBundleURLName"] as? String == "Elias-Magdaleno.Manga-Reader.repository" }
+        XCTAssertEqual(repository?["CFBundleURLSchemes"] as? [String], ["etoki"])
     }
 
     /// `SourceRegistry.activeSourceID` persists to the real `source.activeID`, and several tests

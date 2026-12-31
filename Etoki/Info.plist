@@ -67,6 +67,16 @@
 				<string>mangareader</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>Elias-Magdaleno.Manga-Reader.repository</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>etoki</string>
+			</array>
+		</dict>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

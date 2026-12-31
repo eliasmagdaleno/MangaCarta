@@ -30,6 +30,41 @@ final class RepositorySettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["repositorySettings.install.fixture"].waitForExistence(timeout: 5))
     }
 
+    /// The system opens the link, as a web page does. It fills in the address and adds nothing.
+    func testRepositoryLinkFillsInTheAddressAndWaitsForTheReader() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings"]
+        app.launch()
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 15))
+        let fixture = "https://fixture.invalid/index.json"
+        try openRepositoryLink("https://other.invalid/index.json")
+        XCTAssertTrue(app.waitForRepositoryAddress("https://other.invalid/index.json"))
+        // A second link replaces the first while the page is open.
+        try openRepositoryLink(fixture)
+        XCTAssertTrue(app.waitForRepositoryAddress(fixture))
+        XCTAssertFalse(app.buttons["repositorySettings.install.fixture"].exists, "a link must never add by itself")
+        app.buttons["repositorySettings.add"].tap()
+        XCTAssertTrue(app.buttons["repositorySettings.install.fixture"].waitForExistence(timeout: 10))
+    }
+
+    /// The system starts the app without the fixture arguments, so this only checks the address.
+    func testRepositoryLinkOpensAClosedApp() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-repository-settings"]
+        app.launch()
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 15))
+        app.terminate()
+        try openRepositoryLink("https://fixture.invalid/index.json")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(app.waitForRepositoryAddress("https://fixture.invalid/index.json"))
+    }
+
+    private func openRepositoryLink(_ address: String) throws {
+        var link = try XCTUnwrap(URLComponents(string: "etoki://add-repository"))
+        link.queryItems = [URLQueryItem(name: "url", value: address)]
+        XCUIDevice.shared.system.open(try XCTUnwrap(link.url))
+    }
+
     func testInvalidRepositoryURLIsExplainedWithoutNetworkAccess() {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-repository-settings"]
@@ -417,5 +452,13 @@ extension RepositorySettingsUITests {
         attachDisclosure(app, name: "Report address sheet AX5 end")
         done.tap()
         XCTAssertTrue(address.waitForNonExistence(timeout: 5))
+    }
+}
+
+private extension XCUIApplication {
+    func waitForRepositoryAddress(_ address: String) -> Bool {
+        let field = textFields.matching(identifier: "repositorySettings.url")
+            .matching(NSPredicate(format: "value == %@", address)).firstMatch
+        return field.waitForExistence(timeout: 15)
     }
 }

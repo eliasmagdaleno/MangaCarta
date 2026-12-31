@@ -3,6 +3,28 @@ import XCTest
 
 @MainActor
 final class RepositorySettingsViewModelTests: XCTestCase {
+    func testRepositoryLinkDecodesAnHTTPSAddressWithItsOwnQuery() throws {
+        let link = try XCTUnwrap(URL(string: "etoki://add-repository?url=https%3A%2F%2Fexample.org%2Findex.json%3Fchannel%3Dstable"))
+        XCTAssertEqual(RepositoryLink.address(from: link)?.absoluteString, "https://example.org/index.json?channel=stable")
+    }
+
+    func testRepositoryLinkRejectsInsecureOrAmbiguousAddresses() throws {
+        let links = [
+            "etoki://add-repository?url=http%3A%2F%2Fexample.org",
+            "etoki://add-repository?url=https%3A%2F%2Fname%3Asecret%40example.org",
+            "etoki://add-repository?url=https%3A%2F%2Fexample.org&url=https%3A%2F%2Fexample.net",
+            "etoki://other?url=https%3A%2F%2Fexample.org",
+            "etoki://add-repository",
+            "etoki://add-repository?url=",
+            "etoki://add-repository?url=https%3A%2F%2F",
+            "etoki://add-repository?url=file%3A%2F%2F%2Findex.json",
+            "mangareader://add-repository?url=https%3A%2F%2Fexample.org"
+        ]
+        for link in links {
+            XCTAssertNil(RepositoryLink.address(from: try XCTUnwrap(URL(string: link))))
+        }
+    }
+
     func testRemovingARepositoryNamesTheSourcesThatGoAndSaysTheLibraryStays() {
         let kept = "Your library and reading history are kept. To get it back, add its address again."
         XCTAssertEqual(RepositorySettingsViewModel.removeRepositoryCopy(sourceNames: []), kept)

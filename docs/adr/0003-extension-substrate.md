@@ -1161,3 +1161,16 @@ from the Library, History or Updates showed neither, while the same title opened
 
 **Rejected:** saving them with the title. It would do nothing for titles already saved, and "ongoing" would
 stay on a series long after it ended.
+
+## Amendment 21 — a link may fill in a repository's address (2026-12-31)
+
+A repository's web page can offer a link that opens Etoki, instead of asking the reader to copy an address.
+
+- **The form is `etoki://add-repository?url=<HTTPS address>`.** Anything else is ignored: another scheme,
+  a user name or password, a fragment, or more than one address.
+- **A link never adds anything and never contacts the address.** It opens "Add a repository" with the address
+  filled in. The reader sees it and taps to add, and every later step (trust, notice, age) is unchanged.
+- **The app still links to no repository** (Amendment 6). The link lives on a page outside the app.
+- **Any app may claim `etoki://`.** The link carries only a public address, so nothing is lost if one does.
+
+**Rejected:** adding straight from the link, because a page could then add a repository the reader never saw.
