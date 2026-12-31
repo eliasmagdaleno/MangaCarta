@@ -535,7 +535,7 @@ struct AppComposition {
          analyticsTransport: (any AnalyticsTransport)? = AnalyticsTransportSelection.current()) {
         // Before the migrations, so a backup from an older version is migrated like any old data.
         let backupService = LibraryBackupService(directory: directory, defaults: defaults)
-        backupService.applyStaged()
+        let restoreOutcome = backupService.applyStaged()
         let identityMigrationError = Self.runIdentityMigrations(directory: directory, defaults: defaults)
         let resolvedRegistry = registry ?? .shared
         let localLibraryStore = (resolvedRegistry.source(id: LocalSource.sourceID) as? LocalSource)?.store ?? .shared
@@ -876,7 +876,7 @@ struct AppComposition {
             analytics?.sourceInstalled(adult)
         }
         let history = self.history, works = self.works, updates = self.updates
-        self.backup = LibraryBackupController(service: backupService) {
+        self.backup = LibraryBackupController(service: backupService, outcome: restoreOutcome) {
             works.flush(); updates.flush(); history.flush()
         }
         self.extensionStorageError = extensionResult.error ?? identityMigrationError

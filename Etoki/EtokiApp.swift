@@ -250,6 +250,7 @@ struct EtokiApp: App {
                         onContinue: notificationPrompt.continueToAuthorization,
                         onNotNow: notificationPrompt.notNow)
                 }
+                .modifier(RestoreProblemAlert(backup: backup))
                 .modifier(AppLockCover(lock: appLock, colorScheme: appearance.colorScheme))
                 .preferredColorScheme(appearance.colorScheme)
                 // `onChange` does not fire for the initial value, so launch needs its

@@ -81,6 +81,27 @@ enum LibraryBackupError: LocalizedError, Equatable {
     }
 }
 
+/// What a launch did with a waiting restore.
+enum RestoreOutcome: Equatable {
+    case nothingStaged, restored
+    /// It failed before anything changed, or was undone.
+    case unchanged
+    /// Some files are from the backup and some are not. The next launch tries again.
+    case unfinished
+
+    /// What the reader is told. Nil when there is nothing they need to do.
+    var message: String? {
+        switch self {
+        case .nothingStaged, .restored: nil
+        case .unchanged:
+            "Etoki couldn't save the backup, so your library is unchanged. Free up some space, then restore it again."
+        case .unfinished:
+            "Etoki couldn't finish, so some titles or history may be missing. Free up some space, "
+                + "then close Etoki and open it again. Anything you read before that may be replaced."
+        }
+    }
+}
+
 struct LibraryBackupService {
     /// Plain JSON, so any Files app or cloud drive accepts it and a reader can see what it holds.
     static let fileExtension = "json"
@@ -101,6 +122,9 @@ struct LibraryBackupService {
 
     let directory: URL
     let defaults: UserDefaults
+    /// Tests replace these to fail part-way.
+    var write: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+    var move: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
 
     private var stagedURL: URL { directory.appendingPathComponent("restore-staged.json") }
     private var previousURL: URL { directory.appendingPathComponent("restore-previous.json") }
@@ -108,6 +132,10 @@ struct LibraryBackupService {
     private var serversDirectory: URL { ServerStore.directory(in: directory) }
     /// Present from the first change a restore makes until its last.
     private var startedURL: URL { directory.appendingPathComponent("restore-started") }
+    /// The restored files, complete before the library is touched, then moved out one by one.
+    private var incomingURL: URL { directory.appendingPathComponent("restore-incoming", isDirectory: true) }
+    /// The files they replaced, until the restore is done.
+    private var replacedURL: URL { directory.appendingPathComponent("restore-replaced", isDirectory: true) }
 
     static func isIncluded(_ key: String) -> Bool { settingKeys.contains(key) || key.hasPrefix(settingPrefix) }
 
@@ -188,47 +216,112 @@ struct LibraryBackupService {
     /// library. The library from before it is put back instead, at the next launch.
     func cancelStaged() {
         if FileManager.default.fileExists(atPath: startedURL.path), let before = try? Data(contentsOf: previousURL) {
-            try? before.write(to: stagedURL, options: .atomic)
+            // First, because those files belong to the restore being dropped.
+            removeWorkingFolders()
+            try? write(before, stagedURL)
         } else {
             try? FileManager.default.removeItem(at: stagedURL)
         }
     }
 
-    /// Replaces the library with the staged backup. Runs before any store is made.
+    /// Replaces the library with the staged backup, or leaves it as it was. Runs before any store is made.
     ///
-    /// Safe to interrupt: the staged file is removed last, so a launch that dies half-way does the
-    /// whole restore again, and `restore-previous.json` is only written the first time round.
+    /// Everything that needs disk space happens before the first change. After that files are only
+    /// moved, and a move that fails is undone. Safe to interrupt: the staged file is removed last, so
+    /// the next launch carries on from whichever files had been moved.
     @MainActor
-    func applyStaged(now: Date = Date()) {
+    @discardableResult
+    func applyStaged(now: Date = Date()) -> RestoreOutcome {
         guard let data = try? Data(contentsOf: stagedURL) else {
             // Left by a launch that ended between the last two lines below.
             try? FileManager.default.removeItem(at: startedURL)
-            return
+            return .nothingStaged
         }
-        guard let staged = try? read(data) else { return cancelStaged() }
+        guard let staged = try? read(data) else {
+            cancelStaged()
+            return .nothingStaged
+        }
         let backup = withThisDevicesIDs(staged)
+        let isContinuing = FileManager.default.fileExists(atPath: startedURL.path)
 
-        if !FileManager.default.fileExists(atPath: startedURL.path) {
-            // Without a way back there is no restore: keep it staged and try at the next launch.
-            guard (try? encoded(make(now: now)).write(to: previousURL, options: .atomic)) != nil,
-                  (try? Data().write(to: startedURL)) != nil else { return }
+        do {
+            if !isContinuing { try write(encoded(make(now: now)), previousURL) }
+            if !isContinuing || !FileManager.default.fileExists(atPath: incomingURL.path) { try prepare(backup) }
+            // Both only add records nothing uses yet, so they may stay if the restore stops here.
+            try rememberRepositories(backup.repositories, at: now)
+            try ServerStore.remember(backup.servers ?? [:], in: serversDirectory)
+            if !isContinuing { try write(Data(), startedURL) }
+        } catch {
+            return isContinuing ? .unfinished : giveUp()
         }
-        for name in Self.fileNames {
-            let url = directory.appendingPathComponent(name)
-            if let contents = backup.files[name] {
-                guard (try? contents.write(to: url, options: .atomic)) != nil else { return }
-            } else {
-                try? FileManager.default.removeItem(at: url)
-            }
+        do { try swapFiles(for: backup) } catch {
+            // An earlier launch got further than this one, so only the next can finish it.
+            return !isContinuing && putFilesBack(from: backup) ? giveUp() : .unfinished
         }
+
         // It describes the library being replaced.
         LibraryImportReceiptFile(directory: directory).delete()
         for key in defaults.dictionaryRepresentation().keys where Self.isIncluded(key) { defaults.removeObject(forKey: key) }
         for (key, value) in backup.settings { defaults.set(value.object, forKey: key) }
-        rememberRepositories(backup.repositories, at: now)
-        ServerStore.remember(backup.servers ?? [:], in: serversDirectory)
         try? FileManager.default.removeItem(at: stagedURL)
         try? FileManager.default.removeItem(at: startedURL)
+        removeWorkingFolders()
+        return .restored
+    }
+
+    private func prepare(_ backup: LibraryBackup) throws {
+        removeWorkingFolders()
+        for folder in [incomingURL, replacedURL] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        for name in Self.fileNames {
+            if let contents = backup.files[name] { try write(contents, incomingURL.appendingPathComponent(name)) }
+        }
+    }
+
+    /// A file already swapped by an interrupted launch is skipped.
+    private func swapFiles(for backup: LibraryBackup) throws {
+        let files = FileManager.default
+        for name in Self.fileNames {
+            let current = directory.appendingPathComponent(name)
+            let incoming = incomingURL.appendingPathComponent(name), replaced = replacedURL.appendingPathComponent(name)
+            let isWaiting = files.fileExists(atPath: incoming.path)
+            if backup.files[name] != nil, !isWaiting { continue }
+            if files.fileExists(atPath: current.path) {
+                if files.fileExists(atPath: replaced.path) { try files.removeItem(at: replaced) }
+                try move(current, replaced)
+            }
+            if isWaiting { try move(incoming, current) }
+        }
+    }
+
+    /// Whether the library is whole again.
+    private func putFilesBack(from backup: LibraryBackup) -> Bool {
+        let files = FileManager.default
+        do {
+            for name in Self.fileNames {
+                let current = directory.appendingPathComponent(name)
+                let incoming = incomingURL.appendingPathComponent(name), replaced = replacedURL.appendingPathComponent(name)
+                let cameFromBackup = backup.files[name] != nil && !files.fileExists(atPath: incoming.path)
+                if cameFromBackup { try move(current, incoming) }
+                if files.fileExists(atPath: replaced.path) { try move(replaced, current) }
+            }
+            return true
+        } catch { return false }
+    }
+
+    /// Ends a restore that has changed nothing. Trying again by itself at a later launch would
+    /// replace what was read in between, so the reader starts it again.
+    private func giveUp() -> RestoreOutcome {
+        try? FileManager.default.removeItem(at: stagedURL)
+        try? FileManager.default.removeItem(at: startedURL)
+        removeWorkingFolders()
+        return .unchanged
+    }
+
+    private func removeWorkingFolders() {
+        try? FileManager.default.removeItem(at: incomingURL)
+        try? FileManager.default.removeItem(at: replacedURL)
     }
 
     /// Every device makes up its own id for a repository and a server, and a title is found through
@@ -282,7 +375,7 @@ struct LibraryBackupService {
 
     /// Adds what the device has never seen, as removed records with no key, no bundle and no
     /// Source. A record it already has is left alone, trust included.
-    private func rememberRepositories(_ repositories: [LibraryBackup.Repository], at date: Date) {
+    private func rememberRepositories(_ repositories: [LibraryBackup.Repository], at date: Date) throws {
         var file = RepositoryStorePersisted(repositories: [], bundles: [], sources: [], updateStatuses: nil)
         if let data = try? Data(contentsOf: repositoriesURL) {
             // Unreadable is `RepositoryStore`'s to recover. Writing here would destroy it.
@@ -300,7 +393,7 @@ struct LibraryBackupService {
         }
         let merged = RepositoryStorePersisted(repositories: file.repositories + added, bundles: file.bundles,
                                               sources: file.sources, updateStatuses: file.updateStatuses)
-        try? JSONEncoder().encode(merged).write(to: repositoriesURL, options: .atomic)
+        try write(JSONEncoder().encode(merged), repositoriesURL)
     }
 
     // MARK: - Checking
