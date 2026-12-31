@@ -134,4 +134,7 @@ struct MangaDetail {                                // Plain value type consumed
     let tags: [Tag]                                 // Genre/theme tags with id, name, and group.
     let contentRating: String?                      // safe / suggestive / erotica / pornographic.
     var readingMode: ReadingMode? = nil              // The Source's hint (ADR-0003 Amendment 12); seeds once.
+    /// Nil when the Source did not say (ADR-0003 Amendment 20).
+    var status: String?
+    var year: Int?
 }

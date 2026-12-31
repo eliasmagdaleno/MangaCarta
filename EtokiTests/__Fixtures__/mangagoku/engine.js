@@ -155,8 +155,15 @@
     if (any(["ecchi", "mature"])) return "suggestive";
     return null; // Absence of adult evidence is unknown, never safe.
   }
+  // The page's own facts table. Its dates are when the record was added, not the title's year.
+  function statusFrom(html) {
+    var match = />\s*Status\s*<\/span>\s*<span\b[^>]*>\s*([^<]+?)\s*</i.exec(String(html));
+    var name = match ? match[1].toLowerCase() : "";
+    if (name === "canceled") name = "cancelled";
+    return ["ongoing", "completed", "hiatus", "cancelled"].indexOf(name) >= 0 ? name : null;
+  }
   async function detail(context, config, req) {
-    var url = listingURL(config, req.listingId), record = book(checkHTTP(await request(context, url)), url);
+    var url = listingURL(config, req.listingId), html = checkHTTP(await request(context, url)), record = book(html, url);
     var tags = strings(record.genre).filter(function (name) { return typeof name === "string" && name.trim(); })
       .map(function (name) { return { name: name.trim() }; });
     var authors = strings(record.author).map(function (author) { return author && typeof author.name === "string" ? author.name.trim() : ""; })
@@ -164,6 +171,8 @@
     var result = { description: typeof record.description === "string" ? record.description.trim() : "", authors: authors, tags: tags };
     var contentRating = rating(tags);
     if (contentRating) result.contentRating = contentRating;
+    var status = statusFrom(html);
+    if (status) result.status = status;
     return result;
   }
   function timestamp(value) {
@@ -204,10 +213,13 @@
     var body = markup(checkHTTP(await request(context, config.base + "/manga/" + req.chapterId)));
     var images = /<img\b[^>]*>/gi, match, output = [];
     var page = new RegExp("^https?://[^/?#]+/" + slug + "/[^/?#]+/[0-9]+\\.(?:webp|jpe?g|png|gif|avif)$", "i");
+    // Some chapters are stored under /zin/{title}/{chapter}/{file}. There the title may be spelled
+    // differently from the listing, and the file is not always a plain number (chap_0_1.jpg).
+    var stored = /^https?:\/\/[^/?#]+\/zin\/[^/?#]+\/[^/?#]+\/[^/?#]+\.(?:webp|jpe?g|png|gif|avif)$/i;
     while ((match = images.exec(body))) {
       var src = attr(match[0], "src").trim();
       // Reader images live under /{listing}/{chapter}/{n}; covers under /thumb/ and site art are not pages.
-      if (page.test(src)) output.push({ url: asset(config, src), headers: {} });
+      if (page.test(src) || stored.test(src)) output.push({ url: asset(config, src), headers: {} });
     }
     if (!output.length) problem("invalid_response", "Missing MangaGoku page images");
     return { items: output };

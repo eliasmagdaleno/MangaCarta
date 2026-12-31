@@ -509,7 +509,8 @@ struct MangaDetailView: View {
                         .lineLimit(2)
                 }
 
-                let stamps = DetailStamps.stamps(year: manga.year, status: manga.status, rating: vm.contentRating)
+                let stamps = DetailStamps.stamps(year: vm.year ?? manga.year, status: vm.status ?? manga.status,
+                                                 rating: vm.contentRating)
                 if !stamps.isEmpty {
                     WrappingRow(isCentered: isCentered) {
                         ForEach(stamps, id: \.self) { DetailStampLabel(stamp: $0) }

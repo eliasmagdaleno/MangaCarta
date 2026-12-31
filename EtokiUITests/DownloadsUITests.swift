@@ -12,6 +12,9 @@ final class DownloadsUITests: XCTestCase {
     func testAChapterDownloadsAndOpensWithTheNetworkOff() throws {
         let app = launch("-uitest-downloads")
         openTitle(app)
+        // A saved title keeps neither, so these come from the Source's details.
+        XCTAssertTrue(app.staticTexts["Ongoing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["2026"].exists)
         app.buttons["downloadMenu"].tap()
         attach("menu")
         app.buttons["Next 5 unread"].tap()

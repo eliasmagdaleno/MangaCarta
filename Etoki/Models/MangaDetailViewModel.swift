@@ -43,6 +43,10 @@ final class MangaDetailViewModel: ObservableObject {
     @Published var tags: [String] = []
     @Published var detailTags: [Tag] = []
     @Published var contentRating: String? = nil
+    /// Nil until the Source answers, and when it does not say. A title opened from the Library or
+    /// History carries neither.
+    @Published private(set) var status: String?
+    @Published private(set) var year: Int?
     /// The active Listing's Source hint for how this title reads (ADR-0003 Amendment 12).
     @Published var readingModeHint: ReadingMode? = nil
     @Published var chapters: [Chapter] = []
@@ -135,6 +139,8 @@ final class MangaDetailViewModel: ObservableObject {
             self.detailTags = detail.tags
             self.tags = detail.tags.map(\.name)
             self.contentRating = detail.contentRating
+            self.status = detail.status
+            self.year = detail.year
             self.readingModeHint = detail.readingMode ?? ReadingMode.hinted(byTags: detail.tags.map(\.name))
 
             let chapters = try await source.chapters(mangaId: listing.mangaId)

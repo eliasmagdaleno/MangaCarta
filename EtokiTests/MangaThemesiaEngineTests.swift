@@ -166,6 +166,8 @@ final class MangaThemesiaEngineTests: XCTestCase {
         let detail = try await source.mangaDetail(id: "the-postman-walking-through-the-apocalypse")
         XCTAssertTrue(detail.description.contains("doesn’t mean"))
         XCTAssertTrue(detail.tags.contains { $0.name == "Action" })
+        XCTAssertEqual(detail.status, "ongoing")
+        XCTAssertEqual(detail.year, 2026)
         let calls = await host.transport.recorded()
         XCTAssertTrue(calls.contains { $0.url.contains("/?s=postman") })
     }

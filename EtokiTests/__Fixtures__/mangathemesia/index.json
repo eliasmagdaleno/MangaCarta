@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "mangathemesia",
-      "version": 2,
+      "version": 3,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangathemesia/engine.js",
-      "scriptSHA256": "6a1d407b60e92f2bec83c8bbe17a30ad99bae3503c02908edf5bf0373a1ca7f5",
+      "scriptSHA256": "5f9ab5faffed9c3171e395665ad40c5c5fbb63810afaa0ed48067f1a075e5892",
       "sources": [
         {
           "localId": "thunderscans",

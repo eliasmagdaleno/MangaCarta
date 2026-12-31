@@ -82,7 +82,8 @@ enum DownloadsUITestFixture {
         func newTitles(limit: Int, offset: Int) async throws -> [Manga] { [] }
         func latestUpdates(limitTitles: Int, offset: Int) async throws -> [MangaUpdate] { [] }
         func mangaDetail(id: String) async throws -> MangaDetail {
-            MangaDetail(description: DownloadsUITestFixture.manga.description, authors: ["M. Okada"], tags: [], contentRating: "safe")
+            MangaDetail(description: DownloadsUITestFixture.manga.description, authors: ["M. Okada"], tags: [], contentRating: "safe",
+                        status: DownloadsUITestFixture.manga.status, year: DownloadsUITestFixture.manga.year)
         }
         func chapters(mangaId: String) async throws -> [Chapter] {
             (1...12).map { Chapter(id: "ch\($0)", number: "\($0)", title: "Tide \($0)") }

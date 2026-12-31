@@ -370,9 +370,9 @@
     },
     {
       "id": "mangagoku",
-      "version": 1,
+      "version": 3,
       "script": "https://raw.githubusercontent.com/proxy-link/mangacarta-sources/main/mangagoku/engine.js",
-      "scriptSHA256": "178d173c0f129e1001c4492f964ba3748d0fd1d1919a2c0ca0fc60c0aa748f2c",
+      "scriptSHA256": "b89577fdbfc6fa8d78cb68a1b21721a77c391cf6aa064c94cc10322f6c970567",
       "sources": [
         {
           "localId": "mangagoku",
