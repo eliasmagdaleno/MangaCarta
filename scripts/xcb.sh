@@ -80,6 +80,9 @@ else
   # Tests can fail their preflight check on a simulator that is still starting.
   xcrun simctl bootstatus "$udid" -b >/dev/null
   destination="platform=iOS Simulator,id=$udid"
+  # Left alone, Xcode clones enough simulators for the whole Mac. With a UI run in the main slot
+  # that starved its test runner until it timed out before the first test (2026-12-31).
+  if [ $tests = yes ]; then set -- "$@" -maximum-parallel-testing-workers 2; fi
 fi
 
 echo "xcb: $slot slot" >&2
