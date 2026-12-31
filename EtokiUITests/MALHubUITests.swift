@@ -116,10 +116,14 @@ final class MALHubUITests: XCTestCase {
         selectSection(app, "Similar")
         tapCard(app, "Fixture Nowhere")
         app.buttons["Read on…"].tap()
-        XCTAssertTrue(app.staticTexts["Not on your Sources"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["malHubNotFound"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Add a repository in Settings to add more places to read."].exists)
         XCTAssertFalse(element(app, label: "Couldn't check").exists)
         attach(app, name: "mal-hub-not-found")
+        app.reveal(app.buttons["addRepositoryLink"])
+        app.buttons["addRepositoryLink"].tap()
+        XCTAssertTrue(app.navigationBars["Preview"].waitForNonExistence(timeout: 10), "the preview closes")
+        XCTAssertTrue(app.navigationBars["Add a repository"].waitForExistence(timeout: 10))
     }
 
     // Acceptance 9: the challenge sheet appears over the preview, outlives the 8-second
@@ -139,7 +143,7 @@ final class MALHubUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Not on the Sources that answered"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Fixture Source E"].exists)
         XCTAssertTrue(element(app, label: "Couldn't check").exists)
-        XCTAssertFalse(app.staticTexts["Not on your Sources"].exists)
+        XCTAssertFalse(app.staticTexts["malHubNotFound"].exists)
         XCTAssertFalse(challenge.exists)
         XCTAssertTrue(app.navigationBars["Preview"].exists)
         attach(app, name: "mal-hub-challenge-cancelled")
@@ -175,7 +179,7 @@ final class MALHubUITests: XCTestCase {
         tapCard(app, title)
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["A fixed fixture synopsis."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["MAL title · 1300"].exists)
+        XCTAssertTrue(app.staticTexts["From MyAnimeList"].exists)
         app.buttons["Read on…"].tap()
         XCTAssertTrue(app.staticTexts["Fixture Source A"].waitForExistence(timeout: 10))
     }

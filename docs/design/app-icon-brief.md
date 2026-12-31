@@ -1,9 +1,8 @@
 # App icon — commissioning brief
 
-**Status:** ready to send. Written 2026-09-16 so that ordering the icon is a copy-paste, not a
-thirteenth handoff line. Until this lands, a temporary image-generated icon ships (2026-10-07:
-brush "M" with a 漫 seal; light, dark and tinted in `AppIcon.appiconset`). It replaced #165's drawn
-placeholder. **Replace the temporary icon, do not refine it.**
+**Status:** done, 2026-12-31. The ibis-and-book icon in `docs/design/etoki/` replaced the temporary "M"
+icon: Paper is the default, Night is the dark icon, and Tinted is Night in grayscale. Seal is the
+other icon a reader can pick in Settings. The SVGs are the source files. Everything below is the original brief, written for the old name.
 
 Owner of the *visual system* this must fit is `DESIGN.md` ("Ink & Seal"). This brief restates only
 what a designer outside the repository needs.

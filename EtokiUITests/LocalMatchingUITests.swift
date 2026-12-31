@@ -18,7 +18,7 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.buttons["localMatchSourceSkip"].tap()
-        let combine = app.alerts["Combine Works?"]
+        let combine = app.alerts["Combine these titles?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
         combine.buttons["Combine"].tap()
         XCTAssertTrue(app.staticTexts["Already matched; combined with your existing title."].waitForExistence(timeout: 5))
@@ -39,7 +39,7 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
                        "the refusal must be visible in the Match sheet without a manual scroll")
         attach(app, name: "local-match-retained-mal-refusal-after-scroll")
-        XCTAssertFalse(app.alerts["Combine Works?"].exists)
+        XCTAssertFalse(app.alerts["Combine these titles?"].exists)
         XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
         attach(app, name: "local-match-retained-mal-refusal")
         tapWhenHittable(app, app.buttons["Cancel"])
@@ -88,7 +88,7 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.buttons["localMatchSourceSkip"].tap()
-        let combine = app.alerts["Combine Works?"]
+        let combine = app.alerts["Combine these titles?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
         combine.buttons["Combine"].tap()
         XCTAssertTrue(app.staticTexts["Already matched; combined with your existing title."]
@@ -111,7 +111,7 @@ final class LocalMatchingUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [visibleRefusal], timeout: 5), .completed,
                        "the refusal must be visible in the Match sheet without a manual scroll")
         attach(app, name: "local-match-retained-mal-refusal-xl-after-scroll")
-        XCTAssertFalse(app.alerts["Combine Works?"].exists)
+        XCTAssertFalse(app.alerts["Combine these titles?"].exists)
         XCTAssertFalse(app.staticTexts["Match confirmed."].exists)
     }
 
@@ -125,7 +125,7 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.buttons["localMatchSourceSkip"].tap()
-        let warning = app.alerts["Combine Works?"]
+        let warning = app.alerts["Combine these titles?"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         XCTAssertTrue(warning.staticTexts[combineWarning].exists)
         // XCTest reports a non-element Dynamic Type issue for the system-owned alert at XL.
@@ -139,7 +139,7 @@ final class LocalMatchingUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Use this match"].tap()
         app.buttons["localMatchSourceSkip"].tap()
-        let combine = app.alerts["Combine Works?"]
+        let combine = app.alerts["Combine these titles?"]
         XCTAssertTrue(combine.waitForExistence(timeout: 5))
         XCTAssertTrue(combine.staticTexts[combineWarning].exists)
         combine.buttons["Combine"].tap()
@@ -174,7 +174,7 @@ final class LocalMatchingUITests: XCTestCase {
         let first = app.buttons["localMatchCandidate-9101"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertEqual(first.value as? String, "Not selected")
-        XCTAssertTrue(first.label.contains("MAL, Provider title, matched spelling Series, ID 9101, Ambiguous"),
+        XCTAssertTrue(first.label.contains("Provider title, matched spelling Series, More than one possible match"),
                       first.label)
         attach(app, name: "local-match-sheet-accessibility-xl")
         // The Dynamic Type check reports this list's buttons at every size and scroll position, though

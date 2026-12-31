@@ -15,9 +15,9 @@ final class ImageRefererReaderUITests: XCTestCase {
         expectation(for: NSPredicate(format: "label == %@", "attempts=2;invalid=0;successes=0"), evaluatedWith: requests)
         waitForExpectations(timeout: 10)
         attach(app, name: "Referer-\(mode)-before-retry")
-        let retry = app.buttons.matching(NSPredicate(format: "label == %@", "RETRY")).firstMatch
+        let retry = app.buttons.matching(NSPredicate(format: "label == %@", "Retry")).firstMatch
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
-        let retryLabel = retry.staticTexts["RETRY"]
+        let retryLabel = retry.staticTexts["Retry"]
         XCTAssertTrue(retryLabel.isHittable)
         // In the paged UIKit host the button's reported frame fills the whole page;
         // its center falls in the gap above the label. Tap the visible button label,

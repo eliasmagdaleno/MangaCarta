@@ -1001,7 +1001,7 @@ struct ReaderView: View {
             .background(Capsule().fill(reduceTransparency ? Ink.surface : Ink.surface.opacity(0.9)))
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
             // Matching this by its " · " text alone is ambiguous — the end-of-chapter marker
-            // reads "END · N PAGES" and a chapter row can carry a middle dot too.
+            // reads "End · N pages" and a chapter row can carry a middle dot too.
             .accessibilityIdentifier("readerPageIndicator")
             // The middle dot is typography, not speech (issue #90, checklist 6.4).
             .accessibilityLabel(ReaderAccessibility.pageIndicatorLabel(pages: shownPages, pageCount: vm.pages.count))
@@ -1013,13 +1013,13 @@ struct ReaderView: View {
             .padding(.vertical, 40)
     }
 
-    // A quiet end-of-chapter marker: a seal tick and a monospaced label.
+    // A quiet end-of-chapter marker: a seal tick and a plain label.
     private var endMark: some View {
         VStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 1.5)
                 .fill(Ink.seal)
                 .frame(width: 28, height: 4)
-            Text("END · \(vm.pages.count) PAGES")
+            Text("End · \(vm.pages.count) \(vm.pages.count == 1 ? "page" : "pages")")
                 .font(.inkMeta(11, weight: .semibold))
                 .foregroundStyle(Ink.secondary)
         }
@@ -1313,7 +1313,7 @@ private struct UndrawnPDFPage: View {
     var body: some View {
         Screentone(opacity: 0.5)
             .overlay(
-                Text("PAGE COULD NOT BE LOADED")
+                Text("Page could not be loaded")
                     .font(.inkMeta(11, weight: .semibold))
                     .foregroundStyle(Ink.secondary)
             )
@@ -1334,7 +1334,7 @@ private struct PageRetry: View {
             VStack(spacing: 8) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 22, weight: .semibold))
-                Text("RETRY")
+                Text("Retry")
                     .font(.inkMeta(11, weight: .semibold))
             }
             .foregroundStyle(Ink.secondary)
@@ -1362,7 +1362,7 @@ private struct InterstitialPage: View {
                 .frame(width: 32, height: 4)
 
             VStack(spacing: 8) {
-                Text(isNext ? "NEXT CHAPTER" : "PREVIOUS CHAPTER")
+                Text(isNext ? "Next chapter" : "Previous chapter")
                     .font(.inkMeta(12, weight: .bold))
                     .foregroundStyle(Ink.tertiary)
 
@@ -1390,7 +1390,7 @@ private struct InterstitialPage: View {
             if isLoading {
                 VStack(spacing: 8) {
                     ProgressView().tint(Ink.seal)
-                    Text("FETCHING PAGES")
+                    Text("Loading pages")
                         .font(.inkMeta(10, weight: .semibold))
                         .foregroundStyle(Ink.tertiary)
                 }

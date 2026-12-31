@@ -69,10 +69,10 @@ final class ChapterRowPresentationTests: XCTestCase {
         }
     }
 
-    /// The stamp reads "CH·12" on screen; the middle dot must not reach VoiceOver.
+    /// The stamp reads "Ch. 12" on screen; the abbreviation must not reach VoiceOver.
     func testLabelNeverContainsTheTypographicStamp() {
         let p = ChapterRowPresentation(chapter: chapter, progress: nil, isRead: false)
-        XCTAssertFalse(p.accessibilityLabel.contains("·"), p.accessibilityLabel)
+        XCTAssertFalse(p.accessibilityLabel.contains("Ch."), p.accessibilityLabel)
         XCTAssertFalse(p.accessibilityLabel.contains("CH"), p.accessibilityLabel)
     }
 

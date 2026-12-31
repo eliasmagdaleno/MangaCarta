@@ -48,21 +48,23 @@ struct LibraryMigrateSheet: View {
                     reviewView
                 }
             }
+            .background(Ink.background)
             .navigationTitle("Migrate Sources")
         .onChange(of: showAdultSources) { _, _ in model.invalidateDiscovery(); dismiss() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .safeAreaInset(edge: .bottom) {
-                if summary == nil && !model.isSearching {
-                    Button("Migrate \(model.rows.filter(\.isTicked).count) titles") {
-                        showingApply = true
+                if summary == nil && !model.isSearching && !model.rows.isEmpty {
+                    LibraryImportBar {
+                        Button("Migrate \(LibraryImportWording.titles(tickedCount))") { showingApply = true }
+                            .buttonStyle(SealFillButtonStyle())
+                            .accessibilityIdentifier("migrateApplyButton")
+                            .disabled(tickedCount == 0 || isApplying)
+                            .opacity(tickedCount == 0 || isApplying ? 0.5 : 1)
                     }
-                        .buttonStyle(.borderedProminent).tint(Ink.sealFill).frame(maxWidth: .infinity).padding()
-                        .accessibilityIdentifier("migrateApplyButton")
-                        .disabled(model.rows.filter(\.isTicked).isEmpty || isApplying)
                 }
             }
-            .confirmationDialog("Migrate \(model.rows.filter(\.isTicked).count) titles to \(targetName)?",
+            .confirmationDialog("Migrate \(LibraryImportWording.titles(tickedCount)) to \(targetName)?",
                                 isPresented: $showingApply, titleVisibility: .visible) {
                 Button("Keep \(fromName) as a backup: you can still choose it from “Read from” on each title.") {
                     apply(removing: false)
@@ -108,35 +110,40 @@ struct LibraryMigrateSheet: View {
     }
 
     private var chooseView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if model.fromOptions.isEmpty {
-                    Text("No saved titles from another Source.")
-                    repositoryHint
-                } else {
-                    Text("From")
-                    Picker("From", selection: $fromID) {
-                        ForEach(model.fromOptions) { option in
-                            Text("\(option.name) · \(option.savedCount) saved titles\(option.isInstalled ? "" : " · Not installed")")
-                                .tag(Optional(option.sourceId))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("migrateFromPicker")
-                    Text("To")
-                    Picker("To", selection: $toID) {
-                        ForEach(toOptions, id: \.id) { source in Text(source.name).tag(Optional(source.id)) }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("migrateToPicker")
-                    if toOptions.isEmpty { Text("No other installed Sources."); repositoryHint }
-                    Button("Find titles on \(targetName)") {
-                        guard let fromID, let toID else { return }
-                        model.candidates(from: fromID, to: toID)
-                        runID = UUID()
-                    }.disabled(fromID == nil || toID == nil)
+        SettingsList {
+            if model.fromOptions.isEmpty {
+                Section {
+                    Text("No saved titles from another Source.").foregroundStyle(Ink.primary)
+                    AddRepositoryRow()
                 }
-            }.padding(Gutter.page).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Section {
+                    MigrateSourceMenu(title: "From", selection: $fromID, options: model.fromOptions.map { option in
+                        (option.sourceId, "\(option.name) · \(LibraryImportWording.titles(option.savedCount))"
+                            + (option.isInstalled ? "" : " · Not installed"))
+                    })
+                    .accessibilityIdentifier("migrateFromPicker")
+                    if toOptions.isEmpty {
+                        Text("No other installed Sources.").foregroundStyle(Ink.primary)
+                        AddRepositoryRow()
+                    } else {
+                        MigrateSourceMenu(title: "To", selection: $toID, options: toOptions.map { ($0.id, $0.name) })
+                            .accessibilityIdentifier("migrateToPicker")
+                    }
+                } footer: {
+                    if !toOptions.isEmpty { SettingsFooter("Nothing changes until you have checked the matches.") }
+                }
+                if !toOptions.isEmpty {
+                    Section {
+                        SettingsActionRow(title: "Find titles on \(targetName)") {
+                            guard let fromID, let toID else { return }
+                            model.candidates(from: fromID, to: toID)
+                            runID = UUID()
+                        }
+                        .disabled(fromID == nil || toID == nil)
+                    }
+                }
+            }
         }
         .onAppear {
             model.refreshFromOptions()
@@ -144,10 +151,7 @@ struct LibraryMigrateSheet: View {
         }
     }
 
-    private var repositoryHint: some View {
-        Text("Add a repository in Settings to add more places to read.").foregroundStyle(Ink.secondary)
-    }
-
+    private var tickedCount: Int { model.rows.filter(\.isTicked).count }
     private var toOptions: [MangaSource] { fromID.map(model.toOptions(from:)) ?? [] }
     private var fromName: String { model.fromOptions.first { $0.sourceId == fromID }?.name ?? "Source" }
     private var targetName: String { toOptions.first { $0.id == toID }?.name ?? "Source" }
@@ -172,6 +176,7 @@ struct LibraryMigrateSheet: View {
                 section("Couldn’t check", status: .couldNotCheck)
                 section("Not searched", status: .notSearched)
             }
+            .scrollContentBackground(.hidden)
         }
     }
 
@@ -367,5 +372,43 @@ struct LibraryMigrateSheet: View {
         case .workNotFound:
             return "no longer in your Library"
         }
+    }
+}
+
+/// A picker row that grows with its text. The system's menu picker cuts its label off in a list
+/// row at the largest text sizes.
+private struct MigrateSourceMenu: View {
+    let title: String
+    @Binding var selection: String?
+    let options: [(id: String, name: String)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var value: String { options.first { $0.id == selection }?.name ?? "Choose" }
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(options, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            layout {
+                Text(title).foregroundStyle(Ink.primary)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                HStack(spacing: 4) {
+                    Text(value).multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true)
+                }
+                .foregroundStyle(Ink.seal)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }
