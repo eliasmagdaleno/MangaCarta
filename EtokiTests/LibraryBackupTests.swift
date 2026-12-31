@@ -344,6 +344,29 @@ struct LibraryBackupTests {
         }
     }
 
+    /// The files still waiting to be moved belong to the cancelled restore, not to the undo.
+    @Test func cancellingARestoreEndedBetweenMovesPutsEveryFileBack() throws {
+        let (theirs, mine) = try devicesWithDifferentFiles()
+        try mine.service.stage(stagedBackup(of: theirs))
+        let before = files(on: mine)
+        var service = mine.service
+        var count = 0
+        // Past the first file, then nothing works, so nothing is put back.
+        service.move = {
+            count += 1
+            if count > 2 { throw DiskFull() }
+            try FileManager.default.moveItem(at: $0, to: $1)
+        }
+        #expect(service.applyStaged() == .unfinished)
+        #expect(files(on: mine) != before)
+
+        mine.service.cancelStaged()
+        #expect(mine.service.applyStaged() == .restored)
+        #expect(files(on: mine) == before)
+        #expect(mine.titles == ["Mine"])
+        #expect(try restoreWork(on: mine).isEmpty)
+    }
+
     /// Undoing only the staged file would leave half of each library.
     @Test func cancellingAHalfDoneRestorePutsTheOldLibraryBack() throws {
         let old = try Device(), new = try Device()
