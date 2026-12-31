@@ -4,9 +4,9 @@
   "bundles": [
     {
       "id": "html-selector",
-      "version": 3,
+      "version": 4,
       "script": "https://bundled.invalid/weebcentral/engine.js",
-      "scriptSHA256": "da821a221af014e0d54a57ae18fd9f1233add3202ca569dd56ae5be0fd698ef7",
+      "scriptSHA256": "45d28b844d65dc1e2c98f03e4c41818b85f5433039995e3dbd00f9376723fbba",
       "sources": [
         {
           "localId": "weebcentral",
@@ -167,6 +167,7 @@
                 "image": "section.cursor-pointer img"
               }
             },
+            "searchApostrophe": "’",
             "chapterNumber": {
               "pattern": "\\d+(\\.\\d+)?"
             },

@@ -181,6 +181,17 @@ final class MadaraEngineTests: XCTestCase {
         XCTAssertEqual(detail.status, "ongoing")
     }
 
+    /// The site matches an apostrophe exactly and stores a straight one, while an iPhone types ’.
+    func testSearchSendsAStraightApostropheOnEveryPage() async throws {
+        _ = try await source.search(title: "Enemy’s Cold", limit: 2, offset: 0)
+        _ = try await source.search(title: "Enemy’s Cold", limit: 2, offset: 4)
+        let queries = await host.transport.recorded().compactMap {
+            URLComponents(string: $0.url)?.queryItems?.first { $0.name == "s" }?.value
+        }
+        XCTAssertGreaterThan(queries.count, 1)
+        XCTAssertEqual(Set(queries), ["Enemy's Cold"])
+    }
+
     func testSearchRequestsPageTwoAndReturnsItsRows() async throws {
         let pageOne = try await source.search(title: "housewife", limit: 2, offset: 0)
         let pageTwo = try await source.search(title: "housewife", limit: 2, offset: 4)

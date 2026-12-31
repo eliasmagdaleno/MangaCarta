@@ -32,6 +32,15 @@ final class WeebCentralPortTests: XCTestCase {
         XCTAssertFalse(pages.isEmpty)
     }
 
+    /// WeebCentral finds nothing for a straight apostrophe, even in a title it shows with one.
+    func testSearchSendsACurlyApostrophe() async throws {
+        let port = try PortFixtures.weebCentral()
+        _ = try? await port.runtime.invoke(.search, request: ["query": "Prince's Cactus", "page": ["cursor": NSNull(), "limit": 2]])
+        let url = try XCTUnwrap(port.browser.requestedURLs.first)
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "text" }?.value
+        XCTAssertEqual(query, "Prince’s Cactus")
+    }
+
     func testBundledEngineRequiresNestedPagingRequest() async throws {
         let port = try PortFixtures.weebCentral()
         let first = try await port.runtime.invoke(.search, request: [
