@@ -235,3 +235,23 @@ extension XCUIElement {
         if control.exists { control.tap() } else { tap() }
     }
 }
+
+extension XCUIElement {
+    /// Waits until the element has stopped moving: it looks the same three times in a row. Use this
+    /// after a scroll or an animation, not a fixed sleep, which is too short on a slow machine and
+    /// too long on a fast one. Something that never rests is left to the caller's own check.
+    ///
+    /// A fixed sleep is still right when a test gives something wrong the time to happen.
+    func waitUntilStill(timeout: TimeInterval = 10) {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last: Data?
+        var repeats = 0
+        while Date() < deadline {
+            let now = exists ? screenshot().image.pngData() : nil
+            repeats = now != nil && now == last ? repeats + 1 : 0
+            if repeats == 2 { return }
+            last = now
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+    }
+}

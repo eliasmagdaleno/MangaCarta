@@ -130,7 +130,7 @@ final class LocalMatchViewModel: ObservableObject {
     static func unmatchConfirmationMessage(for record: LocalMatchRecord?) -> String {
         let base = "Your local chapters and read history stay on this device. This stops future progress sync for this match."
         guard let record, record.localWorkID != record.originalLocalWorkID else { return base }
-        return base + " This does not separate the combined Works."
+        return base + " This does not separate the combined titles."
     }
 
     private func search(using titles: [String], includeEvidence: Bool) async {

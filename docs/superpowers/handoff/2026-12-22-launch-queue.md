@@ -248,9 +248,8 @@ is done.** Don't start any of it unprompted. Nothing here is lost by waiting.
 3. **#361 on a fresh install:** install the app on a simulator that has never granted it
    notifications, save one title, and confirm the explainer and then the system prompt appear.
 4. **Eyeball #302's MAL avatar** in Settings; it was not confirmed during the MAL check.
-5. **App icon:** the temporary icon is shipped; the commissioned icon is still the real
-   replacement, and `docs/design/app-icon-brief.md` is ready to send. The dark and tinted
-   variants have been seen only in the compiled catalog, not on a home screen.
+5. **App icon:** the final icon is in (2026-12-31, `docs/design/etoki/`). Look at it on a real iPhone in the
+   light, dark and tinted Home Screen styles.
 6. **A real image-load report reaching MangaDex**: blocked on MangaDex. Recheck the endpoint with
    `curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" --data '{}' https://api.mangadex.network/report`.
    While it returns 522 there's nothing to test. Once it doesn't, read a chapter on the seeded

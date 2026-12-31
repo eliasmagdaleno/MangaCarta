@@ -155,7 +155,7 @@ struct ReaderPresentation: Equatable {
 /// The reader's spoken strings, apart from the view that shows them.
 ///
 /// Issue #90, checklist rows 6.4 / 6.5 / 6.7 / 6.10. The reader was built to be read with
-/// the eyes: its page indicator is `"4 · 20"`, its chapter end is `"END · 20 PAGES"`, and
+/// the eyes: its page indicator is `"4 · 20"`, its chapter end is `"End · 20 pages"`, and
 /// its pages were bare images with no label at all. A middle dot is not a word and an
 /// unlabelled image is not a destination, so VoiceOver had no way to say where in a
 /// chapter it was — in the paged mode, the pages may not have been reachable at all.
@@ -188,7 +188,7 @@ enum ReaderAccessibility {
         return "Pages \(pages.lowerBound + 1) and \(pages.upperBound) of \(pageCount)"
     }
 
-    /// The end-of-chapter mark. "END · 20 PAGES" spoken as a sentence.
+    /// The end-of-chapter mark. "End · 20 pages" spoken as a sentence.
     static func endMarkLabel(pageCount: Int) -> String {
         "End of chapter. \(pageCount) \(pageCount == 1 ? "page" : "pages")"
     }

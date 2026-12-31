@@ -6,6 +6,7 @@
 //  turns by dragging (`DESIGN.md`, "Rotating Cover"). The arithmetic is in `CoverTurn`.
 //
 
+import SceneKit
 import SwiftUI
 
 // MARK: - On the title page
@@ -104,6 +105,7 @@ struct CoverViewer: View {
 
     @Environment(\.imageCache) private var imageCache
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var registry: SourceRegistry
     @EnvironmentObject private var works: WorkStore
     @StateObject private var covers = CoverOptionsModel()
@@ -116,6 +118,8 @@ struct CoverViewer: View {
     /// 0 on the page, 1 full screen.
     @State private var lift: Double = 0
     @State private var isClosing = false
+    /// Nil for the moment it takes to load. The flat cover stands in for it.
+    @State private var model: CoverBookModel?
 
     private struct Grip {
         /// The angle and finger position when the drag took hold.
@@ -137,10 +141,9 @@ struct CoverViewer: View {
                               angle: turn.angle(at: timeline.date),
                               source: localSource(in: geo),
                               destination: book,
-                              spineOnRight: spineOnRight,
-                              title: manga.title,
                               image: image,
-                              isLoading: isLoading)
+                              isLoading: isLoading,
+                              model: model)
                 }
             }
             .contentShape(Rectangle())
@@ -164,6 +167,12 @@ struct CoverViewer: View {
         // Under Reduce Motion the whole view fades in and out in place.
         .opacity(reduceMotion ? lift : 1)
         .onAppear(perform: open)
+        .task {
+            let loaded = await CoverBookModel.load()
+            loaded?.dress(in: jacket)
+            model = loaded
+        }
+        .onChange(of: jacket) { _, jacket in model?.dress(in: jacket) }
         .task(id: candidates.map { ImageCache.identity(for: $0.url, pagePolicy: $0.pagePolicy) }) { await load() }
         .task {
             let listing = ListingKey(manga)
@@ -239,12 +248,16 @@ struct CoverViewer: View {
         .accessibilityIdentifier("coverCloseButton")
     }
 
+    private var jacket: CoverJacket {
+        CoverJacket(image: image, title: manga.title, spineOnRight: spineOnRight,
+                    isLoading: isLoading, isDark: colorScheme == .dark)
+    }
+
     // MARK: Layout
 
     /// As large as fits with room for the near edge, which perspective enlarges mid-turn.
     private func bookFrame(in available: CGSize) -> CGRect {
-        // Odd shapes, such as a wide first page standing in for a cover, are cropped.
-        let aspect = image.map { min(max($0.size.width / max($0.size.height, 1), 0.55), 1) } ?? 2 / 3
+        let aspect = jacket.aspect
         let height = min(available.height * 0.8, available.width * 0.74 / aspect)
         let size = CGSize(width: height * aspect, height: height)
         return CGRect(x: (available.width - size.width) / 2, y: (available.height - size.height) / 2,
@@ -316,16 +329,19 @@ struct CoverViewer: View {
 // MARK: - The book
 
 /// The book between its place on the page (`lift` 0) and full screen (`lift` 1).
-/// `Animatable`, so its size, position and faces are worked out again on every frame.
+/// `Animatable`, so its size and position are worked out again on every frame.
 private struct CoverBook: View, Animatable {
     var lift: Double
     let angle: Double
     let source: CGRect
     let destination: CGRect
-    let spineOnRight: Bool
-    let title: String
     let image: UIImage?
     let isLoading: Bool
+    let model: CoverBookModel?
+    @State private var isDrawn = false
+
+    /// Room round the book for its near edge, which perspective enlarges mid-turn.
+    private static let room = 1.24
 
     var animatableData: Double {
         get { lift }
@@ -333,74 +349,89 @@ private struct CoverBook: View, Animatable {
     }
 
     var body: some View {
-        let frame = CGRect(x: between(source.minX, destination.minX), y: between(source.minY, destination.minY),
-                           width: between(source.width, destination.width),
-                           height: between(source.height, destination.height))
-        let box = CoverBox(size: frame.size, spineOnRight: spineOnRight)
-        let turned = angle * lift
+        // On the page it fills the plate and is cropped by it, as the flat cover is.
+        let filling = max(source.width / max(destination.width, 1), source.height / max(destination.height, 1))
+        let canvas = CGSize(width: destination.width + destination.height * (Self.room - 1),
+                            height: destination.height * Self.room)
+        // Grows slowly at first, so the plate's round corners ease away with the lift.
+        let spare = pow(lift, 1.5)
         ZStack {
-            ForEach(CoverBox.Face.allCases, id: \.self) { face in
-                if box.isVisible(face, angle: turned) {
-                    faceView(face, box: box)
-                        .overlay(Color.black.opacity(box.shade(face, angle: turned) * 0.3))
-                        .overlay(Rectangle().strokeBorder(Ink.hairline, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: between(Gutter.cardRadius, 2)))
-                        .projectionEffect(ProjectionTransform(box.transform(face, angle: turned)))
-                }
+            if !isDrawn { flatCover }
+            if let model {
+                CoverBookScene(model: model, angle: angle * lift, bookHeightShare: 1 / Self.room, isDrawn: $isDrawn)
+                    .frame(width: canvas.width, height: canvas.height)
             }
+            if image == nil, isLoading { ProgressView().tint(Ink.seal) }
         }
-        .frame(width: frame.width, height: frame.height)
+        .scaleEffect(between(filling, 1))
+        .frame(width: between(source.width, destination.width) + (canvas.width - destination.width) * spare,
+               height: between(source.height, destination.height) + (canvas.height - destination.height) * spare)
+        .clipShape(RoundedRectangle(cornerRadius: between(Gutter.cardRadius, 0)))
         .compositingGroup()
         .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 4)
-        .position(x: frame.midX, y: frame.midY)
+        .position(x: between(source.midX, destination.midX), y: between(source.midY, destination.midY))
     }
 
     private func between(_ page: CGFloat, _ full: CGFloat) -> CGFloat { page + (full - page) * lift }
 
-    @ViewBuilder
-    private func faceView(_ face: CoverBox.Face, box: CoverBox) -> some View {
-        let size = box.faceSize(face)
-        switch face {
-        case .front:
-            Group {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    CoverPlaceholder(showsSpinner: isLoading)
-                }
+    /// Shown until the book has drawn its first frame, which looks the same facing forward.
+    private var flatCover: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                CoverPlaceholder()
             }
-            .frame(width: size.width, height: size.height)
-            .clipped()
-        case .back:
-            Ink.surfaceAlt.frame(width: size.width, height: size.height)
-        case .spine:
-            // Lettering on an object, so it follows the book's size rather than the text size.
-            Ink.surfaceAlt
-                .frame(width: size.width, height: size.height)
-                .overlay {
-                    Text(title)
-                        .font(.system(size: size.width * 0.5, weight: .bold, design: .serif))
-                        .foregroundStyle(Ink.primary)
-                        .lineLimit(1)
-                        .frame(width: size.height * 0.86)
-                        .fixedSize()
-                        .rotationEffect(.degrees(90))
-                }
-        case .pages:
-            PageEdges().frame(width: size.width, height: size.height)
         }
+        .frame(width: destination.width, height: destination.height)
+        .clipped()
     }
 }
 
-/// The cut edge of the pages: paper with a few fine lines.
-private struct PageEdges: View {
-    var body: some View {
-        Canvas { context, size in
-            for line in 1..<6 {
-                let x = size.width * CGFloat(line) / 6
-                context.fill(Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)), with: .color(Ink.tertiary))
+/// Draws the book. It redraws only when something about the book changes.
+private struct CoverBookScene: UIViewRepresentable {
+    let model: CoverBookModel
+    let angle: Double
+    let bookHeightShare: CGFloat
+    @Binding var isDrawn: Bool
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView()
+        view.delegate = context.coordinator
+        view.scene = model.scene
+        view.pointOfView = model.camera
+        view.backgroundColor = .clear
+        view.antialiasingMode = .multisampling4X
+        view.preferredFramesPerSecond = 120
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        // SceneKit would otherwise ease toward each angle behind the finger.
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        model.frame(bookHeightShare: bookHeightShare)
+        model.turn(to: angle)
+        SCNTransaction.commit()
+    }
+
+    func makeCoordinator() -> FirstFrame { FirstFrame { isDrawn = true } }
+
+    /// SceneKit calls this from its own drawing thread.
+    final class FirstFrame: NSObject, SCNSceneRendererDelegate {
+        private let report: @MainActor () -> Void
+        private var isReported = false
+
+        init(report: @escaping @MainActor () -> Void) { self.report = report }
+
+        func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+            guard !isReported else { return }
+            isReported = true
+            // Drawn is not yet on screen, so the flat cover stays a few frames longer.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [report] in
+                MainActor.assumeIsolated { report() }
             }
         }
-        .background(Ink.surface)
     }
 }

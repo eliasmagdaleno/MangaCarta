@@ -29,7 +29,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 /// Every page below the Settings root. One typed path serves both layouts, so all links into
 /// it must be value links: a view-based link would not be in the path.
 enum SettingsDestination: Hashable {
-    case reader
+    case reader, appIcon
     case collections, files, watchedFolder, watchedFolderFiles, backup, downloads
     case sources, addRepository, servers, preferredSource
     /// The id the source is registered under, so an installed Source and any other share a page.
@@ -42,7 +42,7 @@ enum SettingsDestination: Hashable {
 
     var group: SettingsGroup {
         switch self {
-        case .reader: return .reading
+        case .reader, .appIcon: return .reading
         case .collections, .files, .watchedFolder, .watchedFolderFiles, .backup, .downloads: return .library
         case .sources, .addRepository, .servers, .preferredSource, .source, .repository,
              .repositoryAddress, .server: return .sources
@@ -137,13 +137,23 @@ struct SettingsLink: View {
 struct SettingsChoiceRow: View {
     let title: String
     var subtitle: String?
+    /// An asset shown beside the title. The title already says what it is.
+    var image: String?
     let isSelected: Bool
     let identifier: String
     let select: () -> Void
 
     var body: some View {
         Button(action: select) {
-            HStack {
+            HStack(spacing: 12) {
+                if let image {
+                    Image(image)
+                        .resizable()
+                        .frame(width: 60, height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: 13.5, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 13.5, style: .continuous)
+                            .strokeBorder(Ink.hairline, lineWidth: 0.5))
+                }
                 SettingsRow(title: title, subtitle: subtitle)
                 Spacer()
                 if isSelected {

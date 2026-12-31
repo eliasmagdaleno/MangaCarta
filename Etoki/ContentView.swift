@@ -28,8 +28,30 @@ extension EnvironmentValues {
     }
 }
 
+private struct SettingsRequestKey: EnvironmentKey {
+    static let defaultValue: Binding<SettingsDestination?> = .constant(nil)
+}
+
+private struct OpenAddRepositoryKey: EnvironmentKey {
+    static let defaultValue: () -> Void = {}
+}
+
+extension EnvironmentValues {
+    /// A page another tab asked Settings to open. Settings clears it once shown.
+    var settingsRequest: Binding<SettingsDestination?> {
+        get { self[SettingsRequestKey.self] }
+        set { self[SettingsRequestKey.self] = newValue }
+    }
+    /// Opens Settings on "Add a repository".
+    var openAddRepository: () -> Void {
+        get { self[OpenAddRepositoryKey.self] }
+        set { self[OpenAddRepositoryKey.self] = newValue }
+    }
+}
+
 struct ContentView: View {
     @State private var selectedTab: AppTab = Self.initialTab
+    @State private var settingsRequest: SettingsDestination?
     @State private var routedWidgetFixture = false
     @EnvironmentObject private var localImporter: LocalImportViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -108,6 +130,11 @@ struct ContentView: View {
             }
         }
         .environment(\.selectAppTab) { selectedTab = $0 }
+        .environment(\.settingsRequest, $settingsRequest)
+        .environment(\.openAddRepository) {
+            settingsRequest = .addRepository
+            selectedTab = .settings
+        }
         // A tapped new-chapter notification opens Updates, focused on its Work, from the
         // Library tab (#343; Updates spec owner decision 2).
         // `onReceive` also sees a request made before this view existed (a cold launch).

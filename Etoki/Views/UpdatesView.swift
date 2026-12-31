@@ -88,7 +88,7 @@ private struct UpdatesScreen: View {
                         }
 
                         if timeline.isEmpty {
-                            upToDate
+                            if summaries.contains(where: { $0.lastSuccessfulCheck != nil }) { upToDate } else { notChecked }
                         } else {
                             ForEach(timeline.sections) { section in
                                 daySection(section)
@@ -179,6 +179,29 @@ private struct UpdatesScreen: View {
             .frame(minHeight: 44)
         }
         .accessibilityIdentifier("updatesNoSavedWorks")
+    }
+
+    private var notChecked: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            InkSectionHeader("Not checked yet")
+            Text("New chapters will appear here once your saved titles have been checked.")
+                .font(.footnote)
+                .foregroundStyle(Ink.secondary)
+                .padding(.horizontal, Gutter.page)
+            Button { Task { await refresh() } } label: {
+                Text("Check now")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(library.isRefreshing ? Ink.tertiary : Ink.seal)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(library.isRefreshing)
+            .padding(.horizontal, Gutter.page)
+            .accessibilityIdentifier("updatesCheckNow")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("updatesNotChecked")
     }
 
     private var upToDate: some View {

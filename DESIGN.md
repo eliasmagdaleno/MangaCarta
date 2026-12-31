@@ -196,7 +196,7 @@ A recessed paper field with restrained halftone dots stands in for unavailable o
 
 ### Cover Card
 
-Cover art is the primary visual element, framed with a hairline and a soft physical shadow. A two-line serif title maintains rhythm, with one line of metadata beneath it. The unread count sits in that line and never covers the art.
+Cover art is the primary visual element, framed with a hairline and a soft physical shadow. A two-line serif title maintains rhythm, with one line of metadata beneath it. The unread count is a red pill at the cover's top left, because it is what a reader scans the Library for. It is the only mark on the art; a pin sits under the title.
 
 ### Continue Reading Card
 
@@ -208,7 +208,7 @@ The center cover faces forward and its neighbors turn away on each side. VoiceOv
 
 ### Rotating Cover
 
-The cover becomes a thin book with a front, spine, and plain back, on the ordinary paper background. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
+The cover becomes a manga volume on the ordinary paper background: a paper jacket folded round a card cover, a crease beside a slightly rounded spine, and layered pages. The spine and plain back take the prevailing color of the cover's edge beside the spine, with the title in dark or light ink, whichever reads better. The book is matte, looks the same in light and dark, and has a faint gray edge so that a black or white cover keeps its shape. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
 
 ### Title Page Header
 
@@ -241,6 +241,6 @@ than by a change of tint, because a pin is a fact a reader must be able to hear.
 - **Don't** add gradients, glass effects, competing accents, or decorative shadows.
 - **Don't** use vermilion as ambient decoration or for low-priority metadata.
 - **Don't** use uppercase or monospaced labels.
-- **Don't** put badges on cover art.
+- **Don't** put badges on cover art. The Library's unread count is the one exception.
 - **Don't** preserve a fixed phone composition on iPad or at accessibility text sizes.
 - **Don't** hide a primary task behind a gesture without a visible and VoiceOver-operable route.

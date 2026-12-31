@@ -20,16 +20,21 @@ Xcode project: `Etoki.xcodeproj`.
 
 ## Commands
 
-One non-obvious requirement applies to **every** `xcodebuild` invocation here:
+**Run builds and tests through `scripts/xcb.sh`**, which adds the scheme and the simulator:
 
-- **Target the iPhone 17 Pro simulator on iOS 26.5**
-  (`-destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5'`). Keep the `OS=`: `name=`
-  alone means `OS:latest`, which finds no iPhone 17 Pro on this machine's newer runtimes and fails.
-  It is also the device holding the seeded fixture (see `scripts/seed-simulator.sh`), so a
-  run against a different device gets an empty library and quietly different results.
-- **Use parallel testing.** This repository now runs on an M5 MacBook with enough overhead for
-  Xcode's cloned simulator instances. Leave parallel testing enabled (the default), or pass
-  `-parallel-testing-enabled YES` when an explicit setting is useful.
+```sh
+scripts/xcb.sh build
+scripts/xcb.sh test -only-testing:EtokiTests/<Suite>
+```
+
+- **Two runs may go at once.** Builds and unit tests use whichever of two simulators is free; unit tests need no
+  saved library. UI tests always wait for the main one, the seeded iPhone 17 Pro on iOS 26.5, and `--main` asks for it.
+  The script's header has the rules. For a run it does not cover (an iPad, a device, `scripts/mutate.py`), hold the main
+  slot yourself: `lockf -k /tmp/etoki-xcodebuild.lock <command>`.
+- In a plain `xcodebuild`, keep the `OS=26.5` after `name=iPhone 17 Pro`: `name=` alone means `OS:latest`, which this
+  machine's newer runtimes do not have for that phone. Another device has an empty library, so checks that look at
+  saved titles differ quietly.
+- **Use parallel testing.** Leave it enabled (the default) on this M5 MacBook.
 - **CI's toolchain is well behind this machine's.** The workflow pins `macos-15`,
   which builds with Xcode 16.4 / Swift 6.0; local development is on Xcode 27.3 / Swift 6.4. So a
   green local build proves nothing about CI when the change uses newer language syntax. This has
@@ -38,13 +43,6 @@ One non-obvious requirement applies to **every** `xcodebuild` invocation here:
   'MainActor'` (fixed in #101 by boxing `BGTask` in a `@MainActor` wrapper instead). Treat
   isolated conformances, `nonisolated(nonsending)`, `@concurrent`, and `Task.immediate` as
   unavailable, and expect the failure to appear only after pushing.
-
-Run a single test class or method (Swift Testing / XCTest via `xcodebuild`):
-
-```sh
-xcodebuild -scheme Etoki -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
-  test -only-testing:EtokiTests/EtokiTests/<testMethod>
-```
 
 For interactive work, opening `Etoki.xcodeproj` in Xcode and using ⌘B / ⌘U is
 usually faster than the CLI.
@@ -115,31 +113,34 @@ adapter talks to a content site directly.
 
 ## Adding files to the project
 
-`Models/`, `Services/`, `Components/`, `EtokiShared/`, and `EtokiWidgets/` are Xcode 16 **synchronized groups**
+`Models/`, `Services/`, `Components/`, `EtokiShared/`, `EtokiWidgets/`, `EtokiTests/`, and `EtokiUITests/` are Xcode 16 **synchronized groups**
 (`PBXFileSystemSynchronizedRootGroup`) — new files dropped in them are compiled
 automatically. `EtokiShared/` belongs to both the app and widget targets;
 `EtokiWidgets/` belongs only to the extension. Note `Components/` is synchronized but lives **nested under `Views/`** on
 disk (`Etoki/Views/Components/`), so a shared UI component goes there and needs no
 `project.pbxproj` edit.
 
-**`Views/` and `EtokiTests/` are NOT synchronized** — they are plain `PBXGroup`s, so
-a new file in either needs four `project.pbxproj` entries: a `PBXFileReference`, a
-`PBXBuildFile`, a child entry in the group, and an entry in the target's `Sources` build
-phase.
+In `EtokiTests/`, `__Fixtures__` and `__Goldens__` stay out of the test bundle: tests read them from disk by `#filePath`,
+and their repeated file names would clash in a bundle. A file in `Fixtures/` is bundled. A new UI suite still has to be
+named in `ci.yml`.
+
+**`Views/` is NOT synchronized** — it is a plain `PBXGroup`, so a new file directly in it needs four `project.pbxproj`
+entries: a `PBXFileReference`, a `PBXBuildFile`, a child entry in the group, and an entry in the target's `Sources`
+build phase.
 
 Use **`xcp`** (`brew install xcp` — XcodeProjectCLI) rather than editing by hand; it writes
 all four:
 
 ```sh
 xcp add-file "$PWD/Etoki.xcodeproj" \
-  --file "$PWD/EtokiTests/NewTests.swift" --targets EtokiTests
+  --file "$PWD/Etoki/Views/NewView.swift" --targets Etoki
 ```
 
 `xcp delete-file` reverses it, and **also deletes the file from disk** unless you pass
 `--project-only`. `xcp list-targets Etoki.xcodeproj` is a safe read-only check.
-Verified 2026-07-26 with xcp 1.2.1: the added file compiled and its test ran.
+Verified 2026-07-26 with xcp 1.2.1.
 
-**Caveat:** any `xcp` write reformats the three `PBXFileSystemSynchronizedRootGroup` entries
+**Caveat:** any `xcp` write reformats the `PBXFileSystemSynchronizedRootGroup` entries
 from one line each to multi-line — semantically identical and Xcode accepts it, but it turns a
 4-line change into ~31 insertions / 3 deletions. Either keep the reformat or `git checkout`
 those hunks before committing.
@@ -188,6 +189,8 @@ The app builds and the core reading loop is implemented.
   default set in Settings; the reader's mode menu sets or clears the Work's own, and a local
   import's ComicInfo `Manga` seeds it, as does a Source's `detail.readingMode` (Host API 1.5),
   once per Work (ADR-0026 Amendment 1).
+- **App icon:** Settings › App icon switches between Paper and Seal (`AppIconChoice`); iOS keeps the choice, so nothing stores it.
+  A new icon needs its icon set, a preview image set, and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`.
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
   are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
   Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
@@ -307,6 +310,8 @@ The app builds and the core reading loop is implemented.
   Source's policy and the fallback; widgets read the same `candidates(for:ownURL:)`. Only a list that
   compares Sources passes a Listing's own cover to `CachedAsyncImage(pagePolicy:)`.
   The MangaDex fixture (bundle v5) has `covers`; it is not published yet.
+- **Rotating cover's book:** `CoverBook.usdz` is generated by `scripts/cover-model/build_book.py` (Blender); change the script,
+  never the file. `CoverBookModel` loads it with SceneKit and stretches it to the cover's shape, `CoverJacket` prints it, `CoverTurn` turns it.
 - **Chapter downloads** ([ADR-0034](docs/adr/0034-a-download-belongs-to-its-listing.md)): `DownloadCenter` runs the queue and `DownloadFiles` owns the
   folder. A chapter folder with a valid `chapter.json` and every page is a download; nothing else is, and loading never deletes. Pages come only through
   `ImageCache.pageData`. **Open the reader with `downloads.readerSource(for:)`, not `registry.source(for:)`**, or saved pages are missed.

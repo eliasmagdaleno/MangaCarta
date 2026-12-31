@@ -3630,7 +3630,7 @@ final class EtokiTests: XCTestCase {
 
     // MARK: - What a history row says (issue #90)
 
-    /// The row draws "CH·5 · page 3/20" — a stamp abbreviation, two middle dots and a
+    /// The row draws "Ch. 5 · page 3/20" — an abbreviation, a middle dot and a
     /// slash, none of which is a word. The label says it in words instead.
     func testHistoryRowLabelSpeaksTheChapterAndPage() {
         let entry = ReadingEntry(id: UUID(), mangaId: "m", mangaTitle: "Blood and Ink",
@@ -3677,6 +3677,19 @@ final class EtokiTests: XCTestCase {
         XCTAssertTrue(vm.loader.items.isEmpty)
         try await waitUntil("checked results") { !vm.loader.isLoading }
         XCTAssertTrue(vm.loader.items.isEmpty)
+    }
+
+    /// iOS refuses an icon the build left out, and says so only when a reader picks it.
+    func testEveryAppIconChoiceIsInTheAppWithItsPreview() throws {
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any])
+        for choice in AppIconChoice.allCases {
+            XCTAssertNotNil(UIImage(named: choice.previewImage), choice.title)
+            XCTAssertEqual(AppIconChoice(alternateName: choice.alternateName), choice)
+            if let name = choice.alternateName { XCTAssertNotNil(alternates[name], name) }
+        }
+        XCTAssertNil(AppIconChoice.paper.alternateName)
+        XCTAssertEqual(AppIconChoice(alternateName: "a removed icon"), .paper)
     }
     // This legacy integration suite remains a single file to avoid project-file-only churn.
 } // swiftlint:disable:this file_length

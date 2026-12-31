@@ -74,19 +74,16 @@ struct ChapterListView: View {
                             selectedIDs.removeAll()
                         }
                     } label: {
-                        Text("CANCEL")
+                        Text("Cancel")
                             .font(.inkMeta(11, weight: .semibold))
                             .foregroundStyle(Ink.seal)
                     }
-                    // Uppercase with letter tracking is a typographic choice; spelled out
-                    // letter by letter it is not a word (issue #90, checklist 5.2).
-                    .accessibilityLabel("Cancel")
                 } else {
                     HStack(spacing: 16) {
                         Button {
                             withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isSelecting = true }
                         } label: {
-                            Text("SELECT")
+                            Text("Select")
                                 .font(.inkMeta(11, weight: .semibold))
                                 .foregroundStyle(Ink.seal)
                         }
