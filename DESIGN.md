@@ -208,7 +208,7 @@ The center cover faces forward and its neighbors turn away on each side. VoiceOv
 
 ### Rotating Cover
 
-The cover becomes a thin book with a front, spine, and plain back, on the ordinary paper background. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
+The cover becomes a manga volume on the ordinary paper background: a paper jacket folded round a card cover, a crease beside a slightly rounded spine, and layered pages. The spine and plain back take the prevailing color of the cover's edge beside the spine, with the title in dark or light ink, whichever reads better. The book is matte, looks the same in light and dark, and has a faint gray edge so that a black or white cover keeps its shape. Dragging turns it and it settles gently; a double-tap faces it forward. It has a visible close button. It never moves on its own under Reduce Motion, and VoiceOver gets a plain labelled image with the same actions. "Choose cover" appears opposite the close button, clear of the book, only when the Source offers more covers. It opens a grid with the usual cover first and the one in use marked in words; the choice belongs to the Work and is used wherever the app shows it.
 
 ### Title Page Header
 
