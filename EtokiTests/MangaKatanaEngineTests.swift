@@ -156,7 +156,7 @@ final class MangaKatanaEngineTests: XCTestCase {
         let root = try MangaKatanaFixture.object("index.json")
         let bundle = try XCTUnwrap((root["bundles"] as? [[String: Any]])?.first)
         XCTAssertEqual(bundle["id"] as? String, "mangakatana")
-        XCTAssertEqual(bundle["version"] as? Int, 2)
+        XCTAssertEqual(bundle["version"] as? Int, 3)
         XCTAssertEqual(bundle["scriptSHA256"] as? String, try MangaKatanaFixture.digest(MangaKatanaFixture.data("engine.js")))
         XCTAssertEqual(source.declaration.engine, "mangaKatana")
         XCTAssertEqual(source.declaration.adult, .mixed)
@@ -317,6 +317,37 @@ final class MangaKatanaEngineTests: XCTestCase {
         XCTAssertTrue(first.isEmpty && second.isEmpty)
         let calls = await host.transport.recorded()
         XCTAssertEqual(calls.count, 1)
+    }
+
+    /// With exactly one match the site redirects to that title's page instead of listing it.
+    func testASearchWithOneMatchReturnsTheTitleItRedirectsTo() async throws {
+        await host.transport.set(MangaKatanaFixture.base + "/?search=angai&search_by=m_name", status: 302,
+                                 headers: ["Location": MangaKatanaFixture.base + "/manga/" + MangaKatanaFixture.listing])
+        let values = try await source.search(title: "angai", limit: 20, offset: 0)
+        XCTAssertEqual(values.map(\.id), [MangaKatanaFixture.listing])
+        XCTAssertEqual(values.first?.title, "Mikadono Sanshimai wa Angai, Choroi")
+        XCTAssertEqual(values.first?.coverURL?.absoluteString, MangaKatanaFixture.base + "/imgs/cover/09c/20/9c49e.jpg")
+        XCTAssertEqual(values.first?.status, "ongoing")
+        XCTAssertNil(values.first?.contentRating)
+
+        let only = try await page(.search, query: "angai")
+        XCTAssertEqual(only["exhausted"] as? Bool, true)
+        XCTAssertTrue(only["nextCursor"] is NSNull)
+    }
+
+    /// The adult filter relies on this rating, so a lone match must carry it as a listed one does.
+    func testASearchWithOneAdultMatchKeepsItsRating() async throws {
+        let title = MangaKatanaFixture.base + "/manga/lone.7"
+        await host.transport.set(MangaKatanaFixture.base + "/?search=lone&search_by=m_name", status: 302,
+                                 headers: ["Location": title])
+        await host.transport.set(title, body: """
+        <div id="single_book"><h1 class="heading">Lone</h1><div class="genres"><a>Adult</a></div></div>
+        """)
+        let all = try await source.search(title: "lone", limit: 20, offset: 0)
+        XCTAssertEqual(all.map(\.contentRating), ["erotica"])
+        let filtered = try makeSource(sourceJSON, showAdult: false)
+        let hidden = try await filtered.search(title: "lone", limit: 20, offset: 0)
+        XCTAssertTrue(hidden.isEmpty)
     }
 
     func testCapturedEmptySearchAndLater404Terminate() async throws {
