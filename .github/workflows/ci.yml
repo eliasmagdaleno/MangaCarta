@@ -322,8 +322,9 @@ jobs:
     if: needs.changes.outputs.ui == 'true'
     runs-on: macos-15
     # One serial job took 37-63 min (45 min of it tests, on run 49686170481), so the suites
-    # are split by measured time into three groups of about 13 min each. Each shard builds for
-    # itself. Three shards plus the unit job use four macOS runners per pull request.
+    # are split by measured time into three groups. Each shard builds for itself, which takes
+    # about 15 min. On 2026-12-31 shard 3 had 42 min of tests to shard 2's 29 and twice ran out
+    # of time, so ReaderChaptersUITests moved: now about 35-37 min of tests each. Three shards plus the unit job use four macOS runners per pull request.
     timeout-minutes: 60
     strategy:
       # A failure in one shard must not hide failures in the others.
@@ -333,10 +334,10 @@ jobs:
           - shard: 1
             suites: RepositorySettingsUITests UpdatesUITests AnalyticsSettingsUITests LocalFolderUITests BackupUITests
           - shard: 2
-            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests LibraryToolsUITests AniListAccountUITests
+            suites: LocalMatchingUITests TitleSourcesUITests AccessibilityAuditUITests SourcePreferenceUITests ServerSourceUITests WidgetDeepLinkUITests LibraryToolsUITests AniListAccountUITests ReaderChaptersUITests
           - shard: 3
             suites: >-
-              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests ReaderChaptersUITests
+              MALHubUITests LibraryMigrateUITests DetailSectionsUITests LocalPDFReaderUITests
               LocalImportUITests ImageRefererReaderUITests RepositoryTrustUITests CoverViewerUITests
               PrivacyUITests SearchAllUITests DownloadsUITests
     steps:
