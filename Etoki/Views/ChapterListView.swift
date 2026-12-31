@@ -15,11 +15,7 @@ struct ChapterListView: View {
     @EnvironmentObject private var history: HistoryStore
     @EnvironmentObject private var works: WorkStore
     @EnvironmentObject private var updates: UpdateStateStore
-    /// The graph's registry, so the reader opens on the same source the rest of the app
-    /// resolves through — not whatever `SourceRegistry.shared` happens to hold.
-    @EnvironmentObject private var registry: SourceRegistry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.imageCache) private var imageCache
     @State private var descending = true
     @EnvironmentObject private var downloads: DownloadCenter
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -45,48 +41,7 @@ struct ChapterListView: View {
                         }
                         .buttonStyle(.plain)
                     } else {
-                        NavigationLink {
-                            // The row advertises a saved position (ChapterRow's resume marker),
-                            // so tapping it has to honour one — ADR-0014 decision 11.
-                            if let source = downloads.readerSource(for: manga) {
-                                ReaderView(manga: manga, chapter: chapter,
-                                           source: source,
-                                           imageCache: imageCache,
-                                           initialPosition: history.entry(for: chapter, in: manga)?.position,
-                                           chapters: chapters)
-                            } else {
-                                UnavailableSourceView()
-                            }
-                        } label: {
-                            ChapterRow(chapter: chapter, manga: manga)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            let read = history.isRead(chapter, in: manga)
-                            Button {
-                                history.toggleRead(manga: manga, chapter: chapter)
-                            } label: {
-                                Label(read ? "Mark as unread" : "Mark as read",
-                                      systemImage: read ? "circle" : "checkmark.circle")
-                            }
-
-                            Button {
-                                let sorted = sortChapters(chapters, descending: descending)
-                                if let idx = sorted.firstIndex(where: { $0.id == chapter.id }) {
-                                    history.markRead(manga: manga, chapters: Array(sorted[idx...]))
-                                }
-                            } label: {
-                                Label("Mark all below as read", systemImage: "arrow.down.to.line")
-                            }
-                            ChapterDownloadButtons(chapter: chapter, manga: manga, chapters: chapters)
-                        }
-                        .downloadAccessibilityAction(for: chapter, of: manga, in: chapters, with: downloads)
-                        .accessibilityAction(named: readActionName(for: chapter)) {
-                            history.toggleRead(manga: manga, chapter: chapter)
-                        }
-                        .accessibilityAction(named: "Mark this and all below as read") {
-                            markAllBelow(chapter)
-                        }
+                        ChapterLink(chapter: chapter, manga: manga, chapters: chapters, descending: descending)
                     }
                     Divider().overlay(Ink.hairline)
                         .padding(.leading, Gutter.page)
@@ -216,16 +171,6 @@ struct ChapterListView: View {
             history.markUnread(manga: manga, chapters: picked)
         }
         endSelection()
-    }
-
-    private func readActionName(for chapter: Chapter) -> String {
-        history.isRead(chapter, in: manga) ? "Mark as unread" : "Mark as read"
-    }
-
-    private func markAllBelow(_ chapter: Chapter) {
-        let sorted = sortChapters(chapters, descending: descending)
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return }
-        history.markRead(manga: manga, chapters: Array(sorted[index...]))
     }
 
     private func clearNewlyDiscovered() {

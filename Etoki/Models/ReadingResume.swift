@@ -37,6 +37,13 @@ func chapterPreview(_ chapters: [Chapter], limit: Int) -> [Chapter] {
     Array(sortChapters(chapters, descending: true).prefix(limit))
 }
 
+/// This chapter and every one below it, in the order the reader is looking at.
+func chaptersFrom(_ chapter: Chapter, downIn chapters: [Chapter], descending: Bool) -> [Chapter] {
+    let sorted = sortChapters(chapters, descending: descending)
+    guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return [] }
+    return Array(sorted[index...])
+}
+
 /// The chapter immediately after `number` in ascending numeric order.
 func nextChapter(after number: String, in ascending: [Chapter]) -> Chapter? {
     guard let value = numericChapterValue(number) else { return nil }
