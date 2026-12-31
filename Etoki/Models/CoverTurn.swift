@@ -2,12 +2,11 @@
 //  CoverTurn.swift
 //  Etoki
 //
-//  The arithmetic behind the rotating cover: which way the book faces at any moment, where it
-//  comes to rest, and where each of its faces lands on screen. No views, so it is unit tested.
+//  The arithmetic behind the rotating cover: which way the book faces at any moment, and where
+//  it comes to rest. No views, so it is unit tested.
 //
 
 import Foundation
-import QuartzCore
 
 /// How far the book is turned, in degrees. 0 faces forward; turning right is positive.
 ///
@@ -98,67 +97,4 @@ struct CoverTurn: Equatable {
 
     /// The same direction, from -180 to 180.
     static func wrapped(_ angle: Double) -> Double { angle.remainder(dividingBy: 360) }
-}
-
-/// A closed book as a box. Facing forward, its front sits exactly on the flat cover it was
-/// lifted from; perspective only shows once it turns.
-struct CoverBox: Equatable {
-    enum Face: CaseIterable { case front, back, spine, pages }
-
-    let size: CGSize
-    /// Manga that reads right to left is bound on the right of its front cover.
-    let spineOnRight: Bool
-
-    var depth: CGFloat { size.width * 0.1 }
-    private var eye: CGFloat { max(size.width, size.height) * 3 }
-
-    func faceSize(_ face: Face) -> CGSize {
-        switch face {
-        case .front, .back: return size
-        case .spine, .pages: return CGSize(width: depth, height: size.height)
-        }
-    }
-
-    /// The angle between a face and the reader, in degrees, when the book is turned by `angle`.
-    private func heading(_ face: Face, angle: Double) -> Double {
-        switch face {
-        case .front: return angle
-        case .back: return angle + 180
-        case .spine: return angle + (spineOnRight ? 90 : -90)
-        case .pages: return angle + (spineOnRight ? -90 : 90)
-        }
-    }
-
-    private func distance(_ face: Face) -> CGFloat {
-        switch face {
-        case .front, .back: return depth / 2
-        case .spine, .pages: return size.width / 2
-        }
-    }
-
-    /// Whether the face points at the eye, allowing for perspective. Visible faces of a box
-    /// never overlap, so this is all the depth sorting there is.
-    func isVisible(_ face: Face, angle: Double) -> Bool {
-        cos(heading(face, angle: angle) * .pi / 180) * (eye + depth / 2) > distance(face)
-    }
-
-    /// 0 for a face square to the reader, up to 1 for one seen edge-on.
-    func shade(_ face: Face, angle: Double) -> Double {
-        1 - max(0, cos(heading(face, angle: angle) * .pi / 180))
-    }
-
-    /// Places a face whose own center is the book's center. Coordinates start at that face's
-    /// top-left corner, as SwiftUI's `projectionEffect` expects.
-    func transform(_ face: Face, angle: Double) -> CATransform3D {
-        let own = faceSize(face)
-        var perspective = CATransform3DIdentity
-        perspective.m34 = -1 / eye
-        return [
-            CATransform3DMakeTranslation(-own.width / 2, -own.height / 2, distance(face)),
-            CATransform3DMakeRotation(heading(face, angle: angle) * .pi / 180, 0, 1, 0),
-            CATransform3DMakeTranslation(0, 0, -depth / 2),
-            perspective,
-            CATransform3DMakeTranslation(own.width / 2, own.height / 2, 0),
-        ].reduce(CATransform3DIdentity, CATransform3DConcat)
-    }
 }
