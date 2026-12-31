@@ -129,19 +129,19 @@ struct SourceChipBar: View {
 
 /// Logo + name in plain text, for the detail screen's stamp row.
 struct SourceStamp: View {
-    let name: String
+    /// Nil when the Source is no longer installed.
+    let name: String?
 
     var body: some View {
         HStack(spacing: 5) {
-            SourceLogoView(name: name, size: 13)
-            Text("From \(name)")
+            if let name { SourceLogoView(name: name, size: 13) }
+            Text(name.map { "From \($0)" } ?? SourcePickerPresentation.unavailableName)
                 .font(.subheadline)
-                .lineLimit(1)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Ink.secondary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Source: \(name)")
+        .accessibilityLabel(name.map { "Source: \($0)" } ?? SourcePickerPresentation.unavailableName)
     }
 }
 
@@ -222,11 +222,12 @@ struct SourcePickerStamp: View {
 
     private var stamp: some View {
         HStack(spacing: 5) {
-            SourceLogoView(name: current?.name ?? "", size: 13)
-            Text((isPinned ? "Always from " : "From ") + (current?.name ?? ""))
+            if let name = presentation.currentName { SourceLogoView(name: name, size: 13) }
+            Text(presentation.currentName.map { (isPinned ? "Always from " : "From ") + $0 }
+                 ?? SourcePickerPresentation.unavailableName)
                 .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-                .fixedSize()
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
             Image(systemName: "chevron.down")
                 .font(.caption2.weight(.bold))
                 .padding(.leading, -1)
@@ -239,7 +240,7 @@ struct SourcePickerStamp: View {
     }
 
     private var accessibilityLabel: String {
-        guard let current else { return "Source" }
+        guard presentation.currentName != nil, let current else { return SourcePickerPresentation.unavailableName }
         let pinned = isPinned ? ", pinned" : ""
         return "Source: \(current.name), \(current.detail)\(pinned)"
     }
