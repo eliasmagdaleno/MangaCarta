@@ -145,7 +145,11 @@ final class ReaderChaptersUITests: XCTestCase {
         selectMode("Webtoon (Vertical)", in: app)
         openPageSettings(in: app)
         XCTAssertTrue(app.staticTexts.containing(Self.noEffect).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts.containing(Self.noEffect).count, 2, "side taps and cropping say so")
+        // By name, not by count: the two-page row below says so too, and may or may not be drawn yet.
+        for rule in ["The middle still shows", "Leaves out the blank margin"] {
+            let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No effect' AND label CONTAINS %@", rule))
+            XCTAssertTrue(note.firstMatch.exists, "side taps and cropping say so: \(rule)")
+        }
         attach(app, name: "page-settings-webtoon")
         app.buttons["pageSettingsDone"].tap()
 
