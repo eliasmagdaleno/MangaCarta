@@ -11,7 +11,7 @@ import SwiftUI
 import UIKit
 
 struct ReaderKeyCommands: UIViewControllerRepresentable {
-    enum Key { case left, right, space, escape }
+    enum Key { case left, right, up, down, space, escape }
 
     let onPress: (Key) -> Void
 
@@ -30,6 +30,7 @@ struct ReaderKeyCommands: UIViewControllerRepresentable {
 
         override var keyCommands: [UIKeyCommand]? {
             [(UIKeyCommand.inputLeftArrow, #selector(left)), (UIKeyCommand.inputRightArrow, #selector(right)),
+             (UIKeyCommand.inputUpArrow, #selector(up)), (UIKeyCommand.inputDownArrow, #selector(down)),
              (" ", #selector(space)), (UIKeyCommand.inputEscape, #selector(escape))].map { input, action in
                 let command = UIKeyCommand(input: input, modifierFlags: [], action: action)
                 // Otherwise the arrows move the system's focus and never arrive here.
@@ -57,6 +58,8 @@ struct ReaderKeyCommands: UIViewControllerRepresentable {
 
         @objc private func left() { onPress(.left) }
         @objc private func right() { onPress(.right) }
+        @objc private func up() { onPress(.up) }
+        @objc private func down() { onPress(.down) }
         @objc private func space() { onPress(.space) }
         @objc private func escape() { onPress(.escape) }
     }

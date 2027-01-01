@@ -762,6 +762,18 @@ away, and the recorder would have saved it.
 
 The hazard above about images that arrive late applies here as well.
 
+## Second amendment, 2027-01-01: what the iPad check found
+
+- **Pages turned in a paged mode move the vertical reader.** `live` used to win on every switch back, so the reader returned to
+  the old strip and lost those pages. `StripMetrics.turned(to:)` now drops the old place once the page differs. It runs as the
+  page turns, because the vertical reader looks up its place before the mode change is handled.
+- **A page that has been drawn keeps its shape while it loads again** (`pageAspects`, per chapter). Turning the device makes the
+  rows again, and 460 pt placeholders moved everything below them after the loop had stopped.
+- **The loop no longer stops on an overshoot.** Being past the target while already aimed at the strip's top means the rows above
+  changed height, so the same scroll is repeated. It also stops only after two looks that agree.
+- **Above the first row is a position only for page 0.** For any other page the rows are still being rebuilt.
+- Keys scroll the strip by 85% of the screen (`stripJump`), to the slice at or before that spot, so nothing is skipped.
+
 ## Revisit triggers
 
 - **When the deployment target moves to iOS 18**, replace the anchor grid with

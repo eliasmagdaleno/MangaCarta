@@ -5,27 +5,22 @@ This is the one live handoff. It supersedes `archive/2026-12-22-launch-queue.md`
 
 ## State
 
-The goal is the first App Store release. `main` is at #624 (3b617e53): #622 (two-page switch in the reader), #624 (scores and reviews, which published the
-2027-01-01 privacy policy) and this handoff merged on 2027-01-01. One pull request holds the last version 1 feature.
+The goal is the first App Store release. Every version 1 feature is merged; `main` is at #623 (49aafce9). The owner tested background
+downloads on a real iPhone before that merge.
 
-| Pull request | What it does | Checked | Left |
-|---|---|---|---|
-| [#623](https://github.com/eliasmagdaleno/MangaCarta/pull/623) `feat/background-downloads`, draft | Downloads keep going after the app is left, with progress in the Dynamic Island (iOS 26 and later) | New download tests and both Downloads UI tests | **A real iPhone** (below), then mark it ready and ask to merge |
-
-Merging it has not been approved yet.
-
-**#623 on a real iPhone.** The simulator refuses this kind of background task, so none of this has ever run. Ask before installing a build. Then download several
-chapters, leave the app, and look for: progress in the Dynamic Island and on the Lock Screen, no title shown; still running after 30 seconds; stopping it from the Lock
-Screen pauses and keeps finished pages; a Source that needs its hidden browser page keeps working. CI builds with an older Xcode, which skips the iOS 26 code, so its green check says nothing about it.
+One pull request is open: `fix/ipad-check`, the faults found by the iPad check. Merging it needs the owner's OK. It fixes the reader's Close button under the iPad
+window's own buttons, the missing "Library" heading (#620 caused it, on iPhone too), the lost place when switching or turning in the vertical reader, keys in
+the vertical reader and behind Page settings, and "1 unread chapters". It also fixes Search freezing for good on an iPad mini
+once many results were scrolled.
 
 **Owner decisions behind this** (2027-01-01): the two-page setting lives in both places; ratings and reviews are in version 1; AniList is used because the owner
 judges that Etoki does not compete with it.
 
 ## Next, in order
 
-1. Finish the pull request above.
-2. **Freeze features.**
-3. **Finish the iPad check.** Not checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
+1. Merge the pull request above, once approved.
+2. **Features are frozen.**
+3. **Finish the iPad check.** Not checked: a mouse or trackpad, and another app open beside Etoki.
 4. **Screenshots** for iPhone and iPad from the sample comics, backed up in the private repository `eliasmagdaleno/etoki-sample-comics`.
 5. One full UI run on `main` (`gh workflow run CI --ref main`).
 6. The owner's one manual pass ([checklist](../../app-store/manual-pass-checklist.md)), then fixes.
@@ -50,18 +45,18 @@ per-Source refresh times, blocked on measured device data; the engines repositor
 
 ## This Mac
 
-- **The disk is nearly full** (about 2 GB free). About 14 GB of build caches in `~/Library/Developer/Xcode/DerivedData` belong to worktrees that no longer exist.
-  Clearing them was offered; the owner has not answered.
+- About 10 GB of disk is free. Old build caches were cleared on 2027-01-01 with the owner's OK.
 - Worktrees: `.claude/worktrees/iphone-duo` is the one that gets built, because a new one would need gigabytes of caches. It is left on a detached commit: switch it to the
   branch to test, or use `git switch --detach <branch>` when another worktree holds it. `ratings` and `handoff-0101` are for editing only.
 - Merged, not cleaned up: `fix/iphone-duo-layout` and `feat/closed-book-view`, here and on GitHub. Keep `eliasmagdaleno/store-art-1222` (c49fe443, sample comics).
 - The iPhone Duo simulator is `63224FB0-256F-45D0-BAEC-84DA8238F05E` (iOS 27.3). Take a new screenshot after each change of pose before tapping by position.
-- The owner's iPhone has the build from bc2fe017.
-- "How Etoki works", a private page explaining the design to the owner: https://claude.ai/artifact/NBYq1AvRRVFtukshErCNHY. Its download walk-through says background
-  downloads still wait for a phone test; update that line when #623 merges.
+- The owner's iPhone has the build from #623's branch (3d963e7f).
+- "How Etoki works", a private page explaining the design to the owner: https://claude.ai/artifact/NBYq1AvRRVFtukshErCNHY.
 
 ## Learned on 2026-12-31 and 2027-01-01
 
+- **Never put a lazy grid inside a lazy stack.** Search did, and on an iPad mini SwiftUI kept adding and removing rows for ever. iPhone and the larger iPads
+  showed nothing, so the two scrolling tests in `SearchAllUITests` only catch it on a mini, which CI does not run.
 - **A row added above another can break a UI test that taps by position.** It happened twice: the two-page switch pushed the crop switch out of the reader's panel, and the ratings
   pushed the section picker off screen at the largest text size. The first was a real fault in the panel, the second only in the test. Look at where the element was before deciding.
 - `EtokiTests.testRenamePreservesInstalledAppIdentity` lists every allowed background task, so a new one must be added there.

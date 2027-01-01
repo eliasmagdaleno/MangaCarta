@@ -36,7 +36,9 @@ private struct SearchScreen: View {
             if let source = vm.source {
             ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Gutter.section) {
+                // Not lazy: the results are a lazy grid already, and one inside a lazy stack could keep
+                // adding and removing rows for ever once scrolled, which froze the app on an iPad mini.
+                VStack(alignment: .leading, spacing: Gutter.section) {
                     // Search source picker — same chip bar as Home, but it only
                     // scopes search and never changes the app-wide active source.
                     VStack(alignment: .leading, spacing: 8) {

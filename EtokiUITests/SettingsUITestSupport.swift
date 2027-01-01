@@ -28,6 +28,13 @@ extension XCUIApplication {
         if UIDevice.current.userInterfaceIdiom == .pad {
             // An iPad's tab bar is not always reported as one. Then there is no selection to check.
             let button = buttons[name].firstMatch
+            // A narrow bar, as on an iPad mini, has pages too, and leaves out the tabs of the other one.
+            if !button.waitForExistence(timeout: 5) {
+                for arrow in ["Previous Page", "Next Page"] where !button.exists && buttons[arrow].exists {
+                    buttons[arrow].tap()
+                    _ = button.waitForExistence(timeout: 2)
+                }
+            }
             XCTAssertTrue(button.waitForExistence(timeout: 15), "no \(name) tab", file: file, line: line)
             if !tab.exists {
                 button.tap()

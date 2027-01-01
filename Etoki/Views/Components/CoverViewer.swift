@@ -161,6 +161,7 @@ struct CoverViewer: View {
                 }
                 .padding(.horizontal, Gutter.page)
                 .padding(.top, 8)
+                .clearOfWindowControls()
                 .opacity(reduceMotion ? 1 : lift)
             }
         }

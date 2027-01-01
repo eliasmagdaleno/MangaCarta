@@ -74,7 +74,9 @@ func stripPosition(frames: [Int: StripFrame], viewport: CGRect) -> ReadingPositi
     // Above everything realized: rubber-banding at the top of the chapter. Reported as the
     // top of the first strip, whose *own* height is irrelevant to a fraction of zero — so
     // this path is deliberately not gated on decoding.
+    // Only page 0 can have nothing above it: for any other, the rows are still being rebuilt.
     if let first = measured.first, top < first.value.rect.minY {
+        guard first.key == 0 else { return nil }
         return ReadingPosition(page: first.key, fraction: 0)
     }
 
@@ -216,8 +218,36 @@ func settleStep(target: ReadingPosition, strip: StripFrame?, viewport: CGRect,
     let next = min(max(corrected, 0), slots - 1)
     // Nowhere left to go inside this strip: stop rather than re-issue a scroll that cannot
     // change anything.
-    guard next != aim.slot else { return .stop }
+    // Still past the target after aiming at the strip's very top: the rows above it changed height,
+    // and the same scroll now lands somewhere else.
+    guard next != aim.slot else { return residual < 0 ? .repeatScroll(aim) : .stop }
     return .scroll(StripAnchor(page: target.page, slot: next))
+}
+
+// MARK: - Keyboard
+
+/// Where a key press takes the vertical reader.
+enum StripJump: Hashable {
+    case slice(StripAnchor)
+    case pageTop(Int)
+    /// A page above whose slices do not exist yet: its end goes to the bottom of the screen.
+    case pageBottom(Int)
+    /// What follows the last page: the next chapter's card, or the end mark.
+    case end
+}
+
+/// Most of a screen up or down, leaving a little of what was just read in view. Aims at the slice
+/// at or before the spot, so going forward never skips anything.
+func stripJump(forward: Bool, frames: [Int: StripFrame], viewport: CGRect, pageCount: Int) -> StripJump? {
+    let measured = frames.filter { $0.value.rect.height > 0 }.sorted { $0.key < $1.key }
+    guard viewport.height > 0, let first = measured.first, let last = measured.last else { return nil }
+    let spot = viewport.minY + viewport.height * (forward ? 0.85 : -0.85)
+    if let (page, strip) = measured.first(where: { $0.value.rect.minY <= spot && spot < $0.value.rect.maxY }) {
+        let slot = Int((spot - strip.rect.minY) / strip.rect.height * CGFloat(stripAnchorSlots))
+        return .slice(StripAnchor(page: page, slot: min(max(slot, 0), stripAnchorSlots - 1)))
+    }
+    if spot < first.value.rect.minY { return first.key > 0 ? .pageBottom(first.key - 1) : .pageTop(0) }
+    return last.key + 1 < pageCount ? .pageTop(last.key + 1) : .end
 }
 
 // MARK: - Recording cadence
