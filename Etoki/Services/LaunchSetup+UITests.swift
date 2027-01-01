@@ -9,6 +9,10 @@ extension LaunchSetup {
                 preconditionFailure("Invalid hermetic reader fixture: \(error)")
             }
         }
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) {
+            // No scenario may ask the live site for a score.
+            aniListReception = { _ in throw AniListError.notFound }
+        }
         applyStorage()
         applyAdjustments()
         analyticsNoticeSuppressed = analyticsRegion == nil
@@ -81,6 +85,7 @@ extension LaunchSetup {
             entityResolutionStore = storage.entityStore
             listingCountDirectory = storage.directory.appendingPathComponent("ListingCounts")
             malDetailFetch = MALHubUITestFixture.fetchDetail
+            aniListReception = MALHubUITestFixture.fetchReception
             registry = MALHubUITestFixture.registry(state: fixtureState, defaults: defaults)
         } else if TitleSourcesUITestFixture.isRequested {
             let storage = TitleSourcesUITestFixture.storage()

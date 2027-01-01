@@ -162,6 +162,23 @@ final class MALHubUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Both sites' scores show on the title's page, and its reviews open from there.
+    func testRatingsAndReviewsOnTheTitlePage() throws {
+        let app = launch()
+        let scores = app.descendants(matching: .any).matching(identifier: "titleScore")
+        XCTAssertTrue(scores.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(scores.count, 2)
+        XCTAssertTrue(scores.element(boundBy: 0).label.hasPrefix("MyAnimeList, 8.31 out of 10"))
+        XCTAssertTrue(scores.element(boundBy: 1).label.hasPrefix("AniList, 84 out of 100"))
+        attach(app, name: "ratings-title-page")
+        app.buttons["readReviews"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "review").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "review").count, 3)
+        attach(app, name: "ratings-reviews")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["readReviews"].waitForExistence(timeout: 5))
+    }
+
     private func launch(arguments: [String] = ["-uitest-mal-hub"]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments
@@ -191,6 +208,8 @@ final class MALHubUITests: XCTestCase {
         } else {
             let picker = app.descendants(matching: .any)["detailSectionPicker"]
             XCTAssertTrue(picker.waitForExistence(timeout: 10), "section picker should exist")
+            // At the largest text sizes it starts below the screen, where a tap by position lands on nothing.
+            for _ in 0..<8 where !picker.isHittable { app.swipeUp(velocity: .slow) }
             picker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 10), "\(title) menu item should exist")
             app.buttons[title].tap()

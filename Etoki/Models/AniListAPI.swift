@@ -237,6 +237,27 @@ struct AniListAPI {
         return media.toWork()
     }
 
+    /// The score and the ten reviews most readers found helpful. AniList's own count of a title's
+    /// reviews is a fixed 500, so it is not asked for.
+    private static let receptionQuery = """
+    query ($malId: Int) {
+      Media(idMal: $malId, type: MANGA) {
+        isAdult
+        averageScore
+        stats { scoreDistribution { amount } }
+        reviews(sort: [RATING_DESC], perPage: 10) {
+          nodes { id summary score rating ratingAmount siteUrl private user { name } }
+        }
+      }
+    }
+    """
+
+    func reception(malId: Int) async throws -> AniListReception {
+        let payload: ReceptionPayload = try await perform(query: Self.receptionQuery, variables: ["malId": malId])
+        guard let media = payload.media else { throw AniListError.notFound }
+        return media.reception
+    }
+
     /// The tag vocabulary. Shares `perform`'s retry and error mapping, so an HTML 502
     /// from a proxy surfaces as `.httpStatus` here too rather than as a `DecodingError`.
     func tagVocabulary() async throws -> [TagVocabularyEntry] {
@@ -323,6 +344,51 @@ private struct PagePayload: Decodable {
     }
     let page: Page?
     enum CodingKeys: String, CodingKey { case page = "Page" }
+}
+
+private struct ReceptionPayload: Decodable {
+    let media: ReceptionMedia?
+    enum CodingKeys: String, CodingKey { case media = "Media" }
+}
+
+private struct ReceptionMedia: Decodable {
+    let isAdult: Bool?
+    let averageScore: Int?
+    let stats: Stats?
+    let reviews: Reviews?
+
+    struct Stats: Decodable { let scoreDistribution: [Bucket]? }
+    struct Bucket: Decodable { let amount: Int? }
+    struct Reviews: Decodable { let nodes: [ReceptionReview?]? }
+
+    var reception: AniListReception {
+        AniListReception(averageScore: averageScore,
+                         scoredBy: (stats?.scoreDistribution ?? []).reduce(0) { $0 + ($1.amount ?? 0) },
+                         isAdult: isAdult ?? false,
+                         reviews: (reviews?.nodes ?? []).compactMap { $0?.review })
+    }
+}
+
+private struct ReceptionReview: Decodable {
+    let id: Int
+    let summary: String?
+    let score: Int?
+    let rating: Int?
+    let ratingAmount: Int?
+    let siteUrl: String?
+    let `private`: Bool?
+    let user: User?
+
+    struct User: Decodable { let name: String? }
+
+    /// Nil for a private review, one with nothing to show, or one whose address isn't AniList's.
+    var review: AniListReception.Review? {
+        let text = summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard self.private != true, !text.isEmpty,
+              let url = siteUrl.flatMap(URL.init(string:)), url.scheme == "https", url.host == "anilist.co" else { return nil }
+        return AniListReception.Review(id: id, summary: text, score: score, author: user?.name,
+                                       helpful: rating ?? 0, votes: ratingAmount ?? 0, url: url)
+    }
 }
 
 private struct TagCollectionPayload: Decodable {

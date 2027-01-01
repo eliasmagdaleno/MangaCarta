@@ -280,6 +280,8 @@ The app builds and the core reading loop is implemented.
   on their Settings row. Signing-key rotations show both fingerprints and pause automatic
   updates until dismissed. Publication-window and trust UI verification follow the
   [format-2 plan](docs/superpowers/plans/2026-12-09-repository-format-2.md).
+- **Scores and reviews** ([ADR-0037](docs/adr/0037-scores-and-reviews-are-shown-not-kept.md)): `RatingsSection` shows MyAnimeList's and AniList's scores and AniList's
+  reviews on the title page and the recommendation preview. `AniListReceptionCache` holds AniList's answer in memory only; never store it.
 - **Image-load reports** shipped 2026-09-28 (#275–#281, ADR-0003 Amendments 9 and 10). A Source
   whose declaration has `network.imageLoadReports` (Host API 1.3) has the host report each
   network page-image load to that Source's endpoint. `ImageCache` measures the load and

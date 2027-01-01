@@ -128,12 +128,39 @@ final class DetailSectionsUITests: XCTestCase {
         app.descendants(matching: .any)["detailSectionPicker"]
     }
 
+    /// Element detection runs apart from Dynamic Type, which resizes the page as it goes (#442).
     private func audit(_ app: XCUIApplication, screen: String) throws {
-        try app.auditAccessibility(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
+        try app.auditAccessibility(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped, .elementDetection])) { issue in
             let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
-            XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
+            XCTFail("[\(screen)] \(issue.compactDescription): \(element). \(issue.detailedDescription)")
             return true
         }
+        try auditTextDetection(app, screen: screen)
+    }
+
+    /// The audit calls a line of text inaccessible while the tab bar cuts through it, and names no
+    /// element, so where the page happens to end decides the result. Measured on 2027-01-01: 50 and 100
+    /// points down failed, 150 passed, 200 failed. Text that is really hidden from VoiceOver fails at
+    /// every position, so one clean position is enough. Only the cover leaves the screen in these steps.
+    private func auditTextDetection(_ app: XCUIApplication, screen: String) throws {
+        let step: CGFloat = 30
+        var findings: [String] = []
+        for position in 0..<6 {
+            if position > 0 {
+                let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                // The first 10 points only start the scroll.
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -step - 10)),
+                             withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            findings = []
+            try app.auditAccessibility(for: .elementDetection) { issue in
+                findings.append("\(issue.compactDescription): \(issue.element?.label ?? "no element")")
+                return true
+            }
+            if findings.isEmpty { return }
+        }
+        attach(app, name: "\(screen)-text-detection")
+        XCTFail("[\(screen)] at every scroll position: \(findings.joined(separator: "; "))")
     }
 
     private func attach(_ app: XCUIApplication, name: String) {

@@ -41,6 +41,10 @@ private struct MALDetailFetchEnvironmentKey: EnvironmentKey {
     }
 }
 
+private struct AniListReceptionEnvironmentKey: EnvironmentKey {
+    static let defaultValue: @Sendable (Int) async -> AniListReception? = { _ in nil }
+}
+
 private struct EntityResolutionStoreEnvironmentKey: EnvironmentKey {
     static let defaultValue = EntityResolutionStore.shared
 }
@@ -84,6 +88,12 @@ extension EnvironmentValues {
     var malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail {
         get { self[MALDetailFetchEnvironmentKey.self] }
         set { self[MALDetailFetchEnvironmentKey.self] = newValue }
+    }
+
+    /// A title's AniList score and reviews, by MyAnimeList id.
+    var aniListReception: @Sendable (Int) async -> AniListReception? {
+        get { self[AniListReceptionEnvironmentKey.self] }
+        set { self[AniListReceptionEnvironmentKey.self] = newValue }
     }
 
     var entityResolutionStore: EntityResolutionStore {
@@ -202,6 +212,7 @@ struct AppComposition {
     let malSourceChoiceStore: MALSourceChoiceStore
     let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
     let entityResolutionStore: EntityResolutionStore
+    let aniListReceptions: AniListReceptionCache
 
     /// The extension subsystem's four owners, built together because they share one
     /// `SourceLifecycleRegistry`: the installer drives it, the registrar mirrors it.
@@ -517,6 +528,7 @@ struct AppComposition {
          malDetailFetch: @escaping @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
              try await MyAnimeListAPI.mangaDetail(id: $0)
          },
+         aniListReception: AniListReceptionCache.Fetch? = nil,
          registry: SourceRegistry? = nil,
          widgetDirectory: URL? = nil,
          imageCache injectedImageCache: ImageCache? = nil,
@@ -848,6 +860,9 @@ struct AppComposition {
         self.malDetailStore = malDetailStore
         self.malSourceChoiceStore = malSourceChoiceStore
         self.malDetailFetch = malDetailFetch
+        self.aniListReceptions = AniListReceptionCache(fetch: aniListReception ?? { id in
+            try await limiter.run { try await anilist.reception(malId: id) }
+        })
         self.entityResolutionStore = entityResolutionStore ?? .shared
         (self.listingCounts, self.sourcePreferences, self.fulfillment) = fulfillmentParts
         self.workSources = Self.makeWorkSources(works: wk, preferences: self.sourcePreferences,

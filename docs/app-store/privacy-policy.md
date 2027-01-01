@@ -11,7 +11,7 @@ Merging any change to this file publishes it: set the effective date to the day 
 
 # Etoki Privacy Policy
 
-**Effective:** 26 December 2026
+**Effective:** 1 January 2027
 
 Etoki (formerly MangaCarta) is a manga reader for iPhone and iPad. This policy explains what leaves your device, who receives it,
 and how to stop it. Most of what you do in Etoki never leaves your device at all.
@@ -220,7 +220,7 @@ so others on the same network could read it. You can remove a server at any time
 
 ## Public catalogue data
 
-To show genres, details and recommendations, Etoki asks MyAnimeList and AniList for public information. To find the right
+To show genres, details, scores, reviews and recommendations, Etoki asks MyAnimeList and AniList for public information. To find the right
 entry, these requests can contain:
 
 - the names of titles from sources you use;
