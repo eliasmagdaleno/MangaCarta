@@ -320,6 +320,7 @@ The app builds and the core reading loop is implemented.
 - **Chapter downloads** ([ADR-0034](docs/adr/0034-a-download-belongs-to-its-listing.md)): `DownloadCenter` runs the queue and `DownloadFiles` owns the
   folder. A chapter folder with a valid `chapter.json` and every page is a download; nothing else is, and loading never deletes. Pages come only through
   `ImageCache.pageData`. **Open the reader with `downloads.readerSource(for:)`, not `registry.source(for:)`**, or saved pages are missed.
+  On iOS 26 `DownloadBackgroundRun` keeps the same queue running after the app is left (Amendment 1); the simulator refuses it, so check it on a device.
   A saved chapter serves its own Listing only. `DownloadPolicy.current` is the one switch for which Sources may be downloaded.
 - **Backup and restore** ([ADR-0032](docs/adr/0032-backup-and-restore.md)): `LibraryBackupService` writes one JSON file and stages a restore, which
   `AppComposition.init` applies before any store exists. A new store or setting the reader would miss belongs in its

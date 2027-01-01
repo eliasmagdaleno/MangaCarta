@@ -45,7 +45,9 @@ final class DownloadCenter: ObservableObject {
     @Published private(set) var titles: [ListingKey: SavedTitle] = [:]
     @Published private(set) var saved: [DownloadKey: SavedChapterManifest] = [:]
     @Published private(set) var jobs: [DownloadJob] = []
-    @Published private(set) var active: Active?
+    @Published private(set) var active: Active? {
+        didSet { if active != nil { reportBackgroundRun() } }
+    }
     @Published private(set) var isPaused = false
     @Published private(set) var hold: DownloadHold?
     /// Sources that kept failing. Their chapters wait until the reader resumes.
@@ -64,13 +66,20 @@ final class DownloadCenter: ObservableObject {
     private let defaults: UserDefaults
     private let monitor: any DownloadNetworkMonitoring
     private let backgroundTime: BackgroundTime
+    private let backgroundRun: (any DownloadBackgroundRunning)?
     private let sleep: @Sendable (Double) async throws -> Void
     private let now: () -> Date
 
     private var network: DownloadNetwork = .offline
     private var isOutOfSpace = false
     private var isSuspended = false
+    private var isInBackground = false
     private var backgroundTask: Int?
+    /// Set by the reader's own request only: iOS allows a background run for what someone just asked
+    /// for, and a run stopped from the Lock Screen must not start itself again.
+    private var wantsBackgroundRun = false
+    private var chaptersEndedInRun = 0
+    private var runHadFailure = false
     private var failuresInARow: [String: Int] = [:]
     private var work: Task<Void, Never>?
     /// Distinguishes this run from one that was cancelled and has not finished unwinding.
@@ -81,6 +90,7 @@ final class DownloadCenter: ObservableObject {
          defaults: UserDefaults = .standard, policy: DownloadPolicy = .current,
          monitor: any DownloadNetworkMonitoring = DownloadNetworkMonitor(),
          backgroundTime: BackgroundTime = .system,
+         backgroundRun: (any DownloadBackgroundRunning)? = nil,
          sleep: @escaping @Sendable (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
          now: @escaping () -> Date = Date.init) {
         self.files = files
@@ -90,6 +100,7 @@ final class DownloadCenter: ObservableObject {
         self.policy = policy
         self.monitor = monitor
         self.backgroundTime = backgroundTime
+        self.backgroundRun = backgroundRun
         self.sleep = sleep
         self.now = now
         allowsMobileData = defaults.bool(forKey: Self.mobileDataKey)
@@ -114,6 +125,9 @@ final class DownloadCenter: ObservableObject {
     }
 
     // MARK: - Asking
+
+    /// Whether downloads can carry on for long after the app is left.
+    var continuesInBackground: Bool { backgroundRun != nil }
 
     func canDownload(from sourceID: String) -> Bool { policy.allows(sourceID: sourceID) }
 
@@ -173,6 +187,7 @@ final class DownloadCenter: ObservableObject {
         jobs += new
         pausedSources.remove(listing.sourceId)
         failuresInARow[listing.sourceId] = nil
+        wantsBackgroundRun = true
         saveQueue()
         kick()
     }
@@ -199,6 +214,7 @@ final class DownloadCenter: ObservableObject {
         for index in jobs.indices where keys.contains(jobs[index].key) { jobs[index].failure = nil }
         for source in Set(keys.map(\.sourceID)) { failuresInARow[source] = nil }
         pausedSources.subtract(keys.map(\.sourceID))
+        wantsBackgroundRun = true
         saveQueue()
         kick()
     }
@@ -214,6 +230,7 @@ final class DownloadCenter: ObservableObject {
         isOutOfSpace = false
         pausedSources = []
         failuresInARow = [:]
+        wantsBackgroundRun = true
         saveQueue()
         kick()
     }
@@ -235,6 +252,7 @@ final class DownloadCenter: ObservableObject {
     func deleteEverything() throws {
         jobs = []
         stopWork()
+        updateBackgroundRun()
         defer { reload(); saveQueue() }
         try files.deleteAll()
     }
@@ -242,6 +260,7 @@ final class DownloadCenter: ObservableObject {
     // MARK: - The app coming and going
 
     func appBecameActive() {
+        isInBackground = false
         isSuspended = false
         endBackgroundTime()
         // Also covers a launch before the first unlock, when none of the files could be read.
@@ -251,7 +270,8 @@ final class DownloadCenter: ObservableObject {
     }
 
     func appEnteredBackground() {
-        guard work != nil, backgroundTask == nil else { return }
+        isInBackground = true
+        guard work != nil, backgroundTask == nil, backgroundRun?.isRunning != true else { return }
         backgroundTask = backgroundTime.begin { [weak self] in self?.suspend() }
     }
 
@@ -260,6 +280,52 @@ final class DownloadCenter: ObservableObject {
         isSuspended = true
         stopWork()
         endBackgroundTime()
+    }
+
+    /// Starts, updates or ends the run iOS shows. Waiting for a connection does not end it: it says so,
+    /// and iOS decides how long that may last.
+    private func updateBackgroundRun() {
+        guard let backgroundRun else { return }
+        let waiting = jobs.filter(canRun).count
+        if waiting == 0 || isPaused || isOutOfSpace || policy == .off {
+            wantsBackgroundRun = false
+            backgroundRun.end(success: !isOutOfSpace && !runHadFailure)
+            return
+        }
+        if wantsBackgroundRun, work != nil, !isInBackground {
+            wantsBackgroundRun = false
+            if !backgroundRun.isHeld { begin(backgroundRun, waiting: waiting) }
+        }
+        reportBackgroundRun()
+    }
+
+    private func begin(_ backgroundRun: any DownloadBackgroundRunning, waiting: Int) {
+        chaptersEndedInRun = 0
+        runHadFailure = false
+        backgroundRun.begin(runProgress(waiting: waiting), started: { [weak self] in self?.backgroundRunStarted() },
+                            stopped: { [weak self] in self?.backgroundRunStopped() })
+    }
+
+    private func reportBackgroundRun() {
+        guard let backgroundRun, backgroundRun.isHeld else { return }
+        backgroundRun.report(runProgress(waiting: jobs.filter(canRun).count))
+    }
+
+    private func runProgress(waiting: Int) -> DownloadRunProgress {
+        let part = active.map { $0.total > 0 ? Double($0.done) / Double($0.total) : 0 } ?? 0
+        return DownloadRunProgress(finished: chaptersEndedInRun, waiting: waiting, part: part, hold: hold)
+    }
+
+    /// iOS may start the run late, after the short time has already ended.
+    private func backgroundRunStarted() {
+        endBackgroundTime()
+        isSuspended = false
+        kick()
+    }
+
+    /// With the app on screen the downloads simply carry on, as they do without a run.
+    private func backgroundRunStopped() {
+        if isInBackground { suspend() }
     }
 
     private func endBackgroundTime() {
@@ -276,11 +342,13 @@ final class DownloadCenter: ObservableObject {
         if let active, !mayRun || registry.source(id: active.key.sourceID) == nil { stopWork() }
         guard mayRun, work == nil, nextJob() != nil else {
             if work == nil { endBackgroundTime() }
+            updateBackgroundRun()
             return
         }
         workID += 1
         let mine = workID
         work = Task { [weak self] in await self?.run(mine) }
+        updateBackgroundRun()
     }
 
     private func stopWork() {
@@ -291,11 +359,11 @@ final class DownloadCenter: ObservableObject {
     }
 
     /// The oldest waiting chapter whose Source is here, allowed and not paused.
-    private func nextJob() -> DownloadJob? {
-        jobs.first { job in
-            job.failure == nil && policy.allows(sourceID: job.key.sourceID)
-                && !pausedSources.contains(job.key.sourceID) && registry.source(id: job.key.sourceID) != nil
-        }
+    private func nextJob() -> DownloadJob? { jobs.first(where: canRun) }
+
+    private func canRun(_ job: DownloadJob) -> Bool {
+        job.failure == nil && policy.allows(sourceID: job.key.sourceID)
+            && !pausedSources.contains(job.key.sourceID) && registry.source(id: job.key.sourceID) != nil
     }
 
     private func run(_ mine: Int) async {
@@ -309,6 +377,7 @@ final class DownloadCenter: ObservableObject {
                 saved[job.key] = manifest
                 jobs.removeAll { $0.key == job.key }
                 failuresInARow[job.key.sourceID] = nil
+                chaptersEndedInRun += 1
                 saveQueue()
             case .outOfSpace:
                 isOutOfSpace = true
@@ -327,6 +396,8 @@ final class DownloadCenter: ObservableObject {
     private func noteFailure(_ message: String, of key: DownloadKey) {
         guard let index = jobs.firstIndex(where: { $0.key == key }) else { return }
         jobs[index].failure = message
+        chaptersEndedInRun += 1
+        runHadFailure = true
         failuresInARow[key.sourceID, default: 0] += 1
         if failuresInARow[key.sourceID, default: 0] >= Self.failuresBeforeSourcePause { pausedSources.insert(key.sourceID) }
         saveQueue()

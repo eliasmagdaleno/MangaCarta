@@ -856,7 +856,8 @@ struct AppComposition {
         self.readingModes = ReadingModeStore(defaults: defaults, works: wk)
         self.downloads = DownloadCenter(files: DownloadFiles(root: directory.appendingPathComponent("Downloads", isDirectory: true)),
                                         registry: self.registry, imageCache: self.imageCache, defaults: defaults,
-                                        monitor: downloadMonitor ?? DownloadNetworkMonitor())
+                                        monitor: downloadMonitor ?? DownloadNetworkMonitor(),
+                                        backgroundRun: DownloadBackgroundRun.system())
         self.readMALList = mal.readList
         self.libraryImporter = LibraryImporter(
             library: lib, works: wk, history: hist, updates: updateState, registry: resolvedRegistry,

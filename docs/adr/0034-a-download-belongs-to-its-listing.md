@@ -43,3 +43,21 @@ and the ranking that chose that Source.
 - **Matching a download by chapter number across Sources.** Read state accepts that risk (ADR-0027); showing different pages
   than the ones asked for is worse than a wrong read mark.
 - **One index file.** If it were damaged, the app would lose track of every download on the disk.
+
+## Amendment 1, 2027-01-01: a chosen download can carry on after the app is left
+
+Point 5 kept downloads to the time the app is open. The owner put background downloads in version 1 on 2026-12-31.
+
+1. **On iOS 26 and later, a download runs as a `BGContinuedProcessingTask`.** iOS shows its progress in the Dynamic Island
+   and on the Lock Screen. Earlier versions, and a phone where iOS refuses the task, keep the behaviour in point 5.
+2. **The same queue does the work.** `DownloadBackgroundRun` only keeps the app running, so points 2, 4 and 6 are untouched
+   and there is still no second downloader.
+3. **Only the reader starts one:** Download, Try again or Resume, with the app on screen. Opening the app with chapters
+   waiting does not. So a run stopped from the Lock Screen never starts itself again; those chapters continue
+   while the app is open, as before.
+4. **What iOS shows never names a title.** Anyone holding the phone can read it, and the app may be locked or reading privately.
+5. **Waiting for a connection does not end the run.** It says what it waits for, and iOS decides how long that may last.
+   Pausing, running out of space and having nothing left to do end it.
+
+iOS can stop a run at any time, and does not say whether the reader or the system did. Finished pages are kept either way.
+The iOS simulator refuses these tasks, so this can only be checked on a device.

@@ -174,16 +174,18 @@ final class DownloadCenterTests: XCTestCase {
 
     private func makeCenter(_ sources: [MangaSource], policy: DownloadPolicy = .everySource,
                             space: @escaping @Sendable () -> UInt64 = { .max },
-                            backgroundTime: DownloadCenter.BackgroundTime = .init(begin: { _ in 1 }, end: { _ in })
+                            backgroundTime: DownloadCenter.BackgroundTime = .init(begin: { _ in 1 }, end: { _ in }),
+                            backgroundRun: FakeBackgroundRun? = nil
     ) -> (DownloadCenter, SourceRegistry) {
         let registry = SourceRegistry(sources: [], defaults: defaults)
         registry.setInstalledSources(sources)
         let web = web
         let cache = ImageCache(directory: root.appendingPathComponent("cache"), retryBaseDelay: 0, resolver: PublicImageResolver(),
                                fetcher: { try await web.fetch($0) })
-        let center = DownloadCenter(files: DownloadFiles(root: root.appendingPathComponent("Downloads"), availableCapacity: { _ in space() }),
-                                    registry: registry, imageCache: cache, defaults: defaults, policy: policy,
-                                    monitor: network, backgroundTime: backgroundTime, sleep: { _ in })
+        let files = DownloadFiles(root: root.appendingPathComponent("Downloads"), availableCapacity: { _ in space() })
+        let center = DownloadCenter(files: files, registry: registry, imageCache: cache, defaults: defaults, policy: policy,
+                                    monitor: network, backgroundTime: backgroundTime,
+                                    backgroundRun: backgroundRun, sleep: { _ in })
         center.start()
         return (center, registry)
     }
@@ -376,6 +378,118 @@ final class DownloadCenterTests: XCTestCase {
         await web.release()
         center.appBecameActive()
         await wait("saved") { center.saved.count == 1 }
+    }
+
+    // MARK: - Carrying on after the app is left
+
+    func testAChosenDownloadRunsInTheBackgroundUntilEveryChapterIsIn() async {
+        let run = FakeBackgroundRun(), shortTimes = Box(0)
+        let (center, _) = makeCenter([FakeDownloadSource()],
+                                     backgroundTime: .init(begin: { _ in shortTimes.value += 1; return 1 }, end: { _ in }),
+                                     backgroundRun: run)
+        await web.hold("c1-3.png")
+        network.set(.wifi)
+        center.download(Array(chapters[0...1]), of: downloadManga(), allChapters: chapters)
+        XCTAssertEqual(run.begun, 1)
+        run.start()
+        await wait("two pages") { center.active?.done == 2 }
+        XCTAssertEqual(run.last?.subtitle, "0 of 2 finished")
+        XCTAssertGreaterThan(run.last?.completedUnits ?? 0, 0)
+        center.appEnteredBackground()
+        XCTAssertEqual(shortTimes.value, 0)
+        await web.release()
+        await wait("both saved") { center.saved.count == 2 && run.ended != nil }
+        XCTAssertEqual(run.ended, true)
+        XCTAssertEqual(run.begun, 1, "one run covers the whole queue")
+    }
+
+    func testWhenIOSStopsTheRunThePagesAreKeptAndReturningContinuesWithoutAnotherRun() async {
+        let run = FakeBackgroundRun()
+        let (center, _) = makeCenter([FakeDownloadSource()], backgroundRun: run)
+        await web.hold("c1-3.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        run.start()
+        await wait("two pages") { center.active?.done == 2 }
+        center.appEnteredBackground()
+        run.stop()
+        XCTAssertNil(center.active)
+        await web.release()
+        center.appBecameActive()
+        await wait("saved") { center.saved.count == 1 }
+        let first = await web.count("c1-1.png")
+        XCTAssertEqual(first, 1, "finished pages are not fetched again")
+        XCTAssertEqual(run.begun, 1)
+    }
+
+    func testStoppingTheRunWithTheAppOnScreenDoesNotStopTheDownloads() async {
+        let run = FakeBackgroundRun()
+        let (center, _) = makeCenter([FakeDownloadSource()], backgroundRun: run)
+        await web.hold("c1-3.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        run.start()
+        run.stop()
+        XCTAssertNotNil(center.active ?? (center.jobs.isEmpty ? nil : .init(key: center.jobs[0].key)))
+        await web.release()
+        await wait("saved") { center.saved.count == 1 }
+    }
+
+    func testARunThatStartsLatePicksTheDownloadsUpAgain() async {
+        let run = FakeBackgroundRun(), expire = Box<(@MainActor () -> Void)?>(nil)
+        let (center, _) = makeCenter([FakeDownloadSource()],
+                                     backgroundTime: .init(begin: { expire.value = $0; return 1 }, end: { _ in }), backgroundRun: run)
+        await web.hold("c1-3.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        center.appEnteredBackground()
+        expire.value?()
+        XCTAssertNil(center.active)
+        await web.release()
+        run.start()
+        await wait("saved") { center.saved.count == 1 && run.ended == true }
+    }
+
+    func testAQueueFromAnEarlierLaunchDoesNotAskForARun() async {
+        let (first, _) = makeCenter([FakeDownloadSource()])
+        first.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        let run = FakeBackgroundRun()
+        let (second, _) = makeCenter([FakeDownloadSource()], backgroundRun: run)
+        network.set(.wifi)
+        await wait("saved") { second.saved.count == 1 }
+        XCTAssertEqual(run.begun, 0)
+    }
+
+    func testPausingEndsTheRunAndALostConnectionOnlySaysSo() async {
+        let run = FakeBackgroundRun()
+        let (center, _) = makeCenter([FakeDownloadSource()], backgroundRun: run)
+        await web.hold("c1-3.png")
+        network.set(.wifi)
+        center.download([chapters[0]], of: downloadManga(), allChapters: chapters)
+        run.start()
+        network.set(.offline)
+        XCTAssertNil(run.ended)
+        XCTAssertEqual(run.last?.subtitle, "Waiting for a connection")
+        center.pause()
+        XCTAssertEqual(run.ended, true)
+    }
+
+    func testAFailedChapterCountsAsDoneAndTheRunSaysItFailed() async {
+        let run = FakeBackgroundRun()
+        let (center, _) = makeCenter([FakeDownloadSource()], backgroundRun: run)
+        await web.fail("c1-2.png")
+        network.set(.wifi)
+        center.download(Array(chapters[0...1]), of: downloadManga(), allChapters: chapters)
+        await wait("ended") { run.ended != nil }
+        XCTAssertEqual(run.ended, false)
+        XCTAssertEqual(center.saved.count, 1)
+    }
+
+    func testProgressNeverReachesTheEndBeforeTheLastChapterIsFinished() {
+        let nearly = DownloadRunProgress(finished: 1, waiting: 1, part: 1)
+        XCTAssertLessThan(nearly.completedUnits, nearly.totalUnits)
+        let done = DownloadRunProgress(finished: 2, waiting: 0, part: 1)
+        XCTAssertEqual(done.completedUnits, done.totalUnits)
     }
 
     func testDeletingEverythingWhileDownloadingLeavesNothing() async throws {
@@ -587,6 +701,36 @@ private final class Box<Value>: @unchecked Sendable {
 private final class RecordingReporter: ImageLoadReporting, @unchecked Sendable {
     let reports = Box(0)
     func report(_ report: ImageLoadReport, to target: ImageLoadReportTarget) { reports.value += 1 }
+}
+
+@MainActor
+private final class FakeBackgroundRun: DownloadBackgroundRunning {
+    private(set) var isHeld = false
+    private(set) var isRunning = false
+    private(set) var begun = 0
+    private(set) var last: DownloadRunProgress?
+    private(set) var ended: Bool?
+    private var started: (@MainActor () -> Void)?
+    private var stopped: (@MainActor () -> Void)?
+
+    func begin(_ progress: DownloadRunProgress, started: @escaping @MainActor () -> Void,
+               stopped: @escaping @MainActor () -> Void) {
+        (isHeld, last, ended, self.started, self.stopped) = (true, progress, nil, started, stopped)
+        begun += 1
+    }
+    func report(_ progress: DownloadRunProgress) { last = progress }
+    func end(success: Bool) {
+        guard isHeld else { return }
+        (isHeld, isRunning, ended) = (false, false, success)
+    }
+    func start() {
+        isRunning = true
+        started?()
+    }
+    func stop() {
+        (isHeld, isRunning) = (false, false)
+        stopped?()
+    }
 }
 
 private final class FakeNetwork: DownloadNetworkMonitoring {
