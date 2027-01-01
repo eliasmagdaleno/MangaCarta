@@ -206,7 +206,13 @@ struct ReaderView: View {
     /// The menu's selection: `nil` is "Default".
     private var modeSelection: Binding<ReadingMode?> {
         Binding(
-            get: { privateMode ?? workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
+            get: {
+                // Not one chain of `??`: `mode(for:)` is optional too, and Swift then settles on a
+                // reading of the chain that always answers `nil`.
+                if let privateMode { return privateMode }
+                guard let workID else { return readingModes.defaultMode }
+                return readingModes.mode(for: workID)
+            },
             set: { newValue in
                 if workID == nil, history.isPrivate {
                     privateMode = newValue
