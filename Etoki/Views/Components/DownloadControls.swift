@@ -176,6 +176,17 @@ enum DownloadWording {
     }
 
     /// The queue in one line, or `nil` when it is empty.
+    static func howItRuns(inBackground: Bool) -> String {
+        let running = inBackground ? """
+            Downloads carry on after you leave Etoki, and iOS shows their progress. If iOS stops them, they continue \
+            when you come back. The screen stays on while this page is downloading.
+            """ : """
+            Etoki downloads while it's open, and the screen stays on while this page is downloading. \
+            Leave Etoki for longer and it carries on when you come back.
+            """
+        return running + " Downloads are deleted with the app and are not in your backups."
+    }
+
     @MainActor static func queueStatus(_ downloads: DownloadCenter) -> String? {
         let waiting = downloads.jobs.filter { $0.failure == nil }.count
         guard waiting > 0 else { return downloads.jobs.isEmpty ? nil : "Couldn't download \(chapters(downloads.jobs.count))" }

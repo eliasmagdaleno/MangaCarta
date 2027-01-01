@@ -21,11 +21,7 @@ struct DownloadsPage: View {
                 SettingsToggle(title: "Download over mobile data", isOn: $downloads.allowsMobileData)
                     .accessibilityIdentifier("downloads.mobileData")
             } footer: {
-                SettingsFooter("""
-                    Etoki downloads while it's open, and the screen stays on while this page is downloading. \
-                    Leave Etoki for longer and it carries on when you come back. \
-                    Downloads are deleted with the app and are not in your backups.
-                    """)
+                SettingsFooter(DownloadWording.howItRuns(inBackground: downloads.continuesInBackground))
             }
             titles
             if !downloads.saved.isEmpty {

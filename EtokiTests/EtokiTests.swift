@@ -23,7 +23,7 @@ final class EtokiTests: XCTestCase {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "Elias-Magdaleno.Manga-Reader")
         XCTAssertEqual(UpdateScheduler.identifier, "Elias-Magdaleno.Manga-Reader.libraryRefresh")
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String],
-                       ["Elias-Magdaleno.Manga-Reader.libraryRefresh"])
+                       ["Elias-Magdaleno.Manga-Reader.libraryRefresh", "Elias-Magdaleno.Manga-Reader.downloads.*"])
         let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
         let oauth = urlTypes?.first { $0["CFBundleURLName"] as? String == "Elias-Magdaleno.Manga-Reader.oauth" }
         XCTAssertEqual(oauth?["CFBundleURLSchemes"] as? [String], ["mangareader"])

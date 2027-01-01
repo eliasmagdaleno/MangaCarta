@@ -17,6 +17,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>Elias-Magdaleno.Manga-Reader.libraryRefresh</string>
+		<string>Elias-Magdaleno.Manga-Reader.downloads.*</string>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
