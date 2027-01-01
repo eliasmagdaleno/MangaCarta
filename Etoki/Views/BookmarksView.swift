@@ -367,6 +367,8 @@ struct BookmarksView: View {
             .padding(.horizontal, Gutter.page)
             .padding(.vertical, 8)
         }
+        // A scroll view draws on into the safe area, which on iPhone Duo holds the toolbar's buttons.
+        .clipped()
         .background(Ink.surfaceAlt.opacity(0.5))
         .overlay(alignment: .bottom) {
             Rectangle()

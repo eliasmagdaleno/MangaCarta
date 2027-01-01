@@ -185,6 +185,29 @@ private final class ZoomHostScrollView: UIScrollView {
     weak var hostedView: UIView?
     private var lastLayoutSize: CGSize = .zero
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { squarePager() }
+    }
+
+    /// SwiftUI's pager opens by centring a page in the safe area, although the page fills the screen.
+    /// With a bar down one side, as on iPhone Duo, that leaves it off centre until the first turn.
+    private func squarePager() {
+        var ancestor = superview
+        while let view = ancestor {
+            if let pager = view as? UIScrollView, pager.isPagingEnabled {
+                guard pager.contentInsetAdjustmentBehavior != .never else { return }
+                pager.contentInsetAdjustmentBehavior = .never
+                let width = pager.bounds.width
+                if width > 0, !pager.isTracking, !pager.isDecelerating {
+                    pager.contentOffset.x = (pager.contentOffset.x / width).rounded() * width
+                }
+                return
+            }
+            ancestor = view.superview
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let hostedView, bounds.size != lastLayoutSize, bounds.size != .zero else { return }

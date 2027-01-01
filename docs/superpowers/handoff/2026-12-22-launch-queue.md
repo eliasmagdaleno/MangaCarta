@@ -47,6 +47,13 @@ MyAnimeList sync; For You and More Like This; light and dark.
 **In, decided by the owner on 2026-12-22:** usage analytics, only with the reader's consent
 ([analytics design, Amendment 7](../specs/2026-11-09-analytics-design.md)). The app side is built; the steps left are under "Analytics: what is left".
 
+**Added by the owner on 2026-12-31, in this order, before the freeze:**
+
+1. **iPhone Duo layout:** two pages on the fold, a page clear of the camera, a centred vertical strip, and the reader's place kept when the phone opens or closes.
+   Built on `fix/iphone-duo-layout`. Not checked: two apps side by side, and a real phone.
+2. **Closed-book view:** closing the phone while reading shows the cover, title and page on the outer screen; a tap continues. Switched in the reader's menu, off at first. Not started.
+3. **Background downloads** with progress in the Dynamic Island (`BGContinuedProcessingTask`, iOS 26 and later; older iOS keeps today's behaviour). Not started.
+
 **Must be finished first:** the privacy policy; the submission copy; sample file, art and
 screenshots; one full UI run; one manual pass on a phone and an iPad.
 
@@ -57,7 +64,7 @@ screenshots; one full UI run; one manual pass on a phone and an iPad.
 1. **Plug-ins are in version 1.** The owner decided on 2026-12-22 that version 1 gets a "Report a problem" email
    link and a one-sentence notice with a confirm button on every Source install. Built and merged in #560. Still to check on a real phone: the email draft, because a simulator has no mail account.
 2. **iPhone and iPad.** An iPad layout pass, its fixes and iPad screenshots are version 1 items.
-3. **File the French encryption form**; France is not left out. The owner files it, from drafted answers.
+3. **France is left out of version 1** for now; see [export compliance](../../app-store/export-compliance.md).
 
 **Cloudflare logging:** the owner confirmed on 2026-12-22 that Workers Logs, Traces and Preview URLs are off and that there are no Logpush jobs.
 
