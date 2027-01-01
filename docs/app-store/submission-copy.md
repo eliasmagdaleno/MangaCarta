@@ -74,7 +74,7 @@ No purchases or ads. Contact: [[name, email, phone]]
   reviewers are meant to test. If a reviewer asks to see plug-ins working, create a repository with
   only owned sample content then, never the first-party engines repository (ADR-0003 A6). **Risk:** Apple asks for full access to what the app does,
   so a reviewer may ask and the review would pause. Having that sample repository ready would shorten the pause.
-- **Sample file:** `Lanterns for the Last Roof` from `store-art-1222` is the plan. It has to be attached in App Store Connect.
+- **Sample file:** `Lanterns for the Last Roof` is the plan: `app-store-art/cbz/lanterns-for-the-last-roof.cbz` in the private backup repository `eliasmagdaleno/etoki-sample-comics`. It has to be attached in App Store Connect.
 - **No demo MyAnimeList account exists yet.** Guideline 2.1(a) asks for demo account details when an app has a login. It offers a built-in demo mode
   instead, with Apple's approval, and does not say an explanation is enough. A spare account is safer.
 - **Demo server:** hosting is still open. If there is none, delete the word "Demo" and its blank, and expect a reviewer to ask.
@@ -218,7 +218,8 @@ Plan, the same five shots on each device, in this order:
   iPads reuse these.
 - Use a new simulator with only the sample files and the chosen Pepper&Carrot episode in it, never the seeded test library: that one shows real titles.
 - Shots 1 to 4 can be taken by a script (`simctl io … screenshot`); the widgets have to be placed by hand.
-- Art: our eight sample series and their two finished chapters (local branch `store-art-1222`, not pushed), plus the Pepper&Carrot pages, not chosen or downloaded yet.
+- Art: our eight sample series and their two finished chapters (private backup repository `eliasmagdaleno/etoki-sample-comics`, which holds every file; the local branch
+  `eliasmagdaleno/store-art-1222` has no `.cbz` files, only its worktree folder does), plus the Pepper&Carrot pages, not chosen or downloaded yet.
 - **Owner decision, 2026-12-22:** the first release is for iPhone **and** iPad, so both sets are needed. Apple expects an update to keep
   supporting devices the app already supported ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html)), so iPad support
   cannot easily be dropped later.
