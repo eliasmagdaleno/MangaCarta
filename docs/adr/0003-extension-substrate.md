@@ -1022,7 +1022,7 @@ owner; it may not widen this contract. Live/device checks remain the owner's fin
 
 **Accepted by the owner, 2026-12-08** ("merge 476, option b, mixed, yes build it"), conditional on
 a read-only check that MangaGoku covers load with only the root Referer. That check passed the same
-day (local branch `eliasmagdaleno/mangabox-recon`, `3da9688`): both cover hosts returned 200
+day ([MangaGoku viability](../research/2026-12-08-mangagoku-viability.md)): both cover hosts returned 200
 `image/webp` with Referer `https://www.mangagoku.com/`, no cookies, no redirect and no
 `Set-Cookie`. The
 [Host API design, Amendment 10](../superpowers/specs/2026-09-02-host-api-design.md#amendment-10--cover-opt-in-for-the-bounded-referer-host-api-17-2026-12-08)
