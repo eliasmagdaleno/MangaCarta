@@ -10,7 +10,8 @@ downloads on a real iPhone before that merge.
 
 One pull request is open: `fix/ipad-check`, the faults found by the iPad check. Merging it needs the owner's OK. It fixes the reader's Close button under the iPad
 window's own buttons, the missing "Library" heading (#620 caused it, on iPhone too), the lost place when switching or turning in the vertical reader, keys in
-the vertical reader and behind Page settings, and "1 unread chapters".
+the vertical reader and behind Page settings, and "1 unread chapters". It also fixes Search freezing for good on an iPad mini
+once many results were scrolled.
 
 **Owner decisions behind this** (2027-01-01): the two-page setting lives in both places; ratings and reviews are in version 1; AniList is used because the owner
 judges that Etoki does not compete with it.
@@ -54,6 +55,8 @@ per-Source refresh times, blocked on measured device data; the engines repositor
 
 ## Learned on 2026-12-31 and 2027-01-01
 
+- **Never put a lazy grid inside a lazy stack.** Search did, and on an iPad mini SwiftUI kept adding and removing rows for ever. iPhone and the larger iPads
+  showed nothing, so the two scrolling tests in `SearchAllUITests` only catch it on a mini, which CI does not run.
 - **A row added above another can break a UI test that taps by position.** It happened twice: the two-page switch pushed the crop switch out of the reader's panel, and the ratings
   pushed the section picker off screen at the largest text size. The first was a real fault in the panel, the second only in the test. Look at where the element was before deciding.
 - `EtokiTests.testRenamePreservesInstalledAppIdentity` lists every allowed background task, so a new one must be added there.

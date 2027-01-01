@@ -94,9 +94,15 @@ final class ReaderChaptersUITests: XCTestCase {
 
         openPageSettings(in: app)
         XCTAssertFalse(app.staticTexts.containing(Self.noEffect).firstMatch.exists, "everything works on a single page")
-        // The page fills an iPhone's width and an iPad's height, so the background shows in different places.
-        let onPad = UIDevice.current.userInterfaceIdiom == .pad
-        let paper = CGPoint(x: 0.5, y: 0.25), around = onPad ? CGPoint(x: 0.015, y: 0.5) : CGPoint(x: 0.5, y: 0.142)
+        // The page is two wide by three high. It fills an iPhone's width and most iPads' height, so the background
+        // shows in different places. An iPad mini is a little narrower, which leaves a thin line along the top,
+        // measured far from the panel's shadow.
+        let onPad = UIDevice.current.userInterfaceIdiom == .pad, screen = app.frame.size
+        let fillsWidth = screen.width / screen.height < 2.0 / 3
+        let besidePage = onPad ? CGPoint(x: 0.015, y: 0.5) : CGPoint(x: 0.5, y: 0.142)
+        let around = onPad && fillsWidth ? CGPoint(x: 0.05, y: 0.002) : besidePage
+        // Left of the middle: on an iPad mini the panel reaches it.
+        let paper = CGPoint(x: 0.25, y: 0.25)
         let plain = try brightness(at: paper, in: app)
         attach(app, name: "page-settings-plain")
         set("dimPagesToggle", to: true, in: app)
