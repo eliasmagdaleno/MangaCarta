@@ -16,32 +16,54 @@ struct RatingsSection: View {
     }
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
         VStack(alignment: .leading, spacing: 12) {
             InkSectionHeader("Ratings")
-            if !scores.isEmpty {
-                layout { ForEach(scores) { TitleScoreLabel(score: $0) } }
-                    .padding(.horizontal, Gutter.page)
-            }
-            if !reviews.isEmpty {
-                Button { isShowingReviews = true } label: {
-                    HStack(spacing: 4) {
-                        Text("Read reviews")
-                        Image(systemName: "chevron.right").accessibilityHidden(true)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    stacked
+                } else {
+                    // One row where it fits, so the chapters stay close.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: 24) {
+                            scoreLabels
+                            Spacer(minLength: 0)
+                            reviewsButton
+                        }
+                        stacked
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Ink.seal)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, Gutter.page)
-                .accessibilityIdentifier("readReviews")
             }
+            .padding(.horizontal, Gutter.page)
         }
         .sheet(isPresented: $isShowingReviews) { ReviewsSheet(reviews: reviews) }
+    }
+
+    private var scoreLabels: some View {
+        ForEach(scores) { TitleScoreLabel(score: $0) }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            scoreLabels
+            reviewsButton
+        }
+    }
+
+    @ViewBuilder private var reviewsButton: some View {
+        if !reviews.isEmpty {
+            Button { isShowingReviews = true } label: {
+                HStack(spacing: 4) {
+                    Text("Reviews")
+                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Ink.seal)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("readReviews")
+        }
     }
 }
 

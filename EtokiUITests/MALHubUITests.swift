@@ -208,6 +208,8 @@ final class MALHubUITests: XCTestCase {
         } else {
             let picker = app.descendants(matching: .any)["detailSectionPicker"]
             XCTAssertTrue(picker.waitForExistence(timeout: 10), "section picker should exist")
+            // At the largest text sizes it starts below the screen, where a tap by position lands on nothing.
+            for _ in 0..<8 where !picker.isHittable { app.swipeUp(velocity: .slow) }
             picker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 10), "\(title) menu item should exist")
             app.buttons[title].tap()
