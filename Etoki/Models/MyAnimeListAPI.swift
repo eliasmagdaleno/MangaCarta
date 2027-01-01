@@ -85,6 +85,9 @@ struct MyAnimeListMangaDetail: Codable, Equatable {
     var nsfw: MALNSFW? = nil
     var alternativeTitles: MyAnimeListManga.AlternativeTitles? = nil
     var authors: [Author]? = nil
+    /// Out of 10. MyAnimeList leaves it out until enough readers have scored the title.
+    var mean: Double? = nil
+    var numScoringUsers: Int? = nil
 
     /// "First Last", in MyAnimeList's order.
     var authorNames: [String] {
@@ -233,7 +236,7 @@ struct MyAnimeListAPI {                              // Namespace-style struct f
             queryItems: [
                 URLQueryItem(name: "fields",
                              value: "alternative_titles,synopsis,main_picture,genres,related_manga,recommendations,nsfw,"
-                                + "authors{first_name,last_name}"),
+                                + "mean,num_scoring_users,authors{first_name,last_name}"),
             ]
         )
     }

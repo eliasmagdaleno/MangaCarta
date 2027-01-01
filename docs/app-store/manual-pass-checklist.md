@@ -67,7 +67,7 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: In a paged mode, tap the left and right sides of the page, then drag the page slider. See: pages turn the way the reading mode says, and the slider lands on the page it shows.
 - [ ] **Must** Do: Open the next chapter from the reader's chapter list. See: it opens at its start, and the chapter you left is not marked read.
 - [ ] **Must** Do: In **Settings** › **Reader**, change the page background and turn on **Dim pages** and **Keep the screen on while reading**. See: each one works in the reader.
-- [ ] **Must** Do: Turn on **Two pages in landscape** and turn the iPhone sideways in a paged mode. See: two pages side by side, in the right order. Turn it back. See: the same place.
+- [ ] **Must** Do: In the reader's menu, open **Page settings**, turn on **Two pages in landscape** and turn the iPhone sideways in a paged mode. See: two pages side by side, in the right order. Turn it back. See: the same place.
 - [ ] **Should** Do: Turn on **Crop empty borders** and open a page with wide margins. See: the margins go and no artwork is cut.
 - [ ] **Must** Do: Close a vertical chapter partway down a long page and open it again. See: the same place.
 - [ ] **Must** Do: Import a comic named after a known series. In **Library**, answer **Find details**. See: a cover and author appear, with a way to say "Not this one".

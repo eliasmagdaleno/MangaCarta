@@ -192,7 +192,7 @@ The app builds and the core reading loop is implemented.
 - **App icon:** Settings › App icon switches between Paper and Seal (`AppIconChoice`); iOS keeps the choice, so nothing stores it.
   A new icon needs its icon set, a preview image set, and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`.
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
-  are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
+  are pure in `ReaderControls`. Dimming, background, two pages, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
   Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
   Two pages side by side in landscape are off by default, except on an open iPhone Duo; `ReaderSpreads` groups the pages and
@@ -280,6 +280,8 @@ The app builds and the core reading loop is implemented.
   on their Settings row. Signing-key rotations show both fingerprints and pause automatic
   updates until dismissed. Publication-window and trust UI verification follow the
   [format-2 plan](docs/superpowers/plans/2026-12-09-repository-format-2.md).
+- **Scores and reviews** ([ADR-0037](docs/adr/0037-scores-and-reviews-are-shown-not-kept.md)): `RatingsSection` shows MyAnimeList's and AniList's scores and AniList's
+  reviews on the title page and the recommendation preview. `AniListReceptionCache` holds AniList's answer in memory only; never store it.
 - **Image-load reports** shipped 2026-09-28 (#275–#281, ADR-0003 Amendments 9 and 10). A Source
   whose declaration has `network.imageLoadReports` (Host API 1.3) has the host report each
   network page-image load to that Source's endpoint. `ImageCache` measures the load and

@@ -4,6 +4,8 @@ import SwiftUI
 final class MALHubRailsViewModel: ObservableObject {
     @Published private(set) var related: [MALDiscoveryCandidate] = []
     @Published private(set) var similar: [MALDiscoveryCandidate] = []
+    /// Published before the rails, which still have to look for each title on the reader's Sources.
+    @Published private(set) var detail: MyAnimeListMangaDetail?
     @Published private(set) var isLoading = false
 
     private let registry: SourceRegistry
@@ -39,7 +41,8 @@ final class MALHubRailsViewModel: ObservableObject {
             fetchDetail: fetchDetail ?? self.fetchDetail,
             permitsTitleSearch: { registry.permitsExternalMatching(sourceID: $0) },
             source: { registry.externalIdSource })
-        guard let discovery = await provider.detailDiscovery(
+        detail = await provider.detail(for: manga)
+        guard detail != nil, let discovery = await provider.detailDiscovery(
             for: manga,
             showAdultContent: showAdultContent(),
             admits: { registry.admitsForDiscovery($0) }) else { return }

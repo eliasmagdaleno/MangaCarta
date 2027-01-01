@@ -59,6 +59,12 @@ final class MoreLikeThisProvider {
     /// How many recommendations the detail page's More Like This rail draws from.
     static let detailRecommendationLimit = 8
 
+    /// MyAnimeList's record of a title, before any rail is worked out from it.
+    func detail(for manga: Manga) async -> MyAnimeListMangaDetail? {
+        guard let malId = await malId(for: manga) else { return nil }
+        return await detailStore.detail(for: malId, fetch: fetchDetail)
+    }
+
     /// Both detail-page MAL-native rails from ONE cached MAL detail and ONE reverse-resolution pass
     /// over their union. A separate API from `recommendations(for:limit:)`, which the home rail
     /// consumes and which keeps returning resolved Listings only. Nil when there is no MAL identity
