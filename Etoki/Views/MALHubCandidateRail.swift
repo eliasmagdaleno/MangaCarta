@@ -72,6 +72,7 @@ struct MALHubPreviewView: View {
     @State private var rememberedChoice: MALSourceChoice?
     @State private var didOpenResolution = false
     @State private var chapterCounts: [ListingKey: Int] = [:]
+    @State private var reception: AniListReception?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.listingCountCache) private var listingCountCache
     @AppStorage("settings.showAdultSources") private var showAdultSources = false
@@ -131,6 +132,10 @@ struct MALHubPreviewView: View {
                                 .foregroundStyle(Ink.secondary)
                         }
                     }
+                    if let ratings = RatingsSection(detail: model.detail, reception: reception,
+                                                    showAdultContent: showAdultSources) {
+                        ratings.padding(.horizontal, -Gutter.page)
+                    }
                     if isResolving {
                         HStack {
                             ProgressView()
@@ -174,6 +179,7 @@ struct MALHubPreviewView: View {
             .task {
                 await model.load()
             }
+            .loadingReception(of: model.detail?.id, into: $reception)
             .task { rememberedChoice = await choiceStore.choice(for: candidate.malId) }
             .task(id: resolution) {
                 guard case .chooser(let groups) = resolution else { return }

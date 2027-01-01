@@ -80,6 +80,17 @@ enum MALHubUITestFixture {
         return detail(id: id, title: title, related: [], recommendations: [])
     }
 
+    /// Only the parent title has reviews, and only the chooser's title a score.
+    static func fetchReception(_ id: Int) async throws -> AniListReception {
+        guard id == 1000 || id == 1300 else { throw AniListError.notFound }
+        let reviews = (1...3).map { number in
+            AniListReception.Review(id: number, summary: "Fixture review \(number) of a quiet story told well.",
+                                    score: 100 - number * 5, author: "reader\(number)", helpful: 40 - number, votes: 50,
+                                    url: URL(string: "https://anilist.co/review/\(number)")!)
+        }
+        return AniListReception(averageScore: 84, scoredBy: 12_400, isAdult: false, reviews: id == 1000 ? reviews : [])
+    }
+
     @MainActor
     static func seed(_ composition: AppComposition) {
         let state = self.state ?? .adultOn
@@ -113,7 +124,8 @@ enum MALHubUITestFixture {
                                mainPicture: nil, genres: [.init(id: 1, name: "Drama")],
                                relatedManga: related, recommendations: recommendations,
                                nsfw: .white,
-                               alternativeTitles: .init(synonyms: ["Fixture Alternate"], en: nil, ja: nil))
+                               alternativeTitles: .init(synonyms: ["Fixture Alternate"], en: nil, ja: nil),
+                               mean: id == 1000 ? 8.31 : nil, numScoringUsers: id == 1000 ? 35_210 : nil)
     }
 
     private static func relation(id: Int, title: String) -> MyAnimeListMangaDetail.Relation {

@@ -220,7 +220,7 @@ so others on the same network could read it. You can remove a server at any time
 
 ## Public catalogue data
 
-To show genres, details and recommendations, Etoki asks MyAnimeList and AniList for public information. To find the right
+To show genres, details, scores, reviews and recommendations, Etoki asks MyAnimeList and AniList for public information. To find the right
 entry, these requests can contain:
 
 - the names of titles from sources you use;

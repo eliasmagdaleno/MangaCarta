@@ -162,6 +162,23 @@ final class MALHubUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Both sites' scores show on the title's page, and its reviews open from there.
+    func testRatingsAndReviewsOnTheTitlePage() throws {
+        let app = launch()
+        let scores = app.descendants(matching: .any).matching(identifier: "titleScore")
+        XCTAssertTrue(scores.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(scores.count, 2)
+        XCTAssertTrue(scores.element(boundBy: 0).label.hasPrefix("MyAnimeList, 8.31 out of 10"))
+        XCTAssertTrue(scores.element(boundBy: 1).label.hasPrefix("AniList, 84 out of 100"))
+        attach(app, name: "ratings-title-page")
+        app.buttons["readReviews"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "review").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "review").count, 3)
+        attach(app, name: "ratings-reviews")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["readReviews"].waitForExistence(timeout: 5))
+    }
+
     private func launch(arguments: [String] = ["-uitest-mal-hub"]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments

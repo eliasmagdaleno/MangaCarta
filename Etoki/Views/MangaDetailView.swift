@@ -34,6 +34,8 @@ struct MangaDetailView: View {
     @Environment(\.imageCache) private var imageCache
     @Environment(\.malDetailStore) private var malDetailStore
     @Environment(\.malDetailFetch) private var malDetailFetch
+    @State private var reception: AniListReception?
+    @AppStorage("settings.showAdultSources") private var showAdultContent = false
     @Environment(\.entityResolutionStore) private var entityResolutionStore
     @Environment(\.listingCountCache) private var listingCountCache
     @Environment(\.localMatchingCoordinator) private var localMatching
@@ -261,6 +263,8 @@ struct MangaDetailView: View {
                 actionRow
                 if !shownTags.isEmpty { tags }
                 if !shownDescription.isEmpty || vm.isLoading { SynopsisSection(raw: shownDescription) }
+                if let ratings = RatingsSection(detail: malHubRails.detail, reception: reception,
+                                                showAdultContent: showAdultContent) { ratings }
                 if !otherNames.isEmpty { OtherNamesSection(names: otherNames) }
                 if detailSectionAvailability.showsPicker {
                     // Bound to the resolved value, so the control never holds a segment
@@ -305,6 +309,7 @@ struct MangaDetailView: View {
             await malHubRails.load(for: manga.identified(malId: knownMALID), detailStore: malDetailStore,
                                    fetchDetail: malDetailFetch, entityStore: entityResolutionStore)
         }
+        .loadingReception(of: malHubRails.detail?.id, into: $reception)
         .task { clearNewlyDiscovered() }
         .sheet(isPresented: $showingAddSource, onDismiss: reconcileAfterAdd) {
             AddSourceSheet(manga: manga,

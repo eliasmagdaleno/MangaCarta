@@ -18,6 +18,7 @@ struct LaunchSetup {
     var malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail = {
         try await MyAnimeListAPI.mangaDetail(id: $0)
     }
+    var aniListReception: AniListReceptionCache.Fetch?
     var malSourceChoiceStore: MALSourceChoiceStore?
     var imageCache: ImageCache?
     var serverCredentials: ServerCredentialStore?
@@ -54,6 +55,7 @@ struct LaunchSetup {
                        entityResolutionStore: entityResolutionStore,
                        malDetailStore: malDetailStore,
                        malDetailFetch: malDetailFetch,
+                       aniListReception: aniListReception,
                        registry: registry,
                        imageCache: imageCache,
                        serverCredentials: serverCredentials,

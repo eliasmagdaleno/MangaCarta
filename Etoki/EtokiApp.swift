@@ -92,6 +92,7 @@ struct EtokiApp: App {
     private let malSourceChoiceStore: MALSourceChoiceStore
     private let malDetailFetch: @Sendable (Int) async throws -> MyAnimeListMangaDetail
     private let entityResolutionStore: EntityResolutionStore
+    private let aniListReceptions: AniListReceptionCache
     private let listingCountCache: ListingCountCache
 
     /// The graph itself lives in `AppComposition`, where it can be built against temp
@@ -139,6 +140,7 @@ struct EtokiApp: App {
         self.malDetailStore = composed.malDetailStore
         self.malSourceChoiceStore = composed.malSourceChoiceStore
         self.malDetailFetch = composed.malDetailFetch
+        self.aniListReceptions = composed.aniListReceptions
         self.entityResolutionStore = composed.entityResolutionStore; self.listingCountCache = composed.listingCounts
         _library = StateObject(wrappedValue: composed.library)
         _history = StateObject(wrappedValue: composed.history)
@@ -242,6 +244,7 @@ struct EtokiApp: App {
                 .environment(\.malDetailStore, malDetailStore)
                 .environment(\.malSourceChoiceStore, malSourceChoiceStore)
                 .environment(\.malDetailFetch, malDetailFetch)
+                .environment(\.aniListReception) { [aniListReceptions] in await aniListReceptions.reception(malID: $0) }
                 .environment(\.entityResolutionStore, entityResolutionStore)
                 .environment(\.listingCountCache, listingCountCache)
                 .sheet(isPresented: $notificationPrompt.isPresented,
