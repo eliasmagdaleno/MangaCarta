@@ -32,9 +32,9 @@ CloudKit are no longer blocked by enrollment.
 
 Not merged:
 
-- No PR yet, on local branches in `~/orca/workspaces/Manga-Reader/`: `report-content-1222` (finished: its design is on `main` with #560),
-  `export-compliance-1222` (French form and Apple's questions), `ipad-pass-1222` (a failed pass that checked nothing: ignore it), `store-art-1222` (original sample
-  comics for the screenshots, committed at c49fe443, not pushed).
+- No PR, on a local branch in `~/orca/workspaces/Manga-Reader/`: `store-art-1222` (original sample comics for the screenshots, committed at c49fe443;
+  not pushed here, but every file is backed up in the private repository `eliasmagdaleno/etoki-sample-comics`). The other three branches once
+  listed here were deleted on 2026-12-31: the report design (#560) and the [export answers](../../app-store/export-compliance.md) are on `main`, and the iPad pass had checked nothing.
 - **Not fixed on `main`:** tapping a `.cbz` in Files can unzip it when another comic app has claimed the type (device check 1 below).
 
 ## Version 1 list: three questions decided by the owner on 2026-12-22
@@ -92,7 +92,7 @@ with the final one before taking screenshots.
    A merge to `main` can cancel a run in progress there, so merge nothing while one is going.
 3. **Finish the iPad pass.** Done on a 13-inch simulator: empty Home, Library, title page, paged reader, Settings, History; portrait, landscape, a narrow window. Not
    checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
-   Then the iPhone and iPad App Store screenshots, from the sample comics in `store-art-1222`.
+   Then the iPhone and iPad App Store screenshots, from the sample comics in `store-art-1222`, backed up in the private repository `eliasmagdaleno/etoki-sample-comics`.
 4. **Engines repository half of format 2** (plan section 8). The release workflow was rebuilt on that repository's current `main` and dry-run locally with a
    throwaway key; nothing is pushed. Bundle and report: `.remember/research/format2-engines/release-workflow-2026-12-22.md`. It replaces the held-back half of
    the old local branch `tooling/format-2`, whose site files would have been unreadable to Pages. `.nojekyll` is no longer needed. Next are the owner's OK to
