@@ -61,6 +61,23 @@ struct CropBordersSection: View {
     }
 }
 
+/// Only on a device seen to fold; empty anywhere else. The reader's menu has the same switch.
+struct ClosedCoverSection: View {
+    @AppStorage(FoldLayout.deviceFoldsKey) private var deviceFolds = false
+    @AppStorage(ReaderSettingsKey.coverWhenClosed) private var coverWhenClosed = false
+
+    var body: some View {
+        if deviceFolds {
+            Section {
+                SettingsToggle(title: "Show the cover when closed", isOn: $coverWhenClosed)
+                    .accessibilityIdentifier("coverWhenClosedToggle")
+            } footer: {
+                SettingsFooter("Closing the phone while you read shows the cover and your page on the outer screen. Tap it to continue.")
+            }
+        }
+    }
+}
+
 /// The reader's own copy of those settings, small enough to leave the page in view: a half-height
 /// sheet on a phone held upright, a popover on its side and on iPad. The page is neither dimmed nor
 /// blocked by the sheet, so what a setting does can be seen, and side taps tried, straight away.

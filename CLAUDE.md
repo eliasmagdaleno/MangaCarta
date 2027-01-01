@@ -199,7 +199,8 @@ The app builds and the core reading loop is implemented.
   `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
 - **iPhone Duo:** `FoldLayout` holds the rules (page clear of the camera, narrower vertical strip) and `DisplayRegions` measures the
   fold; only iOS 27.1 reports one. `reader.twoPages` is optional: unset follows the fold. Opening or closing keeps a vertical reader's
-  place (ADR-0014, amendment of 2027-01-01). A sideways row beside toolbar buttons or the clock needs `.clipped()`.
+  place (ADR-0014, amendment of 2027-01-01). With `reader.coverWhenClosed` on (off at first), closing it mid-chapter shows `ClosedBookView` on
+  the outer screen; only closing an open phone does, never opening a chapter there. A sideways row beside toolbar buttons or the clock needs `.clipped()`.
 - **Missing chapters:** the card between two chapters names any whole numbers the Source's list skips. `ChapterGap` holds the
   rule and stays silent on any doubt (unnumbered chapters, sparse lists, files, servers).
 - **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`. A pin is `LibraryItem.isPinned`, so it travels with the saved title through backup, moves and merges.
