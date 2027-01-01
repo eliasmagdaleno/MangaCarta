@@ -10,17 +10,23 @@ import SwiftUI
 
 struct ReaderSettingsPage: View {
     @AppStorage(ReaderSettingsKey.keepScreenOn) private var keepScreenOn = true
-    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages: Bool?
+    @AppStorage(FoldLayout.deviceFoldsKey) private var deviceFolds = false
     @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
     @AppStorage(ReaderSettingsKey.rotation) private var rotation = ReaderRotation.automatic
+
+    /// Off until chosen, except where the screen opens like a book.
+    private var showsTwoPages: Binding<Bool> {
+        Binding(get: { twoPages ?? deviceFolds }, set: { twoPages = $0 })
+    }
 
     var body: some View {
         SettingsList {
             SideTapsSection()
             Section {
-                SettingsToggle(title: "Two pages in landscape", isOn: $twoPages)
+                SettingsToggle(title: "Two pages in landscape", isOn: showsTwoPages)
                     .accessibilityIdentifier("twoPagesToggle")
-                if twoPages {
+                if showsTwoPages.wrappedValue {
                     SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
                 }
             } footer: {

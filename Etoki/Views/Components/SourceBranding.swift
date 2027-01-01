@@ -81,6 +81,8 @@ struct SourceChipBar: View {
                 }
                 .padding(.horizontal, Gutter.page)
             }
+            // On iPhone Duo the row would otherwise run on under the clock.
+            .clipped()
             // With the chosen chip past the edge, no Source looks chosen.
             .onAppear { row.scrollTo(selectedID, anchor: .center) }
             .onChange(of: sources.map(\.id)) { row.scrollTo(selectedID, anchor: .center) }

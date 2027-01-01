@@ -747,6 +747,21 @@ only.
 - **Carried from ADR-0013:** `requestGeneration` and `lastCompletedRequest` remain one concept in two
   properties, and `.task` cancellation is still unaddressed.
 
+## Amendment, 2027-01-01: a new strip width is a restore too
+
+Opening or closing an iPhone Duo, or turning any device, changes the strips' width while the reader is in the middle of
+a chapter. The scroll view keeps its offset in points, so the same offset then names another place, often several pages
+away, and the recorder would have saved it.
+
+- When the strips change width, `StripMetrics.replaceFrames` keeps the last live position as `resizeTarget`, and the same
+  settle loop as on opening a chapter scrolls back to it. A second change before the first has settled keeps the first place.
+- While `resizeTarget` is set nothing is captured, and the end of the chapter does not load the next one.
+- Measured on the Duo simulator, the reader lands within about 2% of a page before the old place, never after it.
+- On an open fold held sideways the strip is as wide as three quarters of the screen's height and centred
+  (`FoldLayout.stripWidth`). Full width showed about half a page at a time.
+
+The hazard above about images that arrive late applies here as well.
+
 ## Revisit triggers
 
 - **When the deployment target moves to iOS 18**, replace the anchor grid with

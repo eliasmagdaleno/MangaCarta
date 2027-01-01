@@ -195,8 +195,11 @@ The app builds and the core reading loop is implemented.
   are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
   Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
-  Two pages side by side in landscape are off by default; `ReaderSpreads` groups the pages and
+  Two pages side by side in landscape are off by default, except on an open iPhone Duo; `ReaderSpreads` groups the pages and
   `currentPage` stays a page, never a pair. A pair records its **second** page as the position.
+- **iPhone Duo:** `FoldLayout` holds the rules (page clear of the camera, narrower vertical strip) and `DisplayRegions` measures the
+  fold; only iOS 27.1 reports one. `reader.twoPages` is optional: unset follows the fold. Opening or closing keeps a vertical reader's
+  place (ADR-0014, amendment of 2027-01-01). A sideways row beside toolbar buttons or the clock needs `.clipped()`.
 - **Missing chapters:** the card between two chapters names any whole numbers the Source's list skips. `ChapterGap` holds the
   rule and stays silent on any doubt (unnumbered chapters, sparse lists, files, servers).
 - **Library tools:** search, sort and "Unread only" are pure in `LibraryArrangement`; search also matches a Work's `knownTitles`. A pin is `LibraryItem.isPinned`, so it travels with the saved title through backup, moves and merges.

@@ -163,3 +163,14 @@ These steps need the Mac. The rest is done on the device.
 - [ ] **Must** Do: Connect a pointer and use Library and reader controls. See: controls respond and pointer states are clear.
 - [ ] **Must** Do: Set large text and open Settings. See: labels and actions remain available.
 - [ ] **Should** Do: Add **Continue Reading** and **New Chapters** widgets. See: both show readable content and open Etoki.
+
+## iPhone Duo
+
+Use the iPhone Duo simulator unless you have the phone. Import two sample comics first.
+
+- [ ] **Must** Do: With the phone open, open a chapter in **Right to Left**. See: two pages side by side, meeting at the fold, from the first page shown.
+- [ ] **Must** Do: Close the phone, then tap the page to hide the controls. See: one page, with the camera beside it and not over it.
+- [ ] **Must** Do: In **Webtoon (Vertical)**, scroll to the middle of a page, then open and close the phone. See: the same place each time.
+- [ ] **Must** Do: Turn off **Two pages in landscape** in **Settings**, then **Reader**, and open a chapter with the phone open. See: one page at a time.
+- [ ] **Must** Do: Closed, open **Library** and **Search**. See: the row of filters stops before the buttons and the clock.
+- [ ] **Should** Do: Open Etoki beside another app. See: Library and the reader fit the smaller width.

@@ -55,10 +55,27 @@ final class StripMetrics {
     /// from its first layout (ADR-0014 decision 10, second 2026-11-25 amendment).
     var positionedRequest: Int?
 
+    /// Where the reader was before the strips changed width, while that is being put back. The
+    /// scroll view keeps its offset in points, so until then a measurement names another place.
+    var resizeTarget: ReadingPosition?
+    private var stripWidth: CGFloat = 0
+
+    /// Takes a new snapshot. Returns whether the strips changed width under a reader who was
+    /// already somewhere: turning the device, or opening or closing one that folds.
+    func replaceFrames(_ new: [Int: StripFrame]) -> Bool {
+        frames = new
+        guard let width = new.values.first?.rect.width, width > 0 else { return false }
+        defer { stripWidth = width }
+        guard stripWidth > 0, abs(width - stripWidth) > 0.5, positionedRequest != nil,
+              let place = resizeTarget ?? live else { return false }
+        resizeTarget = place
+        return true
+    }
+
     /// Measures the live position, if the reader has been positioned for `completedRequest`.
     /// Returns whether the measurement counts.
     func capture(completedRequest: Int) -> Bool {
-        guard positionedRequest == completedRequest else { return false }
+        guard positionedRequest == completedRequest, resizeTarget == nil else { return false }
         if let position = stripPosition(frames: frames, viewport: viewport) { live = position }
         return true
     }
@@ -74,6 +91,7 @@ final class StripMetrics {
     func resetForNewChapter() {
         frames = [:]
         live = nil
+        resizeTarget = nil
         lastFired = nil
         trailingArmed = false
     }
@@ -142,9 +160,14 @@ struct ReaderView: View {
     @AppStorage(ReaderSettingsKey.tapSidesToTurn) private var tapSidesToTurn = false
     @AppStorage(ReaderSettingsKey.background) private var background = ReaderBackground.paper
     @AppStorage(ReaderSettingsKey.dimPages) private var dimPages = false
-    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages = false
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages: Bool?
     @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
+    @AppStorage(FoldLayout.deviceFoldsKey) private var deviceFolds = false
     @State private var isLandscape = false
+    /// On the inner screen of a device that folds, flat or bent.
+    @State private var hasFold = false
+    /// Counts the times the vertical strips changed width, so the reader's place is put back each time.
+    @State private var stripResizes = 0
     /// Pages found to be wider than tall once drawn, by chapter: a late report for the chapter just
     /// left must not split a pair in this one.
     @State private var widePages: [String: Set<Int>] = [:]
@@ -288,6 +311,10 @@ struct ReaderView: View {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
+        .onGeometryChange(for: Bool.self) { $0.displayRegions.hasFold } action: { folds in
+            hasFold = folds
+            if folds, !deviceFolds { deviceFolds = true }
+        }
         // A chosen background brings its own light or dark ink for everything drawn on it.
         .environment(\.colorScheme, readerScheme)
         // The status bar follows the app, so over the opposite background it could not be read.
@@ -517,7 +544,15 @@ struct ReaderView: View {
               metrics.positionedRequest == vm.lastCompletedRequest,
               advanceRequestedFor != vm.currentChapter.id else { return }
         advanceRequestedFor = vm.currentChapter.id
-        Task { await vm.loadNext() }
+        Task {
+            // A narrower strip is shorter, so a resize can bring this row on screen by itself. The
+            // same layout pass says so, but not necessarily before this.
+            guard metrics.resizeTarget == nil else {
+                advanceRequestedFor = nil
+                return
+            }
+            await vm.loadNext()
+        }
     }
 
     /// The trailing fire deliberately outlives the view — `metrics` is a reference and
@@ -551,7 +586,6 @@ struct ReaderView: View {
     /// each attempt (ADR-0014 decisions 9 and 10).
     private func restorePosition(using proxy: ScrollViewProxy) async {
         let isNewChapter = scrolledChapterID != vm.currentChapter.id
-        let target: ReadingPosition
         switch restorePlan(target: restoreTarget, isNewChapter: isNewChapter) {
         case .none:
             return
@@ -563,25 +597,18 @@ struct ReaderView: View {
             return
         case .settle(let position):
             scrolledChapterID = vm.currentChapter.id
-            target = position
+            await settle(at: position, using: proxy)
         }
+    }
 
+    private func settle(at target: ReadingPosition, using proxy: ScrollViewProxy) async {
         // Silences the recorder for the duration: the loop renders overshoots it then
         // rejects, and overshoot is the only transient the store's max would preserve.
         metrics.isRestoring = true
         defer { metrics.isRestoring = false }
 
-        // Step zero — wait for the target row to exist and be measured. This *replaces*
-        // ADR-0013's fixed 50ms sleep: the wait is now on the thing the scroll needs, not on
-        // a number that happened to work.
         let realizeBy = Date().addingTimeInterval(settleRealizeTimeout)
-        // The viewport too: a PDF strip has its height at once, before the scroll view can obey a
-        // scroll, and the loop cannot tell a lost scroll from a landed one without it.
-        while measuredStrip(target.page) == nil || metrics.viewport.height <= 0 {
-            guard !Task.isCancelled, Date() < realizeBy else { return }
-            proxy.scrollTo(target.page, anchor: .top)
-            try? await Task.sleep(for: .milliseconds(settlePollInterval))
-        }
+        guard await realize(target.page, by: realizeBy, using: proxy) else { return }
 
         var aim: StripAnchor?
         var restingTop: CGFloat?
@@ -611,6 +638,20 @@ struct ReaderView: View {
             await waitForRemeasure(of: target.page)
             if Task.isCancelled { return }
         }
+    }
+
+    /// Step zero of settling: wait for the target row to exist and be measured. This *replaces*
+    /// ADR-0013's fixed 50ms sleep: the wait is now on the thing the scroll needs, not on
+    /// a number that happened to work. Returns whether it got there in time.
+    private func realize(_ page: Int, by deadline: Date, using proxy: ScrollViewProxy) async -> Bool {
+        // The viewport too: a PDF strip has its height at once, before the scroll view can obey a
+        // scroll, and the loop cannot tell a lost scroll from a landed one without it.
+        while measuredStrip(page) == nil || metrics.viewport.height <= 0 {
+            guard !Task.isCancelled, Date() < deadline else { return false }
+            proxy.scrollTo(page, anchor: .top)
+            try? await Task.sleep(for: .milliseconds(settlePollInterval))
+        }
+        return true
     }
 
     /// A strip is only usable once it has a height; a realized-but-unlaid-out row has none.
@@ -657,6 +698,7 @@ struct ReaderView: View {
                                   pagePolicy: vm.pageImagePolicy,
                                   onWide: { [id = vm.currentChapter.id] in widePages[id, default: []].insert($0) },
                                   onTap: tapped)
+                        .ignoresSafeArea()
                         .tag(index)
                 } else if index == vm.pages.count, let next = vm.nextChapter {
                     InterstitialPage(chapter: next, isNext: true, gap: vm.gap(to: next), onTap: tapped)
@@ -708,7 +750,8 @@ struct ReaderView: View {
         return -prevExtra..<(vm.pages.count + nextExtra)
     }
 
-    private var showsPairs: Bool { twoPages && isLandscape && mode.isPaged }
+    /// Side by side unless the reader said otherwise, where the screen itself opens like a book.
+    private var showsPairs: Bool { (twoPages ?? hasFold) && isLandscape && mode.isPaged }
 
     /// What the page settings explain themselves against.
     private var showing: ReaderShowing {
@@ -746,6 +789,15 @@ struct ReaderView: View {
     }
 
     private var verticalReader: some View {
+        // iOS reports the fold a pass late, so opening one lays the strips out twice. `replaceFrames`
+        // keeps the same place through both.
+        GeometryReader { geo in
+            verticalStrips(width: FoldLayout.stripWidth(in: geo.size, hasFold: geo.displayRegions.hasFold))
+        }
+        .ignoresSafeArea()
+    }
+
+    private func verticalStrips(width: CGFloat?) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -785,6 +837,8 @@ struct ReaderView: View {
                         }
                     }
                 }
+                .frame(maxWidth: width ?? .infinity)
+                .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: toggleChrome)
             }
@@ -798,7 +852,7 @@ struct ReaderView: View {
                 measurementChanged()
             }
             .onPreferenceChange(StripFramesKey.self) { frames in
-                metrics.frames = frames          // replaced, never merged
+                if metrics.replaceFrames(frames) { stripResizes += 1 }   // replaced, never merged
                 measurementChanged()
             }
             .onPreferenceChange(StripEndKey.self) { top in runOnIfAtEnd(rowTop: top) }
@@ -829,6 +883,15 @@ struct ReaderView: View {
                 // A cancelled task belongs to a load, or a mount, that is already over.
                 guard !Task.isCancelled else { return }
                 metrics.positionedRequest = request
+                // A reader who has not scrolled yet has a place too, which a resize must keep.
+                _ = metrics.capture(completedRequest: request)
+            }
+            .task(id: stripResizes) {
+                guard let place = metrics.resizeTarget else { return }
+                await settle(at: place, using: proxy)
+                // Cancelled by the next width, which puts back the same place.
+                guard !Task.isCancelled else { return }
+                metrics.resizeTarget = nil
             }
         }
     }
@@ -1124,10 +1187,12 @@ private struct ZoomablePages: View {
         ZoomableContainer(isActive: isActive, contentID: contentID, onSingleTap: onTap) {
             // The first page is on the right when reading right-to-left. Set by order, not by
             // mirroring, which would also flip the art.
-            HStack(spacing: 0) {
-                ForEach(isRightToLeft ? pages.reversed() : pages) { item in
-                    drawn(item.page, index: item.index)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment(of: item.index))
+            CameraClearance {
+                HStack(spacing: 0) {
+                    ForEach(isRightToLeft ? pages.reversed() : pages) { item in
+                        drawn(item.page, index: item.index)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment(of: item.index))
+                    }
                 }
             }
         }
@@ -1152,6 +1217,7 @@ private struct ZoomablePages: View {
                 switch phase {
                 case .success(let img):
                     img.resizable().scaledToFit()
+                        .reportsPageAspect()
                         // Cropped, a tall page can end up wider than tall. That does not make it a spread.
                         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide in
                             if isWide, !crops { onWide(index) }
@@ -1175,6 +1241,7 @@ private struct ZoomablePages: View {
                                                         rotation: Int(pageRef.page.rotationAngle))
                 PDFPageCanvas(page: pageRef)
                     .aspectRatio(size, contentMode: .fit)
+                    .reportsPageAspect()
                     .onAppear { if size.width > size.height { onWide(index) } }
             } else {
                 UndrawnPDFPage(index: index, pageCount: pageCount)
