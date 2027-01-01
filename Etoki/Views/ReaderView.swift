@@ -60,10 +60,17 @@ final class StripMetrics {
     var resizeTarget: ReadingPosition?
     private var stripWidth: CGFloat = 0
 
+    /// Width over height of every page drawn in this chapter. Turning the device makes the rows
+    /// again, and one that held its old shape leaves the pages below it where they were.
+    private(set) var pageAspects: [Int: CGFloat] = [:]
+
     /// Takes a new snapshot. Returns whether the strips changed width under a reader who was
     /// already somewhere: turning the device, or opening or closing one that folds.
     func replaceFrames(_ new: [Int: StripFrame]) -> Bool {
         frames = new
+        for (page, strip) in new where strip.isDecoded && strip.rect.height > 0 {
+            pageAspects[page] = strip.rect.width / strip.rect.height
+        }
         guard let width = new.values.first?.rect.width, width > 0 else { return false }
         defer { stripWidth = width }
         guard stripWidth > 0, abs(width - stripWidth) > 0.5, positionedRequest != nil,
@@ -88,8 +95,15 @@ final class StripMetrics {
     var lastFired: Date?
     var trailingArmed = false
 
+    /// Pages turned in a paged mode count: the vertical reader's old place is only kept while it is
+    /// still on the same page.
+    func turned(to page: Int) {
+        if live != nil, live?.page != page { live = ReadingPosition(page: page) }
+    }
+
     func resetForNewChapter() {
         frames = [:]
+        pageAspects = [:]
         live = nil
         resizeTarget = nil
         lastFired = nil
@@ -249,6 +263,13 @@ struct ReaderView: View {
     private let settleRealizeTimeout: TimeInterval = 1.5
     private let settleRemeasureWait: TimeInterval = 0.05
     private let settlePollInterval = 8
+
+    /// A key press the vertical reader has not answered yet.
+    @State private var keyScroll: KeyScroll?
+    private struct KeyScroll: Equatable {
+        let id = UUID()
+        let forward: Bool
+    }
 
     /// The chapter the progress counters above belong to. The view model commits a chapter
     /// change only on success, so a mismatch here is a reliable "we really moved".
@@ -521,17 +542,43 @@ struct ReaderView: View {
             closedOnPage = nil
             return
         }
+        // A panel over the page: only Escape is for the reader, and it closes the panel.
+        guard !showsPageSettings, !showsChapterList else {
+            if key == .escape { (showsPageSettings, showsChapterList) = (false, false) }
+            return
+        }
         switch key {
         case .left: step(forward: mode == .rightToLeft)
         case .right: step(forward: mode != .rightToLeft)
+        case .up, .down:
+            guard !mode.isPaged else { return }
+            step(forward: key == .down)
         case .space: step(forward: true)
-        case .escape: if showsPageSettings { showsPageSettings = false } else { dismiss() }
+        case .escape: dismiss()
         }
     }
 
     private func step(forward: Bool) {
-        guard mode.isPaged, !vm.pages.isEmpty else { return }
+        guard !vm.pages.isEmpty else { return }
+        guard mode.isPaged else {
+            keyScroll = KeyScroll(forward: forward)
+            return
+        }
         if let page = ReaderControls.step(forward: forward, current: currentPage, stops: pagerStops) { turn(to: page) }
+    }
+
+    private func scrollStrip(_ press: KeyScroll?, using proxy: ScrollViewProxy) {
+        guard let press, !metrics.isRestoring, metrics.resizeTarget == nil,
+              let jump = stripJump(forward: press.forward, frames: metrics.frames, viewport: metrics.viewport,
+                                   pageCount: vm.pages.count) else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+            switch jump {
+            case .slice(let anchor): proxy.scrollTo(anchor, anchor: .top)
+            case .pageTop(let page): proxy.scrollTo(page, anchor: .top)
+            case .pageBottom(let page): proxy.scrollTo(page, anchor: .bottom)
+            case .end: proxy.scrollTo(StripJump.end, anchor: .bottom)
+            }
+        }
     }
 
     private func toggleChrome() {
@@ -666,12 +713,17 @@ struct ReaderView: View {
         var aim: StripAnchor?
         var restingTop: CGFloat?
         var attempt = 0
-        while attempt < settleAttemptBudget {
+        var isSettled = false
+        while attempt < settleAttemptBudget, !Task.isCancelled {
             let strip = measuredStrip(target.page)
-            switch settleStep(target: target, strip: strip, viewport: metrics.viewport,
-                              currentAim: aim, attempt: attempt, restingTop: restingTop) {
+            let step = settleStep(target: target, strip: strip, viewport: metrics.viewport,
+                                  currentAim: aim, attempt: attempt, restingTop: restingTop)
+            // Looked at twice: the rows above can still be changing height.
+            if step == .stop, isSettled { return }
+            isSettled = step == .stop
+            switch step {
             case .stop:
-                return
+                break
             case .realize(let page):
                 aim = nil
                 restingTop = nil
@@ -689,7 +741,6 @@ struct ReaderView: View {
                 attempt += 1
             }
             await waitForRemeasure(of: target.page)
-            if Task.isCancelled { return }
         }
     }
 
@@ -769,6 +820,8 @@ struct ReaderView: View {
         .onChange(of: showsPairs) { _, _ in recordShownPages(at: currentPage) }
         .onChange(of: currentPage) { _, newValue in
             if newValue >= 0, newValue < vm.pages.count {
+                // Now, not on the mode switch: the vertical reader looks up its place before that runs.
+                metrics.turned(to: newValue)
                 recordShownPages(at: newValue)
             } else if newValue == vm.pages.count + 1 {
                 Task { await vm.loadNext() }
@@ -863,7 +916,7 @@ struct ReaderView: View {
                         Group {
                             switch page {
                             case .image(let url):
-                                WebtoonPage(url: url, index: index, pageCount: vm.pages.count,
+                                WebtoonPage(url: url, index: index, pageCount: vm.pages.count, metrics: metrics,
                                             reportTarget: vm.reportTarget, pagePolicy: vm.pageImagePolicy)
                             case .pdf(let documentURL, let pageIndex):
                                 WebtoonPDFPage(documentURL: documentURL, pageIndex: pageIndex,
@@ -885,8 +938,9 @@ struct ReaderView: View {
                                                        value: row.frame(in: .named(readerScrollSpace)).minY)
                             }
                             .frame(height: 50)
+                            .id(StripJump.end)
                         } else {
-                            endMark
+                            endMark.id(StripJump.end)
                         }
                     }
                 }
@@ -909,6 +963,7 @@ struct ReaderView: View {
                 measurementChanged()
             }
             .onPreferenceChange(StripEndKey.self) { top in runOnIfAtEnd(rowTop: top) }
+            .onChange(of: keyScroll) { _, press in scrollStrip(press, using: proxy) }
             // Covers "stop scrolling, immediately tap ✕", which the trailing fire alone
             // leaves up to a window short — a `Task`-scheduled trailing tick can outlive the
             // view, but nothing guarantees it lands before the pop. Also fires on a
@@ -1029,6 +1084,7 @@ struct ReaderView: View {
         }
         .padding(.horizontal, Gutter.page)
         .padding(.top, 8)
+        .clearOfWindowControls()
     }
 
     private func chromeIcon(_ symbol: String, tint: Color) -> some View {
@@ -1321,6 +1377,7 @@ private struct WebtoonPage: View {
     let url: URL
     let index: Int
     let pageCount: Int
+    let metrics: StripMetrics
     let reportTarget: ImageLoadReportTarget?
     let pagePolicy: PageImagePolicy?
 
@@ -1343,8 +1400,7 @@ private struct WebtoonPage: View {
         case .success(let img):
             img.resizable().scaledToFit().frame(maxWidth: .infinity)
         case .empty:
-            Screentone()
-                .frame(height: 460)
+            placeholder
                 .overlay(
                     Text(String(format: "%03d", index + 1))
                         .font(.inkMeta(13, weight: .semibold))
@@ -1354,6 +1410,14 @@ private struct WebtoonPage: View {
             Screentone(opacity: 0.5)
                 .frame(height: 460)
                 .overlay(PageRetry { reloadToken += 1 })
+        }
+    }
+
+    @ViewBuilder private var placeholder: some View {
+        if let aspect = metrics.pageAspects[index] {
+            Screentone().aspectRatio(aspect, contentMode: .fit)
+        } else {
+            Screentone().frame(height: 460)
         }
     }
 

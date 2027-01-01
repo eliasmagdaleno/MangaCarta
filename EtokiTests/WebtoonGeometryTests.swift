@@ -283,7 +283,7 @@ final class WebtoonGeometryTests: XCTestCase {
     /// A strip shorter than the viewport cannot be positioned exactly — the scroll view runs
     /// out of content underneath it — so the loop walks to the top of the strip and then stops
     /// rather than re-issuing a scroll that cannot change anything.
-    func testAStripShorterThanTheViewportWalksToItsTopAndStops() {
+    func testAStripShorterThanTheViewportWalksToItsTop() {
         let target = ReadingPosition(page: 3, fraction: 0.5)
         let short = strip(-600, 400)                                            // residual -400pt
 
@@ -293,7 +293,27 @@ final class WebtoonGeometryTests: XCTestCase {
 
         let second = settleStep(target: target, strip: short, viewport: viewport,
                                 currentAim: StripAnchor(page: 3, slot: 0), attempt: 2)
-        XCTAssertEqual(second, .stop)
+        XCTAssertEqual(second, .repeatScroll(StripAnchor(page: 3, slot: 0)),
+                       "aimed at its top and still past it: the rows above changed height")
+        // Out of content underneath: the top is as close as it gets.
+        XCTAssertEqual(settleStep(target: target, strip: strip(300, 400), viewport: viewport,
+                                  currentAim: StripAnchor(page: 3, slot: stripAnchorSlots - 1), attempt: 2), .stop)
+    }
+
+    /// Turning the device rebuilds the rows, and for a moment the top of the screen is above all
+    /// of them. That is not the top of the first one that happens to be back.
+    func testRowsStillBeingRebuiltAreNotAPosition() {
+        XCTAssertNil(stripPosition(frames: [6: strip(120, 3000)], viewport: viewport))
+    }
+
+    /// A page drawn before keeps its shape while it loads again, so the strip does not collapse.
+    func testADrawnPageKeepsItsShapeUntilTheNextChapter() {
+        let metrics = StripMetrics()
+        _ = metrics.replaceFrames([2: strip(0, 780), 3: strip(780, 460, decoded: false)])
+        _ = metrics.replaceFrames([2: strip(0, 460, decoded: false)])
+        XCTAssertEqual(metrics.pageAspects, [2: 0.5])
+        metrics.resetForNewChapter()
+        XCTAssertEqual(metrics.pageAspects, [:])
     }
 
     // MARK: - Recording cadence
@@ -361,5 +381,56 @@ final class WebtoonGeometryTests: XCTestCase {
 
         XCTAssertFalse(metrics.capture(completedRequest: 2))
         XCTAssertEqual(metrics.live, ReadingPosition(page: 1, fraction: 0.5))
+    }
+
+    // MARK: Coming back from a paged mode
+
+    /// Pages turned in a paged mode count: the vertical reader opens on them, not where it was left.
+    func testPagesTurnedInAPagedModeMoveTheVerticalReader() {
+        let metrics = StripMetrics()
+        metrics.live = ReadingPosition(page: 4, fraction: 0.5)
+        metrics.turned(to: 7)
+        XCTAssertEqual(metrics.live, ReadingPosition(page: 7))
+    }
+
+    func testAnUnchangedPageKeepsThePlaceInsideIt() {
+        let metrics = StripMetrics()
+        metrics.live = ReadingPosition(page: 4, fraction: 0.5)
+        metrics.turned(to: 4)
+        XCTAssertEqual(metrics.live, ReadingPosition(page: 4, fraction: 0.5))
+    }
+
+    /// Nothing measured yet: the load's own landing, with its place inside the page, still decides.
+    func testAFirstSwitchToVerticalLeavesTheLandingInCharge() {
+        let metrics = StripMetrics()
+        metrics.turned(to: 3)
+        XCTAssertNil(metrics.live)
+    }
+
+    // MARK: Keyboard
+
+    private func jump(forward: Bool, _ strips: [Int: ClosedRange<CGFloat>], pages: Int = 9) -> StripJump? {
+        let frames = strips.mapValues {
+            StripFrame(rect: CGRect(x: 0, y: $0.lowerBound, width: 800, height: $0.upperBound - $0.lowerBound), isDecoded: true)
+        }
+        return stripJump(forward: forward, frames: frames, viewport: CGRect(x: 0, y: 0, width: 800, height: 1000), pageCount: pages)
+    }
+
+    func testAKeyMovesMostOfAScreenAndNeverSkips() {
+        // 850 down, inside page 3, in slices of 40: slot 21 starts at 840.
+        XCTAssertEqual(jump(forward: true, [3: 0...2000]), .slice(StripAnchor(page: 3, slot: 21)))
+        XCTAssertEqual(jump(forward: false, [3: -1000...1000]), .slice(StripAnchor(page: 3, slot: 3)))
+        XCTAssertEqual(jump(forward: true, [3: -500...500, 4: 500...1500]), .slice(StripAnchor(page: 4, slot: 17)))
+    }
+
+    func testAKeyReachesPagesThatAreNotLaidOutYet() {
+        XCTAssertEqual(jump(forward: true, [3: -500...700]), .pageTop(4))
+        XCTAssertEqual(jump(forward: false, [3: -100...900]), .pageBottom(2))
+        XCTAssertEqual(jump(forward: false, [0: -100...900]), .pageTop(0))
+    }
+
+    func testAKeyOnTheLastPageGoesToWhatFollowsIt() {
+        XCTAssertEqual(jump(forward: true, [8: -500...700]), .end)
+        XCTAssertNil(jump(forward: true, [:]))
     }
 }

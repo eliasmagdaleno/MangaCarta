@@ -26,7 +26,16 @@ private struct PageAspectKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
 }
 
+/// As wide as the view and far taller, so only the sides cut anything off.
+private struct SideClip: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -2000)) }
+}
+
 extension View {
+    /// Stops a sideways row at its own edges. Not `clipped()`: iOS draws a page's large title inside
+    /// its first scroll view, so clipping the top of one hides the title.
+    func clippedAtSides() -> some View { clipShape(SideClip()) }
+
     /// Reports a drawn page's shape to the `CameraClearance` around it.
     func reportsPageAspect() -> some View {
         background(GeometryReader { geo in

@@ -147,7 +147,8 @@ struct MangaCoverCard: View {
     }
 
     private var accessibilitySummary: String {
-        [title, isPinned ? "pinned" : nil, alsoKnownAs.map { "also known as \($0)" }, badge.map { "\($0) unread chapters" }, stamp]
+        [title, isPinned ? "pinned" : nil, alsoKnownAs.map { "also known as \($0)" },
+         badge.map { $0 == "1" ? "1 unread chapter" : "\($0) unread chapters" }, stamp]
             .compactMap { $0 }
             .joined(separator: ", ")
     }
