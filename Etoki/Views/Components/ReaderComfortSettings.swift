@@ -2,7 +2,7 @@
 //  ReaderComfortSettings.swift
 //  Etoki
 //
-//  Dimming, background, side taps and cropping: the rows Settings › Reader and the reader itself
+//  Dimming, background, two pages, side taps and cropping: the rows Settings › Reader and the reader itself
 //  share, and the panel the reader shows them in. One stored value each, for every title.
 //
 
@@ -43,6 +43,30 @@ struct SideTapsSection: View {
                 .accessibilityIdentifier("tapSidesToggle")
         } footer: {
             SettingsFooter(ReaderSettingNote.sideTaps(showing))
+        }
+    }
+}
+
+struct TwoPagesSection: View {
+    var showing: ReaderShowing?
+    @AppStorage(ReaderSettingsKey.twoPages) private var twoPages: Bool?
+    @AppStorage(FoldLayout.deviceFoldsKey) private var deviceFolds = false
+    @AppStorage(ReaderSettingsKey.firstPageAlone) private var firstPageAlone = true
+
+    /// Off until chosen, except where the screen opens like a book.
+    private var showsTwoPages: Binding<Bool> {
+        Binding(get: { twoPages ?? deviceFolds }, set: { twoPages = $0 })
+    }
+
+    var body: some View {
+        Section {
+            SettingsToggle(title: "Two pages in landscape", isOn: showsTwoPages)
+                .accessibilityIdentifier("twoPagesToggle")
+            if showsTwoPages.wrappedValue {
+                SettingsToggle(title: "First page on its own", isOn: $firstPageAlone)
+            }
+        } footer: {
+            SettingsFooter(ReaderSettingNote.twoPages(showing))
         }
     }
 }
@@ -97,6 +121,7 @@ struct ReaderComfortPanel: View {
                 } header: {
                     SettingsHeader("For every title")
                 }
+                TwoPagesSection(showing: showing)
                 SideTapsSection(showing: showing)
                 CropBordersSection(showing: showing)
             }

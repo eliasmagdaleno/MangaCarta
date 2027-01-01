@@ -192,7 +192,7 @@ The app builds and the core reading loop is implemented.
 - **App icon:** Settings › App icon switches between Paper and Seal (`AppIconChoice`); iOS keeps the choice, so nothing stores it.
   A new icon needs its icon set, a preview image set, and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`.
 - **Reader comfort:** side taps, page background, dimming and keep-awake are app-wide settings (`ReaderSettingsKey`); the rules
-  are pure in `ReaderControls`. Dimming, background, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
+  are pure in `ReaderControls`. Dimming, background, two pages, side taps and cropping can also be changed in the reader's menu (`ReaderComfortPanel`);
   Settings and the panel share the rows in `ReaderComfortSettings.swift`. `ReaderRotationLock` (the app delegate) holds the rotation on iPhone while the reader is open. Opening a chapter from the controls uses `ReaderViewModel.open(_:leaving:)`, never
   `loadNext`/`loadPrevious`: their failure path lands on the last page, which would record the chapter as read.
   Two pages side by side in landscape are off by default, except on an open iPhone Duo; `ReaderSpreads` groups the pages and

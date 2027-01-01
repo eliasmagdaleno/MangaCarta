@@ -53,6 +53,9 @@ final class ReaderControlsTests: XCTestCase {
     }
 
     func testASettingSaysWhenItDoesNothingHere() {
+        let pair = ReaderSettingNote.twoPages(nil)
+        XCTAssertEqual(ReaderSettingNote.twoPages(showing(.rightToLeft, isPDF: true)), pair)
+        XCTAssertEqual(ReaderSettingNote.twoPages(showing(.vertical)), "No effect in Webtoon mode. " + pair)
         let taps = ReaderSettingNote.sideTaps(nil), crop = ReaderSettingNote.cropBorders(nil)
         for mode in [ReadingMode.leftToRight, .rightToLeft] {
             XCTAssertEqual(ReaderSettingNote.sideTaps(showing(mode, isPair: true, isPDF: true)), taps)

@@ -56,6 +56,12 @@ enum ReaderSettingNote {
         return "No effect in Webtoon mode. " + rule
     }
 
+    static func twoPages(_ showing: ReaderShowing?) -> String {
+        let rule = "Shows two pages side by side in the paged modes, like an open book. A cover stays on its own."
+        guard let showing, !showing.mode.isPaged else { return rule }
+        return "No effect in Webtoon mode. " + rule
+    }
+
     static func cropBorders(_ showing: ReaderShowing?) -> String {
         let rule = "Leaves out the blank margin around a single page in the paged modes. PDFs keep theirs."
         guard let showing else { return rule }
