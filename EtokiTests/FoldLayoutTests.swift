@@ -41,6 +41,18 @@ final class FoldLayoutTests: XCTestCase {
         XCTAssertEqual(FoldLayout.pageArea(in: outer, aspect: 0, covered: [camera]), CGRect(origin: .zero, size: outer))
     }
 
+    func testClosingAndOpeningAreToldApart() {
+        XCTAssertEqual(FoldLayout.posture(in: inner, regions: DisplayRegions(hasFold: true)), .open)
+        XCTAssertEqual(FoldLayout.posture(in: outer, regions: DisplayRegions(covered: [camera, clock])), .closed)
+    }
+
+    /// Sharing the open screen with another app also hides the fold; that is not a closed phone.
+    func testNeitherScreenIsGuessedAt() {
+        let beside = CGSize(width: 470, height: 669)
+        XCTAssertNil(FoldLayout.posture(in: beside, regions: DisplayRegions(covered: [CGRect(x: 428, y: 0, width: 84, height: 124)])))
+        XCTAssertNil(FoldLayout.posture(in: inner, regions: DisplayRegions()), "iOS says this while changing screens")
+    }
+
     func testAVerticalChapterIsNarrowerOnlyOnAnOpenFoldHeldSideways() {
         XCTAssertEqual(FoldLayout.stripWidth(in: inner, hasFold: true), 502)
         XCTAssertNil(FoldLayout.stripWidth(in: inner, hasFold: false), "an iPad or a phone on its side")

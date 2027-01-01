@@ -166,6 +166,11 @@ struct ReaderView: View {
     @State private var isLandscape = false
     /// On the inner screen of a device that folds, flat or bent.
     @State private var hasFold = false
+    @AppStorage(ReaderSettingsKey.coverWhenClosed) private var coverWhenClosed = false
+    /// The page a phone was closed on, while its cover stands in for the chapter.
+    @State private var closedOnPage: Int?
+    /// The phone has been open since this chapter's reader appeared, or since it was last closed.
+    @State private var wasOpen = false
     /// Counts the times the vertical strips changed width, so the reader's place is put back each time.
     @State private var stripResizes = 0
     /// Pages found to be wider than tall once drawn, by chapter: a late report for the chapter just
@@ -201,7 +206,13 @@ struct ReaderView: View {
     /// The menu's selection: `nil` is "Default".
     private var modeSelection: Binding<ReadingMode?> {
         Binding(
-            get: { privateMode ?? workID.map { readingModes.mode(for: $0) } ?? readingModes.defaultMode },
+            get: {
+                // Not one chain of `??`: `mode(for:)` is optional too, and Swift then settles on a
+                // reading of the chain that always answers `nil`.
+                if let privateMode { return privateMode }
+                guard let workID else { return readingModes.defaultMode }
+                return readingModes.mode(for: workID)
+            },
             set: { newValue in
                 if workID == nil, history.isPrivate {
                     privateMode = newValue
@@ -311,14 +322,26 @@ struct ReaderView: View {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
-        .onGeometryChange(for: Bool.self) { $0.displayRegions.hasFold } action: { folds in
-            hasFold = folds
-            if folds, !deviceFolds { deviceFolds = true }
+        .background {
+            // Measured over the whole screen: the camera sits outside the safe area.
+            Color.clear
+                .onGeometryChange(for: FoldPosture?.self) {
+                    FoldLayout.posture(in: $0.size, regions: $0.displayRegions)
+                } action: { foldChanged(to: $0) }
+                .ignoresSafeArea()
+        }
+        .accessibilityHidden(closedOnPage != nil)
+        .overlay {
+            if let page = closedOnPage {
+                ClosedBookView(manga: manga, place: "Chapter \(vm.currentChapter.number), page \(page + 1) of \(vm.pages.count)") {
+                    closedOnPage = nil
+                }
+            }
         }
         // A chosen background brings its own light or dark ink for everything drawn on it.
         .environment(\.colorScheme, readerScheme)
         // The status bar follows the app, so over the opposite background it could not be read.
-        .statusBarHidden(!chromeVisible || readerScheme != systemScheme)
+        .statusBarHidden(!chromeVisible || closedOnPage != nil || readerScheme != systemScheme)
         .background(ReaderKeyCommands(onPress: pressed))
         .sheet(isPresented: $showsChapterList) {
             ReaderChapterList(chapters: vm.chapters, currentID: vm.currentChapter.id) { chapter in
@@ -326,7 +349,8 @@ struct ReaderView: View {
                 open(chapter)
             }
         }
-        .keepsScreenOn(keepScreenOn)
+        // A closed book is not being read, so the phone may sleep.
+        .keepsScreenOn(keepScreenOn && closedOnPage == nil)
         .onAppear { ReaderRotationLock.hold(rotation) }
         .onChange(of: rotation) { _, new in ReaderRotationLock.hold(new) }
         .onDisappear { ReaderRotationLock.hold(.automatic) }
@@ -467,7 +491,36 @@ struct ReaderView: View {
         Task { await vm.open(chapter, leaving: position) }
     }
 
+    /// Only closing an open phone shows the cover: a chapter opened on the outer screen is being
+    /// read there.
+    private func foldChanged(to posture: FoldPosture?) {
+        switch posture {
+        case .open:
+            hasFold = true
+            wasOpen = true
+            if !deviceFolds { deviceFolds = true }
+            closedOnPage = nil
+        case .closed:
+            if wasOpen, coverWhenClosed, !vm.pages.isEmpty {
+                showsChapterList = false
+                showsPageSettings = false
+                let strip = metrics.resizeTarget ?? metrics.live
+                closedOnPage = ReaderControls.sliderPage(current: mode.isPaged ? currentPage : strip?.page ?? currentPage,
+                                                         pageCount: vm.pages.count)
+            }
+            hasFold = false
+            wasOpen = false
+        case nil:
+            // iOS passes through this on the way to either screen, so it says nothing of `wasOpen`.
+            hasFold = false
+        }
+    }
+
     private func pressed(_ key: ReaderKeyCommands.Key) {
+        guard closedOnPage == nil else {
+            closedOnPage = nil
+            return
+        }
         switch key {
         case .left: step(forward: mode == .rightToLeft)
         case .right: step(forward: mode != .rightToLeft)
@@ -957,6 +1010,10 @@ struct ReaderView: View {
                     .pickerStyle(.menu)
                 }
                 Divider()
+                if deviceFolds {
+                    Toggle(isOn: $coverWhenClosed) { Label("Show the cover when closed", systemImage: "book.closed") }
+                        .accessibilityIdentifier("readerCoverWhenClosed")
+                }
                 Button { showsPageSettings = true } label: { Label("Page settings", systemImage: "slider.horizontal.3") }
             } label: {
                 chromeIcon("book.pages", tint: Ink.seal)

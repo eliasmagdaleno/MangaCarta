@@ -173,4 +173,6 @@ Use the iPhone Duo simulator unless you have the phone. Import two sample comics
 - [ ] **Must** Do: In **Webtoon (Vertical)**, scroll to the middle of a page, then open and close the phone. See: the same place each time.
 - [ ] **Must** Do: Turn off **Two pages in landscape** in **Settings**, then **Reader**, and open a chapter with the phone open. See: one page at a time.
 - [ ] **Must** Do: Closed, open **Library** and **Search**. See: the row of filters stops before the buttons and the clock.
+- [ ] **Must** Do: With the phone open, turn on **Show the cover when closed** in the reader's menu, then close the phone. See: the cover, title and page; a tap returns to that page.
+- [ ] **Must** Do: Leave the phone closed on the cover. See: it goes to sleep as usual.
 - [ ] **Should** Do: Open Etoki beside another app. See: Library and the reader fit the smaller width.

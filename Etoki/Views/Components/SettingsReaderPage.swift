@@ -33,6 +33,7 @@ struct ReaderSettingsPage: View {
                 SettingsFooter("Shows two pages side by side in the paged modes, like an open book. A cover stays on its own.")
             }
             CropBordersSection()
+            ClosedCoverSection()
             Section {
                 PageBackgroundRow()
                 if ReaderRotation.isOffered {

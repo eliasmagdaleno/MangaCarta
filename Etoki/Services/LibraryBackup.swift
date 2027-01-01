@@ -114,7 +114,7 @@ struct LibraryBackupService {
         "library.items", "library.collections", "history.entries", "history.readMarks",
         "readingMode", "reader.workModes", "reader.sourceHintedWorks",
         "reader.keepScreenOn", "reader.tapSidesToTurn", "reader.background", "reader.dimPages",
-        "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders", "reader.rotation",
+        "reader.twoPages", "reader.firstPageAlone", "reader.cropBorders", "reader.rotation", "reader.coverWhenClosed",
         "covers.workChoices", "source.workChoices", "source.primaryID", "taste.notInterested", "taste.moreLikeThis", "library.sort",
         "library.coverSize", DownloadCenter.mobileDataKey
     ]
