@@ -330,7 +330,7 @@ struct ReaderView: View {
                 } action: { foldChanged(to: $0) }
                 .ignoresSafeArea()
         }
-        .accessibilityHidden(closedOnPage != nil)
+        .modifier(HiddenBehindClosedBook(isHidden: closedOnPage != nil))
         .overlay {
             if let page = closedOnPage {
                 ClosedBookView(manga: manga, place: "Chapter \(vm.currentChapter.number), page \(page + 1) of \(vm.pages.count)") {
@@ -1533,6 +1533,21 @@ private struct InterstitialPage: View {
                 }
                 .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+/// Hides the chapter from VoiceOver while the closed book covers it. Plain `accessibilityHidden(false)`
+/// is no answer for the rest of the time: it shows everything inside that hides itself, such as the
+/// spacer beside the page slider. Only iOS 18 can leave those alone, and no older device folds.
+private struct HiddenBehindClosedBook: ViewModifier {
+    let isHidden: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.accessibilityHidden(true, isEnabled: isHidden)
+        } else {
+            content
         }
     }
 }

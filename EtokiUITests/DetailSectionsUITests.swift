@@ -128,11 +128,16 @@ final class DetailSectionsUITests: XCTestCase {
         app.descendants(matching: .any)["detailSectionPicker"]
     }
 
+    /// Two calls, because the Dynamic Type check resizes the page while it runs, and element
+    /// detection then compares one layout's pixels with another's frames (#442).
     private func audit(_ app: XCUIApplication, screen: String) throws {
-        try app.auditAccessibility(for: XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped])) { issue in
-            let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
-            XCTFail("[\(screen)] \(issue.compactDescription): \(element)")
-            return true
+        let others = XCUIAccessibilityAuditType.all.subtracting([.contrast, .textClipped, .elementDetection])
+        for types in [.elementDetection, others] {
+            try app.auditAccessibility(for: types) { issue in
+                let element = issue.element.map { "'\($0.label)' (id '\($0.identifier)')" } ?? "no element"
+                XCTFail("[\(screen)] \(issue.compactDescription): \(element). \(issue.detailedDescription)")
+                return true
+            }
         }
     }
 
