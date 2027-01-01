@@ -1019,7 +1019,8 @@ struct ReaderView: View {
                 chromeIcon("book.pages", tint: Ink.seal)
             }
             .popover(isPresented: $showsPageSettings) {
-                ReaderComfortPanel(showing: showing, isShort: verticalSizeClass == .compact)
+                ReaderComfortPanel(showing: showing, isShort: verticalSizeClass == .compact,
+                                   isLandscape: isLandscape)
             }
             .accessibilityLabel("Reading options")
             .accessibilityInputLabels(["Reading options", "Reading mode", "Mode"])

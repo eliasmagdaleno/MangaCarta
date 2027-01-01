@@ -110,6 +110,9 @@ struct ReaderComfortPanel: View {
     /// A phone on its side: small enough to hang below its button, clear of most of the page.
     /// Any wider or taller and it is placed beside the button instead, on top of the page.
     var isShort = false
+    /// Two pages need a wide screen. Anywhere else they come last, so the rows that do something
+    /// fit in the half-height panel without growing it over the page.
+    var isLandscape = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -121,9 +124,10 @@ struct ReaderComfortPanel: View {
                 } header: {
                     SettingsHeader("For every title")
                 }
-                TwoPagesSection(showing: showing)
+                if isLandscape { TwoPagesSection(showing: showing) }
                 SideTapsSection(showing: showing)
                 CropBordersSection(showing: showing)
+                if !isLandscape { TwoPagesSection(showing: showing) }
             }
             .listSectionSpacing(.compact)
             .navigationTitle("Page settings")
