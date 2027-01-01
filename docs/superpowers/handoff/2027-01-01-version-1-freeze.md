@@ -5,17 +5,14 @@ This is the one live handoff. It supersedes `archive/2026-12-22-launch-queue.md`
 
 ## State
 
-The goal is the first App Store release. `main` is at #621 (6adcd254). Feature work for version 1 is written; three pull requests hold the last of it.
+The goal is the first App Store release. `main` is at #624 (3b617e53): #622 (two-page switch in the reader), #624 (scores and reviews, which published the
+2027-01-01 privacy policy) and this handoff merged on 2027-01-01. One pull request holds the last version 1 feature.
 
 | Pull request | What it does | Checked | Left |
 |---|---|---|---|
-| [#622](https://github.com/eliasmagdaleno/MangaCarta/pull/622) `feat/two-pages-in-reader` | The two-page switch is in the reader's Page settings as well as Settings | Unit tests; all 7 reader UI tests on 73ae52f3; an iPhone Duo simulator | GitHub checks passed on 2027-01-01. **Ask to merge** |
 | [#623](https://github.com/eliasmagdaleno/MangaCarta/pull/623) `feat/background-downloads`, draft | Downloads keep going after the app is left, with progress in the Dynamic Island (iOS 26 and later) | New download tests and both Downloads UI tests | **A real iPhone** (below), then mark it ready and ask to merge |
-| [#624](https://github.com/eliasmagdaleno/MangaCarta/pull/624) `feat/ratings-and-reviews` | MyAnimeList and AniList scores, and AniList reviews, on the title page and the recommendation preview (ADR-0037) | All unit tests; both live services answer; 28 title-page UI tests | Its GitHub checks, which include every UI suite; then **ask to merge** |
 
-No merge above has been approved yet. All three edit `CLAUDE.md` or `manual-pass-checklist.md`, so the later ones may need `main` merged in.
-
-**Before merging the ratings pull request:** it changes the privacy policy, and merging publishes that. Set "Effective" to the day it merges.
+Merging it has not been approved yet.
 
 **#623 on a real iPhone.** The simulator refuses this kind of background task, so none of this has ever run. Ask before installing a build. Then download several
 chapters, leave the app, and look for: progress in the Dynamic Island and on the Lock Screen, no title shown; still running after 30 seconds; stopping it from the Lock
@@ -26,7 +23,7 @@ judges that Etoki does not compete with it.
 
 ## Next, in order
 
-1. Finish the three pull requests above.
+1. Finish the pull request above.
 2. **Freeze features.**
 3. **Finish the iPad check.** Not checked: iPad mini, dark mode, Home with a Source, Search, Updates, the vertical reader, sheets, server setup, two apps side by side, keyboard and pointer.
 4. **Screenshots** for iPhone and iPad from the sample comics, backed up in the private repository `eliasmagdaleno/etoki-sample-comics`.
